@@ -38,6 +38,7 @@
       "core/status.js",
       "core/ade.js",
       "core/activity.js",
+      "core/edtdiff.js",
       "background.js"
     ]
   },

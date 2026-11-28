@@ -305,5 +305,11 @@ if (IS_IOS && $("linkBtn")) {
   });
   setTimeout(() => { const a = $("codeChip") || $("linkBtn"); a.after(b); }, 0);
 })();
+/* Liens du bas d'un seul bloc : coupés sur deux lignes (police large), leur zone cliquable recouvrait les boutons voisins. */
+(function keepLinksWhole() {
+  const st = document.createElement("style");
+  st.textContent = "#disclaimer a{display:inline-block;white-space:nowrap;line-height:24px;}";
+  document.head.appendChild(st);
+})();
 UCA_TOOLS.load(loadFromStorage);
 })();

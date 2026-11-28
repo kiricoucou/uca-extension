@@ -9,6 +9,7 @@ posté comme le ferait content-bridge.js.
 
 Usage : python -I -X utf8 tests/bridge.py
 """
+import datetime
 import socket
 import subprocess
 import sys
@@ -26,6 +27,11 @@ results = []
 def check(name, ok, detail=""):
     results.append(ok)
     print(("PASS " if ok else "FAIL ") + name + (f" — {detail}" if detail and not ok else ""))
+
+
+def next_week(event):
+    day = datetime.date.fromisoformat(event["date"]) + datetime.timedelta(days=7)
+    return dict(event, date=day.isoformat(), year=day.year, month=day.month - 1, day=day.day)
 
 
 def free_port():
@@ -61,7 +67,10 @@ def main():
             sync_sent = page.evaluate("() => !document.getElementById('syncBtn').disabled")
             check("pas de synchro auto (dernière synchro récente)", sync_sent)
 
-            fake_events = seed()["uca_events"]  # jeu complet, différent du jeu tronqué déposé plus haut
+            # Jeu complet, différent du jeu tronqué déposé plus haut. Les mêmes cours sont repris la semaine suivante :
+            # le week-end, l'agenda s'ouvre sur celle-ci, et le contrôle ne doit pas dépendre du jour où il tourne.
+            fake_events = seed()["uca_events"]
+            fake_events += [next_week(e) for e in fake_events]
             page.evaluate("""(events) => {
               window.postMessage({ source: 'uca-extension', type: 'UCA_SYNC_RESULT', ok: true,
                 events, lastSync: new Date().toISOString(), silent: true }, location.origin);

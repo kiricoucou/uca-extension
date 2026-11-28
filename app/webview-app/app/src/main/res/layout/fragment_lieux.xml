@@ -7,6 +7,25 @@
 
     <include layout="@layout/topbar" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnLieuxPosition"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="52dp"
+        android:layout_marginHorizontal="16dp"
+        android:text="📍 Voir les distances depuis ma position"
+        android:textAllCaps="false"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/lieuxOrigin"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="6dp"
+        android:textColor="@color/text_dim"
+        android:textSize="12.5sp" />
+
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent">
@@ -111,6 +130,14 @@
                 android:layout_marginBottom="8dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"/>
+
+            <LinearLayout
+                android:id="@+id/lieuxFilters"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginBottom="6dp" />
 
             <LinearLayout
                 android:id="@+id/lieuxContainer"

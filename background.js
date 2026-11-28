@@ -6,6 +6,7 @@ if (typeof UCA_MOODLE_SCAN === "undefined" && typeof importScripts === "function
 if (typeof UCA_STATUS === "undefined" && typeof importScripts === "function") importScripts("core/status.js");
 if (typeof UCA_ADE === "undefined" && typeof importScripts === "function") importScripts("core/ade.js");
 if (typeof UCA_ACTIVITY === "undefined" && typeof importScripts === "function") importScripts("core/activity.js");
+if (typeof UCA_EDTDIFF === "undefined" && typeof importScripts === "function") importScripts("core/edtdiff.js");
 if (typeof UCA_SELFUPDATE === "undefined" && typeof importScripts === "function") { try { importScripts("core/selfupdate.js"); } catch (e) { /* Firefox : absent */ } }
 
 const EDT_URL = "https://odin.iut.uca.fr/etudiants/?p=edt";
@@ -856,27 +857,7 @@ async function syncAbsencesQuietly() {
    ("matière|" pour la note de matière). Au tout premier relevé, tout compte comme ancien. */
 async function recordNotesSeen(releve) {
   const { uca_notes_seen } = await chrome.storage.local.get("uca_notes_seen");
-  const seen = uca_notes_seen || {};
-  const at = uca_notes_seen ? Date.now() : 0;
-  // Relevés vus avant le suivi des notes d'UE et des évaluations homonymes (« #2 ») : ces clés
-  // apparaissent d'un coup sans être nouvelles — comptées comme anciennes une seule fois.
-  const migrating = !!uca_notes_seen && seen.__v !== 2;
-  seen.__v = 2;
-  const fresh = [];
-  const markAndTrack = (key, note, label) => {
-    if (note === null || note === undefined) return;
-    if (seen[key] && seen[key].note === note) return;
-    const legacy = migrating && !seen[key] && (key.startsWith("UE|") || / #\d+$/.test(key));
-    seen[key] = { note, at: legacy ? 0 : at };
-    if (at && !legacy) fresh.push({ label, note });
-  };
-  releve.ue.forEach((ue) => {
-    markAndTrack("UE|" + ue.label, ue.note, ue.label);
-    (ue.matieres || []).forEach((m) => {
-      markAndTrack(m.label + "|", m.note, m.label);
-      (m.evals || []).forEach((e) => markAndTrack(m.label + "|" + (e.key || e.label), e.note, `${e.label.replace(/\s*\(sur[^)]*\)/i, "")} — ${m.label}`));
-    });
-  });
+  const { seen, fresh } = UCA_GRADES.markSeen(uca_notes_seen, releve, Date.now());
   await chrome.storage.local.set({ uca_notes_seen: seen });
   if (fresh.length) await notifyNewGrades(fresh);
   return fresh;
@@ -1130,20 +1111,34 @@ if (typeof chrome.notifications !== "undefined" && chrome.notifications.onButton
   chrome.notifications.clear(nid);
 });
 
-/* « Me connecter à Moodle » : ouvre la page de connexion (CAS) dans un onglet et mémorise cet onglet. Dès qu'il arrive sur Moodle,
-   connecté (le CAS peut demander plusieurs minutes de double authentification), la recherche des notes se lance toute seule.
+/* « Me connecter à Moodle » : ouvre la page de connexion (CAS) dans une petite fenêtre par-dessus l'agenda, comme la
+   synchronisation (onglet seulement sans API windows, sur Firefox pour Android), et mémorise son onglet. Dès qu'il arrive sur
+   Moodle, connecté (le CAS peut demander plusieurs minutes de double authentification), la fenêtre se ferme et la recherche
+   des notes se lance toute seule.
    Mémorisé dans chrome.storage (pas en mémoire) : le service worker peut être arrêté pendant la connexion. */
 const MOODLE_LOGIN_WAIT_MS = 20 * 60 * 1000;
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== "UCA_MOODLE_LOGIN") return;
-  const base = moodleBases()[0];
-  chrome.tabs.create({ url: base + "/login/index.php", active: true }).then(async (tab) => {
-    await chrome.storage.local.set({ uca_moodle_login: { tabId: tab.id, base, at: Date.now() } });
-    await diag("moodle-connexion", "onglet de connexion ouvert");
-    sendResponse({ ok: true });
-  }, (e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
+  openMoodleLogin(moodleBases()[0]).then(() => sendResponse({ ok: true }), (e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
   return true;
 });
+async function openMoodleLogin(base) {
+  const useWindow = typeof chrome.windows !== "undefined" && !!chrome.windows.create;
+  // Déjà ouverte (deuxième clic) : on la ramène devant au lieu d'en empiler une autre.
+  const { uca_moodle_login: previous } = await chrome.storage.local.get("uca_moodle_login");
+  if (previous && previous.windowId !== undefined && useWindow && Date.now() - previous.at <= MOODLE_LOGIN_WAIT_MS) {
+    try { await chrome.windows.update(previous.windowId, { focused: true }); return; } catch (e) { /* fenêtre disparue : on la rouvre */ }
+  }
+  const url = base + "/login/index.php";
+  const login = { base, at: Date.now() };
+  if (useWindow) {
+    const surface = await chrome.windows.create({ url, type: "popup", width: 480, height: 700 });
+    login.tabId = surface.tabs[0].id;
+    login.windowId = surface.id;
+  } else login.tabId = (await chrome.tabs.create({ url, active: true })).id;
+  await chrome.storage.local.set({ uca_moodle_login: login });
+  await diag("moodle-connexion", useWindow ? "fenêtre de connexion ouverte" : "onglet de connexion ouvert");
+}
 async function moodleLoginTabUpdated(tabId, info, tab) {
   if (!info || info.status !== "complete") return;
   const { uca_moodle_login } = await chrome.storage.local.get("uca_moodle_login");
@@ -1153,6 +1148,8 @@ async function moodleLoginTabUpdated(tabId, info, tab) {
   if (u.origin !== uca_moodle_login.base || /\/login\/|\/cas\//i.test(u.pathname)) return;   // pas encore connecté
   await chrome.storage.local.remove("uca_moodle_login");
   await diag("moodle-connexion", "connecté : recherche des notes");
+  // La fenêtre ouverte par ce bouton a fini son rôle : on la ferme pour laisser voir l'agenda (la session reste ouverte).
+  if (uca_moodle_login.windowId !== undefined) { try { await chrome.tabs.remove(tabId); } catch (e) { /* déjà fermée */ } }
   manualSync = true;
   try { await syncMoodleQuietly(); } finally { manualSync = false; }
 }
@@ -1502,73 +1499,8 @@ chrome.runtime.onInstalled.addListener(() => { scheduleReminders(); scheduleTask
    Chaque changement garde `details` (« Salle : B102 → B205 »...), affichés dans l'agenda et la
    notification. Gardés 7 jours dans uca_edt_changes. */
 const EDT_CHANGE_TTL_MS = 7 * 86400000;
-const CHANGE_LABELS_BG = { added: "Ajouté", moved: "Déplacé", room: "Salle changée", teacher: "Enseignant changé", time: "Horaire modifié", title: "Intitulé modifié", info: "Infos modifiées", cancelled: "Annulé" };
-
-function fmtRange(e) { return `${pad(e.startH)}:${pad(e.startM)}–${pad(e.endH)}:${pad(e.endM)}`; }
-function fmtDayShort(e) { return new Date(e.year, e.month, e.day).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }); }
-function dayGap(a, b) { return Math.abs(Date.UTC(a.year, a.month, a.day) - Date.UTC(b.year, b.month, b.day)) / 86400000; }
-function norm(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
-// Texte brut d'Odin sans l'intitulé, l'enseignant ni la salle : ce qui reste (groupe, remarque,
-// « annulé », « reporté »...) — un changement là-dedans est signalé comme « infos modifiées ».
-function extraInfo(e) {
-  let r = norm(e.raw);
-  [e.title, e.teacher, e.room].forEach((part) => { if (part) r = r.split(norm(part)).join(" "); });
-  return norm(r.replace(/enseignants?\s*:|salle\s*:/gi, " "));
-}
-function eventSnapshot(e) { return { date: e.date, year: e.year, month: e.month, day: e.day, startH: e.startH, startM: e.startM, endH: e.endH, endM: e.endM, title: e.title, room: e.room, teacher: e.teacher }; }
-
-function compareEvents(o, e) {
-  const details = [], kinds = new Set();
-  if (o.date !== e.date) { kinds.add("moved"); details.push(`Jour : ${fmtDayShort(o)} → ${fmtDayShort(e)}`); }
-  if (o.startH !== e.startH || o.startM !== e.startM) { kinds.add("moved"); details.push(`Horaire : ${fmtRange(o)} → ${fmtRange(e)}`); }
-  else if (o.endH !== e.endH || o.endM !== e.endM) { kinds.add("time"); details.push(`Horaire : ${fmtRange(o)} → ${fmtRange(e)}`); }
-  if (norm(o.title) !== norm(e.title)) { kinds.add("title"); details.push(`Intitulé : ${o.title} → ${e.title}`); }
-  if (norm(o.room) !== norm(e.room)) { kinds.add("room"); details.push(`Salle : ${o.room || "—"} → ${e.room || "—"}`); }
-  if (norm(o.teacher) !== norm(e.teacher)) { kinds.add("teacher"); details.push(`Enseignant : ${o.teacher || "—"} → ${e.teacher || "—"}`); }
-  if (o.raw !== undefined && e.raw !== undefined && extraInfo(o) !== extraInfo(e) && (extraInfo(o) || extraInfo(e))) {
-    kinds.add("info"); details.push(`Infos : ${extraInfo(o) || "—"} → ${extraInfo(e) || "—"}`);
-  }
-  if (!kinds.size) return null;
-  // Badge principal : ce qui compte le plus pour l'étudiant (où et quand aller).
-  const type = ["moved", "room", "time", "title", "teacher", "info"].find((k) => kinds.has(k));
-  return { type, kinds: [...kinds], details, before: eventSnapshot(o) };
-}
-
-function diffEvents(prev, next) {
-  if (!prev.length || !next.length) return [];
-  const t = new Date();
-  const today = dateKey(t.getFullYear(), t.getMonth(), t.getDate());
-  const span = (evs) => evs.reduce((r, e) => [e.date < r[0] ? e.date : r[0], e.date > r[1] ? e.date : r[1]], [evs[0].date, evs[0].date]);
-  const [p0, p1] = span(prev), [n0, n1] = span(next);
-  const lo = [p0, n0, today].sort()[2], hi = [p1, n1].sort()[0];
-  if (lo > hi) return [];
-  const inRange = (e) => e.date >= lo && e.date <= hi;
-  const P = prev.filter(inRange), N = next.filter(inRange);
-  const usedP = new Set(), usedN = new Set(), out = [];
-  const pair = (test, score) => {
-    N.forEach((e, ni) => {
-      if (usedN.has(ni)) return;
-      let best = -1, bestScore = Infinity;
-      P.forEach((o, pi) => {
-        if (usedP.has(pi) || !test(o, e)) return;
-        const s = score ? score(o, e) : 0;
-        if (s < bestScore) { best = pi; bestScore = s; }
-      });
-      if (best < 0) return;
-      usedP.add(best); usedN.add(ni);
-      const c = compareEvents(P[best], e);
-      if (c) out.push({ ...c, key: eventKey(e), ev: e });
-    });
-  };
-  const startMin = (e) => e.startH * 60 + e.startM;
-  pair((o, e) => o.date === e.date && startMin(o) === startMin(e) && norm(o.title) === norm(e.title));
-  pair((o, e) => o.date === e.date && norm(o.title) === norm(e.title), (o, e) => Math.abs(startMin(o) - startMin(e)));
-  pair((o, e) => o.date === e.date && startMin(o) === startMin(e) && o.endH === e.endH && o.endM === e.endM);
-  pair((o, e) => norm(o.title) === norm(e.title) && dayGap(o, e) <= 7, (o, e) => dayGap(o, e) * 1440 + Math.abs(startMin(o) - startMin(e)));
-  N.forEach((e, ni) => { if (!usedN.has(ni)) out.push({ type: "added", key: eventKey(e), ev: e, details: [`${fmtDayShort(e)} ${fmtRange(e)}${e.room ? ", salle " + e.room : ""}`] }); });
-  P.forEach((o, pi) => { if (!usedP.has(pi)) out.push({ type: "cancelled", key: eventKey(o), ev: o, details: [`${fmtDayShort(o)} ${fmtRange(o)}${o.room ? ", salle " + o.room : ""}`] }); });
-  return out;
-}
+const CHANGE_LABELS_BG = UCA_EDTDIFF.LABELS;
+const diffEvents = UCA_EDTDIFF.diffEvents;
 
 async function applyEdtChanges(prev, next) {
   const found = diffEvents(prev, next);
@@ -1580,11 +1512,7 @@ async function applyEdtChanges(prev, next) {
     && (c.type === "cancelled" ? !nextKeys.has(c.key) : nextKeys.has(c.key)));
   const all = kept.concat(found.map((c) => ({ ...c, at: now })));
   await chrome.storage.local.set({ uca_edt_changes: all });
-  await logActivity(found.filter((c) => c.ev).map((c, i) => ({
-    id: `edt|${now}|${i}|${c.key}`, at: now, kind: "edt", type: c.type, day: c.ev.date, past: eventEnd(c.ev) <= now,
-    title: `${CHANGE_LABELS_BG[c.type]} : ${c.ev.title}`,
-    text: [fmtEvShort(c.ev)].concat(c.type !== "added" && c.type !== "cancelled" && c.details ? c.details : []).join(" — "),
-  })));
+  await logActivity(UCA_EDTDIFF.activityEntries(found, now));
   if (found.length && !manualSync) await notifyEdtChanges(found);
   return found;
 }

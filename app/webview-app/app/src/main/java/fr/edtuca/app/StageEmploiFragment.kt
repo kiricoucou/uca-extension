@@ -24,14 +24,9 @@ class StageEmploiFragment : Fragment() {
             parentFragmentManager.popBackStack()
         }
 
-        root.findViewById<View>(R.id.btnPstage)?.setOnClickListener { openUrl("https://ent.uca.fr/") }
-        root.findViewById<View>(R.id.btnOffresUca)?.setOnClickListener { openUrl("https://www.uca.fr/formation/orientation-et-insertion-professionnelle") }
-        root.findViewById<View>(R.id.btn1j1s)?.setOnClickListener { openUrl("https://www.1jeune1solution.gouv.fr/") }
+        root.findViewById<View>(R.id.btnPstage)?.setOnClickListener { WebPageFragment.open(requireActivity() as MainActivity, "https://ent.uca.fr/", "ENT") }
+        root.findViewById<View>(R.id.btnOffresUca)?.setOnClickListener { WebPageFragment.open(requireActivity() as MainActivity, "https://www.uca.fr/formation/orientation-et-insertion-professionnelle", "Insertion UCA") }
+        root.findViewById<View>(R.id.btn1j1s)?.setOnClickListener { WebPageFragment.open(requireActivity() as MainActivity, "https://www.1jeune1solution.gouv.fr/", "1 jeune 1 solution") }
         return root
-    }
-
-    private fun openUrl(url: String) {
-        try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
-        catch (_: Exception) { Toast.makeText(requireContext(), "Aucune application pour ouvrir ce lien.", Toast.LENGTH_SHORT).show() }
     }
 }

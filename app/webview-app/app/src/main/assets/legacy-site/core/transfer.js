@@ -185,6 +185,17 @@ async function applyImport(snap) {
     });
     out.uca_grade_notes = merged;
   }
+  // Courbe, dates d'apparition des notes, notes de cours et devoirs : un import complète, il n'efface rien.
+  const mine = await chrome.storage.local.get(["uca_notes_history", "uca_notes_seen", "uca_notes", "uca_tasks"]);
+  if (root.UCA_GRADES && root.UCA_GRADES.mergeHistory) {
+    if (mine.uca_notes_history || out.uca_notes_history) out.uca_notes_history = root.UCA_GRADES.mergeHistory(mine.uca_notes_history, out.uca_notes_history);
+    if (mine.uca_notes_seen && out.uca_notes_seen) out.uca_notes_seen = root.UCA_GRADES.mergeSeen(mine.uca_notes_seen, out.uca_notes_seen);
+  } else { delete out.uca_notes_history; }
+  if (mine.uca_notes && out.uca_notes) out.uca_notes = Object.assign({}, out.uca_notes, mine.uca_notes);
+  if (Array.isArray(mine.uca_tasks) && Array.isArray(out.uca_tasks)) {
+    const ids = new Set(mine.uca_tasks.map((t) => t && t.id));
+    out.uca_tasks = mine.uca_tasks.concat(out.uca_tasks.filter((t) => t && !ids.has(t.id)));
+  }
   if (uca_design) delete out.uca_design;
   // Notes Moodle : les décisions prises sur cet appareil ne sont jamais remplacées en bloc.
   if (uca_moodle && uca_moodle.items) {

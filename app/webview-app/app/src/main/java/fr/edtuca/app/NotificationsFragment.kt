@@ -1,7 +1,5 @@
 package fr.edtuca.app
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -49,13 +47,7 @@ class NotificationsFragment : Fragment() {
         }
 
         root.findViewById<View>(R.id.rowNotifAbsences)?.setOnClickListener {
-            try {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://odin.iut.uca.fr/etudiants/?p=absences"))
-                startActivity(intent)
-            } catch (e: Exception) {
-                parentFragmentManager.popBackStack()
-                bottomNav.selectedItemId = R.id.nav_etudes
-            }
+            act.openSubScreen(WebPageFragment.of("https://odin.iut.uca.fr/etudiants/?p=absences", "Odin"))
         }
 
         root.findViewById<View>(R.id.rowNotifZimbra)?.setOnClickListener {
@@ -88,7 +80,7 @@ class NotificationsFragment : Fragment() {
                 containerNotifs.visibility = View.GONE
                 (emptyState as? ViewGroup)?.let { g ->
                     for (n in 0 until g.childCount) (g.getChildAt(n) as? TextView)?.let { t ->
-                        if (n == 1) t.text = if (PrefsStore.isLoggedIn(ctx)) "Aucune notification pour l'instant. Un nouveau mail ou une nouvelle note apparaîtra ici." else t.text
+                        if (n == 1) t.text = if (PrefsStore.isLoggedIn(ctx)) "Aucune notification pour l'instant. Un nouveau mail, une nouvelle note, un changement de cours ou une absence apparaîtra ici." else t.text
                     }
                 }
                 return
@@ -125,12 +117,14 @@ class NotificationsFragment : Fragment() {
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(10) }
                     isClickable = true
                     setOnClickListener {
+                        NotifStore.markRead(ctx, it0)
                         parentFragmentManager.popBackStack()
-                        if (it0.type == "mail") act.openSubScreen(MailFragment()) else bottomNav.selectedItemId = R.id.nav_etudes
+                        if (it0.type == "mail") act.openSubScreen(MailFragment())
+                        else bottomNav.selectedItemId = if (it0.type == "edt" || it0.type == "absence") R.id.nav_agenda else R.id.nav_etudes
                     }
                 }
                 row.addView(TextView(ctx).apply {
-                    text = (if (it0.kept) "★ " else "") + (if (it0.type == "mail") "✉️ " else "🎓 ") + it0.title
+                    text = (if (it0.kept) "★ " else "") + (when (it0.type) { "mail" -> "✉️ "; "edt" -> "📅 "; "absence" -> "⚠️ "; else -> "🎓 " }) + it0.title
                     setTextColor(resources.getColor(if (it0.read) R.color.text_dim else R.color.text, null)); textSize = 15f; setTypeface(typeface, android.graphics.Typeface.BOLD)
                 })
                 row.addView(TextView(ctx).apply { text = it0.text; setTextColor(resources.getColor(R.color.text_dim, null)); textSize = 13f })

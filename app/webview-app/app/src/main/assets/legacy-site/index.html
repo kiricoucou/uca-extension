@@ -12,6 +12,7 @@
       var store = JSON.parse(localStorage.getItem('uca_store') || '{}');
       design = store.uca_design || localStorage.getItem('uca_design') || 'anime';
     } catch(e){}
+    if (['anime', 'studio', 'professionnel', 'lumen', 'carnet'].indexOf(design) < 0) design = 'anime';
     var q = location.search;
     var hash = location.hash;
     location.replace('designs/' + design + '/agenda.html' + q + hash);

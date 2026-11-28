@@ -90,6 +90,19 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:background="@drawable/bg_card"
+                android:padding="14dp"
+                android:layout_marginBottom="12dp">
+                <TextView android:text="MES DONNÉES" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <TextView android:text="Une mise à jour garde tes données. Une désinstallation les efface : enregistre d'abord un fichier de sauvegarde. Il n'est pas chiffré et contient tes notes : garde-le pour toi." android:textColor="@color/text" android:textSize="12.5sp" android:layout_marginTop="4dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+                <Button android:id="@+id/btnExportData" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:text="Enregistrer une sauvegarde" android:textAllCaps="false" android:textColor="@color/on_accent" android:background="@drawable/bg_cta" android:textSize="12.5sp" android:textStyle="bold" />
+                <Button android:id="@+id/btnImportData" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:text="Restaurer une sauvegarde" android:textAllCaps="false" android:textColor="@color/on_accent" android:background="@drawable/bg_cta" android:textSize="12.5sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
                 android:padding="14dp">
                 <TextView android:text="COMPTE" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                 <Button
@@ -119,7 +132,7 @@
                 <TextView android:text="DIAGNOSTIC DE CONNEXION" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                 <TextView android:text="En cas de reconnexion demandée à tort : affiche l'état de ta session (noms des cookies seulement, jamais leurs valeurs) et copie-le." android:textColor="@color/text" android:textSize="12.5sp" android:layout_marginTop="4dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
                 <Button android:id="@+id/btnDiag" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:layout_marginBottom="16dp" android:text="Diagnostic de connexion" android:textColor="@color/on_accent" android:background="@drawable/bg_cta" android:textSize="12sp" android:textStyle="bold" />
-                <TextView android:text="DESIGN DE L'APPLICATION" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <TextView android:text="DESIGN DE L'AGENDA" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                 <Button
                     android:id="@+id/btnDesign"
                     android:layout_width="match_parent"
@@ -135,7 +148,7 @@
                 <Button
                     android:id="@+id/btnNotifKeep"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="wrap_content" android:minHeight="52dp" android:paddingVertical="8dp"
                     android:layout_marginTop="8dp"
                     android:layout_marginBottom="14dp"
                     android:text="Conserver les notifications"
@@ -161,7 +174,8 @@
                     <Button
                         android:id="@+id/btnCheckGithubUpdate"
                         android:layout_width="0dp"
-                        android:layout_height="40dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="56dp"
                         android:layout_weight="1"
                         android:text="Vérifier"
                         android:textColor="@color/on_accent"
@@ -172,7 +186,8 @@
                     <Button
                         android:id="@+id/btnForceUpdate"
                         android:layout_width="0dp"
-                        android:layout_height="40dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="56dp"
                         android:layout_weight="1"
                         android:layout_marginStart="8dp"
                         android:text="Forcer la mise à jour"
@@ -184,7 +199,8 @@
                     <Button
                         android:id="@+id/btnTestBlockingUpdate"
                         android:layout_width="0dp"
-                        android:layout_height="40dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="56dp"
                         android:layout_weight="1"
                         android:layout_marginStart="8dp"
                         android:text="Tester le blocage"

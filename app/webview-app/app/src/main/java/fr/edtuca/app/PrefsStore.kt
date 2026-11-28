@@ -135,15 +135,27 @@ object PrefsStore {
         p.edit().putInt("profile_schema", 2).apply()
     }
 
-    val DESIGNS = listOf("studio" to "Studio (clair, par défaut)", "anime" to "Animé (sombre turquoise)", "professionnel" to "Professionnel", "lumen" to "Lumen (verre liquide, iOS)", "carnet" to "Carnet")
+    /** Designs de l'agenda embarqués dans l'app : chacun a ses pages (legacy-site/designs) et son image (design-previews). */
+    data class Design(val id: String, val name: String, val description: String)
+
+    /** Celui qu'affiche index.html tant que rien n'a été choisi. */
+    const val DEFAULT_DESIGN = "anime"
+
+    val DESIGNS = listOf(
+        Design("anime", "Animé", "Sombre, touches turquoise"),
+        Design("studio", "Studio", "Gris sombre, boutons arrondis. Très proche de Professionnel dans l'application."),
+        Design("professionnel", "Professionnel", "Gris sombre et sobre. Très proche de Studio dans l'application."),
+        Design("lumen", "Lumen", "Effet verre, barre de vues en bas"),
+        Design("carnet", "Carnet", "Papier, écriture manuscrite, post-it")
+    )
 
     /** Design choisi (agenda de l'app), ou null s'il n'a jamais été choisi. */
     fun design(context: Context): String? =
         prefs(context).getString("design", null)?.let { id -> if (id == "bulletin") "lumen" else id } // « bulletin » est devenu « lumen »
-            ?.takeIf { id -> DESIGNS.any { it.first == id } }
+            ?.takeIf { id -> DESIGNS.any { it.id == id } }
 
     fun setDesign(context: Context, id: String) {
-        if (DESIGNS.none { it.first == id }) return
+        if (DESIGNS.none { it.id == id }) return
         prefs(context).edit().putString("design", id).apply()
     }
 

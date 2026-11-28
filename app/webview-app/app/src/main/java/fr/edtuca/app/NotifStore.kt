@@ -32,9 +32,15 @@ object NotifStore {
         }
     }
 
+    /** Écran à prévenir quand la liste change (pastille de la cloche). */
+    @Volatile var onChange: (() -> Unit)? = null
+
+    private fun changed() { onChange?.let { listener -> android.os.Handler(android.os.Looper.getMainLooper()).post(listener) } }
+
     private fun save(ctx: Context, items: List<Item>) {
         val arr = JSONArray(); items.forEach { arr.put(toJson(it)) }
         prefs(ctx).edit().putString(KEY, arr.toString()).apply()
+        changed()
     }
 
     /** Retire les notifications non gardées plus vieilles que la durée choisie (0 = illimité). Les gardées restent toujours. */
@@ -62,7 +68,21 @@ object NotifStore {
     /** Supprime tout sauf les notifications gardées. */
     fun clearExceptKept(ctx: Context) = save(ctx, list(ctx).filter { it.kept })
 
-    fun clear(ctx: Context) { prefs(ctx).edit().remove(KEY).apply() }
+    fun clear(ctx: Context) { prefs(ctx).edit().remove(KEY).apply(); changed() }
+
+    fun markRead(ctx: Context, it0: Item) = update(ctx, it0.at, it0.title) { it.copy(read = true) }
+
+    /** Changements repérés par la page : une notification chacun, ou une seule qui les résume au-delà de trois. */
+    fun postChanges(ctx: Context, json: String) {
+        val arr = try { JSONArray(json) } catch (_: Exception) { return }
+        val list = (0 until minOf(arr.length(), 200)).mapNotNull { arr.optJSONObject(it) }
+            .filter { it.optString("type") in setOf("edt", "absence") && it.optString("title").isNotBlank() }
+        if (list.size <= 3) {
+            list.forEach { post(ctx, it.optString("type"), it.optString("title").take(160), it.optString("text").take(300)) }
+        } else {
+            post(ctx, "edt", "${list.size} changements dans ton emploi du temps", list.take(3).joinToString(" · ") { it.optString("title").take(80) } + " …")
+        }
+    }
 
     private fun toJson(i: Item) = JSONObject().put("type", i.type).put("title", i.title).put("text", i.text).put("at", i.at).put("read", i.read).put("kept", i.kept)
 
@@ -75,7 +95,7 @@ object NotifStore {
             val mgr = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 mgr.createNotificationChannel(NotificationChannel(CHANNEL, "Actualités UCA", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Nouveaux mails, nouvelles notes" })
+                    .apply { description = "Nouveaux mails, nouvelles notes, changements de cours, absences" })
             }
             val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val n = NotificationCompat.Builder(ctx, CHANNEL)

@@ -26,17 +26,38 @@
         android:textSize="22sp"
         android:textStyle="bold" />
 
-    <ImageView
-        android:id="@+id/topbarBell"
-        android:layout_width="26dp"
-        android:layout_height="26dp"
-        android:layout_marginEnd="12dp"
-        android:padding="3dp"
-        android:clickable="true"
-        android:focusable="true"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:src="@drawable/ic_bell"
-        android:contentDescription="Notifications" />
+    <FrameLayout
+        android:layout_width="38dp"
+        android:layout_height="34dp"
+        android:layout_marginEnd="8dp">
+
+        <ImageView
+            android:id="@+id/topbarBell"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_gravity="bottom|start"
+            android:padding="4dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_bell"
+            android:contentDescription="Notifications" />
+
+        <TextView
+            android:id="@+id/topbarBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="18dp"
+            android:layout_gravity="top|end"
+            android:minWidth="18dp"
+            android:paddingHorizontal="4dp"
+            android:gravity="center"
+            android:background="@drawable/bg_badge"
+            android:textColor="#FFFFFF"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <ImageView
         android:id="@+id/topbarPerson"

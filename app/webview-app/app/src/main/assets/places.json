@@ -1,0 +1,1122 @@
+{
+ "checkedAt": "2026-11-28",
+ "places": [
+  {
+   "id": "r543",
+   "kind": "resto",
+   "name": "Resto U' de l'IUT",
+   "area": "Campus des Cézeaux",
+   "lat": 45.76202,
+   "lon": 3.10871,
+   "week": {
+    "1": [
+     [
+      "11:30",
+      "13:30"
+     ]
+    ],
+    "2": [
+     [
+      "11:30",
+      "13:30"
+     ]
+    ],
+    "3": [
+     [
+      "11:30",
+      "13:30"
+     ]
+    ],
+    "4": [
+     [
+      "11:30",
+      "13:30"
+     ]
+    ],
+    "5": [
+     [
+      "11:30",
+      "13:30"
+     ]
+    ]
+   },
+   "hoursText": "Resto U' : du lundi au vendredi de 11h30 à 13h30 Kiosque (vente à emporter) : du lundi au vendredi de 8h à 15h45",
+   "closed": false
+  },
+  {
+   "id": "r530",
+   "kind": "resto",
+   "name": "Resto U' Clos Saint-Jacques (Dolet)",
+   "area": "Clermont-Ferrand",
+   "lat": 45.76436,
+   "lon": 3.08675,
+   "week": {
+    "1": [
+     [
+      "11:15",
+      "13:30"
+     ],
+     [
+      "18:15",
+      "20:00"
+     ]
+    ],
+    "2": [
+     [
+      "11:15",
+      "13:30"
+     ],
+     [
+      "18:15",
+      "20:00"
+     ]
+    ],
+    "3": [
+     [
+      "11:15",
+      "13:30"
+     ],
+     [
+      "18:15",
+      "20:00"
+     ]
+    ],
+    "4": [
+     [
+      "11:15",
+      "13:30"
+     ],
+     [
+      "18:15",
+      "20:00"
+     ]
+    ],
+    "5": [
+     [
+      "11:15",
+      "13:30"
+     ],
+     [
+      "18:15",
+      "20:00"
+     ]
+    ],
+    "6": [
+     [
+      "11:30",
+      "13:00"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi de 11h15 à 13h30 Repas du soir (lun. au ven.) à partir du 01/09 : 18h15 à 20h Samedi midi : de 11h30 à 13h",
+   "closed": false
+  },
+  {
+   "id": "r533",
+   "kind": "resto",
+   "name": "Kiosque Lebon",
+   "area": "Clermont-Ferrand",
+   "lat": 45.77125,
+   "lon": 3.09288,
+   "week": {
+    "1": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "2": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "3": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "4": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "5": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi de 11h15 à 13h30",
+   "closed": false
+  },
+  {
+   "id": "r923",
+   "kind": "resto",
+   "name": "Resto U' Jaude",
+   "area": "Clermont-Ferrand",
+   "lat": 45.77347,
+   "lon": 3.08359,
+   "week": {
+    "1": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "2": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "3": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "4": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "5": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ]
+   },
+   "hoursText": "du lundi au vendredi de 11h15 à 13h30",
+   "closed": false
+  },
+  {
+   "id": "r924",
+   "kind": "resto",
+   "name": "Kiosque Sabourin",
+   "area": "Campus des Cézeaux",
+   "lat": 45.80135,
+   "lon": 3.10332,
+   "week": {
+    "1": [
+     [
+      "07:45",
+      "11:00"
+     ],
+     [
+      "11:30",
+      "15:30"
+     ]
+    ],
+    "2": [
+     [
+      "07:45",
+      "11:00"
+     ],
+     [
+      "11:30",
+      "15:30"
+     ]
+    ],
+    "3": [
+     [
+      "07:45",
+      "11:00"
+     ],
+     [
+      "11:30",
+      "15:30"
+     ]
+    ],
+    "4": [
+     [
+      "07:45",
+      "11:00"
+     ],
+     [
+      "11:30",
+      "15:30"
+     ]
+    ],
+    "5": [
+     [
+      "07:45",
+      "11:00"
+     ],
+     [
+      "11:30",
+      "15:30"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi de 7h45 à 11h et de 11h30 à 15h30",
+   "closed": false
+  },
+  {
+   "id": "r921",
+   "kind": "resto",
+   "name": "Resto U' de l'INSPÉ",
+   "area": "Clermont-Ferrand",
+   "lat": 45.77092,
+   "lon": 3.07276,
+   "week": {
+    "1": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "2": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "3": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "4": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "5": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi de 11h15 à 13h30",
+   "closed": false
+  },
+  {
+   "id": "r540",
+   "kind": "resto",
+   "name": "Resto U' Rapid'Océzo",
+   "area": "Campus des Cézeaux",
+   "lat": 45.7586,
+   "lon": 3.11371,
+   "week": {
+    "1": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "2": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "3": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "4": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "5": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi 11h15 à 13h30",
+   "closed": false
+  },
+  {
+   "id": "r534",
+   "kind": "resto",
+   "name": "Cafétéria La Terrasse",
+   "area": "Clermont-Ferrand",
+   "lat": 45.76435,
+   "lon": 3.08673,
+   "week": {
+    "1": [
+     [
+      "09:30",
+      "10:30"
+     ],
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "2": [
+     [
+      "09:30",
+      "10:30"
+     ],
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "3": [
+     [
+      "09:30",
+      "10:30"
+     ],
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "4": [
+     [
+      "09:30",
+      "10:30"
+     ],
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "5": [
+     [
+      "09:30",
+      "10:30"
+     ],
+     [
+      "11:15",
+      "13:30"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi de 11h15 à 13h30 - Vente à emporter : de 9h30 à 10h30 et de 11h15 à 13h30",
+   "closed": false
+  },
+  {
+   "id": "r541",
+   "kind": "resto",
+   "name": "Resto U' La Véranda",
+   "area": "Campus des Cézeaux",
+   "lat": 45.7586,
+   "lon": 3.11371,
+   "week": {
+    "1": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "2": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "3": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "4": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "5": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ]
+   },
+   "hoursText": "Ouverte du lundi au vendredi de 11h15 à 13h30",
+   "closed": false
+  },
+  {
+   "id": "r545",
+   "kind": "resto",
+   "name": "Les Hauts de l'Artière",
+   "area": "Campus des Cézeaux",
+   "lat": 45.76261,
+   "lon": 3.11312,
+   "week": null,
+   "hoursText": "De 11h30 à 13h30 Réservation conseillée (obligatoire au-delà de 10 personnes)",
+   "closed": true
+  },
+  {
+   "id": "r956",
+   "kind": "resto",
+   "name": "Kiosque Cratère",
+   "area": "Clermont-Ferrand",
+   "lat": 45.77104,
+   "lon": 3.09434,
+   "week": {
+    "1": [
+     [
+      "08:30",
+      "14:30"
+     ]
+    ],
+    "2": [
+     [
+      "08:30",
+      "14:30"
+     ]
+    ],
+    "3": [
+     [
+      "08:30",
+      "14:30"
+     ]
+    ],
+    "4": [
+     [
+      "08:30",
+      "14:30"
+     ]
+    ],
+    "5": [
+     [
+      "08:30",
+      "14:30"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi de 8h30 à 14h30",
+   "closed": true
+  },
+  {
+   "id": "r535",
+   "kind": "resto",
+   "name": "Kiosque Estaing",
+   "area": "Clermont-Ferrand",
+   "lat": 45.78705,
+   "lon": 3.11198,
+   "week": {
+    "1": [
+     [
+      "10:30",
+      "14:00"
+     ]
+    ],
+    "2": [
+     [
+      "10:30",
+      "14:00"
+     ]
+    ],
+    "3": [
+     [
+      "10:30",
+      "14:00"
+     ]
+    ],
+    "4": [
+     [
+      "10:30",
+      "14:00"
+     ]
+    ],
+    "5": [
+     [
+      "10:30",
+      "14:00"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi de 10h30 à 14h",
+   "closed": false
+  },
+  {
+   "id": "r539",
+   "kind": "resto",
+   "name": "Resto U' Plat'Océzo",
+   "area": "Campus des Cézeaux",
+   "lat": 45.7586,
+   "lon": 3.11371,
+   "week": {
+    "1": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "2": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "3": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "4": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "5": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi 11h15 à 13h30",
+   "closed": false
+  },
+  {
+   "id": "r937",
+   "kind": "resto",
+   "name": "Kiosque Le Dunant",
+   "area": "Clermont-Ferrand",
+   "lat": 45.75955,
+   "lon": 3.08972,
+   "week": {
+    "1": [
+     [
+      "07:30",
+      "18:00"
+     ]
+    ],
+    "2": [
+     [
+      "07:30",
+      "18:00"
+     ]
+    ],
+    "3": [
+     [
+      "07:30",
+      "18:00"
+     ]
+    ],
+    "4": [
+     [
+      "07:30",
+      "18:00"
+     ]
+    ],
+    "5": [
+     [
+      "07:30",
+      "18:00"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi 7h30 à 18h",
+   "closed": false
+  },
+  {
+   "id": "r531",
+   "kind": "resto",
+   "name": "Resto U' Le Cratère",
+   "area": "Clermont-Ferrand",
+   "lat": 45.77104,
+   "lon": 3.09434,
+   "week": {
+    "1": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "2": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "3": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "4": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "5": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi de 11h15 à 13h30",
+   "closed": false
+  },
+  {
+   "id": "r532",
+   "kind": "resto",
+   "name": "Resto U' Le Manège",
+   "area": "Clermont-Ferrand",
+   "lat": 45.77447,
+   "lon": 3.09228,
+   "week": {
+    "1": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "2": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "3": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "4": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "5": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi de 11h15 à 13h30",
+   "closed": false
+  },
+  {
+   "id": "r536",
+   "kind": "resto",
+   "name": "Resto U' Le Dunant",
+   "area": "Clermont-Ferrand",
+   "lat": 45.76058,
+   "lon": 3.08866,
+   "week": {
+    "1": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "2": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "3": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "4": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ],
+    "5": [
+     [
+      "11:15",
+      "13:30"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi de 11h15 à 13h30",
+   "closed": false
+  },
+  {
+   "id": "r538",
+   "kind": "resto",
+   "name": "Resto U' Rest'Océzo",
+   "area": "Campus des Cézeaux",
+   "lat": 45.7586,
+   "lon": 3.11371,
+   "week": {
+    "1": [
+     [
+      "11:15",
+      "13:30"
+     ],
+     [
+      "18:15",
+      "20:00"
+     ]
+    ],
+    "2": [
+     [
+      "11:15",
+      "13:30"
+     ],
+     [
+      "18:15",
+      "20:00"
+     ]
+    ],
+    "3": [
+     [
+      "11:15",
+      "13:30"
+     ],
+     [
+      "18:15",
+      "20:00"
+     ]
+    ],
+    "4": [
+     [
+      "11:15",
+      "13:30"
+     ],
+     [
+      "18:15",
+      "20:00"
+     ]
+    ],
+    "5": [
+     [
+      "11:15",
+      "13:30"
+     ],
+     [
+      "18:15",
+      "20:00"
+     ]
+    ],
+    "6": [
+     [
+      "11:30",
+      "13:00"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi 11h15 à 13h30 et de 18h15 à 20h le samedi de 11h30 à 13h",
+   "closed": false
+  },
+  {
+   "id": "r542",
+   "kind": "resto",
+   "name": "Cafétéria Le Saxo",
+   "area": "Campus des Cézeaux",
+   "lat": 45.75998,
+   "lon": 3.11341,
+   "week": {
+    "1": [
+     [
+      "11:30",
+      "13:30"
+     ]
+    ],
+    "2": [
+     [
+      "11:30",
+      "13:30"
+     ]
+    ],
+    "3": [
+     [
+      "11:30",
+      "13:30"
+     ]
+    ],
+    "4": [
+     [
+      "11:30",
+      "13:30"
+     ]
+    ],
+    "5": [
+     [
+      "11:30",
+      "13:30"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi de 11h30 à 13h30",
+   "closed": false
+  },
+  {
+   "id": "r963",
+   "kind": "resto",
+   "name": "Crous & Go' Le Saxo",
+   "area": "Campus des Cézeaux",
+   "lat": 45.75998,
+   "lon": 3.11341,
+   "week": {
+    "1": [
+     [
+      "09:00",
+      "18:00"
+     ]
+    ],
+    "2": [
+     [
+      "09:00",
+      "18:00"
+     ]
+    ],
+    "3": [
+     [
+      "09:00",
+      "18:00"
+     ]
+    ],
+    "4": [
+     [
+      "09:00",
+      "18:00"
+     ]
+    ],
+    "5": [
+     [
+      "09:00",
+      "18:00"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi de 9h à 18h",
+   "closed": false
+  },
+  {
+   "id": "r938",
+   "kind": "resto",
+   "name": "Crous & Go' Le Manège",
+   "area": "Clermont-Ferrand",
+   "lat": 45.77447,
+   "lon": 3.09228,
+   "week": {
+    "1": [
+     [
+      "09:00",
+      "14:30"
+     ]
+    ],
+    "2": [
+     [
+      "09:00",
+      "14:30"
+     ]
+    ],
+    "3": [
+     [
+      "09:00",
+      "14:30"
+     ]
+    ],
+    "4": [
+     [
+      "09:00",
+      "14:30"
+     ]
+    ],
+    "5": [
+     [
+      "09:00",
+      "14:30"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi de 9h à 14h30",
+   "closed": false
+  },
+  {
+   "id": "r1344",
+   "kind": "resto",
+   "name": "Crous & Go' Le KAP",
+   "area": "Clermont-Ferrand",
+   "lat": 45.76708,
+   "lon": 3.08698,
+   "week": {
+    "1": [
+     [
+      "08:00",
+      "18:00"
+     ]
+    ],
+    "2": [
+     [
+      "08:00",
+      "18:00"
+     ]
+    ],
+    "3": [
+     [
+      "08:00",
+      "18:00"
+     ]
+    ],
+    "4": [
+     [
+      "08:00",
+      "18:00"
+     ]
+    ],
+    "5": [
+     [
+      "08:00",
+      "18:00"
+     ]
+    ],
+    "6": [
+     [
+      "08:30",
+      "14:00"
+     ]
+    ]
+   },
+   "hoursText": "Du lundi au vendredi 8h à 18h + samedi de 8h30 à 14h",
+   "closed": false
+  },
+  {
+   "id": "bu-sciences",
+   "kind": "bu",
+   "name": "BU Sciences",
+   "area": "6 place Vasarely · Aubière (Cézeaux)",
+   "lat": 45.7602,
+   "lon": 3.114,
+   "bu": "Sciences",
+   "page": "https://bu.uca.fr/bibliotheques/bu-sciences"
+  },
+  {
+   "id": "bu-kap",
+   "kind": "bu",
+   "name": "Le KAP · Learning centre",
+   "area": "5 rue Kessler · Clermont-Ferrand",
+   "lat": 45.76712,
+   "lon": 3.08698,
+   "bu": "Kap",
+   "page": "https://bu.uca.fr/bibliotheques/le-kap-learning-centre"
+  },
+  {
+   "id": "bu-droit",
+   "kind": "bu",
+   "name": "BU Droit, Économie, Management",
+   "area": "1 boulevard Lafayette · Clermont-Ferrand",
+   "lat": 45.77383,
+   "lon": 3.0881,
+   "bu": "Droit-Eco",
+   "page": "https://bu.uca.fr/bibliotheques/bu-droit-economie-management"
+  },
+  {
+   "id": "bu-lafon",
+   "kind": "bu",
+   "name": "BU Marie-Hélène Lafon (Lettres)",
+   "area": "29 boulevard Gergovia · Clermont-Ferrand",
+   "lat": 45.77197,
+   "lon": 3.09176,
+   "bu": "Marie-Hélène Lafon",
+   "page": "https://bu.uca.fr/bibliotheques/bu-lettres-gergovia-rez-de-chaussee"
+  },
+  {
+   "id": "bu-sante",
+   "kind": "bu",
+   "name": "BU Santé",
+   "area": "28 place Henri Dunant · Clermont-Ferrand",
+   "lat": 45.76154,
+   "lon": 3.08959,
+   "bu": "Santé",
+   "page": "https://bu.uca.fr/bibliotheques/bu-sante"
+  },
+  {
+   "id": "bu-odonto",
+   "kind": "bu",
+   "name": "BU Odontologie",
+   "area": "2 rue de Braga · Clermont-Ferrand",
+   "lat": 45.78699,
+   "lon": 3.11182,
+   "bu": "Odontologie",
+   "page": "https://bu.uca.fr/bibliotheques/bu-odontologie"
+  },
+  {
+   "id": "bu-inspe",
+   "kind": "bu",
+   "name": "BU INSPÉ Chamalières",
+   "area": "36 avenue Jean-Jaurès · Chamalières",
+   "lat": 45.7739,
+   "lon": 3.0725,
+   "bu": "INSPE Chamalières",
+   "page": "https://bu.uca.fr/bibliotheques/bu-inspe-chamalieres"
+  },
+  {
+   "id": "isima",
+   "kind": "campus",
+   "name": "ISIMA",
+   "area": "École d'ingénieurs · Cézeaux",
+   "lat": 45.7592,
+   "lon": 3.111
+  },
+  {
+   "id": "sigma",
+   "kind": "campus",
+   "name": "SIGMA Clermont",
+   "area": "École d'ingénieurs · Cézeaux",
+   "lat": 45.7578,
+   "lon": 3.1129
+  },
+  {
+   "id": "iut",
+   "kind": "campus",
+   "name": "IUT Clermont Auvergne (Aubière)",
+   "area": "Site de Rochefeuille · Aubière",
+   "lat": 45.7628,
+   "lon": 3.1081
+  },
+  {
+   "id": "droit",
+   "kind": "campus",
+   "name": "École de Droit",
+   "area": "Cours Raymond Poincaré · Clermont-Ferrand",
+   "lat": 45.7706,
+   "lon": 3.0896
+  },
+  {
+   "id": "medecine",
+   "kind": "campus",
+   "name": "Faculté de Médecine et de Pharmacie",
+   "area": "Clermont-Ferrand",
+   "lat": 45.7589,
+   "lon": 3.0893
+  },
+  {
+   "id": "odontologie",
+   "kind": "campus",
+   "name": "Chirurgie dentaire (Odontologie)",
+   "area": "Rue de Braga · Saint-Jacques",
+   "lat": 45.7865,
+   "lon": 3.112
+  },
+  {
+   "id": "inspe",
+   "kind": "campus",
+   "name": "INSPÉ Chamalières",
+   "area": "Avenue Pasteur · Chamalières",
+   "lat": 45.7739,
+   "lon": 3.0725
+  }
+ ]
+}

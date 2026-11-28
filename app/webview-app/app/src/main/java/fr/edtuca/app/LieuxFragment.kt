@@ -13,43 +13,63 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.webkit.WebViewAssetLoader
-
-private data class Lieu(val nom: String, val resto: Boolean, val lat: Double, val lon: Double, val info: String = "")
 
 /** Écran Lieux universitaires : carte (OpenStreetMap ou Google Maps) et liste des campus, avec ouverture dans Google Maps, Waze ou OpenStreetMap. */
 class LieuxFragment : Fragment() {
 
-    // Positions relevées dans OpenStreetMap. Aucun horaire ni taux d'affluence : on n'a pas de source fiable pour ça.
-    private val lieux = listOf(
-        Lieu("BU Sciences des Cézeaux", false, 45.7602, 3.1140, "Campus des Cézeaux · Aubière"),
-        Lieu("Restaurant universitaire des Cézeaux", true, 45.7584, 3.1138, "Campus des Cézeaux · Aubière"),
-        Lieu("ISIMA", false, 45.7592, 3.1110, "École d'ingénieurs · Cézeaux"),
-        Lieu("SIGMA Clermont", false, 45.7578, 3.1129, "École d'ingénieurs · Cézeaux"),
-        Lieu("IUT Clermont Auvergne (Aubière)", false, 45.7628, 3.1081, "Site de Rochefeuille · Aubière"),
-        Lieu("École de Droit", false, 45.7706, 3.0896, "Cours Raymond Poincaré · Clermont-Ferrand"),
-        Lieu("BU Lafayette (Lettres & SHS)", false, 45.7739, 3.0880, "Clermont-Ferrand"),
-        Lieu("Faculté de Médecine et de Pharmacie", false, 45.7589, 3.0893, "Clermont-Ferrand"),
-        Lieu("Chirurgie dentaire (Odontologie)", false, 45.7865, 3.1120, "Rue de Braga · Saint-Jacques"),
-        Lieu("INSPÉ Chamalières", false, 45.7739, 3.0725, "Avenue Pasteur · Chamalières")
-    )
+    private var filter = "all"   // all | resto | bu | campus
 
-    /** Propose Google Maps, Waze ou OpenStreetMap : chaque lien s'ouvre dans l'application correspondante (aucune clé d'API). */
-    private fun openPlace(l: Lieu) {
-        val ctx = requireContext()
-        val options = arrayOf("Google Maps", "Waze", "OpenStreetMap")
-        androidx.appcompat.app.AlertDialog.Builder(ctx)
-            .setTitle(l.nom)
-            .setItems(options) { _, which ->
-                val url = when (which) {
-                    0 -> "https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lon}&travelmode=walking"
-                    1 -> "https://waze.com/ul?ll=${l.lat},${l.lon}&navigate=yes"
-                    else -> "https://www.openstreetmap.org/?mlat=${l.lat}&mlon=${l.lon}#map=17/${l.lat}/${l.lon}"
-                }
-                try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
-                catch (_: Exception) { android.widget.Toast.makeText(ctx, "Aucune application pour ouvrir ce lien.", android.widget.Toast.LENGTH_SHORT).show() }
-            }.setNegativeButton("Annuler", null).show()
+    private fun renderPlaces(root: View) {
+        val act = activity as? MainActivity ?: return
+        val order = mapOf("resto" to 0, "bu" to 1, "campus" to 2)
+        val shown = Places.all(act).filter { filter == "all" || it.kind == filter }.sortedWith(compareBy({ order[it.kind] }, { it.area != "Campus des Cézeaux" && !it.area.contains("Cézeaux") }, { it.name }))
+        val here = UserPosition.here
+        val from = here?.let { it.lat to it.lon }
+        // Position connue : du plus proche au plus éloigné.
+        val listed = if (from == null) shown else shown.sortedBy { PlaceHours.distance(from.first, from.second, it.lat, it.lon) }
+        PlaceRows.fill(act, root.findViewById(R.id.lieuxContainer), listed, from, here?.precise == false)
+        root.findViewById<TextView>(R.id.lieuxOrigin).text = when {
+            here == null -> "Calcul sur ce téléphone : ta position n'est ni enregistrée ni envoyée."
+            here.precise -> "Du plus proche au plus éloigné, à vol d'oiseau (le trajet réel est plus long)."
+            else -> "Position approximative : écart possible de plus d'un kilomètre."
+        }
+        root.findViewById<Button>(R.id.btnLieuxPosition).text = when {
+            here == null -> "📍 Voir les distances depuis ma position"
+            here.precise -> "📍 Actualiser ma position"
+            else -> "📍 Passer à la position précise"
+        }
+        val filters = root.findViewById<LinearLayout>(R.id.lieuxFilters)
+        filters.removeAllViews()
+        val density = resources.displayMetrics.density
+        listOf("all" to "Tout", "resto" to "Restos U", "bu" to "BU", "campus" to "Campus").forEach { (id, label) ->
+            filters.addView(TextView(act).apply {
+                text = label; textSize = 13f; gravity = android.view.Gravity.CENTER
+                val selected = filter == id
+                setTextColor(resources.getColor(if (selected) R.color.on_accent else R.color.text, null))
+                setBackgroundResource(if (selected) R.drawable.bg_cta else R.drawable.bg_card)
+                minHeight = (40 * density).toInt()
+                isClickable = true; isFocusable = true; isSelected = selected
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = (6 * density).toInt() }
+                setOnClickListener { filter = id; view?.let { renderPlaces(it) } }
+            })
+        }
+    }
+
+    private val askLocation = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (context?.let { UserPosition.allowed(it) } == true) locate(announce = true) else UserPosition.explainRefusal(this)
+    }
+
+    /** [announce] : dire pourquoi la position manque (après un toucher, pas à la simple ouverture de l'écran). */
+    private fun locate(announce: Boolean) {
+        val ctx = context ?: return
+        UserPosition.locate(ctx) { problem ->
+            if (problem == null) view?.let { renderPlaces(it) }
+            else if (announce) context?.let { Toast.makeText(it, problem, Toast.LENGTH_LONG).show() }
+        }
     }
 
     override fun onCreateView(
@@ -130,21 +150,16 @@ class LieuxFragment : Fragment() {
             mapContainer.visibility = View.GONE
         }
 
-        val container2 = root.findViewById<LinearLayout>(R.id.lieuxContainer)
-        for (l in lieux) {
-            val row = inflater.inflate(R.layout.item_lieu, container2, false)
-            val icon = row.findViewById<ImageView>(R.id.lieuIcon)
-            icon.setImageResource(if (l.resto) R.drawable.ic_restaurant else R.drawable.ic_library)
-            icon.setBackgroundResource(R.drawable.bg_pin)
-            row.findViewById<TextView>(R.id.lieuNom).text = l.nom
-            val statutView = row.findViewById<TextView>(R.id.lieuStatut)
-            val occView = row.findViewById<TextView>(R.id.lieuOcc)
-            statutView.text = l.info
-            statutView.setTextColor(resources.getColor(R.color.text_dim, null))
-            occView.text = "Itinéraire ›"
-            row.setOnClickListener { openPlace(l) }
-            container2.addView(row)
+        root.findViewById<View>(R.id.btnLieuxPosition).setOnClickListener {
+            // Redemander quand seule l'approximative est accordée : Android propose alors de passer à la précise.
+            if (UserPosition.allowed(requireContext()) && UserPosition.here?.precise != false) locate(announce = true)
+            else askLocation.launch(UserPosition.PERMISSIONS)
         }
+        UserPosition.forgetIfRevoked(requireContext())
+        renderPlaces(root)
+        // Déjà autorisée lors d'une visite précédente : les distances s'affichent sans redemander.
+        if (UserPosition.allowed(requireContext())) root.post { locate(announce = false) }
+        Places.refresh(requireContext()) { view?.let { renderPlaces(it) } }
 
         return root
     }

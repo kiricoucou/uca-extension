@@ -65,6 +65,42 @@ class UcaBridge(private val host: Activity, private val listener: UcaSyncRequest
         if (count in 1..400) host.runOnUiThread { listener.onMoodlePending(count) }
     }
 
+    /** Garde des données (UserBackup.kt). Appels synchrones : la restauration doit finir avant que la page lise ses données. */
+    @JavascriptInterface
+    fun saveBackup(json: String) {
+        UserBackup.save(host.applicationContext, json)
+    }
+
+    @JavascriptInterface
+    fun loadBackup(): String = UserBackup.load(host.applicationContext)
+
+    /** Fichier de sauvegarde choisi dans les Préférences, à fusionner par la page. */
+    @JavascriptInterface
+    fun pendingImport(): String = UserBackup.pendingImport(host.applicationContext)
+
+    @JavascriptInterface
+    fun finishImport(ok: Boolean, message: String) {
+        UserBackup.finishImport(host.applicationContext)
+        host.runOnUiThread {
+            val text = if (ok) "Sauvegarde restaurée." else "Restauration impossible : ${message.take(160)}"
+            android.widget.Toast.makeText(host, text, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Changements repérés par la page (emploi du temps, absences) : liste de { type, title, text }. */
+    @JavascriptInterface
+    fun notifyChanges(json: String) {
+        host.runOnUiThread { NotifStore.postChanges(host.applicationContext, json) }
+    }
+
+    @JavascriptInterface
+    fun unreadCount(): Int = NotifStore.unread(host.applicationContext)
+
+    @JavascriptInterface
+    fun openNotifications() {
+        host.runOnUiThread { (host as? MainActivity)?.openSubScreen(NotificationsFragment()) }
+    }
+
     @JavascriptInterface
     fun onEventsUpdated(json: String) {
         host.runOnUiThread { listener.onEventsUpdated(json) }

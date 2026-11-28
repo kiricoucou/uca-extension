@@ -39,7 +39,8 @@
         "src": "designs/anime/previews/6-detail.jpg",
         "label": "Détail d'un cours et note perso"
       }
-    ]
+    ],
+    "logo": "designs/anime/svg/logo.svg"
   },
   {
     "id": "professionnel",
@@ -81,7 +82,51 @@
         "src": "designs/professionnel/previews/6-detail.jpg",
         "label": "Détail d'un cours et note perso"
       }
-    ]
+    ],
+    "logo": "designs/professionnel/svg/logo.svg"
+  },
+  {
+    "id": "carnet",
+    "name": "Design carnet",
+    "description": "Papier crème, écriture manuscrite, cours en post-it",
+    "folder": "designs/carnet",
+    "badgeColor": "#2f4fa2",
+    "preview": {
+      "background": "#f6f0e1",
+      "surface": "#fffaf0",
+      "accent": "#2f4fa2",
+      "text": "#2d2a26",
+      "textDim": "#6e6658",
+      "border": "#e2d5b8",
+      "onAccent": "#ffffff"
+    },
+    "screenshots": [
+      {
+        "src": "designs/carnet/previews/1-semaine.jpg",
+        "label": "Agenda de la semaine"
+      },
+      {
+        "src": "designs/carnet/previews/2-notes.jpg",
+        "label": "Relevé de notes et moyenne"
+      },
+      {
+        "src": "designs/carnet/previews/3-popup.jpg",
+        "label": "Popup de la barre d'outils"
+      },
+      {
+        "src": "designs/carnet/previews/4-mobile.jpg",
+        "label": "Vue Jour sur téléphone"
+      },
+      {
+        "src": "designs/carnet/previews/5-mois.jpg",
+        "label": "Vue Mois"
+      },
+      {
+        "src": "designs/carnet/previews/6-detail.jpg",
+        "label": "Détail d'un cours et note perso"
+      }
+    ],
+    "logo": "designs/carnet/svg/logo.svg"
   },
   {
     "id": "lumen",
@@ -126,48 +171,50 @@
         "src": "designs/lumen/previews/6-detail.jpg",
         "label": "Détail d'un cours et note perso"
       }
-    ]
+    ],
+    "logo": "designs/lumen/svg/logo.svg"
   },
   {
-    "id": "carnet",
-    "name": "Design carnet",
-    "description": "Papier crème, écriture manuscrite, cours en post-it",
-    "folder": "designs/carnet",
-    "badgeColor": "#2f4fa2",
+    "id": "studio",
+    "name": "Design Studio",
+    "description": "Tableau de bord clair, panneaux arrondis, cartes pastel : le style par défaut",
+    "folder": "designs/studio",
+    "badgeColor": "#17323c",
     "preview": {
-      "background": "#f6f0e1",
-      "surface": "#fffaf0",
-      "accent": "#2f4fa2",
-      "text": "#2d2a26",
-      "textDim": "#6e6658",
-      "border": "#e2d5b8",
+      "background": "#f4f4f7",
+      "surface": "#ffffff",
+      "accent": "#17323c",
+      "text": "#16181d",
+      "textDim": "#6b6f7a",
+      "border": "#ececf1",
       "onAccent": "#ffffff"
     },
     "screenshots": [
       {
-        "src": "designs/carnet/previews/1-semaine.jpg",
+        "src": "designs/studio/previews/1-semaine.jpg",
         "label": "Agenda de la semaine"
       },
       {
-        "src": "designs/carnet/previews/2-notes.jpg",
+        "src": "designs/studio/previews/2-notes.jpg",
         "label": "Relevé de notes et moyenne"
       },
       {
-        "src": "designs/carnet/previews/3-popup.jpg",
+        "src": "designs/studio/previews/3-popup.jpg",
         "label": "Popup de la barre d'outils"
       },
       {
-        "src": "designs/carnet/previews/4-mobile.jpg",
+        "src": "designs/studio/previews/4-mobile.jpg",
         "label": "Vue Jour sur téléphone"
       },
       {
-        "src": "designs/carnet/previews/5-mois.jpg",
+        "src": "designs/studio/previews/5-mois.jpg",
         "label": "Vue Mois"
       },
       {
-        "src": "designs/carnet/previews/6-detail.jpg",
+        "src": "designs/studio/previews/6-detail.jpg",
         "label": "Détail d'un cours et note perso"
       }
-    ]
+    ],
+    "logo": "designs/studio/svg/logo.svg"
   }
 ]

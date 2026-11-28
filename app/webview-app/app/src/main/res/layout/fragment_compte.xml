@@ -254,7 +254,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"/>
                 <TextView
-                    android:text="Déconnecte la session CAS Odin et efface le cache local sécurisé"
+                    android:text="Ferme la session Odin. Tu choisis ensuite de garder tes données sur ce téléphone ou de tout effacer."
                     android:textColor="@color/text_dim"
                     android:textSize="12.5sp"
                     android:layout_marginTop="3dp"

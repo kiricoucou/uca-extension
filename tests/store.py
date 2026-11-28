@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -124,8 +125,14 @@ def main():
         # --- paquet de développement : la vérification GitHub existe toujours
         ctx, sw, base = launch(p, viewport={"width": 1100, "height": 800})
         ctx.route("https://raw.githubusercontent.com/**", lambda r: r.fulfill(status=200, headers={"access-control-allow-origin": "*"}, content_type="application/json", body=json.dumps({"version": "9.9.9"})))
-        sw.evaluate("() => checkForUpdate()")
-        d = sw.evaluate("() => chrome.storage.local.get(['uca_store_build', 'uca_update_available', 'uca_latest_version'])")
+        # La vérification lancée au démarrage de l'extension part avant la réponse factice ci-dessus et peut se terminer
+        # après la nôtre, en réécrivant le résultat : on revérifie jusqu'à ce qu'elle soit passée.
+        for _ in range(8):
+            sw.evaluate("() => checkForUpdate()")
+            time.sleep(1.5)
+            d = sw.evaluate("() => chrome.storage.local.get(['uca_store_build', 'uca_update_available', 'uca_latest_version'])")
+            if d.get("uca_latest_version") == "9.9.9":
+                break
         check("paquet de développement : vérification GitHub conservée", d.get("uca_update_available") is True and d.get("uca_latest_version") == "9.9.9" and not d.get("uca_store_build"), str(d))
 
         # --- exemple du relecteur : de fausses données sans compte UCA

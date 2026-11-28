@@ -30,6 +30,7 @@ import org.json.JSONObject
 class AgendaFragment : Fragment(), UcaSyncRequestListener {
 
     companion object {
+        private val DESIGN_PATH = Regex("/designs/([a-z]+)/")
         private const val ASSET_HOST = "appassets.androidplatform.net"
         private const val ASSET_PREFIX = "/assets/legacy-site/"
         private val ALLOWED_SYNC_MODES = setOf("resync", "login")
@@ -97,6 +98,11 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
             .putExtra(LoginActivity.EXTRA_SKIP_LOGIN_PAGES, true))
     }
 
+    /** Pastille de la cloche affichée dans la page de l'agenda. */
+    fun showUnread(count: Int) {
+        if (isAdded && view != null) webView.evaluateJavascript("window.UCA_setUnread && window.UCA_setUnread($count)", null)
+    }
+
     override fun onMoodlePending(count: Int) {
         val ctx = context?.applicationContext ?: return
         NotifStore.post(ctx, "note", if (count > 1) "$count notes Moodle à valider" else "1 note Moodle à valider",
@@ -143,6 +149,11 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
             }
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                // « Changer de design » dans le menu de l'agenda : même liste illustrée que dans les Préférences.
+                if (request.url.host == ASSET_HOST && request.url.path == ASSET_PREFIX + "choose.html") {
+                    (activity as? MainActivity)?.openSubScreen(DesignPickerFragment())
+                    return true
+                }
                 if (request.url.scheme == "https" && request.url.host == ASSET_HOST &&
                     (request.url.path ?: "").startsWith(ASSET_PREFIX)) return false
                 // Liens externes (Odin, etc.) : navigateur du téléphone, jamais dans cette WebView.
@@ -150,6 +161,17 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
                     try { startActivity(Intent(Intent.ACTION_VIEW, request.url)) } catch (_: Exception) { }
                 }
                 return true
+            }
+
+            // Page d'un design introuvable ou illisible : on revient au design par défaut au lieu de rester bloqué.
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                if (!request.isForMainFrame || request.url.host != ASSET_HOST) return
+                val broken = DESIGN_PATH.find(request.url.path ?: "")?.groupValues?.get(1) ?: return
+                if (broken == PrefsStore.DEFAULT_DESIGN) return
+                val ctx = context ?: return
+                PrefsStore.setDesign(ctx, PrefsStore.DEFAULT_DESIGN)
+                android.widget.Toast.makeText(ctx, "Ce design ne s'ouvre pas : retour au design par défaut.", android.widget.Toast.LENGTH_LONG).show()
+                view.post { if (isAdded) view.loadUrl("https://$ASSET_HOST${ASSET_PREFIX}designs/${PrefsStore.DEFAULT_DESIGN}/agenda.html") }
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
@@ -177,7 +199,7 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
     /** Si le design choisi dans les Préférences n'est pas celui affiché, on bascule l'agenda dessus (identifiant vérifié). */
     private fun applyChosenDesign(view: WebView, url: String) {
         val wanted = PrefsStore.design(requireContext()) ?: return
-        val shown = Regex("/designs/([a-z]+)/").find(url)?.groupValues?.get(1) ?: return
+        val shown = DESIGN_PATH.find(url)?.groupValues?.get(1) ?: return
         if (shown == wanted) return
         view.evaluateJavascript(
             "(function(){try{var s=JSON.parse(localStorage.getItem('uca_store')||'{}');s.uca_design='" + wanted + "';" +
@@ -333,6 +355,7 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
     /** La page vient de changer de design (menu « Changer de design ») : on s'en souvient pour toute l'app. */
     override fun onDesignChanged(id: String) {
         if (isAdded) PrefsStore.setDesign(requireContext(), id)
+        activity?.runOnUiThread { (activity as? MainActivity)?.placeSessionBanner() }
     }
 
     /** Appelé depuis UcaBridge (window.__ucaOnEvents côté JS) à chaque rendu du calendrier. */

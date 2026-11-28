@@ -43,15 +43,23 @@
 <script>
   // Positions relevées dans OpenStreetMap (recherche de chaque lieu par son nom).
   const CAMPUS_PLACES = [
-    { nom: "BU Sciences des Cézeaux", lat: 45.7602, lon: 3.1140, type: "bu", desc: "Campus des Cézeaux · Aubière" },
-    { nom: "Restaurant universitaire des Cézeaux", lat: 45.7584, lon: 3.1138, type: "resto", desc: "Campus des Cézeaux · Aubière" },
-    { nom: "ISIMA", lat: 45.7592, lon: 3.1110, type: "campus", desc: "École d'ingénieurs · Campus des Cézeaux" },
-    { nom: "SIGMA Clermont", lat: 45.7578, lon: 3.1129, type: "campus", desc: "École d'ingénieurs · Campus des Cézeaux" },
+    { nom: "Resto U' de l'IUT", lat: 45.76202, lon: 3.10871, type: "resto", desc: "Campus des Cézeaux" },
+    { nom: "Resto U' Clos Saint-Jacques (Dolet)", lat: 45.76436, lon: 3.08675, type: "resto", desc: "Clermont-Ferrand" },
+    { nom: "Resto U' Le Cratère", lat: 45.77104, lon: 3.09434, type: "resto", desc: "Clermont-Ferrand" },
+    { nom: "Resto U' Rest'Océzo", lat: 45.7586, lon: 3.11371, type: "resto", desc: "Campus des Cézeaux" },
+    { nom: "BU Sciences", lat: 45.7602, lon: 3.114, type: "bu", desc: "6 place Vasarely · Aubière (Cézeaux)" },
+    { nom: "Le KAP · Learning centre", lat: 45.76712, lon: 3.08698, type: "bu", desc: "5 rue Kessler · Clermont-Ferrand" },
+    { nom: "BU Droit, Économie, Management", lat: 45.77383, lon: 3.0881, type: "bu", desc: "1 boulevard Lafayette · Clermont-Ferrand" },
+    { nom: "BU Marie-Hélène Lafon (Lettres)", lat: 45.77197, lon: 3.09176, type: "bu", desc: "29 boulevard Gergovia · Clermont-Ferrand" },
+    { nom: "BU Santé", lat: 45.76154, lon: 3.08959, type: "bu", desc: "28 place Henri Dunant · Clermont-Ferrand" },
+    { nom: "BU Odontologie", lat: 45.78699, lon: 3.11182, type: "bu", desc: "2 rue de Braga · Clermont-Ferrand" },
+    { nom: "BU INSPÉ Chamalières", lat: 45.7739, lon: 3.0725, type: "bu", desc: "36 avenue Jean-Jaurès · Chamalières" },
+    { nom: "ISIMA", lat: 45.7592, lon: 3.111, type: "campus", desc: "École d'ingénieurs · Cézeaux" },
+    { nom: "SIGMA Clermont", lat: 45.7578, lon: 3.1129, type: "campus", desc: "École d'ingénieurs · Cézeaux" },
     { nom: "IUT Clermont Auvergne (Aubière)", lat: 45.7628, lon: 3.1081, type: "campus", desc: "Site de Rochefeuille · Aubière" },
     { nom: "École de Droit", lat: 45.7706, lon: 3.0896, type: "campus", desc: "Cours Raymond Poincaré · Clermont-Ferrand" },
-    { nom: "BU Lafayette (Lettres & SHS)", lat: 45.7739, lon: 3.0880, type: "bu", desc: "Clermont-Ferrand" },
     { nom: "Faculté de Médecine et de Pharmacie", lat: 45.7589, lon: 3.0893, type: "campus", desc: "Clermont-Ferrand" },
-    { nom: "Chirurgie dentaire (Odontologie)", lat: 45.7865, lon: 3.1120, type: "campus", desc: "Rue de Braga · Saint-Jacques" },
+    { nom: "Chirurgie dentaire (Odontologie)", lat: 45.7865, lon: 3.112, type: "campus", desc: "Rue de Braga · Saint-Jacques" },
     { nom: "INSPÉ Chamalières", lat: 45.7739, lon: 3.0725, type: "campus", desc: "Avenue Pasteur · Chamalières" }
   ];
   const enc = encodeURIComponent;

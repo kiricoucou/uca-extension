@@ -474,8 +474,18 @@ async function onAction(act, el) {
   else if (act === "update") await checkUpdates(true);
   else if (act === "applyUpdate") await applyUpdate();
   else if (act === "logout") {
-    // Même effet que « Se déconnecter » de l'app Android : tout ce qui est enregistré sur l'appareil est effacé.
-    if (!confirm("Effacer emploi du temps, notes, absences et réglages de cet appareil ?")) return;
+    // Rien n'est effacé sans un choix explicite, après avoir pu enregistrer ses données.
+    $("sheet").innerHTML = '<h2>Effacer les données de cet appareil ?</h2><p class="small muted" style="margin:0 0 10px">Emploi du temps, notes, évolution de la moyenne, commentaires, devoirs et réglages seront supprimés. Cette action est définitive. Enregistre d\'abord un fichier de sauvegarde si tu veux les retrouver.</p>'
+      + '<button class="btn" type="button" data-act="saveData">Enregistrer mes données (fichier)</button>'
+      + '<button class="btn secondary" type="button" data-act="wipeData" style="margin-top:10px">Tout effacer définitivement</button>'
+      + '<button class="btn secondary" type="button" data-act="closeSheet" style="margin-top:10px">Annuler</button>';
+    $("sheet").hidden = false; $("sheetBackdrop").hidden = false;
+  }
+  else if (act === "saveData") {
+    window.UCA_TRANSFER.exportFile(await window.UCA_TRANSFER.snapshot());
+    toast("Fichier de sauvegarde enregistré dans tes téléchargements");
+  }
+  else if (act === "wipeData") {
     await chrome.storage.local.clear();
     ["uca_profile_photo", "uca_notif_read", "uca_notif_dismissed", "uca_notif_saved", "uca_maps_consent", "uca_install_seen"].forEach((k) => localStorage.removeItem(k));
     location.replace("index.html?go=1");

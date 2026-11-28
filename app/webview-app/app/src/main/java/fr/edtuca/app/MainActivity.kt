@@ -55,9 +55,19 @@ class MainActivity : AppCompatActivity() {
         supportFragmentManager.registerFragmentLifecycleCallbacks(object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
             override fun onFragmentViewCreated(fm: androidx.fragment.app.FragmentManager, f: Fragment, v: View, savedInstanceState: Bundle?) {
                 v.findViewById<View>(R.id.topbarPerson)?.setOnClickListener { openAccount() }
+                // La cloche mène aux notifications depuis tous les écrans (sauf celui des notifications).
+                v.findViewById<View>(R.id.topbarBell)?.setOnClickListener { if (f !is NotificationsFragment) openSubScreen(NotificationsFragment()) }
+                paintBadge(v)
+            }
+
+            override fun onFragmentResumed(fm: androidx.fragment.app.FragmentManager, f: Fragment) {
+                refreshBadge()
             }
         }, false)
 
+        supportFragmentManager.registerFragmentLifecycleCallbacks(object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+            override fun onFragmentResumed(fm: androidx.fragment.app.FragmentManager, f: androidx.fragment.app.Fragment) = placeSessionBanner()
+        }, false)
         supportFragmentManager.addOnBackStackChangedListener {
             if (!isAppBlockedForUpdate && PrefsStore.isLoggedIn(this)) {
                 bottomNav.visibility =
@@ -94,6 +104,22 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) handleWidgetIntent(intent)
     }
 
+    private fun paintBadge(root: View) {
+        val badge = root.findViewById<TextView>(R.id.topbarBadge) ?: return
+        val unread = if (PrefsStore.isLoggedIn(this)) NotifStore.unread(this) else 0
+        badge.visibility = if (unread > 0) View.VISIBLE else View.GONE
+        badge.text = if (unread > 99) "99+" else unread.toString()
+        root.findViewById<View>(R.id.topbarBell)?.contentDescription =
+            if (unread > 0) "Notifications : $unread non lue(s)" else "Notifications"
+    }
+
+    /** Remet la pastille à jour sur l'écran affiché (barre native, ou cloche de la page de l'agenda). */
+    fun refreshBadge() {
+        val current = supportFragmentManager.findFragmentById(R.id.fragmentContainer) ?: return
+        current.view?.let { paintBadge(it) }
+        (current as? AgendaFragment)?.showUnread(NotifStore.unread(this))
+    }
+
     /** Un widget de l'écran d'accueil a été touché : ouvrir l'écran demandé, se reconnecter ou resynchroniser. */
     private fun handleWidgetIntent(i: android.content.Intent?) {
         if (i == null || isAppBlockedForUpdate) return
@@ -122,10 +148,17 @@ class MainActivity : AppCompatActivity() {
         } else if (apkInstallPending) {
             showRelaunchInstall()   // retour de l'installateur (annulé ou refusé) : le bouton est de nouveau disponible
         }
+        NotifStore.onChange = { refreshBadge() }
+        refreshBadge()
         checkSessionIfNeeded()
         checkLiveUpdate()
         MailWatcher.check(this)
         periodicHandler.postDelayed(periodicCheck, PERIOD_MS)
+    }
+
+    override fun onDestroy() {
+        NotifStore.onChange = null
+        super.onDestroy()
     }
 
     private fun initUpdateBlocker() {
@@ -444,11 +477,21 @@ class MainActivity : AppCompatActivity() {
 
     private var sessionPulse: android.animation.ObjectAnimator? = null
 
+    /** Le design Lumen a sa barre Liste / Jour / Semaine / Mois en bas de l'agenda : le bandeau se place au-dessus. */
+    fun placeSessionBanner() {
+        val banner = findViewById<View>(R.id.sessionBanner) ?: return
+        val aboveTabs = PrefsStore.design(this) == "lumen" && supportFragmentManager.findFragmentById(R.id.fragmentContainer) is AgendaFragment
+        val params = banner.layoutParams as? android.view.ViewGroup.MarginLayoutParams ?: return
+        val bottom = ((if (aboveTabs) 160 else 76) * resources.displayMetrics.density).toInt()
+        if (params.bottomMargin != bottom) { params.bottomMargin = bottom; banner.layoutParams = params }
+    }
+
     /** Rouge, fixe en bas à gauche, il clignote doucement (cadenas animé) pour attirer l'attention. */
     private fun showSessionBanner(show: Boolean) {
         val banner = findViewById<View>(R.id.sessionBanner) ?: return
         val show = show && !isAppBlockedForUpdate
         banner.visibility = if (show) View.VISIBLE else View.GONE
+        placeSessionBanner()
         sessionPulse?.cancel(); sessionPulse = null
         banner.alpha = 1f; banner.scaleX = 1f; banner.scaleY = 1f
         if (show) {
@@ -509,8 +552,28 @@ class MainActivity : AppCompatActivity() {
         enterApp()
     }
 
-    /** Appelé depuis PreferencesFragment : efface la session, revient à l'écran de connexion unique. */
+    /** Appelé depuis Préférences et Compte : rien n'est effacé sans un choix explicite. */
     fun logout() {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Se déconnecter")
+            .setMessage("Garder mes données : la session est fermée ; notes, évolution de la moyenne, commentaires, devoirs et réglages restent sur ce téléphone.\n\nTout effacer : à choisir si quelqu'un d'autre va utiliser ce téléphone.")
+            .setPositiveButton("Garder mes données") { _, _ -> performLogout(wipe = false) }
+            .setNeutralButton("Tout effacer") { _, _ -> confirmWipe() }
+            .setNegativeButton("Annuler", null)
+            .show()
+    }
+
+    private fun confirmWipe() {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Tout effacer ?")
+            .setMessage("Notes, évolution de la moyenne, commentaires, devoirs et réglages seront supprimés de ce téléphone. Cette action est définitive. Pour les garder : Annuler, puis Préférences > Mes données > Enregistrer une sauvegarde.")
+            .setPositiveButton("Effacer définitivement") { _, _ -> performLogout(wipe = true) }
+            .setNegativeButton("Annuler", null)
+            .show()
+    }
+
+    /** Ferme la session et revient à l'écran de connexion unique ; [wipe] efface aussi les données. */
+    private fun performLogout(wipe: Boolean) {
         PrefsStore.setLoggedIn(this, false)
         PrefsStore.setSessionExpired(this, false)
         showSessionBanner(false)
@@ -518,8 +581,11 @@ class MainActivity : AppCompatActivity() {
         ProfilePhoto.delete(this)
         val cookies = android.webkit.CookieManager.getInstance()
         cookies.removeAllCookies { cookies.flush() }
-        // Cours, notes, absences stockés en localStorage par la page + cache HTTP.
-        android.webkit.WebStorage.getInstance().deleteAllData()
+        // Cours, notes, absences stockés en localStorage par la page (et leur copie de sécurité) : seulement si demandé.
+        if (wipe) {
+            android.webkit.WebStorage.getInstance().deleteAllData()
+            UserBackup.clear(applicationContext)
+        }
         android.webkit.WebView(this).apply { clearCache(true); destroy() }
         // Un autre utilisateur du téléphone ne doit plus voir l'EDT dans le calendrier système.
         val appCtx = applicationContext
@@ -540,6 +606,12 @@ class MainActivity : AppCompatActivity() {
         if (isAppBlockedForUpdate) return
         bottomNav.visibility = View.VISIBLE
         showTab(AgendaFragment())
+        bottomNav.selectedItemId = R.id.nav_agenda
+    }
+
+    /** Revient à l'onglet Agenda, rechargé (après un changement de design, par exemple). */
+    fun showAgenda() {
+        // Réaffecter l'onglet déjà sélectionné recharge aussi l'écran.
         bottomNav.selectedItemId = R.id.nav_agenda
     }
 
@@ -566,6 +638,8 @@ class MainActivity : AppCompatActivity() {
             return
         }
         if (supportFragmentManager.backStackEntryCount > 0) {
+            val site = supportFragmentManager.findFragmentById(R.id.fragmentContainer) as? WebPageFragment
+            if (site != null && site.goBackInPage()) return
             supportFragmentManager.popBackStack()
             return
         }

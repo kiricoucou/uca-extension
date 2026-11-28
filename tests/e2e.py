@@ -421,11 +421,18 @@ def main():
             check(f"{did} : avertissement effacé au retour à la normale", ag.locator(".scrape-issue").count() == 0)
             ag.locator("#absencesBtn").click(); ag.wait_for_timeout(200)
             ag.locator("#absencesBtn").click()
+            # Le week-end, l'agenda s'ouvre sur la semaine suivante : revenir à celle des cours factices.
+            ag.locator("#todayBtn").click(); ag.wait_for_timeout(300)
             tool_checks(ag, did)
-            for w in (1100, 1400, 1920):
+            # Un onglet passé derrière un autre ne dessine plus qu'une image par seconde : la barre ne s'y réajuste pas à temps.
+            ag.bring_to_front()
+            for w in (900, 1000, 1100, 1280, 1400, 1920):
                 ag.set_viewport_size({"width": w, "height": 860}); ag.wait_for_timeout(300)
                 h = ag.evaluate(JS_HEADER)
                 check(f"{did} : barre sur 2 étages à {w}px", h["rows"] == 2, str(h["rows"]))
+                tiny = ag.evaluate("""() => [...document.querySelectorAll('header button, header .hdr-link')].filter((e) => e.offsetWidth && !e.closest('.absences-panel,.mobile-menu')
+                  && (e.offsetWidth < 24 || (!e.innerText.trim() && ![...e.querySelectorAll('svg,img')].some((i) => i.getBoundingClientRect().width)))).map((e) => e.id || e.title)""")
+                check(f"{did} : barre à {w}px : aucun bouton vidé ni trop étroit", tiny == [], str(tiny))
                 orders.setdefault(did, h["order"])
             ag.set_viewport_size({"width": 1400, "height": 860})
 

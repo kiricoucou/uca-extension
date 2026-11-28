@@ -129,6 +129,63 @@ function nextHistory(history, releve, now) {
 }
 
 
+/* Odin ne date pas les notes : on retient quand chaque note est vue pour la première fois (ou quand sa valeur change).
+   Clé : "matière|évaluation" ("matière|" pour la note de matière, "UE|…" pour l'UE). Au tout premier relevé, tout compte
+   comme ancien (at = 0). Ne modifie pas l'objet reçu : renvoie { seen, fresh }. Utilisé par l'extension, l'app Android et la PWA. */
+function markSeen(previous, releve, now) {
+  const seen = Object.assign({}, previous || {});
+  const at = previous ? now : 0;
+  // Relevés vus avant le suivi des notes d'UE et des évaluations homonymes (« #2 ») : ces clés
+  // apparaissent d'un coup sans être nouvelles — comptées comme anciennes une seule fois.
+  const migrating = !!previous && seen.__v !== 2;
+  seen.__v = 2;
+  const fresh = [];
+  const mark = (key, note, label) => {
+    if (note === null || note === undefined) return;
+    if (seen[key] && seen[key].note === note) return;
+    const legacy = migrating && !seen[key] && (key.startsWith("UE|") || / #\d+$/.test(key));
+    seen[key] = { note, at: legacy ? 0 : at };
+    if (at && !legacy) fresh.push({ label, note });
+  };
+  ((releve && releve.ue) || []).forEach((ue) => {
+    mark("UE|" + ue.label, ue.note, ue.label);
+    (ue.matieres || []).forEach((m) => {
+      mark(m.label + "|", m.note, m.label);
+      (m.evals || []).forEach((e) => mark(m.label + "|" + (e.key || e.label), e.note, `${e.label.replace(/\s*\(sur[^)]*\)/i, "")} — ${m.label}`));
+    });
+  });
+  return { seen, fresh };
+}
+
+/* Réunit deux historiques de moyenne (appareil + fichier importé) sans rien perdre : tri par date, jamais
+   deux moyennes identiques de suite. */
+function mergeHistory(a, b) {
+  const all = [].concat(a || [], b || []).filter((p) => p && Number.isFinite(p.at) && Number.isFinite(p.avg)).sort((x, y) => x.at - y.at);
+  const out = [];
+  all.forEach((p) => {
+    const last = out[out.length - 1];
+    if (last && last.avg === p.avg) return;
+    out.push({ at: p.at, avg: p.avg });
+  });
+  return out.slice(-HISTORY_MAX);
+}
+
+/* Réunit deux mémoires de « première apparition ». Même note : la date la plus ancienne connue gagne (une date vaut mieux
+   que « déjà là », at = 0). Note différente : la version la plus récente gagne. */
+function mergeSeen(a, b) {
+  if (!a) return b || a;
+  if (!b) return a;
+  const out = Object.assign({}, a);
+  Object.keys(b).forEach((k) => {
+    const x = out[k], y = b[k];
+    if (k === "__v" || !y || typeof y !== "object") { if (x === undefined) out[k] = y; return; }
+    if (!x) { out[k] = y; return; }
+    if (x.note !== y.note) { if ((y.at || 0) > (x.at || 0)) out[k] = y; return; }
+    if (y.at > 0 && (!(x.at > 0) || y.at < x.at)) out[k] = y;
+  });
+  return out;
+}
+
 /* Reconstruit le passé de la courbe : Odin ne date pas les notes, mais l'extension retient depuis quand chaque évaluation est
    connue (notesSeen : "matière|évaluation" -> { at }, at = 0 pour les notes déjà là au premier relevé). On recalcule la moyenne
    générale telle qu'elle était à chaque date où une note est apparue (seules les évaluations connues à cette date comptent),
@@ -275,5 +332,5 @@ function competences(releve) {
   return { years, items };
 }
 
-root.UCA_GRADES = { ueHistory, reconstructHistory, competences, maxOf, scaleKey, applyScales, weightedAvg, matiereNote, ueNote, generalAvg, pendingEvals, scopes, simulate, projection, priorities, nextHistory, matiereSeries, gradedMatieres };
+root.UCA_GRADES = { ueHistory, reconstructHistory, competences, maxOf, scaleKey, applyScales, weightedAvg, matiereNote, ueNote, generalAvg, pendingEvals, scopes, simulate, projection, priorities, nextHistory, markSeen, mergeHistory, mergeSeen, matiereSeries, gradedMatieres };
 })(self);

@@ -1,8 +1,5 @@
 package fr.edtuca.app
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -19,12 +16,22 @@ import androidx.webkit.WebViewAssetLoader
 /**
  * Écran Transports : prochains passages T2C (bus, tram) et liens vers les sites officiels (train, covoiturage, cars).
  * La page vient des assets locaux (WebViewAssetLoader) et lit les données ouvertes officielles de T2C.
- * Les liens s'ouvrent dans le navigateur du téléphone.
+ * Pour un lien extérieur, l'utilisateur choisit : navigateur intégré ou Chrome.
  */
 class TransportFragment : Fragment() {
 
     private lateinit var webView: WebView
     private lateinit var loading: ProgressBar
+    /** Rubrique à rouvrir au retour d'un site (la page est recréée). */
+    private var tab: String? = null
+
+    private fun siteName(host: String): String = when {
+        host.endsWith("sncf-connect.com") -> "SNCF Connect"
+        host.endsWith("blablacar.fr") -> "BlaBlaCar"
+        host.endsWith("flixbus.fr") -> "FlixBus"
+        host.endsWith("t2c.fr") -> "T2C"
+        else -> host.removePrefix("www.")
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -61,14 +68,19 @@ class TransportFragment : Fragment() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url
                 if (url.host == "appassets.androidplatform.net") return false
-                if (url.scheme == "https") {
-                    try { startActivity(Intent(Intent.ACTION_VIEW, url)) } catch (_: ActivityNotFoundException) { }
+                if (url.scheme == "https" && request.isForMainFrame) {
+                    view.evaluateJavascript("(document.querySelector('[role=tab][aria-selected=true]')||{}).id||''") { value ->
+                        tab = value.trim('"').takeIf { it.matches(Regex("tab-[a-z]+")) }
+                        val host = activity as? MainActivity ?: return@evaluateJavascript
+                        WebPageFragment.open(host, url.toString(), siteName(url.host.orEmpty()))
+                    }
                 }
                 return true
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 loading.visibility = View.GONE
+                tab?.let { view?.evaluateJavascript("var t=document.getElementById('$it'); if(t) t.click();", null) }
             }
         }
 

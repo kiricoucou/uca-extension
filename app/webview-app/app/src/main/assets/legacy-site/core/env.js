@@ -24,7 +24,64 @@ function migrateDesign(all) {
   return all;
 }
 function readAll() { try { return migrateDesign(JSON.parse(mem.getItem(STORE) || "{}")); } catch (e) { return {}; } }
-function writeAll(all) { mem.setItem(STORE, JSON.stringify(all)); }
+function writeAll(all) { mem.setItem(STORE, JSON.stringify(all)); scheduleBackup(); }
+/* ---------- Garde des données ----------
+   App Android : chaque écriture est recopiée dans un fichier de l'application (UserBackup.kt). Si le stockage de la page
+   est vide ou illisible au démarrage, la copie est remise en place avant que quoi que ce soit ne le lise ou l'écrase. */
+const CORRUPT = STORE + "_illisible";
+const DATA_KEYS = ["uca_events", "uca_releve_notes", "uca_notes_history", "uca_notes", "uca_grade_notes", "uca_tasks", "uca_moodle", "uca_settings"];
+function parseStore(raw) { try { const o = JSON.parse(raw); return o && typeof o === "object" && !Array.isArray(o) ? o : null; } catch (e) { return null; } }
+function hasUserData(o) { return !!o && DATA_KEYS.some((k) => o[k] !== undefined && o[k] !== null); }
+function nativeBackup() { return !DEMO && window.AndroidUCA && typeof window.AndroidUCA.saveBackup === "function" ? window.AndroidUCA : null; }
+function restoreIfNeeded() {
+  if (DEMO) return;
+  const raw = mem.getItem(STORE);
+  // Contenu illisible : mis de côté tel quel, pour qu'une écriture suivante ne le fasse pas disparaître.
+  if (raw && !parseStore(raw)) { try { mem.setItem(CORRUPT, raw); } catch (e) { /* stockage plein */ } }
+  const bridge = nativeBackup();
+  if (!bridge || hasUserData(parseStore(raw))) return;
+  try {
+    const saved = parseStore(bridge.loadBackup() || "");
+    if (!saved || !hasUserData(parseStore(saved.store))) return;
+    mem.setItem(STORE, saved.store);
+    Object.keys(saved.extra || {}).forEach((k) => { if (k.indexOf("uca_") === 0 && localStorage.getItem(k) === null) localStorage.setItem(k, String(saved.extra[k])); });
+    window.UCA_APP.restored = true;
+  } catch (e) { /* copie absente ou illisible : démarrage normal */ }
+}
+let backupTimer = 0;
+function backupNow() {
+  clearTimeout(backupTimer); backupTimer = 0;
+  const bridge = nativeBackup();
+  if (!bridge) return;
+  try {
+    const raw = mem.getItem(STORE);
+    if (!hasUserData(parseStore(raw))) return;
+    const extra = {};
+    Object.keys(localStorage).forEach((k) => { if (k.indexOf("uca_") === 0 && k.indexOf("uca_store") !== 0) extra[k] = localStorage.getItem(k); });
+    bridge.saveBackup(JSON.stringify({ v: 1, at: Date.now(), store: raw, extra }));
+  } catch (e) { /* la prochaine écriture réessaiera */ }
+}
+function scheduleBackup() { if (nativeBackup() && !backupTimer) backupTimer = setTimeout(backupNow, 800); }
+restoreIfNeeded();
+scheduleBackup();
+window.addEventListener("pagehide", backupNow);
+document.addEventListener("visibilitychange", () => { if (document.hidden) backupNow(); });
+// Navigateur (PWA) : demande à ne pas effacer ces données quand l'espace manque ou après une longue absence.
+if (!DEMO && !window.AndroidUCA && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* App Android et PWA : personne d'autre ne tient l'historique (dans l'extension, c'est background.js). */
+function releveForAverage(all, releve) {
+  const merged = window.UCA_MOODLE ? window.UCA_MOODLE.mergeReleve(releve, all.uca_moodle) : releve;
+  return window.UCA_GRADES.applyScales(merged, all.uca_scales);
+}
+function recordAverage() {
+  if (DEMO || !window.UCA_GRADES) return;
+  const all = readAll();
+  if (!all.uca_releve_notes) return;
+  const history = window.UCA_GRADES.nextHistory(all.uca_notes_history, releveForAverage(all, all.uca_releve_notes), Date.now());
+  if (history) local.set({ uca_notes_history: history });
+}
+
 function clone(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
 function notify(changes) { if (Object.keys(changes).length) setTimeout(() => listeners.forEach((fn) => fn(changes, "local")), 0); }
 /* App Android : résumé des données pour les widgets de l'écran d'accueil (core/widgets.js, WidgetModel.kt côté natif).
@@ -59,8 +116,11 @@ const local = {
     const all = readAll(), changes = {};
     Object.keys(obj).forEach((k) => { changes[k] = { oldValue: all[k], newValue: clone(obj[k]) }; all[k] = clone(obj[k]); });
     writeAll(all); notify(changes); pushWidgets(Object.keys(changes));
+    // Note Moodle validée ou barème changé : la moyenne a pu bouger.
+    if ("uca_moodle" in obj || "uca_scales" in obj) setTimeout(recordAverage, 0);
     return done(undefined, cb);
   },
+  clear(cb) { mem.removeItem(STORE); return done(undefined, cb); },
   remove(keys, cb) {
     const all = readAll(), changes = {};
     (Array.isArray(keys) ? keys : [keys]).forEach((k) => { if (k in all) { changes[k] = { oldValue: all[k] }; delete all[k]; } });
@@ -291,6 +351,7 @@ window.addEventListener("message", (ev) => {
     delete msg.text;
     // Les jours passés restent ceux des anciennes synchros ; seuls aujourd'hui et le futur sont remplacés.
     const evs = parsed.length ? UCA_mergeSchedule(readAll().uca_events, parsed) : parsed;
+    if (parsed.length) recordScheduleChanges(parsed);
     if (evs.length) { msg.events = evs; msg.lastSync = new Date().toISOString(); }
     else { msg.ok = false; msg.error = "Aucun cours reconnu dans la page d'Odin (emploi du temps vide ou page modifiée). Ton ancien emploi du temps est conservé."; }
   }
@@ -315,13 +376,23 @@ window.addEventListener("message", (ev) => {
       try { window.AndroidUCA.onEventsUpdated(JSON.stringify(msg.events)); } catch (_) {}
     }
   } else if (msg.type === "UCA_ABSENCES_RESULT" && msg.ok) {
+    recordNewAbsences(readAll().uca_absences, msg.absences);
     local.set({ uca_absences: msg.absences, uca_absences_sync: msg.sync });
   } else if (msg.type === "UCA_NOTES_RESULT" && msg.ok) {
     // Sans les notes « vues » de l'extension, l'app ne saurait pas quelles notes sont nouvelles
     // (pas d'orange) : elles voyagent avec le relevé.
     const out = { uca_releve_notes: msg.releve, uca_releve_notes_sync: msg.sync };
-    if (msg.notesSeen) out.uca_notes_seen = msg.notesSeen;
-    if (msg.notesHistory) out.uca_notes_history = msg.notesHistory;
+    const all = readAll(), grades = window.UCA_GRADES;
+    if (msg.notesSeen) {
+      // Relevé venu de l'extension : on complète ce que l'appareil sait déjà, sans le remplacer.
+      out.uca_notes_seen = grades ? grades.mergeSeen(all.uca_notes_seen, msg.notesSeen) : msg.notesSeen;
+      if (msg.notesHistory) out.uca_notes_history = grades ? grades.mergeHistory(all.uca_notes_history, msg.notesHistory) : msg.notesHistory;
+    } else if (grades && msg.releve && Array.isArray(msg.releve.ue)) {
+      // App Android : Odin ne donne que le relevé. L'app retient elle-même les dates et ajoute le point de la courbe.
+      out.uca_notes_seen = grades.markSeen(all.uca_notes_seen, msg.releve, Date.now()).seen;
+      const history = grades.nextHistory(all.uca_notes_history, releveForAverage(all, msg.releve), Date.now());
+      if (history) out.uca_notes_history = history;
+    }
     local.set(out);
   } else if (msg.type === "UCA_SESSION_STATE") {
     local.set({ uca_session_expired: !!msg.expired });
@@ -334,6 +405,77 @@ window.addEventListener("message", (ev) => {
     else if (msg.type === "UCA_NOTES_RESULT" && msg.ok && (readAll().uca_settings || {}).moodleNotes !== false) moodleSearch(false);
   }
   msgListeners.forEach((fn) => fn(msg));
+});
+
+/* ---------- App Android : changements (emploi du temps, absences) et pastille de la cloche ----------
+   Dans le navigateur, c'est l'extension (background.js) qui s'en charge. */
+function appNotifier() { return !DEMO && window.AndroidUCA && typeof window.AndroidUCA.notifyChanges === "function" ? window.AndroidUCA : null; }
+function addActivity(all, entries) {
+  return window.UCA_ACTIVITY.merge(all.uca_activity, entries, Date.now(), { keepDays: (all.uca_settings || {}).activityKeepDays, dismissed: all.uca_activity_dismissed });
+}
+function recordScheduleChanges(parsed) {
+  const bridge = appNotifier(), diff = window.UCA_EDTDIFF;
+  if (!bridge || !diff || !window.UCA_ACTIVITY) return;
+  // Comparaison avec la dernière lecture d'Odin (même source) : l'agenda, lui, mêle aussi l'export de la classe.
+  const all = readAll(), now = Date.now();
+  const found = diff.diffEvents(Array.isArray(all.uca_odin_snapshot) ? all.uca_odin_snapshot : [], parsed);
+  const out = { uca_odin_snapshot: parsed };
+  if (found.length) {
+    const fresh = new Set(found.map((c) => c.key));
+    out.uca_edt_changes = (all.uca_edt_changes || []).filter((c) => now - c.at < 7 * 86400000 && !fresh.has(c.key)).concat(found.map((c) => Object.assign({ at: now }, c)));
+    const entries = diff.activityEntries(found, now);
+    out.uca_activity = addActivity(all, entries);
+    const coming = entries.filter((e) => !e.past);
+    if (coming.length) bridge.notifyChanges(JSON.stringify(coming.map((e) => ({ type: "edt", title: e.title, text: e.text }))));
+  }
+  local.set(out);
+}
+function recordNewAbsences(before, after) {
+  const bridge = appNotifier();
+  if (!bridge || !before || !after || !window.UCA_ACTIVITY) return;
+  const added = Number(after.declarees) - Number(before.declarees);
+  if (!(added > 0)) return;
+  const entry = { id: `absence|${Date.now()}`, at: Date.now(), kind: "absence", type: "absence",
+    title: added > 1 ? `${added} nouvelles absences` : "Nouvelle absence", text: `${after.declarees} au total, ${after.nonJustifiees || 0} non justifiée(s)` };
+  local.set({ uca_activity: addActivity(readAll(), [entry]) });
+  bridge.notifyChanges(JSON.stringify([{ type: "absence", title: entry.title, text: entry.text }]));
+}
+
+/* Cloche en haut à droite de l'agenda, avec le nombre de notifications non lues (compté par l'application). Elle est dans
+   la page pour rester sous les fenêtres qui s'ouvrent par-dessus. */
+window.UCA_setUnread = (count) => {
+  const badge = document.getElementById("appBellCount"), bell = document.getElementById("appBell");
+  if (!badge || !bell) return;
+  const n = Math.max(0, Number(count) || 0);
+  badge.hidden = !n; badge.textContent = n > 99 ? "99+" : String(n);
+  bell.setAttribute("aria-label", n ? `Notifications : ${n} non lue${n > 1 ? "s" : ""}` : "Notifications");
+};
+function addAppBell() {
+  const bridge = window.AndroidUCA, after = document.getElementById("nextBtn");
+  if (DEMO || !bridge || typeof bridge.unreadCount !== "function" || !after || document.getElementById("appBell")) return;
+  const bell = document.createElement("button"); bell.type = "button"; bell.id = "appBell"; bell.className = "icon-btn";
+  bell.style.cssText = "position:relative;margin-left:auto;flex:none;overflow:visible;";
+  const icon = document.createElement("span"); icon.textContent = "🔔"; icon.setAttribute("aria-hidden", "true");
+  const badge = document.createElement("span"); badge.id = "appBellCount"; badge.hidden = true;
+  badge.style.cssText = "position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#d1343a;color:#fff;font:700 11px/18px system-ui,sans-serif;text-align:center;";
+  bell.append(icon, badge);
+  bell.addEventListener("click", (e) => { e.stopPropagation(); bridge.openNotifications(); });
+  after.parentNode.insertBefore(bell, after.nextSibling);
+  window.UCA_setUnread(bridge.unreadCount());
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addAppBell); else addAppBell();
+
+/* ---------- Restauration d'un fichier de sauvegarde choisi dans les Préférences de l'app ---------- */
+window.addEventListener("load", async () => {
+  const bridge = nativeBackup();
+  if (!bridge || typeof bridge.pendingImport !== "function" || !window.UCA_TRANSFER) return;
+  const raw = bridge.pendingImport();
+  if (!raw) return;
+  try {
+    await window.UCA_TRANSFER.applyImport(JSON.parse(raw));
+    bridge.finishImport(true, "");
+    setTimeout(() => location.reload(), 300);
+  } catch (e) { bridge.finishImport(false, String((e && e.message) || e)); }
 });
 
 /* ---------- Messages vers le « service worker » de l'extension ---------- */

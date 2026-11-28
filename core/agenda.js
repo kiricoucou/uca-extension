@@ -1007,29 +1007,81 @@ const MOODLE_ISSUE_TEXT = {
   serviceDown: "Moodle est indisponible : réessaie plus tard.",
   structure: "Moodle semble avoir changé sa page de notes : aucune note n'a pu être lue.",
   error: "Lecture de Moodle impossible cette fois.",
-  partial: "Recherche INCOMPLÈTE : certaines notes peuvent manquer. Les cours non lus sont listés dans le rapport ci-dessous.",
+  partial: "Recherche INCOMPLÈTE : certaines notes peuvent manquer.",
 };
+/* Détail cours par cours, directement dans l'avertissement. */
+let moodleDetailOpen = false;   // gardé quand le panneau est redessiné
+function moodleReportFor(issue) {
+  const r = moodleReport;
+  // Le rapport doit être celui de la recherche signalée, pas celui d'une recherche plus ancienne.
+  const gap = r && Array.isArray(r.courses) ? (issue.at || 0) - (r.at || 0) : NaN;
+  return gap > -60000 && gap < 15 * 60000 ? r : null;
+}
+const moodleCourseProblem = (c) => c.status !== "lu" ? c.status + (c.reason ? " (" + c.reason + ")" : "")
+  : (c.anomalies || []).length ? c.anomalies.length + " ligne" + (c.anomalies.length > 1 ? "s" : "") + " illisible" + (c.anomalies.length > 1 ? "s" : "") : "";
+function moodleCourseList(r) {
+  const box = document.createElement("div"); box.id = "moodleDetail"; box.style.cssText = "margin-top:8px;max-height:46vh;overflow:auto;overflow-wrap:anywhere;";
+  const group = (id, title, tone, courses, text) => {
+    if (!courses.length) return;
+    const head = npEl("div", "", `${title} (${courses.length})`); head.style.cssText = `font-weight:800;margin:6px 0 2px;color:${tone};`;
+    const ul = document.createElement("ul"); ul.dataset.group = id; ul.style.cssText = "list-style:none;margin:0;padding:0;color:var(--text,inherit);";
+    courses.forEach((c) => { const li = npEl("li", "", text(c)); li.style.cssText = "padding:3px 0;"; ul.appendChild(li); });
+    box.append(head, ul);
+  };
+  group("echec", "En échec", MDL_RED, r.courses.filter((c) => c.status === "échec"), (c) => `✗ ${c.name} : ${c.reason || "lecture impossible"}`);
+  group("nonlu", "Non lus", MDL_AMBER, r.courses.filter((c) => c.status === "non lu"), (c) => `✗ ${c.name}${c.reason ? " : " + c.reason : ""}`);
+  group("partiel", "Lus avec des lignes illisibles", MDL_AMBER, r.courses.filter((c) => c.status === "lu" && (c.anomalies || []).length), (c) => `⚠ ${c.name} : ${moodleCourseProblem(c)}`);
+  group("lu", "Lus en entier", MDL_GREEN, r.courses.filter((c) => c.status === "lu" && !(c.anomalies || []).length), (c) => `✓ ${c.name} : ${c.notes} note${c.notes > 1 ? "s" : ""}`);
+  if (r.truncated) box.appendChild(npEl("div", "", `✗ ${r.truncated} cours au-delà de la limite n'ont pas été lus.`));
+  return box;
+}
+/* « Ignorer » masque l'avertissement de CETTE recherche : le rapport reste « incomplet » et la suivante prévient de nouveau. */
+function ignoreMoodleIssue() {
+  chrome.storage.local.get("uca_scrape_issues", (d) => {
+    const issues = Object.assign({}, d.uca_scrape_issues);
+    if (!issues.moodle) return;
+    issues.moodle = Object.assign({}, issues.moodle, { ignored: true });
+    moodleDetailOpen = false;
+    chrome.storage.local.set({ uca_scrape_issues: issues });
+  });
+}
 function scrapeIssueNode(kind) {
   const i = scrapeIssues[kind];
+  if (kind === "moodle" && i && i.ignored && i.issue === "partial") return null;
   if (kind === "moodle" && i && MOODLE_ISSUE_TEXT[i.issue]) {
     const n = document.createElement("div");
     n.className = "scrape-issue"; n.setAttribute("role", "status");
     n.style.cssText = "margin:0 0 8px;padding:8px 10px;border:1px solid var(--danger);border-radius:8px;color:var(--danger);font-size:12.5px;line-height:1.4;";
     const why = i.issue === "session" && moodleInApp() ? "Pas encore connecté à Moodle dans l'application : touche « Me connecter à Moodle »." : MOODLE_ISSUE_TEXT[i.issue];
     n.textContent = why + (i.detail ? " [" + i.detail + "]" : "");
+    // Les cours à problème sont nommés tout de suite (3 au plus ; la liste entière est dans « Détail »).
+    const report = moodleReportFor(i);
+    const bad = report ? report.courses.filter(moodleCourseProblem) : [];
+    bad.slice(0, 3).forEach((c) => { const l = npEl("div", "np-moodle-bad", `✗ ${c.name} : ${moodleCourseProblem(c)}`); l.style.cssText = "margin-top:4px;font-weight:700;overflow-wrap:anywhere;"; n.appendChild(l); });
+    if (bad.length > 3) n.appendChild(npEl("div", "", `+ ${bad.length - 3} autres cours dans « Détail »`));
     // Boutons d'action : se connecter à Moodle (la recherche reprend toute seule une fois connecté) ou relancer la recherche.
     const acts = document.createElement("div"); acts.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;";
     const mk = (label, bg, id, fn) => { const b = document.createElement("button"); b.type = "button"; b.id = id; b.textContent = label; b.style.cssText = mdlSolid(bg); b.addEventListener("click", (e) => { e.stopPropagation(); fn(); }); return b; };
     if (i.issue === "session") {
       acts.append(
-        mk("🔑 Me connecter à Moodle", MDL_BLUE, "moodleLoginBtn", () => { try { chrome.runtime.sendMessage({ type: "UCA_MOODLE_LOGIN" }, () => { void chrome.runtime.lastError; }); } catch (e) { window.open(moodleCandidateOrigin().replace("/*", "") + "/login/index.php", "_blank", "noopener"); } toast("Connecte-toi à Moodle dans " + (moodleInApp() ? "l'écran" : "l'onglet") + " qui s'ouvre : la recherche reprendra toute seule", "ok"); }),
+        mk("🔑 Me connecter à Moodle", MDL_BLUE, "moodleLoginBtn", () => { try { chrome.runtime.sendMessage({ type: "UCA_MOODLE_LOGIN" }, () => { void chrome.runtime.lastError; }); } catch (e) { window.open(moodleCandidateOrigin().replace("/*", "") + "/login/index.php", "_blank", "noopener"); } toast("Connecte-toi à Moodle dans " + (moodleInApp() ? "l'écran" : "la fenêtre") + " qui s'ouvre : la recherche reprendra toute seule", "ok"); }),
         mk("↻ Relancer la recherche", MDL_GREEN, "moodleRetryBtn", () => runMoodleSearch()));
     } else if (i.issue === "permission") {
       acts.append(mk("Autoriser l'accès à Moodle", MDL_BLUE, "moodleAllowBtn", () => runMoodleSearch()));
     } else {
       acts.append(mk("↻ Réessayer", MDL_GREEN, "moodleRetryBtn", () => runMoodleSearch()));
     }
+    let list = null;
+    if (report && report.courses.length) {
+      list = moodleCourseList(report); list.hidden = !moodleDetailOpen;
+      const label = () => moodleDetailOpen ? "Masquer le détail" : "📋 Détail";
+      const toggle = mk(label(), MDL_BLUE, "moodleDetailBtn", () => { moodleDetailOpen = !moodleDetailOpen; list.hidden = !moodleDetailOpen; toggle.textContent = label(); toggle.setAttribute("aria-expanded", String(moodleDetailOpen)); });
+      toggle.setAttribute("aria-expanded", String(moodleDetailOpen)); toggle.setAttribute("aria-controls", "moodleDetail");
+      acts.appendChild(toggle);
+    }
+    if (i.issue === "partial") acts.appendChild(mk("Ignorer", "#5f6368", "moodleIgnoreBtn", ignoreMoodleIssue));
     n.appendChild(acts);
+    if (list) n.appendChild(list);
     return n;
   }
   if (!i || !SCRAPE_ISSUE_TEXT[i.issue]) return null;
@@ -1129,7 +1181,7 @@ function noteAgeClass(seenKey, note) {
 }
 (function injectNoteScale() {
   const st = document.createElement("style");
-  st.textContent = ".notes-table td.note.note-week{color:#4d9fff!important;font-weight:800}.notes-table td.note.note-fortnight{color:#a78bfa!important;font-weight:800}.notes-table td.note.note-old{color:#ef6b6b!important}.event-card .ev-note{bottom:7px!important;right:8px!important;line-height:1.15!important;font-size:calc(15px * var(--s,1))!important;overflow:visible!important;z-index:2}.event-card:has(.ev-note){padding-bottom:max(var(--pb,0px),4px)}.day-note{line-height:1.2;padding:2px 3px;overflow:visible}";
+  st.textContent = ".notes-table td.note.note-week{color:#4d9fff!important;font-weight:800}.notes-table td.note.note-fortnight{color:#14b8a6!important;font-weight:800}.notes-table td.note.note-old{color:#ef6b6b!important}.event-card .ev-note{bottom:7px!important;right:8px!important;line-height:1.15!important;font-size:calc(15px * var(--s,1))!important;overflow:visible!important;z-index:2}.event-card:has(.ev-note){padding-bottom:max(var(--pb,0px),4px)}.day-note{line-height:1.2;padding:2px 3px;overflow:visible}";
   document.head.appendChild(st);
 })();
 /* Date précise à laquelle l'extension a vu la note apparaître (infobulle au survol) ; vide si la note était déjà là au premier relevé. */
@@ -1144,6 +1196,39 @@ function noteAgeTitle(cls) {
   return { " note-new": `Nouvelle note (moins de ${n} jour${n > 1 ? "s" : ""})`, " note-recent": `Note récente (moins de ${2 * n} jours)`, " note-week": "Note de cette semaine (moins de 7 jours)",
     " note-fortnight": "Note d'il y a une à deux semaines (moins de 15 jours)", " note-old": "Note ancienne (plus de 15 jours)" }[cls] || "";
 }
+/* Légende complète sous le relevé : la couleur d'une note dit depuis quand elle est apparue, pas si elle est bonne.
+   Chaque pastille reprend la couleur réellement appliquée par le design affiché. */
+function paintNotesLegend() {
+  const n = noteDays(), days = (d) => `${d} jour${d > 1 ? "s" : ""}`;
+  const ages = [["note-new", "Orange", `moins de ${days(n)}`], ["note-recent", "Jaune", `moins de ${days(2 * n)}`]];
+  if (2 * n < 7) ages.push(["note-week", "Bleu", "moins de 7 jours"]);
+  if (2 * n < 15) ages.push(["note-fortnight", "Turquoise", "moins de 15 jours"]);
+  ages.push(["note-old", "Rouge", "plus ancienne, ou date inconnue"]);
+  document.querySelectorAll(".notes-legend").forEach((box) => {
+    box.textContent = "";
+    box.style.cssText = "display:flex;flex-direction:column;align-items:stretch;gap:5px;white-space:normal;flex:1 1 100%;margin:8px 14px 6px;line-height:1.35;";
+    const line = () => { const d = npEl("span", ""); d.style.cssText = "display:flex;flex-wrap:wrap;gap:4px 12px;"; box.appendChild(d); return d; };
+    const item = (parent, cls, text) => {
+      // Cellule témoin, dans un tableau de notes : elle reçoit les mêmes règles de couleur que les vraies notes.
+      const table = npEl("table", "notes-table"); table.style.cssText = "position:absolute;visibility:hidden;width:auto;";
+      const cell = table.insertRow().insertCell(); cell.className = "num note note-val " + cls;
+      box.appendChild(table);
+      const color = getComputedStyle(cell).color; table.remove();
+      const it = npEl("span", ""); it.style.cssText = "display:inline-flex;align-items:center;gap:5px;";
+      const dot = npEl("i", ""); dot.setAttribute("aria-hidden", "true"); dot.style.cssText = `width:9px;height:9px;border-radius:50%;flex:none;background:${color};`;
+      it.append(dot, document.createTextNode(text)); parent.appendChild(it);
+    };
+    const title = npEl("strong", "", "La couleur dit depuis quand la note est apparue, pas si elle est bonne :");
+    box.appendChild(title);
+    const first = line();
+    ages.forEach(([cls, name, text]) => item(first, cls, `${name} : ${text}`));
+    const second = line();
+    item(second, "sc-note-ask", "Violet : barème à choisir (sur 20 ou sur N)");
+    item(second, "sc-note-done", "Rose : barème choisi (⇄ pour le changer)");
+    box.appendChild(npEl("span", "", "Dans le graphique, c'est différent : la couleur y dit le niveau (vert, jaune, orange)."));
+  });
+}
+
 /* ---- Commentaire personnel sur une note : enregistré sur cet appareil seulement (uca_grade_notes). ---- */
 const GRADE_NOTE_MAX = 2000;
 let gradeNoteEdit = null;          // { key, label, area, status, timer, dirty }
@@ -2372,9 +2457,9 @@ function renderMoodleSide() {
   const side = npEl("aside", "mdl-side"); side.id = "moodleSide"; side.setAttribute("aria-label", "Notes Moodle déjà traitées, modifiables");
   side.style.cssText = `position:fixed;z-index:${phone ? 150 : 125};box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;border:2px solid currentColor;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.35);background:${bg};color:${panelInk()};`
     + (phone ? "left:8px;right:8px;bottom:8px;max-height:60vh;" : `top:${top}px;right:12px;width:${sideW}px;max-width:calc(100vw - 24px);max-height:calc(100vh - ${top + 12}px);`);
-  const head = npEl("div", "mdl-side-head"); head.style.cssText = "display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(127,127,127,.45);flex:none;";
+  const head = npEl("div", "mdl-side-head"); head.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 12px;border-bottom:1px solid rgba(127,127,127,.45);flex:none;";
   const nv = validated.length, nr = trash.length;
-  const title = npEl("div", ""); title.style.cssText = "flex:1;min-width:0;";
+  const title = npEl("div", ""); title.style.cssText = "flex:1 1 180px;min-width:0;";
   const t1 = npEl("div", "", view === "trash" ? "🗑 Corbeille" : "Notes Moodle déjà traitées"); t1.style.cssText = "font-weight:800;";
   const t2 = npEl("div", "", view === "trash" ? `${nr} note${nr > 1 ? "s" : ""} refusée${nr > 1 ? "s" : ""} ou supprimée${nr > 1 ? "s" : ""} — restaurables` : `${nv} validée${nv > 1 ? "s" : ""} — modifiables`); t2.style.cssText = "font-size:.8em;opacity:.8;";
   title.append(t1, t2);
@@ -2391,7 +2476,13 @@ function renderMoodleSide() {
   trashBtn.setAttribute("aria-pressed", String(view === "trash"));
   trashBtn.setAttribute("aria-label", view === "trash" ? "Revenir aux notes validées" : `Ouvrir la corbeille : ${nr} note${nr > 1 ? "s" : ""}`);
   trashBtn.addEventListener("click", () => { moodleSideView = view === "trash" ? "done" : "trash"; renderMoodleSide(); const b = $("moodleTrashBtn"); if (b) b.focus(); });
-  head.append(title, reset, trashBtn, close);
+  // Fenêtre étroite ou police large : les boutons passent sous le titre au lieu de l'écraser mot par mot.
+  // « Corbeille » et « Fermer » restent ensemble ; « Taille par défaut » descend en dessous si la ligne est pleine.
+  const pair = npEl("div", ""); pair.style.cssText = "display:flex;gap:8px;flex:none;";
+  pair.append(trashBtn, close);
+  const actions = npEl("div", ""); actions.style.cssText = "display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:6px 8px;margin-left:auto;";
+  actions.append(reset, pair);
+  head.append(title, actions);
   side.dataset.userSized = savedW ? "1" : "0";
   // Poignée sur le bord gauche : on tire pour changer la largeur (la fenêtre reste collée au bord droit de l'écran).
   const grip = npEl("div", "mdl-side-grip"); grip.tabIndex = 0; grip.setAttribute("role", "separator"); grip.setAttribute("aria-orientation", "vertical");
@@ -2736,7 +2827,8 @@ function moodleReportNode() {
   const box = npEl("details", "np-moodle-report"); box.id = "moodleReport"; box.dataset.level = r.level;
   const tone = r.complete ? MDL_GREEN : r.level === "échec" ? MDL_RED : MDL_AMBER;
   box.style.cssText = `margin-top:8px;border:1px solid ${tone};border-radius:10px;padding:8px 10px;font-size:.88em;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;`;
-  if (!r.complete) box.open = true;
+  const dismissed = scrapeIssues.moodle && scrapeIssues.moodle.ignored;
+  if (!r.complete && !dismissed) box.open = true;
   const sum = npEl("summary", "", `${r.complete ? "✓ Recherche complète" : "⚠ Recherche incomplète"} : ${r.read} cours lus sur ${r.total}`); sum.style.cssText = "cursor:pointer;font-weight:800;min-height:28px;";
   box.appendChild(sum);
   const line = (t) => { const n = npEl("div", "", t); n.style.marginTop = "3px"; box.appendChild(n); };
@@ -2865,6 +2957,7 @@ function renderNotesPanel(resetScroll) {
   restore(); requestAnimationFrame(restore);      // une seconde fois après la mise en page (graphiques)
 }
 function renderNotesPanelNow() {
+  paintNotesLegend();
   const content = $("npContent");
   content.innerHTML = "";
   npNeed = 0;
@@ -3508,5 +3601,55 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.uca_activity_seen) { activitySeenAt = Number(changes.uca_activity_seen.newValue) || 0; renderBellButton(); }
   if (changes.uca_absences) { absences = changes.uca_absences.newValue || null; renderAbsencesPanel(); }
 });
+// Barre du haut sur deux étages quelle que soit la police (Linux, texte agrandi) : elle n'est resserrée, palier par palier,
+// que si un étage déborde réellement. Avec les polices habituelles, aucun palier n'est appliqué et rien ne change.
+(function keepHeaderOnTwoRows() {
+  const header = document.querySelector("header");
+  if (!header || !header.querySelector(".hdr-break")) return;
+  const MAX = 5, on = (n) => { const l = []; for (let i = n; i <= MAX; i++) l.push(`header[data-fit="${i}"]`); return `:is(${l.join(",")})`; };
+  const st = document.createElement("style");
+  st.textContent = `header.hdr-measure,header.hdr-measure *{transition:none!important;animation:none!important}
+@media (min-width:821px){
+${on(1)}{gap:6px!important;column-gap:6px!important}
+${on(1)} > button:not(.icon-btn),${on(1)} .absences-wrap > button,${on(1)} > a:not(.icon):not(.icon-btn){padding-left:9px!important;padding-right:9px!important}
+${on(1)} .view-tabs button{padding-left:8px!important;padding-right:8px!important}
+${on(1)} .brand{margin-right:0!important} ${on(1)} .brand-name{display:none!important}
+${on(1)} .period-label{margin-left:0!important;min-width:0!important}
+${on(2)} .today-ic ~ .today-txt,${on(2)} #linksBtn .li-txt,${on(2)} #zoomCtrl{display:none!important}
+${on(1)} :is(#linksBtn,#tasksBtn,#bellBtn){min-height:30px!important;min-width:30px!important}
+${on(3)} > button:not(.icon-btn),${on(3)} .absences-wrap > button,${on(3)} > a:not(.icon):not(.icon-btn),${on(3)} .view-tabs button{font-size:12.5px!important;padding-left:6px!important;padding-right:6px!important;letter-spacing:0!important}
+${on(3)} > a:not(.icon):not(.icon-btn) > svg,${on(3)} :is(#notesBtn,#absencesBtn,#filterBtn,#exportBtn,#settingsBtn) > :is(svg,.ic,.gi){display:none!important}
+${on(4)}{gap:4px!important;column-gap:4px!important}
+${on(4)} > button:not(.icon-btn),${on(4)} .absences-wrap > button,${on(4)} > a:not(.icon):not(.icon-btn),${on(4)} .view-tabs button{font-size:11.5px!important;padding-left:4px!important;padding-right:4px!important}
+${on(5)} .brand{display:none!important} ${on(5)} .period-label{font-size:12px!important}
+}`;
+  document.head.appendChild(st);
+  [["todayBtn", "Aujourd'hui"], ["linksBtn", "Liens"]].forEach(([id, name]) => { const b = $(id); if (b && !b.getAttribute("aria-label")) b.setAttribute("aria-label", name); });
+  const onRows = () => {
+    const rows = [[], []]; let row = 0;
+    for (const e of header.children) {
+      if (e.classList.contains("hdr-break")) { row = 1; continue; }
+      if (!e.offsetWidth || /absolute|fixed/.test(getComputedStyle(e).position)) continue;
+      const r = e.getBoundingClientRect(); rows[row].push(r.top + r.height / 2);
+    }
+    return rows.every((c) => !c.length || Math.max(...c) - Math.min(...c) <= 14);
+  };
+  const fit = () => {
+    if (isMobileUI()) { delete header.dataset.fit; return; }
+    header.classList.add("hdr-measure");
+    delete header.dataset.fit;
+    for (let n = 1; n <= MAX && !onRows(); n++) header.dataset.fit = String(n);
+    void header.offsetWidth;
+    header.classList.remove("hdr-measure");
+  };
+  let queued = false;
+  const later = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; fit(); }); };
+  const sizes = new ResizeObserver(later);
+  const watch = () => { sizes.disconnect(); sizes.observe(header); [...header.children].forEach((e) => sizes.observe(e)); };
+  new MutationObserver(() => { watch(); later(); }).observe(header, { childList: true });
+  window.addEventListener("resize", () => { fit(); later(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
+  watch(); fit();
+})();
 UCA_TOOLS.load(() => { renderFilterButton(); loadFromStorage(); });
 })();

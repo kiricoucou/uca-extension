@@ -12,8 +12,10 @@
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/bg_card" android:padding="14dp" android:layout_marginBottom="12dp">
             <TextView android:text="BIBLIOTHÈQUES PROCHES" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-            <TextView android:text="BU Sciences des Cézeaux · BU Lafayette" android:textColor="@color/text" android:textSize="15sp" android:textStyle="bold" android:layout_marginTop="4dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-            <TextView android:text="Itinéraires dans l'onglet Lieux." android:textColor="@color/text_dim" android:textSize="13sp" android:layout_marginTop="4dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <TextView android:id="@+id/buOrigin" android:textColor="@color/text_dim" android:textSize="12.5sp" android:layout_marginTop="4dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <TextView android:text="Touche une bibliothèque : horaires de la semaine et itinéraire." android:textColor="@color/text_dim" android:textSize="12.5sp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <LinearLayout android:id="@+id/buContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:divider="@drawable/divider_row" android:showDividers="middle"/>
+            <Button android:id="@+id/btnBuPosition" android:text="Trier depuis ma position" android:layout_marginTop="10dp" android:background="@drawable/bg_cta" android:textColor="@color/on_accent" android:textAllCaps="false" android:textStyle="bold" android:minHeight="48dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
             <Button android:id="@+id/btnBuLieux" android:text="Voir sur la carte" android:layout_marginTop="10dp" android:background="@drawable/bg_cta" android:textColor="@color/on_accent" android:textAllCaps="false" android:textStyle="bold" android:minHeight="48dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
         </LinearLayout>
     </LinearLayout>

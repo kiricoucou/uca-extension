@@ -43,6 +43,40 @@ class PreferencesFragment : Fragment() {
         switchCours.isChecked = granted
     }
 
+    private val exportData = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val ctx = context ?: return@registerForActivityResult
+        if (uri == null) return@registerForActivityResult
+        try {
+            val text = UserBackup.exportText(ctx) ?: error("aucune donnée")
+            ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+            toast("Sauvegarde enregistrée.")
+        } catch (e: Exception) { toast("Enregistrement impossible.") }
+    }
+
+    private val importData = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val ctx = context ?: return@registerForActivityResult
+        if (uri == null) return@registerForActivityResult
+        val text = try {
+            ctx.contentResolver.openInputStream(uri)!!.use { input ->
+                val reader = input.bufferedReader()
+                val out = StringBuilder()
+                val buffer = CharArray(8192)
+                while (true) {
+                    val n = reader.read(buffer)
+                    if (n < 0 || out.length > UserBackup.MAX_CHARS) break
+                    out.append(buffer, 0, n)
+                }
+                out.toString()
+            }
+        } catch (e: Exception) { "" }
+        if (UserBackup.stageImport(ctx, text)) toast("Fichier reçu : ouvre l'onglet Agenda pour terminer la restauration.")
+        else toast("Ce n'est pas un fichier de sauvegarde de l'application (.ucasync).")
+    }
+
+    private fun toast(message: String) {
+        context?.let { android.widget.Toast.makeText(it, message, android.widget.Toast.LENGTH_LONG).show() }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
@@ -127,22 +161,22 @@ class PreferencesFragment : Fragment() {
                 }.setNegativeButton("Fermer", null).show()
         }
 
-        // Design de l'application : choisi ici, appliqué à l'agenda et mémorisé.
+        // Design de l'agenda : liste avec une image de chaque design.
         val btnDesign = root.findViewById<android.widget.Button>(R.id.btnDesign)
-        fun designLabel() = PrefsStore.DESIGNS.firstOrNull { it.first == (PrefsStore.design(ctx) ?: "studio") }?.second ?: "Studio"
-        btnDesign?.text = "Design : " + designLabel()
-        btnDesign?.setOnClickListener {
-            val ids = PrefsStore.DESIGNS.map { it.first }
-            val current = ids.indexOf(PrefsStore.design(ctx) ?: "studio").coerceAtLeast(0)
-            androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                .setTitle("Design de l'application")
-                .setSingleChoiceItems(PrefsStore.DESIGNS.map { it.second }.toTypedArray(), current) { dialog, which ->
-                    PrefsStore.setDesign(ctx, ids[which])
-                    btnDesign.text = "Design : " + designLabel()
-                    dialog.dismiss()
-                    android.widget.Toast.makeText(ctx, "Design appliqué à l'agenda.", android.widget.Toast.LENGTH_SHORT).show()
-                }.setNegativeButton("Annuler", null).show()
+        val chosen = PrefsStore.design(ctx) ?: PrefsStore.DEFAULT_DESIGN
+        btnDesign?.text = "Design : " + (PrefsStore.DESIGNS.firstOrNull { it.id == chosen }?.name ?: chosen)
+        btnDesign?.setOnClickListener { (requireActivity() as MainActivity).openSubScreen(DesignPickerFragment()) }
+
+        // Mes données : un fichier choisi par l'utilisateur est le seul moyen de les garder après une désinstallation.
+        root.findViewById<View>(R.id.btnExportData)?.setOnClickListener {
+            if (UserBackup.exportText(ctx) == null) {
+                toast("Aucune donnée à enregistrer : ouvre d'abord l'agenda.")
+            } else {
+                val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+                exportData.launch("emploi-du-temps-uca-$day.ucasync")
+            }
         }
+        root.findViewById<View>(R.id.btnImportData)?.setOnClickListener { importData.launch(arrayOf("*/*")) }
 
         root.findViewById<View>(R.id.btnLogout).setOnClickListener {
             (requireActivity() as MainActivity).logout()

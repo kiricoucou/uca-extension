@@ -88,7 +88,7 @@ def main():
                 font = pg.evaluate("() => parseFloat(getComputedStyle(document.getElementById('gdmNote')).fontSize)")
                 check(f"{did} : détail dans l'écran, saisie sans zoom automatique (16 px)", f["gauche"] >= 0 and f["droite"] <= 360.5 and f["debord"] <= 1 and font >= 16, f"{f} {font}")
                 shot("detail")
-                check(f"{did} : « retour » d'Android ferme le détail et le signale à l'application", pg.evaluate("() => window.ucaHandleBack()") is True and pg.locator("#gradeDetailOverlay.open").count() == 0 and pg.evaluate("() => window.ucaHandleBack()") is False)
+                check(f"{did} : « retour » d'Android ferme le détail et le signale à l'application", pg.evaluate("() => window.ucaHandleBack()") is True and pg.locator("#gradeDetailOverlay.open").count() == 0 and pg.evaluate("() => window.ucaHandleBack()") is True and pg.locator("#notesPanel.open").count() == 0 and pg.evaluate("() => window.ucaHandleBack()") is False)
                 pg.wait_for_timeout(400)
                 start()
                 mark = pg.locator("#npContent .notes-table .gn-mark")

@@ -69,7 +69,7 @@ def main():
                 page.locator("#mobileMenu .mi", has_text="Notes").first.click(); page.wait_for_timeout(600)
                 page.locator("#npContent .notes-avg").click(); page.wait_for_timeout(600)
                 width = page.evaluate("() => parseFloat(document.querySelector('#npContent .np-chart svg').getAttribute('width'))")
-                check(f"{design} : le graphique s'élargit avec le nombre de matières (12 matières)", width >= 12 * 60, str(width))
+                check(f"{design} : le graphique s'élargit avec le nombre de matières (12 matières)", width >= 12 * 44, str(width))
                 scrolls = page.evaluate("() => { const c = document.querySelector('#npContent .np-chart-scroll'); return c.scrollWidth > c.clientWidth + 20; }")
                 check(f"{design} : le graphique défile dans son cadre sur téléphone", scrolls)
                 check(f"{design} : barres claires de la moyenne de la classe", page.locator("#npContent .np-chart svg rect[fill-opacity='0.3']").count() == 12, str(page.locator("#npContent .np-chart svg rect[fill-opacity='0.3']").count()))

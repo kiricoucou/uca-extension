@@ -8,6 +8,7 @@
 <link rel="canonical" href="https://kiricoucou.github.io/uca-extension/app-download.html">
 <link rel="icon" type="image/png" href="app/icons/icon-192.png">
 <link rel="manifest" href="app.webmanifest">
+<script>if (!(/android|iphone|ipad|ipod|mobi/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))) { window.__ucaPc = true; document.querySelector('link[rel="manifest"]').remove(); }</script>
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="site-theme.css">
 <style>
@@ -55,7 +56,7 @@
 .btn-dl:hover{box-shadow:var(--shadow)}.btn-dl:active{transform:scale(.98)}.btn-dl svg{width:20px;height:20px;flex:none}
 .btn-dl[disabled],.btn-dl[aria-disabled="true"]{background:var(--surface-2);color:var(--text-dim);cursor:not-allowed;box-shadow:none}
 .btn-line{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 18px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
-.btn-line:hover{border-color:var(--accent)}.btn-line svg{width:18px;height:18px;flex:none}
+.btn-line:hover{border-color:var(--accent)}.btn-line[disabled],.btn-line[disabled]:hover{background:var(--surface-2);color:var(--text-dim);border-color:var(--border);cursor:not-allowed}.btn-line svg{width:18px;height:18px;flex:none}
 .small{margin:12px 0 0;font-size:13.5px;color:var(--text-dim)}.small a{color:var(--accent);font-weight:600}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 dialog.dlg{border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text);padding:24px;width:min(460px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -310,6 +311,7 @@ dialog.dlg h2{margin:0 0 6px;font-size:21px}dialog.dlg p{margin:0 0 16px;color:v
       + '<p>Sur Android, l\'APK est la meilleure option. Cette installation reste <b>disponible en cas de besoin</b>, même si l\'APK ne fonctionne pas chez toi : l\'app s\'ouvre dans le navigateur, plein écran, avec ses données sur le téléphone.</p>'
       + '<div class="btns"><button type="button" class="btn-line" id="pwaGo">' + IC.web + 'Installer via le web</button></div>');
     $('apkGo').addEventListener('click', function () { startDownload(APK); });
+    if (window.__ucaPc) $('pwaGo').disabled = true;   // pas d'installation de l'application web sur PC
     pwaInstalled().then(function (yes) { setPwaButton(yes && !deferred); });
     $('pwaGo').addEventListener('click', function () {
       if ($('pwaGo').dataset.mode === 'open') { var to = isAndroid ? androidIntent(APP_URL) : APP_URL; window.__lastOpen = to; location.href = to; return; }
@@ -327,6 +329,7 @@ dialog.dlg h2{margin:0 0 6px;font-size:21px}dialog.dlg p{margin:0 0 16px;color:v
     card('rec', head(IC.ios, 'Une alternative existe : la PWA pour iPhone', '<span class="badge ok">Disponible maintenant</span>')
       + '<p>L\'app web s\'installe depuis Safari, sur l\'écran d\'accueil, avec les mêmes écrans que l\'app. Safari te demande si tu veux l\'ajouter : tu peux accepter ou refuser.</p>'
       + '<div class="btns"><button type="button" class="btn-dl" id="iosGo">' + IC.ios + 'Installer l\'app sur iPhone</button></div>');
+    if (window.__ucaPc) $('iosGo').disabled = true;
     $('iosGo').addEventListener('click', function () {
       $('iosWarn').hidden = !(isIos && /CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua));
       $('iosDlg').showModal();

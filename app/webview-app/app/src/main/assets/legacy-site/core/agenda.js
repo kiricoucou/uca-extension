@@ -674,10 +674,9 @@ function buildMobileMenu() {
   let curDesign = "Design Actuel";
   try {
     const p = location.pathname;
-    if (p.includes("lumen")) curDesign = "Design Lumen (Verre liquide)";
-    else if (p.includes("professionnel")) curDesign = "Design Professionnel (Tech & Slate)";
-    else if (p.includes("anime")) curDesign = "Design Animé (Studio)";
-    else if (p.includes("carnet")) curDesign = "Design Carnet (Papier)";
+    const names = { anime: "Animé", studio: "Studio", professionnel: "Professionnel", lumen: "Lumen", carnet: "Carnet" };
+    const folder = (p.match(/designs\/([a-z]+)\//) || [])[1];
+    if (names[folder]) curDesign = "Design " + names[folder];
   } catch(e) {}
   head.innerHTML = `
     <div style="display:flex;align-items:center;gap:8px;padding:12px 14px 10px;border-bottom:1px solid var(--border);background:var(--accent-tint, rgba(0,191,165,0.08));">
@@ -1256,7 +1255,18 @@ function closeGradeDetail() {
 window.ucaHandleBack = () => {                             // bouton « retour » d'Android : ferme la fenêtre du dessus
   if (closeGradeDetail()) return true;
   if ($("chartOverlay")) { closeChartOverlay(); return true; }
-  return false;
+  const search = document.querySelector(".mdl-pop .mdl-search");   // menu des matières d'une note Moodle
+  if (search) { search.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return true; }
+  if ($("phoneOverlay")) { closePhoneModal(); return true; }
+  if ($("importLinkOverlay")) { $("importLinkOverlay").remove(); return true; }
+  if ($("mobileMenu") && $("mobileMenu").classList.contains("open")) { closeMobileMenu(); return true; }
+  if ($("detailOverlay") && $("detailOverlay").classList.contains("open")) { closeDetailAndSaveNote(); return true; }
+  if ($("moodleSide")) { closeMoodleSide(); return true; }
+  const opened = Object.keys(TOOL_PANELS).filter((id) => $(id) && $(id).classList.contains("open"));
+  if (!opened.length) return false;
+  if (opened.includes("tasksPanel") && $("tasksBackBtn")) { $("tasksBackBtn").click(); return true; }   // devoirs ouverts depuis les notes : retour aux notes
+  closeAllSheets();
+  return true;
 };
 /* Ordinateur : le titre tient sur UNE ligne (la fenêtre s'élargit, puis le texte rétrécit un peu). Téléphone : il passe à la ligne proprement. */
 function fitGradeTitle() {
@@ -1426,6 +1436,14 @@ function setScale(key, value) {
 .sc-flip{padding:0 6px!important;margin-left:4px;height:22px!important;min-height:0!important;line-height:18px;vertical-align:baseline;border-radius:8px!important}
 .sc-ask button{height:auto!important;min-height:30px!important}
 .sc-ask .sc-q{font-weight:700;color:var(--danger,#d93025)}
+.sc-line{display:flex;align-items:center;gap:5px;flex:1 1 100%;min-width:0;white-space:nowrap}
+.sc-ask .sc-line .sc-q{white-space:nowrap;font-size:clamp(10px,3vw,12px)}
+.notes-table tr.has-ask>td{border-bottom:0!important}
+.notes-table tr.sc-row>td{text-align:left!important;padding:0 4px 6px 8px!important;white-space:nowrap}
+.notes-table tr.sc-row .sc-ask{margin:0}
+.sc-arrow{flex:none;display:inline-block;font-size:19px;line-height:1;font-weight:900;color:var(--danger,#d93025);animation:sc-point .6s ease-in-out infinite}
+@keyframes sc-point{0%,100%{transform:translateX(-2px)}50%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.sc-arrow{animation:none}}
 .note-val.sc-note-ask,.notes-table td.note.note-val.sc-note-ask,.np-mat .sc-note-ask{color:var(--sc-ask,#a78bfa)!important;font-weight:800}
 .note-val.sc-note-done,.notes-table td.note.note-val.sc-note-done,.np-mat .sc-note-done{color:var(--sc-done,#f472b6)!important;font-weight:800}
 .notes-avg .na-lbl,.notes-avg .na-val{white-space:nowrap}`;
@@ -1442,7 +1460,9 @@ function scaleBlock(key, ev, label, inTable) {
     title.append(document.createTextNode(` (sur ${fmtMax(ev.max)})`));
     ask = document.createElement("div"); ask.className = "sc-ask";
     const q = document.createElement("span"); q.className = "sc-q"; q.textContent = `Cette note (${fmtNote(ev.rawNote)}) est sur combien ?`;
-    ask.appendChild(q);
+    const arrow = npEl("span", "sc-arrow", "➜"); arrow.setAttribute("aria-hidden", "true");
+    const line = npEl("span", "sc-line"); line.append(arrow, q);
+    ask.appendChild(line);
     [20, ev.max].forEach((v) => {
       const b = document.createElement("button"); b.type = "button"; b.textContent = "sur " + fmtMax(v);
       b.addEventListener("click", (e) => { e.stopPropagation(); setScale(key, v); });
@@ -1469,7 +1489,8 @@ function ntRow(cls, label, row, seenKey) {
     openGradeDetailModal(label, row, seenKey);
   });
   const lblTd = ntCell(label, "lbl");
-  if (cls.startsWith("eval-row")) { const sc = scaleBlock(seenKey, row, label, true); if (sc) { lblTd.textContent = ""; lblTd.append(...sc.filter(Boolean)); } }
+  let ask = null;
+  if (cls.startsWith("eval-row")) { const sc = scaleBlock(seenKey, row, label, true); if (sc) { lblTd.textContent = ""; lblTd.append(sc[0]); ask = sc[1]; } }
   const mark = gradeNoteMark(seenKey, label, row);
   if (mark) {
     const line = npEl("div"); line.style.cssText = "display:flex;gap:8px;align-items:center;justify-content:space-between;";
@@ -1491,7 +1512,12 @@ function ntRow(cls, label, row, seenKey) {
   tr.appendChild(ntCell(fmtNote(row.moy), "num"));
   tr.appendChild(ntCell(fmtNote(row.maxi), "num"));
   tr.appendChild(ntCell(fmtNote(row.mini), "num"));
-  return tr;
+  if (!ask) return tr;
+  tr.classList.add("has-ask");
+  const askRow = npEl("tr", "sc-row"), askCell = npEl("td");
+  askCell.colSpan = tr.children.length; askCell.appendChild(ask); askRow.appendChild(askCell);
+  const both = document.createDocumentFragment(); both.append(tr, askRow);
+  return both;
 }
 // Odin ne remplit souvent la note de matière/UE qu'au jury de semestre ("-" avant ça) :
 // on la reconstruit depuis le niveau en dessous avec le Coeff de chaque ligne du tableau
@@ -1728,7 +1754,10 @@ function chartSvg(w, h) {
   npNeed = Math.max(npNeed, w);
   const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, role: "group", width: String(w) });
   // Hauteur plafonnée : sur un panneau large, le graphique grandissait avec la largeur et devenait immense.
-  svg.style.cssText = `display:block;margin:4px auto 0;min-width:100%;max-width:none;width:${w}px;max-height:${Math.round(Math.min(170, h * 0.78))}px;`;
+  // La largeur minimale est celle du dessin à cette hauteur : une boîte plus large le centrait, avec un grand vide à gauche
+  // et la droite hors du cadre. Il remplit le cadre, rétrécit au besoin (jusqu'à 20 %), et ne défile qu'au-delà.
+  const maxH = Math.round(Math.min(170, h * 0.78));
+  svg.style.cssText = `display:block;margin:4px auto 0;width:100%;min-width:${Math.floor(w * maxH / h * 0.8)}px;max-width:none;max-height:${maxH}px;`;
   return svg;
 }
 function chartScroll(svg) {
@@ -2024,7 +2053,8 @@ function overviewChart() {
   }));
   if (!mats.length) { wrap.appendChild(npEl("div", "fp-empty", "Aucune note pour l'instant.")); return wrap; }
   const gAvg = generalAverage(), cAvg = classGeneralAvg();
-  const W = Math.max(360, 40 + mats.length * 64), H = 200, L = 24, T = 30, B = 58, gw = (W - L - 8) / mats.length, bw = Math.min(20, gw * .38);
+  const narrow = window.innerWidth <= 700;
+  const W = Math.max(narrow ? 260 : 360, 40 + mats.length * (narrow ? 44 : 64)), H = 200, L = 24, T = 30, B = 58, gw = (W - L - 8) / mats.length, bw = Math.min(20, gw * .38);
   const y = (v) => T + (H - T - B) * (1 - v / 20);
   const svg = chartSvg(W, H);
   svg.setAttribute("aria-label", `Moyenne générale ${gAvg != null ? fmtNote(gAvg) : ""} sur 20, moyenne de la classe et moyenne de chaque matière`);
@@ -2051,11 +2081,11 @@ function overviewChart() {
   });
   if (cAvg != null) {
     svg.appendChild(svgEl("line", { x1: L, x2: W - 8, y1: y(cAvg), y2: y(cAvg), stroke: "currentColor", "stroke-opacity": ".4", "stroke-width": 2, "stroke-dasharray": "2 4" }));
-    svg.appendChild(svgText(W - 8, 20, `··· moyenne de la classe ${fmtNote(cAvg)}`, "end"));
+    svg.appendChild(svgText(L, 20, `··· moyenne de la classe ${fmtNote(cAvg)}`, "start"));
   }
   if (gAvg != null) {
     svg.appendChild(svgEl("line", { x1: L, x2: W - 8, y1: y(gAvg), y2: y(gAvg), stroke: "var(--accent)", "stroke-width": 1.6, "stroke-dasharray": "5 4" }));
-    svg.appendChild(svgText(W - 8, 8, `- - ta moyenne générale ${fmtNote(gAvg)}`, "end"));
+    svg.appendChild(svgText(L, 8, `- - ta moyenne générale ${fmtNote(gAvg)}`, "start"));
   }
   wrap.appendChild(chartScroll(svg));
   wrap.appendChild(gradeLegend());

@@ -538,7 +538,10 @@ if (DEMO) return;
 /* ---------- Installation : manifeste, icônes, écrans de démarrage, thème ---------- */
 const head = document.head;
 function tag(name, attrs) { const e = document.createElement(name); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); head.appendChild(e); }
-tag("link", { rel: "manifest", href: ROOT + "app.webmanifest" });
+// PWA : proposée aux téléphones et tablettes seulement. Sur PC, sans manifeste, le navigateur ne propose pas l'installation.
+const PC = !(/android|iphone|ipad|ipod|mobi/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+if (PC) document.querySelectorAll('link[rel="manifest"]').forEach((l) => l.remove());
+else tag("link", { rel: "manifest", href: ROOT + "app.webmanifest" });
 tag("link", { rel: "apple-touch-icon", href: ROOT + "app/icons/apple-touch-icon.png" });
 tag("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
 tag("meta", { name: "mobile-web-app-capable", content: "yes" });

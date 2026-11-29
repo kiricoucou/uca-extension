@@ -94,6 +94,7 @@
   }
   let deferred = null;
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; });
+  if (!(/android|iphone|ipad|ipod|mobi/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))) document.getElementById("installBtn").disabled = true;   // pas d'installation sur PC
   window.addEventListener("appinstalled", () => { localStorage.setItem("uca_install_seen", "1"); try { localStorage.setItem("uca_pwa_installed", "1"); } catch (e) { /* ignore */ } });
   document.getElementById("installBtn").addEventListener("click", async () => {
     if (!deferred) { document.getElementById("installHint").classList.remove("hidden"); return; }

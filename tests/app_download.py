@@ -103,8 +103,21 @@ def main():
             pg.evaluate("() => { window.__fail = true; }"); pg.click("#apkGo"); pg.click("#dlYes"); pg.wait_for_selector("#dlErr:not([hidden])", timeout=5000)
             check("APK : échec réseau -> message, réessai et lien direct", "n'a pas abouti" in pg.inner_text("#dlErr") and pg.get_attribute("#dlDirect", "href") == "EdtUca.apk")
             pg.click("#dlClose"); pg.wait_for_timeout(150)
-            pg.click("#pwaGo"); pg.wait_for_timeout(1200)
-            check("PWA : le bouton mène au guide d'installation de l'app web", "app/install.html" in pg.url, pg.url)
+            # PC : l'installation de l'application web est bloquée (bouton grisé, aucun message ajouté), sans manifeste.
+            check("PC : bouton « Installer via le web » grisé, aucune fenêtre d'installation possible", pg.is_disabled("#pwaGo") and pg.locator("link[rel=manifest]").count() == 0)
+            pick(pg, "#osBtn", "#osList-ios")
+            check("PC : bouton d'installation de la PWA iPhone grisé lui aussi", pg.is_disabled("#iosGo"))
+            pg.goto(base.replace("app-download.html", "app/install.html?force=1")); pg.wait_for_timeout(1200)
+            check("PC : page de l'app : bouton « Installer » grisé, sans manifeste", pg.is_disabled("#installBtn") and pg.locator("link[rel=manifest]").count() == 0, pg.url)
+            ctx.close()
+            # Téléphone : rien ne change.
+            ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, user_agent="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/157 Mobile Safari/537.36")
+            pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))
+            pg.goto(base); pg.wait_for_timeout(400)
+            pick(pg, "#devBtn", "#devList-phone"); pick(pg, "#osBtn", "#osList-android")
+            pg.click("#pwaGo"); pg.wait_for_timeout(1500)
+            check("PWA sur Android : le bouton reste actif et mène au guide d'installation de l'app web", "app/install.html" in pg.url, pg.url)
+            check("Android : page de l'app : bouton « Installer » actif, manifeste présent", pg.is_enabled("#installBtn") and pg.locator("link[rel=manifest]").count() == 1)
             ctx.close()
 
             # ---------- Android : PWA, vraie fenêtre d'installation puis ouverture de l'app installée ----------
@@ -137,7 +150,7 @@ def main():
             ctx.close()
 
             # ---------- téléphone : iOS ----------
-            ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))
+            ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1"); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.goto(base); pg.wait_for_timeout(400)
             pg.tap("#devBtn"); pg.tap("#devList-phone"); pg.wait_for_timeout(250); pg.tap("#osBtn"); pg.tap("#osList-ios"); pg.wait_for_timeout(300)
             txt = pg.inner_text("#res")

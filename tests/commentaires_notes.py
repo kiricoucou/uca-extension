@@ -106,7 +106,12 @@ def main():
                 page.click("#closeGdm"); page.wait_for_timeout(300)
                 open_notes()
                 check(f"{did} : après rechargement : icône et commentaire toujours là", page.locator("#npContent .notes-table .gn-mark").count() == 1 and stored()[KEY]["text"].endswith("à revoir"))
-                check(f"{did} : bouton retour d'Android : ferme d'abord le détail", page.evaluate("() => window.ucaHandleBack()") is False and (cell("Contrôle de binaire").click() or True) and page.evaluate("() => window.ucaHandleBack()") is True and page.locator("#gradeDetailOverlay.open").count() == 0)
+                cell("Contrôle de binaire").click(); page.wait_for_timeout(300)
+                back = lambda: page.evaluate("() => window.ucaHandleBack()")
+                check(f"{did} : bouton retour d'Android : ferme d'abord le détail, les notes restent", back() is True and page.locator("#gradeDetailOverlay.open").count() == 0 and page.locator("#notesPanel.open").count() == 1)
+                check(f"{did} : second retour : ferme la fenêtre Notes (l'application ne se ferme pas)", back() is True and page.locator("#notesPanel.open").count() == 0)
+                check(f"{did} : plus rien d'ouvert : le retour est laissé à Android", back() is False)
+                open_notes()
                 # téléphone (390 px) : titre lisible sur plusieurs lignes, rien ne dépasse
                 page.set_viewport_size({"width": 390, "height": 780}); page.wait_for_timeout(500)
                 page.reload(); page.wait_for_timeout(1300)                       # comme sur un vrai téléphone : les notes s'ouvrent par le menu

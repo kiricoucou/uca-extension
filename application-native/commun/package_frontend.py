@@ -16,7 +16,19 @@ DIST = HERE / "dist"
 # Dossiers copiés en entier.
 DIRS = ["core", "designs", "vendor"]
 # Fichiers racine.
-FILES = ["app.webmanifest", "site-nav.js", "choose.html", "choose.js", "annonces.json"]
+FILES = [
+    "app.webmanifest",
+    "site-nav.js",
+    "choose.html",
+    "choose.js",
+    "annonces.json",
+    "version.json",
+    "settings.html",
+    "settings.js",
+    "nouveautes.html",
+    "aide.html",
+    "confidentialite.html",
+]
 # Dans app/ : tout sauf le projet Android (app/webview-app), qui n'a rien à faire ici.
 APP_EXCLUDE = {"webview-app"}
 

@@ -348,8 +348,13 @@ async function checkAnnouncements() {
     } catch (_) {
       try {
         res = await fetch(`${ANNOUNCES_FALLBACK_URL}?t=${ts}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
       } catch (e) {
-        return;
+        try {
+          res = await fetch(chrome.runtime.getURL("annonces.json"), { cache: "no-store" });
+        } catch (_) {
+          return;
+        }
       }
     }
     if (!res || !res.ok) return;

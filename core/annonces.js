@@ -153,6 +153,7 @@
   }
 
   // Télécharge le fichier annonces.json depuis GitHub avec gestion de secours et cachebuster.
+  // En cas d'échec réseau ou avant publication sur GitHub, se replie sur le fichier annonces.json embarqué localement.
   async function fetchRemoteAnnounces() {
     const ts = Date.now();
     let res = null;
@@ -162,8 +163,16 @@
     } catch (_) {
       try {
         res = await fetch(`${FALLBACK_URL}?t=${ts}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
       } catch (err) {
-        return null;
+        try {
+          const localUrl = (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.getURL)
+            ? chrome.runtime.getURL("annonces.json")
+            : (location.pathname.includes("/app/") || location.pathname.includes("/designs/") ? "../annonces.json" : "annonces.json");
+          res = await fetch(localUrl, { cache: "no-store" });
+        } catch (_) {
+          return null;
+        }
       }
     }
     if (!res || !res.ok) return null;

@@ -95,6 +95,25 @@ function notifications() {
     const label = String(k).split(/[|:]/).map((x) => x.trim()).filter(Boolean).slice(-2).join(" · ");
     out.push({ id: "note:" + k + ":" + v.note, type: "note", title: "Nouvelle note" + (label ? " : " + label : ""), text: v.note != null ? String(v.note) : "", at: v.at });
   });
+  // Annonces et actualités officielles diffusées depuis GitHub.
+  (data.uca_annonces || []).forEach((a) => {
+    if (!a.active) return;
+    const now = Date.now();
+    if (a.diffusion) {
+      if (a.diffusion.debut && Date.parse(a.diffusion.debut) > now) return;
+      if (a.diffusion.fin && Date.parse(a.diffusion.fin) < now) return;
+    }
+    const text = a.contenu ? (a.contenu.sous_titre || "") : "";
+    const at = a.diffusion && a.diffusion.debut ? Date.parse(a.diffusion.debut) || 0 : 0;
+    out.push({
+      id: "ann:" + a.id,
+      type: "announcement",
+      annId: a.id,
+      title: (a.contenu && a.contenu.titre) || "Annonce",
+      text: text,
+      at: at || now,
+    });
+  });
   // Gestion par l'utilisateur : « supprimées » (masquées), « gardées » (copie conservée même quand la source disparaît à la synchro).
   const dismissed = new Set(lsJson(NK.dismissed, [])), saved = lsJson(NK.saved, []), savedIds = new Set(saved.map((n) => n.id));
   const list = out.filter((n) => !dismissed.has(n.id));
@@ -233,13 +252,13 @@ const SCREENS = {
   notifications: { title: "Notifications", sub: true, render() {
     const all = notifications();
     if (!all.length) return `<div class="empty"><div class="big">🔔</div><b>Aucune notification</b><p class="small">${data.uca_events ? "Un changement d'emploi du temps ou une nouvelle note apparaîtra ici." : "Importe tes données pour recevoir tes alertes de notes et de cours."}</p>${lsJson(NK.dismissed, []).length ? '<button class="btn secondary" type="button" data-act="nRestore">Restaurer les notifications supprimées</button>' : ""}</div>`;
-    const filters = [["all", "Toutes"], ["unread", "Non lues"], ["kept", "Gardées"], ["note", "Notes"], ["edt", "Emploi du temps"]];
-    const match = (n) => notifFilter === "unread" ? !n.read : notifFilter === "kept" ? n.kept : notifFilter === "note" ? n.type === "note" : notifFilter === "edt" ? n.type === "edt" : true;
+    const filters = [["all", "Toutes"], ["unread", "Non lues"], ["kept", "Gardées"], ["announcement", "Annonces"], ["note", "Notes"], ["edt", "Emploi du temps"]];
+    const match = (n) => notifFilter === "unread" ? !n.read : notifFilter === "kept" ? n.kept : notifFilter === "announcement" ? n.type === "announcement" : notifFilter === "note" ? n.type === "note" : notifFilter === "edt" ? n.type === "edt" : true;
     const list = all.filter(match);
     const kept = all.filter((n) => n.kept).length, unread = all.filter((n) => !n.read).length;
     const chips = filters.map(([v, l]) => `<button type="button" class="nchip${notifFilter === v ? " on" : ""}" data-act="nFilter" data-v="${v}" aria-pressed="${notifFilter === v}">${l}${v === "unread" && unread ? ` (${unread})` : v === "kept" && kept ? ` (${kept})` : ""}</button>`).join("");
     const tools = `<div class="ntools"><button class="btn secondary" type="button" data-act="readAll">Tout marquer comme lu</button><button class="btn danger" type="button" data-act="nClear">Supprimer tout sauf les gardées</button>${lsJson(NK.dismissed, []).length ? '<button class="btn secondary" type="button" data-act="nRestore">Restaurer les supprimées</button>' : ""}</div>`;
-    const cards = list.map((n) => `<div class="notif${n.read ? " read" : ""}${n.kept ? " kept" : ""}" data-notif="${esc(n.id)}" data-ntype="${n.type}" role="button" tabindex="0"><b>${n.kept ? "★ " : ""}${n.type === "note" ? "🎓" : "📍"} ${esc(n.title)}</b><span class="small muted">${esc(n.text)}${n.at ? " · " + new Date(n.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""}</span>
+    const cards = list.map((n) => `<div class="notif${n.read ? " read" : ""}${n.kept ? " kept" : ""}" data-notif="${esc(n.id)}" data-ntype="${n.type}" ${n.annId ? `data-ann-id="${esc(n.annId)}"` : ""} role="button" tabindex="0"><b>${n.kept ? "★ " : ""}${n.type === "note" ? "🎓" : n.type === "announcement" ? "📢" : "📍"} ${esc(n.title)}</b><span class="small muted">${esc(n.text)}${n.at ? " · " + new Date(n.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""}</span>
       <span class="nact"><button type="button" class="nbtn" data-act="nRead" data-id="${esc(n.id)}" aria-label="${n.read ? "Marquer comme non lue" : "Marquer comme lue"}">${n.read ? "Non lue" : "Lue"}</button><button type="button" class="nbtn" data-act="nKeep" data-id="${esc(n.id)}" aria-pressed="${n.kept}" aria-label="${n.kept ? "Ne plus garder" : "Garder cette notification"}">${n.kept ? "★ Gardée" : "☆ Garder"}</button><button type="button" class="nbtn del" data-act="nDel" data-id="${esc(n.id)}" aria-label="Supprimer cette notification">Supprimer</button></span></div>`).join("");
     return `<div class="nchips" role="group" aria-label="Filtrer">${chips}</div>${tools}` + (cards || `<div class="empty"><b>Rien dans cette catégorie</b></div>`);
   } },
@@ -500,6 +519,9 @@ document.addEventListener("click", (e) => {
   const n = e.target.closest("[data-notif]");
   if (n) {
     const read = readSet(); read.add(n.dataset.notif); localStorage.setItem("uca_notif_read", JSON.stringify([...read]));
+    if (n.dataset.ntype === "announcement" && n.dataset.annId && window.UCA_ANNONCES) {
+      return window.UCA_ANNONCES.show(n.dataset.annId);
+    }
     return go(n.dataset.ntype === "note" ? "agenda:notes" : "tab:agenda");
   }
 });
@@ -527,7 +549,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 async function load() {
-  const keys = ["uca_events", "uca_edt_changes", "uca_notes_seen", "uca_my_groups", "uca_profile", "uca_last_sync", "uca_app_imported_at", "uca_session_expired", "uca_design", "uca_releve_notes", "uca_scales", "uca_tasks", "uca_absences", "uca_notes_history"];
+  const keys = ["uca_events", "uca_edt_changes", "uca_notes_seen", "uca_my_groups", "uca_profile", "uca_last_sync", "uca_app_imported_at", "uca_session_expired", "uca_design", "uca_releve_notes", "uca_scales", "uca_tasks", "uca_absences", "uca_notes_history", "uca_annonces"];
   data = await store.get(keys);
   data.settings = await UCA_getSettings();
   const stale = data.uca_last_sync && Date.now() - data.uca_last_sync > 3 * 86400000;

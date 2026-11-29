@@ -364,9 +364,15 @@
     const target = action.cible || "";
 
     if (type === "lien" && target) {
-      if (typeof window !== "undefined" && window.__TAURI__ && window.__TAURI__.core) {
+      if (typeof window !== "undefined" && window.__TAURI__) {
         try {
-          await window.__TAURI__.core.invoke("opener", { url: target });
+          if (window.__TAURI__.opener && typeof window.__TAURI__.opener.openUrl === "function") {
+            await window.__TAURI__.opener.openUrl(target);
+          } else if (window.__TAURI__.core && typeof window.__TAURI__.core.invoke === "function") {
+            await window.__TAURI__.core.invoke("plugin:opener|open_url", { url: target });
+          } else {
+            window.open(target, "_blank", "noopener");
+          }
         } catch (_) {
           window.open(target, "_blank", "noopener");
         }
@@ -674,6 +680,16 @@
   // Ouvre le widget / modale avec une liste d'annonces.
   function displayQueue(queue, startIndex = 0) {
     if (!queue || !queue.length) return;
+
+    // Si nous sommes dans une iframe (ex: agendaFrame dans app/shell.html),
+    // on délègue l'affichage à la fenêtre principale pour couvrir tout l'écran de l'application.
+    try {
+      if (window !== window.top && window.top && window.top.UCA_ANNONCES && typeof window.top.UCA_ANNONCES.showQueue === "function") {
+        window.top.UCA_ANNONCES.showQueue(queue, startIndex);
+        return;
+      }
+    } catch (_) {}
+
     injectStyles();
 
     if (!currentModalEl) {
@@ -780,6 +796,14 @@
     window.addEventListener("focus", () => {
       evaluateAndDisplay(false);
     });
+
+    if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.onChanged) {
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === "local" && (changes[STORAGE_KEY] || changes[STATE_KEY])) {
+          evaluateAndDisplay(false);
+        }
+      });
+    }
   }
 
   if (document.readyState === "loading") {
@@ -791,6 +815,7 @@
   // API publique
   root.UCA_ANNONCES = {
     sync: () => evaluateAndDisplay(true),
+    showQueue: (queue, startIndex) => displayQueue(queue, startIndex),
     show: async (id) => {
       let { uca_annonces } = await getStorage(STORAGE_KEY);
       let list = Array.isArray(uca_annonces) ? uca_annonces : [];

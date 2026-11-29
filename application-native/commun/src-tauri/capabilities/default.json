@@ -1,0 +1,10 @@
+{
+  "identifier": "default",
+  "description": "Permissions de base : commandes internes de Tauri, notifications système, ouverture de liens externes dans le navigateur par défaut.",
+  "windows": ["main", "worker"],
+  "permissions": [
+    "core:default",
+    "notification:default",
+    "opener:default"
+  ]
+}

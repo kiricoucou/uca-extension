@@ -1,0 +1,148 @@
+//! Fenêtre de travail : un navigateur (caché pour une synchro silencieuse, visible pour une
+//! connexion) qui charge les vraies pages ent.uca.fr / odin.iut.uca.fr / moodleAAAA.uca.fr.
+//! Jamais de mot de passe lu ni stocké ici : la saisie et la double authentification restent
+//! entièrement à l'utilisateur, dans cette fenêtre (même principe que l'app Android, voir
+//! UcaSync.kt / UcaMoodle.kt, et l'extension, voir background.js).
+use crate::state::AppState;
+use std::time::Duration;
+use tauri::webview::PageLoadEvent;
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tokio::sync::oneshot;
+
+pub const WINDOW_LABEL: &str = "worker";
+
+/// Lit l'innerText de la page ET de ses iframes (recherche de texte dans Odin) : même lecture
+/// que EXTRACT_JS côté Android (UcaSync.kt) et que le pont de l'extension (background.js).
+pub const EXTRACT_TEXT_JS: &str = r#"
+(function () {
+  function getDocText(doc) {
+    if (!doc) return "";
+    var res = doc.body ? doc.body.innerText : "";
+    var frames = doc.querySelectorAll("iframe, frame");
+    for (var i = 0; i < frames.length; i++) {
+      try {
+        var fdoc = frames[i].contentDocument || (frames[i].contentWindow && frames[i].contentWindow.document);
+        if (fdoc) res += "\n" + getDocText(fdoc);
+      } catch (e) {}
+    }
+    return res;
+  }
+  return getDocText(document);
+})()
+"#;
+
+/// true si la page affichée est un vrai formulaire de connexion (champ mot de passe) : une page
+/// intermédiaire du CAS, ou un message, n'en est pas un (même logique que confirmLoginPage côté Android).
+pub const IS_LOGIN_FORM_JS: &str = "!!document.querySelector('input[type=password]')";
+
+pub fn get_or_create(app: &AppHandle, visible: bool) -> tauri::Result<WebviewWindow> {
+    if let Some(w) = app.get_webview_window(WINDOW_LABEL) {
+        let _ = if visible { w.show() } else { w.hide() };
+        return Ok(w);
+    }
+    let app_for_load = app.clone();
+    let win = WebviewWindowBuilder::new(
+        app,
+        WINDOW_LABEL,
+        WebviewUrl::External(url::Url::parse("about:blank").unwrap()),
+    )
+    .title("Connexion UCA")
+    .visible(visible)
+    .inner_size(430.0, 780.0)
+    .on_page_load(move |_window, payload| {
+        if matches!(payload.event(), PageLoadEvent::Finished) {
+            if let Some(state) = app_for_load.try_state::<AppState>() {
+                if let Some(tx) = state.take_page_finished() {
+                    let _ = tx.send(payload.url().to_string());
+                }
+            }
+        }
+    })
+    .build()?;
+    Ok(win)
+}
+
+/// Commande appelée par le JS injecté (eval_and_wait) une fois son travail terminé.
+#[tauri::command]
+pub fn scrape_result(state: tauri::State<AppState>, value: String) {
+    if let Some(tx) = state.take_scrape_result() {
+        let _ = tx.send(value);
+    }
+}
+
+/// Navigue la fenêtre de travail vers `url` et attend la fin du chargement (ou le délai donné).
+/// Renvoie l'adresse réellement atteinte (après une éventuelle redirection du CAS).
+pub async fn navigate_and_wait(
+    app: &AppHandle,
+    win: &WebviewWindow,
+    url: &str,
+    timeout: Duration,
+) -> Option<String> {
+    let (tx, rx) = oneshot::channel();
+    if let Some(state) = app.try_state::<AppState>() {
+        state.set_page_finished_waiter(tx);
+    }
+    if win.navigate(url::Url::parse(url).ok()?).is_err() {
+        return None;
+    }
+    tokio::time::timeout(timeout, rx).await.ok()?.ok()
+}
+
+/// Exécute `js` dans la fenêtre de travail ; `js` doit appeler, en tout dernier, `invoke`
+/// (`window.__TAURI__.core.invoke("scrape_result", { value: ... })`) avec son résultat (une
+/// chaîne — JSON déjà encodé si besoin). Renvoie ce résultat, ou rien si le délai est dépassé.
+pub async fn eval_and_wait(app: &AppHandle, win: &WebviewWindow, js: &str, timeout: Duration) -> Option<String> {
+    let (tx, rx) = oneshot::channel();
+    if let Some(state) = app.try_state::<AppState>() {
+        state.set_scrape_result_waiter(tx);
+    }
+    if win.eval(js).is_err() {
+        return None;
+    }
+    tokio::time::timeout(timeout, rx).await.ok()?.ok()
+}
+
+/// Enchaîne : évalue `js`, réessaie après `delay` si le résultat ne satisfait pas `ready`,
+/// jusqu'à `tries` fois (même stratégie que pollForSchedule/pollForNotes/pollForAbsences côté
+/// Android : la page Odin affiche d'abord l'accueil puis remplace le contenu en AJAX).
+pub async fn poll_until(
+    app: &AppHandle,
+    win: &WebviewWindow,
+    js: &str,
+    tries: u32,
+    delay: Duration,
+    ready: impl Fn(&str) -> bool,
+) -> Option<String> {
+    let mut last = None;
+    for _ in 0..tries.max(1) {
+        let r = eval_and_wait(app, win, js, Duration::from_secs(10)).await;
+        if let Some(text) = &r {
+            if ready(text) {
+                return r;
+            }
+        }
+        last = r;
+        tokio::time::sleep(delay).await;
+    }
+    last
+}
+
+/// Message livré à la fenêtre principale, exactement comme le ferait l'app Android (deliver())
+/// ou l'extension (background.js) : `window.postMessage({ source: "uca-extension", ... })`.
+pub fn deliver(app: &AppHandle, payload: serde_json::Value) {
+    if let Some(main) = app.get_webview_window("main") {
+        let json = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
+        let js = format!("window.__ucaDeliver && window.__ucaDeliver({json});");
+        let _ = main.eval(js.as_str());
+    }
+}
+
+/// Un eval dont le code lit le texte visible de la page courante (et ses iframes) et le renvoie
+/// via la commande scrape_result, encodé en JSON (pour transporter correctement les retours à la
+/// ligne, guillemets, etc.). EXTRACT_TEXT_JS est déjà une expression qui se calcule elle-même
+/// (function () {...})() : on l'assigne telle quelle, sans la découper.
+pub fn extract_and_report_js() -> String {
+    format!(
+        "(function(){{ var t = {EXTRACT_TEXT_JS}; window.__TAURI__.core.invoke('scrape_result', {{ value: JSON.stringify(t) }}); }})();"
+    )
+}

@@ -89,6 +89,20 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
       <div class="foot-right"><button type="button" class="upd-btn primary" id="stTestBtn">Tester maintenant</button></div>
     </div>
   </section>
+  <section id="annoncesSection">
+    <h2>Dernières actualités & annonces</h2>
+    <div id="annoncesRows">
+      <div class="row">
+        <div class="txt"><div class="hint">Chargement des actualités…</div></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="txt"><div class="hint">Toutes les annonces officielles, nouveautés et partenariats restent consultables ici à tout moment.</div></div>
+      <div class="foot-right">
+        <button type="button" class="upd-btn primary" id="annRefreshBtn">Actualiser</button>
+      </div>
+    </div>
+  </section>
   <div id="sections"></div>
   <section>
     <h2>Mises à jour</h2>
@@ -134,6 +148,7 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
 </main>
 <div class="saved" id="saved" role="status">Enregistré</div>
 <script src="core/updategate.js"></script>
+<script src="core/annonces.js"></script>
 <script src="core/selfupdate.js"></script>
 <script src="core/env.js"></script>
 <script src="core/settings.js"></script>

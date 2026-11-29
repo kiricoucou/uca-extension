@@ -9,8 +9,8 @@
 
 const KEY = "uca_activity", SEEN_KEY = "uca_activity_seen";
 const MAX_ENTRIES = 150, TTL_MS = 30 * 86400000;
-const KINDS = ["edt", "grade", "absence"];
-const ICONS = { added: "➕", cancelled: "🚫", moved: "🔁", room: "🚪", time: "⏰", title: "✏️", teacher: "👤", info: "ℹ️", grade: "📊", absence: "⚠️" };
+const KINDS = ["edt", "grade", "absence", "announcement"];
+const ICONS = { added: "➕", cancelled: "🚫", moved: "🔁", room: "🚪", time: "⏰", title: "✏️", teacher: "👤", info: "ℹ️", grade: "📊", absence: "⚠️", announcement: "📢" };
 
 function clip(s, n) { return String(s === undefined || s === null ? "" : s).slice(0, n); }
 
@@ -143,11 +143,23 @@ function buildPanel(panel, opts) {
     const d = new Date(e.at); d.setHours(0, 0, 0, 0);
     const label = (() => { const diff = Math.round((new Date(now).setHours(0, 0, 0, 0) - d.getTime()) / 86400000); return diff <= 0 ? "Aujourd'hui" : diff === 1 ? "Hier" : d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); })();
     if (label !== lastDay) { list.appendChild(el("div", "act-day", label)); lastDay = label; }
-    const clickable = !!(e.day && o.onOpenDay);
+    const clickable = !!(e.day && o.onOpenDay) || e.kind === "announcement";
     const row = el("div", "act-item" + (e.past ? " past" : "") + (e.at > seenAt && !e.past ? " new" : "") + (e.kept ? " kept" : ""));
     row.appendChild(el("div", "act-ic", ICONS[e.type] || ICONS[e.kind] || "•"));
     const tx = el("div", "act-tx" + (clickable ? " go" : ""));
-    if (clickable) { tx.setAttribute("role", "button"); tx.tabIndex = 0; tx.onclick = () => o.onOpenDay(e.day); tx.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); o.onOpenDay(e.day); } }; }
+    if (clickable) {
+      tx.setAttribute("role", "button");
+      tx.tabIndex = 0;
+      const handleClick = () => {
+        if (e.kind === "announcement" && window.UCA_ANNONCES) {
+          window.UCA_ANNONCES.show(e.id.replace(/^ann\|/, ""));
+        } else if (e.day && o.onOpenDay) {
+          o.onOpenDay(e.day);
+        }
+      };
+      tx.onclick = handleClick;
+      tx.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); handleClick(); } };
+    }
     const b = el("b", "", e.title);
     if (e.past) b.appendChild(el("i", "act-tag", "passé"));
     tx.appendChild(b);

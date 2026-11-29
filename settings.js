@@ -420,6 +420,49 @@ setInterval(() => { if (!document.hidden) runStatus(); }, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) runStatus(); });
 runStatus();
 
+async function renderAnnonces() {
+  const container = $("annoncesRows");
+  if (!container) return;
+  if (!window.UCA_ANNONCES) {
+    container.innerHTML = '<div class="row"><div class="txt"><div class="hint">Système d\'annonces non chargé.</div></div></div>';
+    return;
+  }
+  const list = await window.UCA_ANNONCES.getAll();
+  if (!list.length) {
+    container.innerHTML = '<div class="row"><div class="txt"><div class="hint">Aucune annonce répertoriée pour le moment.</div></div></div>';
+    return;
+  }
+
+  container.innerHTML = "";
+  list.forEach((ann) => {
+    const row = el("div", "row");
+    const txt = el("div", "txt");
+    const titre = (ann.contenu && ann.contenu.titre) || "Annonce";
+    const badge = (ann.contenu && ann.contenu.badge) ? `[${ann.contenu.badge}] ` : "";
+    const lbl = el("div", "lbl", badge + titre);
+    txt.appendChild(lbl);
+    if (ann.contenu && ann.contenu.sous_titre) {
+      txt.appendChild(el("div", "hint", ann.contenu.sous_titre));
+    }
+    const right = el("div", "foot-right");
+    const btn = el("button", "upd-btn primary", "Consulter");
+    btn.type = "button";
+    btn.onclick = () => window.UCA_ANNONCES.show(ann.id);
+    right.appendChild(btn);
+    row.append(txt, right);
+    container.appendChild(row);
+  });
+}
+
+if ($("annRefreshBtn")) {
+  $("annRefreshBtn").addEventListener("click", async () => {
+    $("annRefreshBtn").textContent = "Vérification...";
+    if (window.UCA_ANNONCES) await window.UCA_ANNONCES.sync();
+    await renderAnnonces();
+    $("annRefreshBtn").textContent = "Actualiser";
+  });
+}
+
 fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json()).then((designs) => { DESIGN_OPTIONS = designs.map((d) => [d.id, d.name || d.id]); }).catch(() => {})
-  .then(() => UCA_getSettings()).then(render);
+  .then(() => UCA_getSettings()).then((st) => { render(st); renderAnnonces(); });
 })();

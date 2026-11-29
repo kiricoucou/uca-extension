@@ -318,10 +318,77 @@ chrome.runtime.onStartup.addListener(applyDesign);
 applyDesign();
 
 chrome.alarms.create(UPDATE_ALARM, { periodInMinutes: 5 });
-chrome.alarms.onAlarm.addListener((alarm) => { if (alarm.name === UPDATE_ALARM) checkForUpdate(); });
-chrome.runtime.onStartup.addListener(checkForUpdate);
-chrome.runtime.onInstalled.addListener(checkForUpdate);
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === UPDATE_ALARM) {
+    checkForUpdate();
+    checkAnnouncements();
+  }
+});
+chrome.runtime.onStartup.addListener(() => {
+  checkForUpdate();
+  checkAnnouncements();
+});
+chrome.runtime.onInstalled.addListener(() => {
+  checkForUpdate();
+  checkAnnouncements();
+});
 checkForUpdate();
+checkAnnouncements();
+
+const ANNOUNCES_RAW_URL = "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/annonces.json";
+const ANNOUNCES_FALLBACK_URL = "https://kiricoucou.github.io/uca-extension/annonces.json";
+
+async function checkAnnouncements() {
+  try {
+    const ts = Date.now();
+    let res = null;
+    try {
+      res = await fetch(`${ANNOUNCES_RAW_URL}?t=${ts}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+    } catch (_) {
+      try {
+        res = await fetch(`${ANNOUNCES_FALLBACK_URL}?t=${ts}`, { cache: "no-store" });
+      } catch (e) {
+        return;
+      }
+    }
+    if (!res || !res.ok) return;
+    const data = await res.json();
+    const list = Array.isArray(data.annonces) ? data.annonces : [];
+    if (!list.length) return;
+
+    await chrome.storage.local.set({ uca_annonces: list });
+
+    const now = Date.now();
+    const active = list.filter((a) => {
+      if (!a.active) return false;
+      if (a.diffusion) {
+        if (a.diffusion.debut && Date.parse(a.diffusion.debut) > now) return false;
+        if (a.diffusion.fin && Date.parse(a.diffusion.fin) < now) return false;
+      }
+      return true;
+    });
+
+    if (active.length) {
+      const entries = active.map((ann) => {
+        const text = ann.contenu ? (ann.contenu.sous_titre || "") : "";
+        const at = ann.diffusion && ann.diffusion.debut ? Date.parse(ann.diffusion.debut) || now : now;
+        return {
+          id: `ann|${ann.id}`,
+          at: at,
+          kind: "announcement",
+          type: "announcement",
+          title: (ann.contenu && ann.contenu.titre) || "Annonce",
+          text: text,
+          day: new Date(at).toISOString().slice(0, 10),
+          past: false,
+          kept: true,
+        };
+      });
+      await logActivity(entries);
+    }
+  } catch (_) {}
+}
 
 function hostOf(url) {
   try { return new URL(url).hostname; } catch (e) { return ""; }

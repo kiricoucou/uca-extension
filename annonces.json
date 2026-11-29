@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": 1,
+  "derniere_mise_a_jour": "2026-11-29T21:00:00+01:00",
+  "annonces": [
+    {
+      "id": "annonce-bienvenue-uca-2026",
+      "active": true,
+      "priorite": 10,
+      "diffusion": {
+        "debut": "2026-11-01T00:00:00+01:00",
+        "fin": "2027-06-30T23:59:59+01:00"
+      },
+      "ciblage": {
+        "os": ["all"],
+        "plateformes": ["all"],
+        "navigateurs": ["all"]
+      },
+      "type": "informatif",
+      "comportement": {
+        "bloquant": false,
+        "compte_a_rebours_secondes": 0,
+        "action_obligatoire": false
+      },
+      "style": {
+        "largeur_max": "540px",
+        "hauteur_max": "85vh",
+        "rayon_bordure": "18px",
+        "animation": "slide_down"
+      },
+      "contenu": {
+        "badge": "Projet Étudiant",
+        "titre": "Bienvenue sur Emploi du temps UCA",
+        "sous_titre": "Synchronisation instantanée, notes Moodle, devoirs et suivi des cours.",
+        "corps_html": "<p>Cette application et extension non-officielle est conçue pour simplifier la vie universitaire des étudiants de l'<strong>Université Clermont Auvergne</strong>.</p><p>Merci à la communauté et à tous les étudiants qui partagent leurs retours et contribuent à faire évoluer le projet au quotidien !</p>",
+        "media": {
+          "type": "image",
+          "url": "https://kiricoucou.github.io/uca-extension/app/icons/icon-512.png",
+          "alt": "Emploi du temps UCA"
+        }
+      },
+      "actions": [
+        {
+          "id": "btn_github",
+          "texte": "Voir le projet sur GitHub",
+          "style": "primaire",
+          "type_action": "lien",
+          "cible": "https://github.com/kiricoucou/uca-extension",
+          "externe": true
+        },
+        {
+          "id": "btn_fermer",
+          "texte": "Compris, merci !",
+          "style": "secondaire",
+          "type_action": "fermer"
+        }
+      ]
+    },
+    {
+      "id": "annonce-astuce-design-2026",
+      "active": true,
+      "priorite": 5,
+      "diffusion": {
+        "debut": "2026-11-01T00:00:00+01:00",
+        "fin": "2027-06-30T23:59:59+01:00"
+      },
+      "ciblage": {
+        "os": ["all"],
+        "plateformes": ["all"],
+        "navigateurs": ["all"]
+      },
+      "type": "informatif",
+      "comportement": {
+        "bloquant": false,
+        "compte_a_rebours_secondes": 0,
+        "action_obligatoire": false
+      },
+      "style": {
+        "largeur_max": "540px",
+        "hauteur_max": "85vh",
+        "rayon_bordure": "18px",
+        "animation": "slide_down"
+      },
+      "contenu": {
+        "badge": "Personnalisation",
+        "titre": "5 designs uniques pour votre emploi du temps",
+        "sous_titre": "Anime, Carnet, Lumen, Professionnel ou Studio.",
+        "corps_html": "<p>Saviez-vous que vous pouvez changer le thème visuel de l'emploi du temps à tout moment ? Rendez-vous dans les paramètres pour choisir le design qui vous correspond le mieux.</p>",
+        "media": {
+          "type": "icon",
+          "valeur": "🎨"
+        }
+      },
+      "actions": [
+        {
+          "id": "btn_parametres",
+          "texte": "Ouvrir les réglages",
+          "style": "primaire",
+          "type_action": "navigation",
+          "cible": "settings"
+        },
+        {
+          "id": "btn_fermer",
+          "texte": "Ignorer",
+          "style": "secondaire",
+          "type_action": "fermer"
+        }
+      ]
+    },
+    {
+      "id": "modele-annonce-bloquante-urgent",
+      "active": false,
+      "priorite": 100,
+      "diffusion": {
+        "debut": "2026-12-01T08:00:00+01:00",
+        "fin": "2026-12-31T23:59:59+01:00"
+      },
+      "ciblage": {
+        "os": ["all"],
+        "plateformes": ["all"],
+        "navigateurs": ["all"]
+      },
+      "type": "bloquant",
+      "comportement": {
+        "bloquant": true,
+        "compte_a_rebours_secondes": 10,
+        "action_obligatoire": true
+      },
+      "style": {
+        "largeur_max": "520px",
+        "rayon_bordure": "20px"
+      },
+      "contenu": {
+        "badge": "Alerte Importante",
+        "titre": "Mise à jour majeure nécessaire",
+        "sous_titre": "Veuillez mettre à jour pour continuer à synchroniser vos cours.",
+        "corps_html": "<p>Les serveurs universitaires ont migré leur protocole d'authentification. Pour continuer à recevoir vos cours sans interruption, veuillez appliquer la dernière mise à jour.</p>"
+      },
+      "actions": [
+        {
+          "id": "btn_action_maj",
+          "texte": "Mettre à jour maintenant",
+          "style": "succes",
+          "type_action": "maj"
+        }
+      ]
+    }
+  ]
+}

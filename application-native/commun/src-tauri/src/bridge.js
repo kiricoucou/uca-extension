@@ -5,6 +5,22 @@
    Rien n'est lu ni stocké ici : chaque méthode appelle une commande Tauri (Rust). */
 (function () {
   "use strict";
+  // Préserve l'objet webview natif de WebView2 pour l'IPC Tauri si un script réassigne window.chrome.
+  const nativeWebview = window.chrome && window.chrome.webview;
+  if (nativeWebview && !Object.getOwnPropertyDescriptor(window, "chrome")?.set) {
+    let chromeObj = window.chrome;
+    try {
+      Object.defineProperty(window, "chrome", {
+        configurable: true,
+        enumerable: true,
+        get: () => chromeObj,
+        set: (val) => {
+          chromeObj = Object.assign(val || {}, { webview: nativeWebview });
+        }
+      });
+    } catch (_) {}
+  }
+
   if (window.AndroidUCA) return;   // déjà injecté (une autre frame, ou un rechargement)
   const invoke = (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
 
@@ -36,5 +52,19 @@
 
   // Résultats envoyés par le Rust (synchro Odin, notes Moodle...) : toujours un
   // window.postMessage({ source: "uca-extension", ... }), jamais une donnée exécutée.
-  window.__ucaDeliver = (payload) => { try { window.postMessage(Object.assign({ source: "uca-extension" }, payload), "*"); } catch (e) {} };
+  // Transmis à la fenêtre courante ET à ses iframes (ex: agendaFrame dans app/shell.html).
+  window.__ucaDeliver = (payload) => {
+    try {
+      const msg = Object.assign({ source: "uca-extension" }, payload);
+      try { window.postMessage(msg, "*"); } catch (_) {}
+      try {
+        const frames = document.querySelectorAll("iframe");
+        for (let i = 0; i < frames.length; i++) {
+          try {
+            if (frames[i].contentWindow) frames[i].contentWindow.postMessage(msg, "*");
+          } catch (_) {}
+        }
+      } catch (_) {}
+    } catch (e) {}
+  };
 })();

@@ -3,10 +3,11 @@
 //! Jamais de mot de passe lu ni stocké ici : la saisie et la double authentification restent
 //! entièrement à l'utilisateur, dans cette fenêtre (même principe que l'app Android, voir
 //! UcaSync.kt / UcaMoodle.kt, et l'extension, voir background.js).
+
 use crate::state::AppState;
 use std::time::Duration;
 use tauri::webview::PageLoadEvent;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tokio::sync::oneshot;
 
 pub const WINDOW_LABEL: &str = "worker";
@@ -31,13 +32,14 @@ pub const EXTRACT_TEXT_JS: &str = r#"
 })()
 "#;
 
-/// true si la page affichée est un vrai formulaire de connexion (champ mot de passe) : une page
-/// intermédiaire du CAS, ou un message, n'en est pas un (même logique que confirmLoginPage côté Android).
-pub const IS_LOGIN_FORM_JS: &str = "!!document.querySelector('input[type=password]')";
-
 pub fn get_or_create(app: &AppHandle, visible: bool) -> tauri::Result<WebviewWindow> {
     if let Some(w) = app.get_webview_window(WINDOW_LABEL) {
-        let _ = if visible { w.show() } else { w.hide() };
+        if visible {
+            let _ = w.show();
+            let _ = w.set_focus();
+        } else {
+            let _ = w.hide();
+        }
         return Ok(w);
     }
     let app_for_load = app.clone();
@@ -48,17 +50,32 @@ pub fn get_or_create(app: &AppHandle, visible: bool) -> tauri::Result<WebviewWin
     )
     .title("Connexion UCA")
     .visible(visible)
-    .inner_size(430.0, 780.0)
+    .inner_size(460.0, 780.0)
     .on_page_load(move |_window, payload| {
         if matches!(payload.event(), PageLoadEvent::Finished) {
+            let url_str = payload.url().to_string();
             if let Some(state) = app_for_load.try_state::<AppState>() {
                 if let Some(tx) = state.take_page_finished() {
-                    let _ = tx.send(payload.url().to_string());
+                    let _ = tx.send(url_str.clone());
                 }
+                let _ = state.nav_broadcast.send(url_str);
             }
         }
     })
     .build()?;
+
+    let win_for_close = win.clone();
+    let app_for_close = app.clone();
+    win.on_window_event(move |event| {
+        if let WindowEvent::CloseRequested { api, .. } = event {
+            api.prevent_close();
+            let _ = win_for_close.hide();
+            if let Some(state) = app_for_close.try_state::<AppState>() {
+                let _ = state.nav_broadcast.send("__CLOSED__".to_string());
+            }
+        }
+    });
+
     Ok(win)
 }
 
@@ -88,9 +105,59 @@ pub async fn navigate_and_wait(
     tokio::time::timeout(timeout, rx).await.ok()?.ok()
 }
 
+/// Attend qu'une navigation dans la fenêtre de travail satisfasse le prédicat `is_success`.
+/// La fenêtre est affichée et mise au premier plan pour que l'utilisateur puisse saisir ses
+/// identifiants et valider sa double authentification 2FA (Trustbuilder, Inwebo, etc.).
+/// Si l'utilisateur ferme la fenêtre, la connexion est immédiatement annulée.
+pub async fn wait_for_login(
+    app: &AppHandle,
+    win: &WebviewWindow,
+    timeout: Duration,
+    is_success: impl Fn(&str) -> bool,
+) -> Result<String, &'static str> {
+    let mut rx = match app.try_state::<AppState>() {
+        Some(s) => s.nav_broadcast.subscribe(),
+        None => return Err("état indisponible"),
+    };
+    let _ = win.show();
+    let _ = win.set_focus();
+
+    let deadline = tokio::time::Instant::now() + timeout;
+    loop {
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        if remaining.is_zero() {
+            let _ = win.hide();
+            return Err("délai de connexion dépassé");
+        }
+        match tokio::time::timeout(remaining, rx.recv()).await {
+            Ok(Ok(url)) => {
+                if url == "__CLOSED__" {
+                    return Err("connexion annulée par l'utilisateur");
+                }
+                if is_success(&url) {
+                    let _ = win.hide();
+                    return Ok(url);
+                }
+                // Page intermédiaire (formulaire de saisie, étape 2FA, confirmation...) : on reste visible
+            }
+            Ok(Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {
+                continue;
+            }
+            Ok(Err(_)) => {
+                let _ = win.hide();
+                return Err("canal de navigation fermé");
+            }
+            Err(_) => {
+                let _ = win.hide();
+                return Err("délai de connexion dépassé");
+            }
+        }
+    }
+}
+
 /// Exécute `js` dans la fenêtre de travail ; `js` doit appeler, en tout dernier, `invoke`
-/// (`window.__TAURI__.core.invoke("scrape_result", { value: ... })`) avec son résultat (une
-/// chaîne — JSON déjà encodé si besoin). Renvoie ce résultat, ou rien si le délai est dépassé.
+/// (`window.__TAURI__.core.invoke("scrape_result", { value: ... })` ou équivalent interne)
+/// avec son résultat (une chaîne — JSON déjà encodé si besoin). Renvoie ce résultat, ou rien si le délai est dépassé.
 pub async fn eval_and_wait(app: &AppHandle, win: &WebviewWindow, js: &str, timeout: Duration) -> Option<String> {
     let (tx, rx) = oneshot::channel();
     if let Some(state) = app.try_state::<AppState>() {
@@ -139,10 +206,24 @@ pub fn deliver(app: &AppHandle, payload: serde_json::Value) {
 
 /// Un eval dont le code lit le texte visible de la page courante (et ses iframes) et le renvoie
 /// via la commande scrape_result, encodé en JSON (pour transporter correctement les retours à la
-/// ligne, guillemets, etc.). EXTRACT_TEXT_JS est déjà une expression qui se calcule elle-même
-/// (function () {...})() : on l'assigne telle quelle, sans la découper.
+/// ligne, guillemets, etc.).
 pub fn extract_and_report_js() -> String {
     format!(
-        "(function(){{ var t = {EXTRACT_TEXT_JS}; window.__TAURI__.core.invoke('scrape_result', {{ value: JSON.stringify(t) }}); }})();"
+        r#"(function(){{
+  try {{
+    var t = {EXTRACT_TEXT_JS};
+    var fn = (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke)
+      || (window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke);
+    if (fn) {{
+      fn('scrape_result', {{ value: JSON.stringify(t) }}).catch(function(e){{
+        console.error('[UCA] Erreur scrape_result:', e);
+      }});
+    }} else {{
+      console.error('[UCA] invoke introuvable');
+    }}
+  }} catch(e) {{
+    console.error('[UCA] Erreur extraction:', e);
+  }}
+}})();"#
     )
 }

@@ -1,6 +1,6 @@
-# Cherche un élément d'interface (UI Automation) par nom (regex) dans une fenêtre : par titre (regex) ou par processus. Écrit "x,y,w,h" en pixels écran.
-# Usage : powershell -File tools/uia.ps1 -Name "Extraire tout" (-Title "Téléchargements" | -ProcessId 123) [-Type Button] [-All]
-param([string]$Name, [string]$Title = "", [int]$ProcessId = 0, [string]$Pids = "", [string]$Type = "", [switch]$All)
+﻿# Cherche un élément d'interface (UI Automation) par nom (regex) dans une fenêtre : par titre (regex) ou par processus. Écrit "x,y,w,h" en pixels écran.
+# Usage : powershell -File tools/uia.ps1 -Name "Extraire tout" (-Title "Téléchargements" | -ProcessId 123) [-Type Button] [-All] [-Invoke]
+param([string]$Name, [string]$Title = "", [int]$ProcessId = 0, [string]$Pids = "", [string]$Type = "", [switch]$All, [switch]$Invoke)
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, WindowsBase
 Add-Type -ReferencedAssemblies UIAutomationClient, UIAutomationTypes, WindowsBase @"
@@ -18,7 +18,7 @@ public class UiaRunner {
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll")] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
 
-  public static string[] Query(string namePat, string titlePat, int pid, string pidsStr, string typePat, bool all) {
+  public static string[] Query(string namePat, string titlePat, int pid, string pidsStr, string typePat, bool all, bool invoke) {
     var outList = new List<string>();
     Exception err = null;
     Thread t = new Thread(() => {
@@ -65,6 +65,12 @@ public class UiaRunner {
                 var r = c.BoundingRectangle;
                 if (r.Width <= 0 || r.IsEmpty || r.X < 0 || r.X >= 2560) continue;
                 outList.Add(string.Format("{0},{1},{2},{3}|{4}|{5}", (int)r.X, (int)r.Y, (int)r.Width, (int)r.Height, eName, c.ControlType.ProgrammaticName));
+                if (invoke) {
+                  object pattern;
+                  if (e.TryGetCurrentPattern(InvokePattern.Pattern, out pattern)) {
+                    ((InvokePattern)pattern).Invoke();
+                  }
+                }
               }
             } catch {}
           }
@@ -84,7 +90,7 @@ public class UiaRunner {
 "@
 
 try {
-  $res = [UiaRunner]::Query($Name, $Title, [int]$ProcessId, $Pids, $Type, [bool]$All)
+  $res = [UiaRunner]::Query($Name, $Title, [int]$ProcessId, $Pids, $Type, [bool]$All, [bool]$Invoke)
   if (-not $res -or $res.Length -eq 0) { exit 3 }
   if ($All) { $res } else { $res[0] }
   exit 0

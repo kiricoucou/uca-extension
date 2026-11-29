@@ -31,13 +31,15 @@ fn host_of(url: &str) -> String {
     url::Url::parse(url).ok().and_then(|u| u.host_str().map(|h| h.to_string())).unwrap_or_default()
 }
 
-async fn search(app: &AppHandle, manual: bool) -> serde_json::Value {
+async fn search(app: &AppHandle, _manual: bool) -> serde_json::Value {
     let checkpoint = app
         .state::<AppState>()
         .moodle_checkpoint
         .lock()
         .unwrap()
         .clone();
+    let mut had_session_issue = false;
+
     for base in bases() {
         let host = host_of(&base);
         let win = match worker::get_or_create(app, false) {
@@ -50,16 +52,15 @@ async fn search(app: &AppHandle, manual: bool) -> serde_json::Value {
             None => continue, // base injoignable : on essaie l'année suivante
         };
         let landed_host = host_of(&landed);
-        if landed_host != host {
-            // Renvoyé vers le CAS (ou une autre page) : sans connexion manuelle, on laisse tomber
-            // cette base (elle redirigerait toute seule si la session était valable).
-            if !manual {
-                continue;
-            }
-            // Recherche manuelle : grâce de quelques secondes pour une redirection automatique.
-            tokio::time::sleep(Duration::from_secs(4)).await;
+        let on_moodle = landed_host == host && !landed.contains("/login/") && !landed.contains("/cas/");
+
+        if !on_moodle {
+            had_session_issue = true;
+            // Renvoyé vers le CAS (ou formulaire de connexion) :
+            // Sans session Moodle valide, on passe à l'année suivante
             continue;
         }
+
         // Page Moodle atteinte : on y dépose le code de lecture (checkpoint compris), puis on
         // attend qu'il ait terminé (window.__ucaMoodleJob.result), en suivant sa progression.
         let resume = if checkpoint.is_empty() { "null".to_string() } else { checkpoint.clone() };
@@ -69,7 +70,17 @@ async fn search(app: &AppHandle, manual: bool) -> serde_json::Value {
         if win.eval(&inject).is_err() {
             return json!({ "issue": "error", "detail": "injection impossible" });
         }
-        let read_job_js = "(function(){ window.__TAURI__.core.invoke('scrape_result', { value: JSON.stringify(window.__ucaMoodleJob || null) }); })();";
+        let read_job_js = r#"
+(function(){
+  try {
+    var fn = (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke)
+      || (window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke);
+    if (fn) {
+      fn('scrape_result', { value: JSON.stringify(window.__ucaMoodleJob || null) }).catch(function(){});
+    }
+  } catch(e) {}
+})();
+"#;
         let mut last_beat = String::new();
         let deadline = tokio::time::Instant::now() + Duration::from_secs(10 * 60);
         loop {
@@ -95,7 +106,12 @@ async fn search(app: &AppHandle, manual: bool) -> serde_json::Value {
             tokio::time::sleep(Duration::from_millis(600)).await;
         }
     }
-    json!({ "issue": "error", "detail": "Moodle injoignable" })
+
+    if had_session_issue {
+        json!({ "issue": "session" })
+    } else {
+        json!({ "issue": "error", "detail": "Moodle injoignable" })
+    }
 }
 
 #[tauri::command]
@@ -114,30 +130,31 @@ pub async fn request_moodle(app: AppHandle, state: tauri::State<'_, AppState>, m
 }
 
 /// Montre la fenêtre sur la page de connexion Moodle ; une fois la session obtenue (navigation
-/// vers un domaine moodleAAAA.uca.fr), la fenêtre principale est prévenue et relance elle-même
+/// vers un domaine moodleAAAA.uca.fr hors login/cas), la fenêtre principale est prévenue et relance elle-même
 /// la recherche (voir core/env.js, UCA_MOODLE_LOGIN_DONE).
 #[tauri::command]
 pub async fn request_moodle_login(app: AppHandle, state: tauri::State<'_, AppState>) -> Result<(), String> {
     let _guard = state.worker_busy.lock().await;
     let win = worker::get_or_create(&app, true).map_err(|e| e.to_string())?;
-    let _ = win.show();
     let url = format!("{}/login/index.php", bases()[0]);
-    let mut target = url;
-    for _ in 0..8 {
-        let landed = match worker::navigate_and_wait(&app, &win, &target, Duration::from_secs(600)).await {
-            Some(l) => l,
-            None => break,
-        };
-        let host = host_of(&landed);
-        if host.starts_with("moodle") && host.ends_with(".uca.fr") {
-            let _ = win.hide();
+    let _ = win.navigate(url::Url::parse(&url).map_err(|e| e.to_string())?);
+
+    let success = worker::wait_for_login(&app, &win, Duration::from_secs(600), |u| {
+        let host = host_of(u);
+        host.starts_with("moodle") && host.ends_with(".uca.fr") && !u.contains("/login/") && !u.contains("/cas/")
+    })
+    .await;
+
+    match success {
+        Ok(_) => {
             worker::deliver(&app, json!({ "type": "UCA_MOODLE_LOGIN_DONE" }));
-            return Ok(());
+            Ok(())
         }
-        target = landed;
+        Err(e) => {
+            worker::deliver(&app, json!({ "type": "UCA_MOODLE_RESULT", "issue": "session", "detail": e }));
+            Ok(())
+        }
     }
-    let _ = win.hide();
-    Ok(())
 }
 
 #[tauri::command]

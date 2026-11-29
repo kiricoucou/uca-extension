@@ -5,9 +5,10 @@ use crate::state::AppState;
 use crate::worker;
 use serde_json::json;
 use std::time::Duration;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 const EDT_URL: &str = "https://odin.iut.uca.fr/etudiants/?p=edt";
+const CAS_URL: &str = "https://ent.uca.fr/cas/login?service=https%3A%2F%2Fodin.iut.uca.fr%2Fportail%2F";
 const NOTES_URL: &str = "https://odin.iut.uca.fr/etudiants/?p=notes";
 const ABSENCES_URL: &str = "https://odin.iut.uca.fr/etudiants/?p=absences";
 
@@ -36,69 +37,43 @@ fn host_of(url: &str) -> String {
         .unwrap_or_default()
 }
 
-/// Navigue vers `url`, en repassant par les pages intermédiaires du CAS (grâce accordée comme
-/// côté Android : une session encore valable redirige toute seule) ; si une vraie page de
-/// connexion apparaît, la fenêtre est montrée et on attend (longtemps : l'utilisateur se connecte
-/// à son rythme, 2FA compris) la navigation suivante. Renvoie (texte_de_la_page, session_expirée).
+/// Navigue vers `url`. Si la session est encore valide, la page Odin est directement atteinte.
+/// Si la page est redirigée vers le CAS (ent.uca.fr), la fenêtre de connexion s'ouvre pour que
+/// l'utilisateur s'identifie (identifiants + 2FA Trustbuilder). Dès que la connexion aboutit et
+/// revient sur odin.iut.uca.fr, la fenêtre se referme automatiquement et la navigation vers `url`
+/// est complétée.
 async fn reach_odin_page(app: &AppHandle, url: &str) -> Result<String, &'static str> {
     let win = worker::get_or_create(app, false).map_err(|_| "fenêtre indisponible")?;
-    let mut target = url.to_string();
-    for _ in 0..6 {
-        let landed = worker::navigate_and_wait(app, &win, &target, Duration::from_secs(30))
-            .await
-            .ok_or("navigation sans réponse")?;
-        let host = host_of(&landed);
-        if host == "odin.iut.uca.fr" {
-            return Ok(landed);
-        }
-        if host == "ent.uca.fr" {
-            let is_login = worker::eval_and_wait(
-                app,
-                &win,
-                &format!(
-                    "(function(){{ window.__TAURI__.core.invoke('scrape_result', {{ value: JSON.stringify({}) }}); }})();",
-                    worker::IS_LOGIN_FORM_JS
-                ),
-                Duration::from_secs(10),
-            )
-            .await
-            .and_then(|r| serde_json::from_str::<bool>(&r).ok())
-            .unwrap_or(false);
-            if is_login {
-                // Vraie page de connexion : on montre la fenêtre et on attend que l'utilisateur
-                // ait fini (2FA compris) — jusqu'à 10 minutes, comme une personne qui s'y attarde.
-                let _ = win.show();
-                let (tx, rx) = tokio::sync::oneshot::channel();
-                if let Some(state) = app.try_state::<AppState>() {
-                    state.set_page_finished_waiter(tx);
-                }
-                let landed2 = tokio::time::timeout(Duration::from_secs(600), rx)
-                    .await
-                    .ok()
-                    .and_then(|r| r.ok());
-                let _ = win.hide();
-                match landed2 {
-                    Some(u) => {
-                        target = u;
-                        continue;
-                    }
-                    None => return Err("connexion non terminée"),
-                }
-            }
-            // Page intermédiaire du CAS (pas le formulaire) : une redirection automatique suit.
-            target = landed;
-            continue;
-        }
-        // Autre domaine inattendu : on retente l'adresse d'origine une fois.
-        target = url.to_string();
+    let landed = worker::navigate_and_wait(app, &win, url, Duration::from_secs(30))
+        .await
+        .ok_or("navigation sans réponse")?;
+    let host = host_of(&landed);
+
+    if host == "odin.iut.uca.fr" {
+        return Ok(landed);
     }
-    Err("trop de redirections")
+
+    if host == "ent.uca.fr" {
+        // Redirigé vers le CAS : affichage de la fenêtre et attente de la fin de connexion
+        worker::wait_for_login(app, &win, Duration::from_secs(600), |u| {
+            host_of(u) == "odin.iut.uca.fr"
+        })
+        .await?;
+
+        // L'utilisateur est maintenant connecté sur Odin. On navigue vers la page cible demandée.
+        let final_url = worker::navigate_and_wait(app, &win, url, Duration::from_secs(30))
+            .await
+            .ok_or("navigation finale sans réponse")?;
+        return Ok(final_url);
+    }
+
+    Err("domaine inattendu")
 }
 
 async fn read_text(app: &AppHandle, ready: impl Fn(&str) -> bool) -> Option<String> {
     let win = worker::get_or_create(app, false).ok()?;
     let js = worker::extract_and_report_js();
-    let raw = worker::poll_until(app, &win, &js, 20, Duration::from_millis(700), |raw| {
+    let raw = worker::poll_until(app, &win, &js, 35, Duration::from_millis(800), |raw| {
         serde_json::from_str::<String>(raw)
             .map(|t| is_maintenance(&t) || ready(&t))
             .unwrap_or(false)
@@ -107,16 +82,31 @@ async fn read_text(app: &AppHandle, ready: impl Fn(&str) -> bool) -> Option<Stri
     serde_json::from_str::<String>(&raw).ok()
 }
 
-/// `mode` : "resync" (synchro silencieuse habituelle) ou "login" (l'utilisateur a demandé à se
-/// connecter) — traités ici de la même façon : la fenêtre ne se montre que si une vraie
-/// connexion est nécessaire.
+/// `mode` : "resync" (synchro en arrière-plan) ou "login" (l'utilisateur a explicitement demandé à se connecter).
 #[tauri::command]
 pub async fn request_sync(app: AppHandle, state: tauri::State<'_, AppState>, mode: String) -> Result<(), String> {
     let _guard = state.worker_busy.lock().await;
-    let _ = mode;
-    match reach_odin_page(&app, EDT_URL).await {
-        Err(e) if e == "connexion non terminée" => {
+
+    if mode == "login" {
+        // Demande explicite de connexion : on ouvre directement la page CAS pour l'utilisateur
+        let win = worker::get_or_create(&app, true).map_err(|e| e.to_string())?;
+        let _ = win.navigate(url::Url::parse(CAS_URL).map_err(|e| e.to_string())?);
+        let login_res = worker::wait_for_login(&app, &win, Duration::from_secs(600), |u| {
+            host_of(u) == "odin.iut.uca.fr"
+        })
+        .await;
+
+        if let Err(e) = login_res {
             worker::deliver(&app, json!({ "type": "UCA_SESSION_STATE", "expired": true }));
+            worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": format!("Connexion non aboutie ({e}).") }));
+            return Ok(());
+        }
+    }
+
+    match reach_odin_page(&app, EDT_URL).await {
+        Err(e) if e.contains("annulée") || e.contains("dépassé") || e.contains("non terminée") => {
+            worker::deliver(&app, json!({ "type": "UCA_SESSION_STATE", "expired": true }));
+            worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": format!("Connexion Odin interrompue ({e}).") }));
         }
         Err(e) => {
             worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": format!("Odin injoignable ({e}).") }));

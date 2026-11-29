@@ -36,9 +36,6 @@ fn main() {
         ])
         .setup(|app| {
             let handle = app.handle().clone();
-            // Garde des données : lue sur disque UNE fois, ici (synchrone), puis injectée en
-            // dur dans le script de démarrage — core/env.js la lit à l'exécution de son tout
-            // premier script, avant qu'un appel asynchrone (invoke) n'ait pu répondre.
             let backup_json = backup::load_backup(handle.clone());
             let backup_literal = match backup_json {
                 Some(s) => format!("JSON.parse({})", serde_json::to_string(&s).unwrap()),
@@ -50,12 +47,19 @@ fn main() {
             // ajouter le script d'initialisation (le pont window.AndroidUCA) avant que la page
             // ne s'exécute, pour les deux cadres (la page principale ET l'iframe de l'agenda —
             // WebView2 injecte un initialization_script dans toutes les frames, par défaut).
+            let handle_for_links = handle.clone();
             tauri::WebviewWindowBuilder::new(&handle, "main", tauri::WebviewUrl::App("app/shell.html".into()))
                 .title("Emploi du temps UCA")
                 .inner_size(1280.0, 860.0)
                 .min_inner_size(760.0, 560.0)
                 .visible(true)
                 .initialization_script(init_script.as_str())
+                .on_new_window(move |url, _| {
+                    // Ouvre les liens externes (ex: vers le site web ou la doc) dans le navigateur par défaut
+                    let _ = tauri_plugin_opener::OpenerExt::opener(&handle_for_links)
+                        .open_url(url.to_string(), None::<&str>);
+                    tauri::webview::NewWindowResponse::Deny
+                })
                 .build()?;
 
             update::check_in_background(handle);

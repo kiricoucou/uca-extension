@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "identifier": "worker-remote",
+  "description": "Autorise le worker à appeler scrape_result depuis les domaines de l'université",
+  "windows": ["worker"],
+  "remote": {
+    "urls": [
+      "https://*.uca.fr",
+      "https://*.uca.fr/*",
+      "https://*.*.uca.fr",
+      "https://*.*.uca.fr/*",
+      "https://*.*.*.uca.fr",
+      "https://*.*.*.uca.fr/*"
+    ]
+  },
+  "permissions": [
+    "allow-scrape-result"
+  ]
+}

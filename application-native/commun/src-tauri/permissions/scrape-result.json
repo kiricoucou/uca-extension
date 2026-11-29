@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "permission": [
+    {
+      "identifier": "allow-scrape-result",
+      "description": "Permet au worker de renvoyer le résultat d'extraction JavaScript vers Rust",
+      "commands": {
+        "allow": ["scrape_result"]
+      }
+    }
+  ]
+}

@@ -80,6 +80,31 @@ def main():
             check("résultat de synchro (simulé) persisté dans le stockage de l'app", stored == len(fake_events), str(stored))
             rendered = page.locator(".event-card, .m-card").count()
             check("agenda mis à jour sans recharger la page", rendered > 0, str(rendered))
+            # ---- Texte brut d'Odin (application native de bureau) : notes et absences, comme déjà fait pour l'emploi du temps ----
+            notes_text = (
+                "UE 1.1 Réaliser\t1\t-\t-\t-\t-\n"
+                "R1.08 : Systèmes\t6\t-\t10.4\t-\t-\n"
+                "QCM1 (sur 12.0)\t1\t5\t5.84\t11.5\t2\n"
+            )
+            page.evaluate("""(t) => { window.postMessage({ source: 'uca-extension', type: 'UCA_NOTES_RESULT', ok: true, text: t,
+              sync: new Date().toISOString() }, location.origin); }""", notes_text)
+            page.wait_for_timeout(400)
+            releve = page.evaluate("() => new Promise(r => chrome.storage.local.get('uca_releve_notes', d => r(d.uca_releve_notes)))")
+            check("notes en texte brut (app native) : analysées et stockées", bool(releve) and releve["ue"][0]["matieres"][0]["evals"][0]["note"] == 5, str(releve))
+
+            absences_text = "Nombre d'absences déclarées : 4\nNombre d'absences non justifiées : 1\n"
+            page.evaluate("""(t) => { window.postMessage({ source: 'uca-extension', type: 'UCA_ABSENCES_RESULT', ok: true, text: t,
+              sync: new Date().toISOString() }, location.origin); }""", absences_text)
+            page.wait_for_timeout(400)
+            absences = page.evaluate("() => new Promise(r => chrome.storage.local.get('uca_absences', d => r(d.uca_absences)))")
+            check("absences en texte brut (app native) : analysées et stockées", absences and absences["declarees"] == 4 and absences["nonJustifiees"] == 1, str(absences))
+
+            before = page.evaluate("() => new Promise(r => chrome.storage.local.get('uca_releve_notes', d => r(d.uca_releve_notes)))")
+            page.evaluate("""() => { window.postMessage({ source: 'uca-extension', type: 'UCA_NOTES_RESULT', ok: true, text: 'rien à lire ici' }, location.origin); }""")
+            page.wait_for_timeout(400)
+            after = page.evaluate("() => new Promise(r => chrome.storage.local.get('uca_releve_notes', d => r(d.uca_releve_notes)))")
+            check("page Odin pas encore chargée (texte sans notes) : ancien relevé conservé", after == before, str(after))
+
             check("aucune erreur JS", not errors, " | ".join(errors[:3]))
             ctx.close()
     finally:

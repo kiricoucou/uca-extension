@@ -268,6 +268,64 @@ function parseScheduleText(raw) {
   }
   return events;
 }
+/* Copies fidèles de background.js (texte brut d'Odin -> notes / absences), pour le même usage que
+   parseScheduleText ci-dessus : seule l'application native de bureau en a besoin pour l'instant
+   (Android envoie déjà le résultat analysé). */
+const ABSENCE_LINE_RE = /Nombre d['’]absences?\s*([a-zàéèâî]+(?:\s[a-zàéèâî]+)*)\s*:\s*([\d]+)/gi;
+function parseAbsencesText(text) {
+  const out = { declarees: null, justifiees: null, nonJustifiees: null, avecMotifs: null, journeesNonJustifiees: null };
+  let m; ABSENCE_LINE_RE.lastIndex = 0;
+  while ((m = ABSENCE_LINE_RE.exec(text)) !== null) {
+    const label = m[1].toLowerCase(); const n = parseInt(m[2], 10);
+    if (label.includes("déclar") || label.includes("declar")) out.declarees = n;
+    else if (label.includes("non justifi") && label.includes("journ")) out.journeesNonJustifiees = n;
+    else if (label.includes("avec motif")) out.avecMotifs = n;
+    else if (label.includes("non justifi")) out.nonJustifiees = n;
+    else if (label.includes("justifi")) out.justifiees = n;
+  }
+  return out;
+}
+function cleanNoteNum(v) {
+  if (v === undefined) return null;
+  const t = v.trim();
+  if (t === "" || t === "-") return null;
+  const n = parseFloat(t.replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+}
+function parseNotesText(text) {
+  const ues = [];
+  const matiereByLabel = new Map(); const ueByLabel = new Map();
+  let currentUE = null, currentMatiere = null, occCounts = new Map();
+  for (const raw of text.split(/\r?\n/)) {
+    if (!raw.trim()) continue;
+    const cols = raw.trim().split(/\t| {2,}/);
+    const label = (cols[0] || "").trim();
+    if (!label || cols.length < 2) continue;
+    const [coeff, note, moy, maxi, mini] = cols.slice(1).map((c) => cleanNoteNum(c));
+    const row = { label: label.slice(0, 200), coeff, note, moy, maxi, mini };
+    if (/^UE\s/.test(label)) {
+      if (ueByLabel.has(label)) currentUE = ueByLabel.get(label);
+      else { currentUE = { ...row, matieres: [] }; ues.push(currentUE); ueByLabel.set(label, currentUE); }
+      currentMatiere = null;
+    } else if (/^(R|SAE)\d+(\.\d+)*\s*:/.test(label)) {
+      occCounts = new Map();
+      if (matiereByLabel.has(label)) {
+        currentMatiere = matiereByLabel.get(label);
+        if (currentMatiere.note == null && row.note != null) Object.assign(currentMatiere, { coeff: row.coeff, note: row.note, moy: row.moy, maxi: row.maxi, mini: row.mini });
+      } else {
+        currentMatiere = { ...row, evals: [], _evalKeys: new Set() };
+        matiereByLabel.set(label, currentMatiere);
+        if (currentUE) currentUE.matieres.push(currentMatiere);
+      }
+    } else if (currentMatiere && /\(sur\s*[\d.,]+\)/i.test(label)) {
+      const n = (occCounts.get(label) || 0) + 1; occCounts.set(label, n);
+      const key = n > 1 ? `${row.label} #${n}` : row.label;
+      if (!currentMatiere._evalKeys.has(key)) { currentMatiere._evalKeys.add(key); currentMatiere.evals.push({ ...row, key }); }
+    }
+  }
+  ues.forEach((u) => u.matieres.forEach((m) => delete m._evalKeys));
+  return { ue: ues.slice(0, 100) };
+}
 
 const msgListeners = [];
 let hasExtensionBridge = false;
@@ -376,9 +434,22 @@ window.addEventListener("message", (ev) => {
       try { window.AndroidUCA.onEventsUpdated(JSON.stringify(msg.events)); } catch (_) {}
     }
   } else if (msg.type === "UCA_ABSENCES_RESULT" && msg.ok) {
-    recordNewAbsences(readAll().uca_absences, msg.absences);
-    local.set({ uca_absences: msg.absences, uca_absences_sync: msg.sync });
+    if (!msg.absences && typeof msg.text === "string") {
+      const parsed = parseAbsencesText(msg.text); delete msg.text;
+      const known = ["declarees", "justifiees", "nonJustifiees"].some((k) => parsed[k] != null);
+      if (known) msg.absences = parsed; else msg.ok = false;
+    }
+    if (!msg.ok) { /* page non chargée : anciennes données conservées, rien à écrire */ }
+    else {
+      recordNewAbsences(readAll().uca_absences, msg.absences);
+      local.set({ uca_absences: msg.absences, uca_absences_sync: msg.sync });
+    }
   } else if (msg.type === "UCA_NOTES_RESULT" && msg.ok) {
+    if (!msg.releve && typeof msg.text === "string") {
+      const parsed = parseNotesText(msg.text); delete msg.text;
+      if (parsed.ue.length) msg.releve = parsed; else msg.ok = false;
+    }
+    if (!msg.ok) { /* page non chargée : ancien relevé conservé */ } else {
     // Sans les notes « vues » de l'extension, l'app ne saurait pas quelles notes sont nouvelles
     // (pas d'orange) : elles voyagent avec le relevé.
     const out = { uca_releve_notes: msg.releve, uca_releve_notes_sync: msg.sync };
@@ -394,6 +465,7 @@ window.addEventListener("message", (ev) => {
       if (history) out.uca_notes_history = history;
     }
     local.set(out);
+    }
   } else if (msg.type === "UCA_SESSION_STATE") {
     local.set({ uca_session_expired: !!msg.expired });
   }

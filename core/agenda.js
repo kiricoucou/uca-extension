@@ -1865,16 +1865,18 @@ async function openChartOverlay(from) {
 
   // Filtres : Semestre, Trimestre ou Année entière
   const filterWrap = npEl("div", "chart-filters"); filterWrap.id = "chartFilters";
-  filterWrap.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:nowrap;";
-  const selStyle = "font:inherit;font-size:.88em;font-weight:700;padding:6px 12px;border-radius:10px;border:1.5px solid var(--border,rgba(128,128,128,.4));background:transparent;color:inherit;cursor:pointer;outline:none;";
+  filterWrap.style.cssText = "display:flex;align-items:center;gap:10px;flex-wrap:nowrap;";
+  const selBaseStyle = "font:inherit;font-size:.88em;font-weight:700;border-radius:10px;border:1.5px solid var(--border,rgba(128,128,128,.4));background:transparent;color:inherit;cursor:pointer;outline:none;box-sizing:border-box;height:38px;line-height:1.2;";
 
-  const selType = npEl("select", "fp-search"); selType.id = "chartFilterType"; selType.setAttribute("aria-label", "Type de filtre"); selType.style.cssText = selStyle;
+  const selType = npEl("select", "np-chart-filter"); selType.id = "chartFilterType"; selType.setAttribute("aria-label", "Type de filtre");
+  selType.style.cssText = selBaseStyle + "min-width:145px;padding:6px 32px 6px 14px;";
   const optAnnee = npEl("option", "", "Année entière"); optAnnee.value = "annee";
   const optSem = npEl("option", "", "Par semestre"); optSem.value = "semestre";
   const optTrim = npEl("option", "", "Par trimestre"); optTrim.value = "trimestre";
   selType.append(optAnnee, optSem, optTrim);
 
-  const selPeriod = npEl("select", "fp-search"); selPeriod.id = "chartFilterPeriod"; selPeriod.setAttribute("aria-label", "Période"); selPeriod.style.cssText = selStyle;
+  const selPeriod = npEl("select", "np-chart-filter"); selPeriod.id = "chartFilterPeriod"; selPeriod.setAttribute("aria-label", "Période");
+  selPeriod.style.cssText = selBaseStyle + "min-width:245px;padding:6px 36px 6px 14px;";
 
   function populatePeriods() {
     selPeriod.innerHTML = "";

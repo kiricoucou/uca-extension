@@ -267,11 +267,16 @@
       }
 
       .uca-ann-media-wrap {
-        width: 100%; max-height: 250px; overflow: hidden; background: #000;
+        width: 100%; max-height: 220px; overflow: hidden; background: rgba(0, 0, 0, 0.03);
         display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        padding: 12px 16px 0; box-sizing: border-box;
+      }
+      @media (prefers-color-scheme: dark) {
+        .uca-ann-media-wrap { background: rgba(255, 255, 255, 0.03); }
       }
       .uca-ann-media-wrap img, .uca-ann-media-wrap video {
-        width: 100%; height: 100%; object-fit: cover; display: block;
+        max-width: 100%; max-height: 200px; width: auto; height: auto; object-fit: contain; display: block;
+        border-radius: 10px;
       }
       .uca-ann-media-wrap iframe {
         width: 100%; height: 250px; border: none;

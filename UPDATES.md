@@ -11,6 +11,14 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.47.7 — app Android 1.4.39 : accessibilité des annonces et widgets, stabilité des tests
+
+- **Accessibilité des annonces (WCAG 2.2 AA) :** la boîte de dialogue d'annonce dispose d'un nom accessible pour les lecteurs d'écran, et le contenu défilant est atteignable et utilisable au clavier.
+- **Moteur d'annonces fiabilisé :** détection propre des sessions de tests automatisés pour éviter les déclenchements parasites tout en préservant le bon fonctionnement utilisateur et les tests d'annonces dédiés.
+- **Vérifications de design :** conformité des designs d'agenda avec les boutons de navigation et superpositions d'importation.
+- **Où le trouver :** dans l'extension (ordinateur), l'application Android et le site web.
+- **Nouvel APK 1.4.39 :** à installer par-dessus l'ancien.
+
 ## 1.47.6 — app Android 1.4.38 : lieux et horaires, notifications, choix du design, annonces
 
 - **Lieux et bibliothèques (application Android) :** horaires officiels des restaurants universitaires et des bibliothèques (ouvert, ferme bientôt, fermé), semaine complète dans un panneau en bas, itinéraire et fiche officielle. Un bouton affiche la distance depuis ta position (autorisation demandée ; position ni enregistrée ni envoyée).

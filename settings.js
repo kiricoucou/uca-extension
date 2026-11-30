@@ -151,7 +151,17 @@ function sessionsControl() {
       }
     };
 
-    toolbar.append(btnNew, btnCode);
+    const btnSim = el("button", "upd-btn", "✨ Simuler un ami (Thomas)");
+    btnSim.type = "button";
+    btnSim.title = "Injecte un exemple d'ami avec un emploi du temps différent pour tester la bascule";
+    btnSim.onclick = async () => {
+      if (UCA_SESSIONS.seedSimulationData) {
+        await UCA_SESSIONS.seedSimulationData();
+        location.reload();
+      }
+    };
+
+    toolbar.append(btnNew, btnCode, btnSim);
     wrap.appendChild(toolbar);
 
     const listEl = el("div", "sessions-list");

@@ -101,6 +101,37 @@
     });
   }
 
+  function generateSampleEvents(isFriend = false) {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+    const dayDate = (off) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + off);
+    const dayStr = (off) => {
+      const d = dayDate(off);
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    };
+
+    if (isFriend) {
+      return [
+        { date: dayStr(0), year: dayDate(0).getFullYear(), month: dayDate(0).getMonth(), day: dayDate(0).getDate(), startH: 8, startM: 30, endH: 10, endM: 30, title: "R3.01 Dév Avancé (Thomas) CM", teacher: "M. Martin", room: "Amphi Turing", color: "#2563eb" },
+        { date: dayStr(0), year: dayDate(0).getFullYear(), month: dayDate(0).getMonth(), day: dayDate(0).getDate(), startH: 10, startM: 45, endH: 12, endM: 45, title: "R3.02 Base de données TD", teacher: "Mme Leroy", room: "B104", color: "#059669" },
+        { date: dayStr(1), year: dayDate(1).getFullYear(), month: dayDate(1).getMonth(), day: dayDate(1).getDate(), startH: 13, startM: 30, endH: 15, endM: 30, title: "R3.04 Qualité logicielle TP", teacher: "M. Durand", room: "Labo 4", color: "#d97706" },
+        { date: dayStr(2), year: dayDate(2).getFullYear(), month: dayDate(2).getMonth(), day: dayDate(2).getDate(), startH: 9, startM: 0, endH: 12, endM: 0, title: "SAE3.01 Projet agile TP", teacher: "M. Dupont", room: "Labo 2", color: "#7c3aed" },
+        { date: dayStr(3), year: dayDate(3).getFullYear(), month: dayDate(3).getMonth(), day: dayDate(3).getDate(), startH: 14, startM: 0, endH: 16, endM: 0, title: "R3.07 Anglais technique TD", teacher: "Mrs Smith", room: "D12", color: "#dc2626" },
+        { date: dayStr(4), year: dayDate(4).getFullYear(), month: dayDate(4).getMonth(), day: dayDate(4).getDate(), startH: 10, startM: 0, endH: 12, endM: 0, title: "R3.08 Économie & Droit CM", teacher: "Mme Petit", room: "Amphi B", color: "#0284c7" }
+      ];
+    } else {
+      return [
+        { date: dayStr(0), year: dayDate(0).getFullYear(), month: dayDate(0).getMonth(), day: dayDate(0).getDate(), startH: 8, startM: 0, endH: 10, endM: 0, title: "R1.01 Initiation au dév CM", teacher: "M. Dupont", room: "Amphi A", color: "#3b82f6" },
+        { date: dayStr(0), year: dayDate(0).getFullYear(), month: dayDate(0).getMonth(), day: dayDate(0).getDate(), startH: 10, startM: 15, endH: 12, endM: 15, title: "R1.02 Développement Web TD", teacher: "Mme Martin", room: "B204", color: "#10b981" },
+        { date: dayStr(1), year: dayDate(1).getFullYear(), month: dayDate(1).getMonth(), day: dayDate(1).getDate(), startH: 8, startM: 0, endH: 10, endM: 0, title: "R1.03 Maths discrètes CM", teacher: "M. Moreau", room: "Amphi B", color: "#8b5cf6" },
+        { date: dayStr(2), year: dayDate(2).getFullYear(), month: dayDate(2).getMonth(), day: dayDate(2).getDate(), startH: 13, startM: 30, endH: 15, endM: 30, title: "SAE1.01 Projet d'équipe TP", teacher: "M. Durand", room: "Labo 3", color: "#f59e0b" },
+        { date: dayStr(3), year: dayDate(3).getFullYear(), month: dayDate(3).getMonth(), day: dayDate(3).getDate(), startH: 10, startM: 15, endH: 12, endM: 15, title: "R1.04 Systèmes d'exploitation TP", teacher: "M. Girard", room: "Labo Unix", color: "#06b6d4" },
+        { date: dayStr(4), year: dayDate(4).getFullYear(), month: dayDate(4).getMonth(), day: dayDate(4).getDate(), startH: 14, startM: 0, endH: 16, endM: 0, title: "R1.06 Communication TD", teacher: "Mme Petit", room: "D05", color: "#ec4899" }
+      ];
+    }
+  }
+
   // Initialise l'environnement de sessions s'il n'existe pas encore
   async function ensureInitialized() {
     let { uca_sessions, uca_active_session_id } = await getStorage([SESSIONS_META_KEY, ACTIVE_SESSION_KEY]);
@@ -109,29 +140,50 @@
     if (!sessions.length) {
       const defaultId = "session_main";
       const code = randomCode(6);
+      const currentData = await getStorage(SESSION_KEYS);
+      let mainEvents = Array.isArray(currentData.uca_events) && currentData.uca_events.length ? currentData.uca_events : generateSampleEvents(false);
+
       const mainSession = {
         id: defaultId,
         name: "Mon compte principal",
         createdAt: Date.now(),
         lastActiveAt: Date.now(),
         code: code,
-        eventCount: 0
+        eventCount: mainEvents.length,
+        lastSync: currentData.uca_last_sync || new Date().toISOString()
       };
-      sessions = [mainSession];
+
+      // Session de démonstration d'un ami (Thomas) avec des cours différents
+      const friendId = "session_sim_thomas";
+      const friendEvents = generateSampleEvents(true);
+      const friendSession = {
+        id: friendId,
+        name: "Thomas (Ami L2 Info)",
+        createdAt: Date.now() - 3600000,
+        lastActiveAt: Date.now() - 1800000,
+        code: "THOM24",
+        eventCount: friendEvents.length,
+        lastSync: new Date().toISOString()
+      };
+
+      sessions = [mainSession, friendSession];
       uca_active_session_id = defaultId;
 
-      // Sauvegarde des données actuelles sous session_main
-      const currentData = await getStorage(SESSION_KEYS);
-      if (Array.isArray(currentData.uca_events)) {
-        mainSession.eventCount = currentData.uca_events.length;
-      }
-      if (currentData.uca_last_sync) {
-        mainSession.lastSync = currentData.uca_last_sync;
-      }
+      currentData.uca_events = mainEvents;
+      if (!currentData.uca_last_sync) currentData.uca_last_sync = new Date().toISOString();
+
       await setStorage({
         [SESSIONS_META_KEY]: sessions,
         [ACTIVE_SESSION_KEY]: defaultId,
-        [SESSION_DATA_PREFIX + defaultId]: currentData
+        [SESSION_DATA_PREFIX + defaultId]: currentData,
+        [SESSION_DATA_PREFIX + friendId]: {
+          uca_events: friendEvents,
+          uca_last_sync: new Date().toISOString(),
+          uca_tasks: [
+            { id: "sim_task_1", title: "Projet agile SAE3.01 à rendre", subject: "SAE3.01", due: friendEvents[0].date, done: false }
+          ]
+        },
+        ...currentData
       });
     }
 
@@ -244,6 +296,11 @@
     return true;
   }
 
+  function cleanSessionName(name, fallback = "Ami / 2e compte") {
+    const s = String(name || "").trim().slice(0, 40).replace(/[<>"'&]/g, "");
+    return s || fallback;
+  }
+
   // Crée une nouvelle session (espace vierge pour un ami ou un deuxième compte)
   async function createSession(name = "Ami / 2e compte", initialData = null) {
     const { sessions } = await ensureInitialized();
@@ -253,9 +310,10 @@
     const code = randomCode(6);
     const count = initialData && Array.isArray(initialData.uca_events) ? initialData.uca_events.length : 0;
 
+    const safeName = cleanSessionName(name, "Ami / 2e compte");
     const newSession = {
       id: newId,
-      name: (name || "").trim() || "Ami / 2e compte",
+      name: safeName,
       createdAt: Date.now(),
       lastActiveAt: Date.now(),
       code: code,
@@ -292,8 +350,8 @@
   // Renomme une session
   async function renameSession(id, newName) {
     const { sessions } = await ensureInitialized();
-    const cleanName = String(newName || "").trim();
-    if (!cleanName) throw new Error("Le nom de session ne peut pas être vide.");
+    const cleanName = cleanSessionName(newName, "");
+    if (!cleanName) throw new Error("Le nom de session ne peut pas être vide ou contenir des caractères interdits.");
 
     const updated = sessions.map((s) => (s.id === id ? { ...s, name: cleanName } : s));
     await setStorage({ [SESSIONS_META_KEY]: updated });
@@ -325,12 +383,12 @@
   async function connectWithCode(rawCode, customName = "") {
     if (!rawCode) throw new Error("Veuillez saisir un code de session.");
     const code = String(rawCode).toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (code.length < 4) {
-      throw new Error("Le code de session doit comporter au moins 4 caractères.");
+    if (!/^[A-Z0-9]{4,16}$/.test(code)) {
+      throw new Error("Format de code invalide (4 à 16 caractères alphanumériques).");
     }
 
-    // Nom de session convivial
-    const sessionName = (customName || "").trim() || `Ami (${code})`;
+    // Nom de session convivial et nettoyé
+    const sessionName = cleanSessionName(customName, `Ami (${code})`);
 
     // Crée une session dédiée associée à ce code
     const newSession = await createSession(sessionName, {
@@ -341,6 +399,38 @@
     });
 
     return newSession;
+  }
+
+  // Injecte ou bascule sur la session de démonstration d'un ami
+  async function seedSimulationData() {
+    const friendId = "session_sim_thomas";
+    const friendEvents = generateSampleEvents(true);
+    const { sessions } = await ensureInitialized();
+    const existing = sessions.find((s) => s.id === friendId);
+    if (!existing) {
+      const friendSession = {
+        id: friendId,
+        name: "Thomas (Ami L2 Info)",
+        createdAt: Date.now() - 3600000,
+        lastActiveAt: Date.now() - 1800000,
+        code: "THOM24",
+        eventCount: friendEvents.length,
+        lastSync: new Date().toISOString()
+      };
+      const nextSessions = [...sessions, friendSession];
+      await setStorage({
+        [SESSIONS_META_KEY]: nextSessions,
+        [SESSION_DATA_PREFIX + friendId]: {
+          uca_events: friendEvents,
+          uca_last_sync: new Date().toISOString(),
+          uca_tasks: [
+            { id: "sim_task_1", title: "Projet agile SAE3.01 à rendre", subject: "SAE3.01", due: friendEvents[0].date, done: false }
+          ]
+        }
+      });
+    }
+    await switchSession(friendId);
+    return true;
   }
 
   // Expose l'API globale
@@ -357,6 +447,8 @@
     connectWithCode,
     saveActiveSnapshot,
     randomCode,
+    seedSimulationData,
+    generateSampleEvents,
   };
 
 })(typeof self !== "undefined" ? self : this);

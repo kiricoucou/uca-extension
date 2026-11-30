@@ -23,6 +23,11 @@ async function pipe(bytes, stream) { return new Uint8Array(await new Response(ne
 
 async function snapshot() {
   const data = await chrome.storage.local.get(KEYS);
+  // Nettoyage de sécurité strict : exclusion de toute clé sensible ou d'authentification
+  delete data.uca_auth_cookie;
+  delete data.uca_token;
+  delete data.uca_session_cookie;
+  delete data.uca_password;
   return { format: "uca-sync", version: 1, exportedAt: new Date().toISOString(), data };
 }
 
@@ -115,15 +120,34 @@ function parseLinkHash(h) {
   return { header: `${parts[0]}.${parts[1]}`, expiresAt: exp, salt: fromB64url(parts[2]), iv: fromB64url(parts[3]), ct: fromB64url(parts[4]) };
 }
 
+// Protection anti-force brute locale : limite les essais rapides de déchiffrement
+let failedCodeAttempts = 0;
+let lastFailedAttemptTime = 0;
+
+function sanitizeStr(s, maxLen = 300) {
+  if (typeof s !== "string") return "";
+  return s.slice(0, maxLen).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "");
+}
+
 async function fromLinkHash(h, code) {
   const p = parseLinkHash(h);
   if (!p) return null;
   if (!(p.expiresAt > Date.now())) throw linkError("Ce lien a expiré. Génère un nouveau lien depuis l'extension (bouton « Générer le lien »).", "expired");
   if (normCode(code).length < 4) throw linkError("Code de partage requis.", "code");
+
+  const now = Date.now();
+  if (failedCodeAttempts >= 5 && now - lastFailedAttemptTime < 30000) {
+    const waitSec = Math.ceil((30000 - (now - lastFailedAttemptTime)) / 1000);
+    throw linkError(`Trop de tentatives erronées. Veuillez patienter ${waitSec} secondes.`, "rate_limit");
+  }
+
   let plain;
   try {
     plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: p.iv, additionalData: new TextEncoder().encode(p.header) }, await deriveKey(code, p.salt), p.ct);
+    failedCodeAttempts = 0;
   } catch (e) {
+    failedCodeAttempts++;
+    lastFailedAttemptTime = Date.now();
     throw linkError("Code incorrect (ou lien modifié).", "code");
   }
   return JSON.parse(new TextDecoder().decode(await pipe(new Uint8Array(plain), new DecompressionStream("deflate"))));
@@ -166,6 +190,18 @@ function validate(snap) {
   for (const ev of snap.data.uca_events) {
     if (!ev || !EVENT_INTS.every((k) => Number.isInteger(ev[k]))) throw bad();
     if (ev.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(ev.date)) throw bad();
+    if (ev.title) ev.title = sanitizeStr(ev.title, 300);
+    if (ev.teacher) ev.teacher = sanitizeStr(ev.teacher, 150);
+    if (ev.room) ev.room = sanitizeStr(ev.room, 100);
+    if (ev.raw) ev.raw = sanitizeStr(ev.raw, 500);
+  }
+  if (Array.isArray(snap.data.uca_tasks)) {
+    snap.data.uca_tasks.forEach((t) => {
+      if (t) {
+        if (t.title) t.title = sanitizeStr(t.title, 300);
+        if (t.subject) t.subject = sanitizeStr(t.subject, 100);
+      }
+    });
   }
   return snap;
 }

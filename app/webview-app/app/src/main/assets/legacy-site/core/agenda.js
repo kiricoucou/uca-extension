@@ -3412,7 +3412,20 @@ async function buildSessionSwitcherPanel(panel) {
     }
   };
 
-  row.append(addBtn, codeBtn);
+  const simBtn = document.createElement("button");
+  simBtn.type = "button";
+  simBtn.className = "ss-action-btn";
+  simBtn.textContent = "✨ Simuler un ami";
+  simBtn.title = "Injecte un exemple d'ami avec un emploi du temps différent pour tester la bascule";
+  simBtn.onclick = async (e) => {
+    e.stopPropagation();
+    if (UCA_SESSIONS.seedSimulationData) {
+      await UCA_SESSIONS.seedSimulationData();
+      location.reload();
+    }
+  };
+
+  row.append(addBtn, codeBtn, simBtn);
   foot.appendChild(row);
 
   const manageBtn = document.createElement("button");

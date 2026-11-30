@@ -20,6 +20,9 @@ const SECTIONS = [
   { title: "Coefficients des notes Moodle", fields: [
     { key: "coeffPresets", type: "coeffs", label: "Coefficients souvent utilisés", hint: "Moodle ne donne pas les coefficients. Enregistre ici ceux qui reviennent souvent (3, 3,5, 10…) : ils sont proposés en un clic à côté de « Valider la note »." },
   ] },
+  { title: "Comptes & Sessions (Connecter un ami)", fields: [
+    { key: "sessionsManager", type: "sessions", label: "Multi-comptes & Sessions", hint: "Connectez un ami ou un deuxième compte ENT/Odin. Vous pouvez jongler entre vos sessions en un clic depuis l'agenda ou ici." },
+  ] },
   { title: "Partage vers le téléphone", fields: [
     { ext: true, key: "shareLinkHours", type: "select", label: "Durée de validité d'un lien",
       hint: "Passé ce délai, l'app refuse le lien. Rien n'est stocké sur GitHub ni sur un serveur : les données voyagent chiffrées dans le lien lui-même.",
@@ -104,7 +107,135 @@ function codeControl() {
   return wrap;
 }
 
+function sessionsControl() {
+  const wrap = el("div", "sessions-ctrl");
+  wrap.id = "f-sessionsManager";
+
+  async function refresh() {
+    wrap.innerHTML = "";
+    if (typeof UCA_SESSIONS === "undefined") {
+      wrap.innerHTML = '<div class="hint">Module de sessions non chargé.</div>';
+      return;
+    }
+    const [sessions, active] = await Promise.all([
+      UCA_SESSIONS.getAll(),
+      UCA_SESSIONS.getActive()
+    ]);
+
+    const toolbar = el("div", "sessions-toolbar");
+    const btnNew = el("button", "upd-btn primary", "+ Connecter un ami (Nouvelle session)");
+    btnNew.type = "button";
+    btnNew.onclick = async () => {
+      const name = prompt("Nom de la nouvelle session (ex: Ami, Thomas, Second compte) :", "Ami");
+      if (!name || !name.trim()) return;
+      try {
+        await UCA_SESSIONS.createSession(name.trim());
+        location.reload();
+      } catch (err) {
+        alert(err.message || "Erreur lors de la création de la session.");
+      }
+    };
+
+    const btnCode = el("button", "upd-btn", "🔑 Connexion par code");
+    btnCode.type = "button";
+    btnCode.onclick = async () => {
+      const code = prompt("Code de partage ou de session reçu d'un ami (ex: ABC123) :");
+      if (!code || !code.trim()) return;
+      const cleanCode = code.trim().toUpperCase();
+      const friendName = prompt("Nom pour identifier cet ami (optionnel) :", `Ami (${cleanCode})`);
+      try {
+        await UCA_SESSIONS.connectWithCode(cleanCode, friendName);
+        location.reload();
+      } catch (err) {
+        alert(err.message || "Code invalide.");
+      }
+    };
+
+    toolbar.append(btnNew, btnCode);
+    wrap.appendChild(toolbar);
+
+    const listEl = el("div", "sessions-list");
+    sessions.forEach((s) => {
+      const item = el("div", "session-item" + (s.isCurrent ? " active-session" : ""));
+      const info = el("div", "session-info");
+      const titleRow = el("div", "session-title-row");
+      titleRow.append(el("span", "session-icon", "👤"), el("span", "session-name", s.name || "Session"));
+      if (s.isCurrent) {
+        titleRow.appendChild(el("span", "session-badge-active", "✓ Session active"));
+      }
+      info.appendChild(titleRow);
+
+      const sub = el("div", "session-sub");
+      const evCount = s.eventCount != null ? `${s.eventCount} cours` : "Données locales";
+      const codeText = s.code ? ` · Code : ${s.code}` : "";
+      sub.textContent = `${evCount}${codeText}`;
+      info.appendChild(sub);
+
+      const actions = el("div", "session-actions");
+
+      if (s.code) {
+        const btnCopy = el("button", "upd-btn", "Copier code");
+        btnCopy.type = "button";
+        btnCopy.title = "Copier le code de cette session";
+        btnCopy.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(s.code);
+            btnCopy.textContent = "Copié ✓";
+            setTimeout(() => { btnCopy.textContent = "Copier code"; }, 1500);
+          } catch (_) {
+            prompt("Code de cette session :", s.code);
+          }
+        };
+        actions.appendChild(btnCopy);
+      }
+
+      if (!s.isCurrent) {
+        const btnSwitch = el("button", "upd-btn primary", "Basculer");
+        btnSwitch.type = "button";
+        btnSwitch.title = "Passer sur cette session";
+        btnSwitch.onclick = async () => {
+          btnSwitch.disabled = true;
+          btnSwitch.textContent = "Bascule…";
+          await UCA_SESSIONS.switchSession(s.id);
+          location.reload();
+        };
+        actions.appendChild(btnSwitch);
+      }
+
+      const btnRename = el("button", "upd-btn", "Renommer");
+      btnRename.type = "button";
+      btnRename.onclick = async () => {
+        const newName = prompt("Nouveau nom pour cette session :", s.name);
+        if (!newName || !newName.trim() || newName.trim() === s.name) return;
+        await UCA_SESSIONS.renameSession(s.id, newName.trim());
+        await refresh();
+      };
+      actions.appendChild(btnRename);
+
+      if (sessions.length > 1) {
+        const btnDel = el("button", "upd-btn danger", "Supprimer");
+        btnDel.type = "button";
+        btnDel.onclick = async () => {
+          if (!confirm(`Supprimer définitivement la session "${s.name}" ? Toutes ses données associées seront effacées.`)) return;
+          await UCA_SESSIONS.deleteSession(s.id);
+          location.reload();
+        };
+        actions.appendChild(btnDel);
+      }
+
+      item.append(info, actions);
+      listEl.appendChild(item);
+    });
+
+    wrap.appendChild(listEl);
+  }
+
+  refresh();
+  return wrap;
+}
+
 function control(field, value) {
+  if (field.type === "sessions") return sessionsControl();
   if (field.type === "code") return codeControl();
   if (field.type === "coeffs") { const w = UCA_coeffEditor(value, (list) => save(field.key, list)); w.id = "f-" + field.key; return w; }
   if (field.type === "pinNext") {
@@ -146,7 +277,7 @@ function render(settings) {
     if (!fields.length) return;
     const s = el("section"); s.appendChild(el("h2", "", sec.title));
     fields.forEach((f) => {
-      const row = el("div", "row");
+      const row = el("div", "row" + (f.type === "sessions" ? " row-full" : ""));
       const txt = el("div", "txt");
       const lbl = el("label", "lbl", f.label); lbl.htmlFor = "f-" + f.key;
       txt.appendChild(lbl);

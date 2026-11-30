@@ -17,7 +17,7 @@ OPTIONAL = {"notesAvg", "moreBtn", "morePanel", "moreWrap", "updateOverlay", "up
             "tasksBtn", "tasksPanel", "tasksWrap",
             "bellBtn", "bellPanel", "bellWrap", "appSendBtn", "codeChip", "updNowBtn",
             "moodleAgo", "moodleDoneToggle", "moodleSide", "moodleTrashBtn", "chartOverlay", "chartZoomBtn", "compBack",
-            "importLinkOverlay", "tasksBackBtn"}  # créés par le core (setupTasksUI, setupBellUI, bloc Notes Moodle)
+            "importLinkOverlay", "tasksBackBtn", "sessionSwitcherBtn", "sessionSwitcherPanel", "sessionSwitcherWrap", "sessionSwitcherLabel"}  # créés par le core (setupTasksUI, setupBellUI, bloc Notes Moodle)
 VIEW_IDS = {"dayView", "threeDayView", "fiveDayView", "sixDayView", "weekView", "monthView"}
 
 

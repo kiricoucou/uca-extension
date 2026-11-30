@@ -723,6 +723,7 @@ function buildMobileMenu() {
   if ($("filterPanel")) m.appendChild(menuButton("mi", "🔍 Filtres" + (UCA_TOOLS.activeCount() ? ` (${UCA_TOOLS.activeCount()})` : ""), () => openToolPanel("filterPanel", true)));
   if ($("exportPanel")) m.appendChild(menuButton("mi", "📤 Exporter (.ics)", () => openToolPanel("exportPanel", true)));
   if (!window.UCA_APP || window.AndroidUCA) m.appendChild(menuButton("mi", "📥 Importer un lien de partage", () => openImportLinkModal()));
+  m.appendChild(menuButton("mi", "👥 Sessions & Amis (Changer…)", () => openToolPanel("sessionSwitcherPanel", true)));
   if (!window.AndroidUCA) m.appendChild(menuButton("mi", "⚙️ Paramètres", () => UCA_CORE.openSettings()));
   if (!window.UCA_APP) m.appendChild(menuButton("mi", "🚦 Statut des sites (Odin, CAS…)", () => UCA_CORE.openSettings("#statusSection")));
   if (window.UCA_APP && !window.AndroidUCA && !(matchMedia("(display-mode: standalone)").matches || navigator.standalone === true)) {
@@ -3243,6 +3244,191 @@ function displayedDays() {
   st.textContent = "@media (min-width:821px){ #bellBtn{padding:0 9px;min-width:0;} #bellBtn .filter-count{margin-left:2px;} } @media (min-width:821px) and (max-width:1180px){ #filterBtn>:is(.ic,.gi),#exportBtn>:is(.ic,.gi),#designBtn>:is(.ic,.gi){display:none;} }";
   document.head.appendChild(st);
 })();
+/* Multi-sessions et connexion d'amis : sélecteur rapide de session (changement en 1 clic). */
+(function setupSessionSwitcherUI() {
+  const before = $("bellWrap") || $("syncBtn"), tpl = $("linksWrap");
+  if (!before || !tpl || $("sessionSwitcherWrap")) return;
+  const wrap = tpl.cloneNode(false); wrap.id = "sessionSwitcherWrap";
+  wrap.className = "absences-wrap mobile-hide-zoom";
+  const btn = document.createElement("button");
+  btn.id = "sessionSwitcherBtn"; btn.type = "button";
+  btn.title = "Changer de session ou connecter un ami";
+  btn.style.cssText = "display:inline-flex;align-items:center;gap:5px;font-weight:700;padding:0 10px;min-width:0;";
+  btn.innerHTML = `<span style="font-size:14px;">👥</span><span id="sessionSwitcherLabel">Session</span><span style="font-size:10px;opacity:.7;">▾</span>`;
+  
+  const panel = document.createElement("div");
+  panel.className = "absences-panel tool-panel";
+  panel.id = "sessionSwitcherPanel";
+  wrap.append(btn, panel);
+  before.before(wrap);
+
+  const updateLabel = async () => {
+    if (typeof UCA_SESSIONS === "undefined") return;
+    try {
+      const active = await UCA_SESSIONS.getActive();
+      const lbl = $("sessionSwitcherLabel");
+      if (lbl && active) {
+        const n = active.name || "Session";
+        lbl.textContent = n.length > 14 ? n.slice(0, 12) + "…" : n;
+      }
+    } catch (_) {}
+  };
+  updateLabel();
+  window.addEventListener("uca_session_switched", updateLabel);
+
+  const st = document.createElement("style");
+  st.textContent = `
+    #sessionSwitcherPanel{width:360px;max-width:92vw;box-sizing:border-box;padding:12px;}
+    .ss-panel-box{display:flex;flex-direction:column;gap:10px;}
+    .ss-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:8px;}
+    .ss-head h4{margin:0;font-size:14px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px;}
+    .ss-list{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;}
+    .ss-item{display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);gap:10px;cursor:pointer;transition:background .15s,border-color .15s;}
+    .ss-item:hover{border-color:var(--accent);background:var(--accent-tint, rgba(0,191,165,0.08));}
+    .ss-item.active{border-color:var(--accent);background:var(--accent-tint, rgba(0,191,165,0.14));font-weight:700;}
+    .ss-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;}
+    .ss-name{font-size:13px;color:var(--text);display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .ss-badge{font-size:10px;font-weight:700;color:var(--accent);background:rgba(0,191,165,0.15);padding:1px 6px;border-radius:999px;}
+    .ss-meta{font-size:11px;color:var(--text-dim);}
+    .ss-switch-btn{font:inherit;font-size:11px;font-weight:700;padding:5px 9px;border-radius:8px;border:0;background:var(--accent,#00bfa5);color:#fff;cursor:pointer;}
+    .ss-foot{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border);padding-top:10px;}
+    .ss-btn-row{display:flex;gap:8px;}
+    .ss-action-btn{flex:1;font:inherit;font-size:12px;font-weight:700;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;text-align:center;display:flex;align-items:center;justify-content:center;gap:4px;}
+    .ss-action-btn.primary{background:var(--accent,#00bfa5);color:#fff;border-color:transparent;}
+    .ss-action-btn:hover{filter:brightness(1.08);}
+  `;
+  document.head.appendChild(st);
+})();
+
+async function buildSessionSwitcherPanel(panel) {
+  panel.innerHTML = "";
+  if (typeof UCA_SESSIONS === "undefined") {
+    panel.innerHTML = '<div style="padding:14px;font-size:13px;color:var(--text-dim);">Module de sessions non chargé.</div>';
+    return;
+  }
+  const [sessions, active] = await Promise.all([
+    UCA_SESSIONS.getAll(),
+    UCA_SESSIONS.getActive()
+  ]);
+
+  const box = document.createElement("div");
+  box.className = "ss-panel-box";
+
+  const head = document.createElement("div");
+  head.className = "ss-head";
+  head.innerHTML = `<h4>👥 Sessions & Amis</h4><button type="button" class="close-x" style="background:none;border:0;cursor:pointer;font-size:16px;color:var(--text-dim);">✕</button>`;
+  head.querySelector("button").onclick = () => {
+    panel.classList.remove("open");
+    const bd = $("ucaSheetBackdrop"); if (bd) bd.hidden = true;
+  };
+  box.appendChild(head);
+
+  const list = document.createElement("div");
+  list.className = "ss-list";
+
+  sessions.forEach((s) => {
+    const item = document.createElement("div");
+    item.className = "ss-item" + (s.isCurrent ? " active" : "");
+    const info = document.createElement("div");
+    info.className = "ss-info";
+
+    const nameRow = document.createElement("div");
+    nameRow.className = "ss-name";
+    nameRow.innerHTML = `<span>👤 ${escapeHtml(s.name || "Session")}</span>${s.isCurrent ? '<span class="ss-badge">Active</span>' : ''}`;
+    info.appendChild(nameRow);
+
+    const meta = document.createElement("div");
+    meta.className = "ss-meta";
+    const parts = [];
+    if (s.eventCount != null) parts.push(`${s.eventCount} cours`);
+    if (s.code) parts.push(`Code: ${s.code}`);
+    meta.textContent = parts.join(" · ") || "Session locale";
+    info.appendChild(meta);
+
+    item.appendChild(info);
+
+    if (s.isCurrent) {
+      const check = document.createElement("span");
+      check.style.cssText = "font-weight:800;color:var(--accent);font-size:14px;";
+      check.textContent = "✓";
+      item.appendChild(check);
+    } else {
+      const swBtn = document.createElement("button");
+      swBtn.type = "button";
+      swBtn.className = "ss-switch-btn";
+      swBtn.textContent = "Basculer";
+      swBtn.onclick = async (e) => {
+        e.stopPropagation();
+        swBtn.disabled = true;
+        swBtn.textContent = "…";
+        await UCA_SESSIONS.switchSession(s.id);
+        location.reload();
+      };
+      item.appendChild(swBtn);
+    }
+
+    item.onclick = async () => {
+      if (s.isCurrent) return;
+      await UCA_SESSIONS.switchSession(s.id);
+      location.reload();
+    };
+
+    list.appendChild(item);
+  });
+  box.appendChild(list);
+
+  const foot = document.createElement("div");
+  foot.className = "ss-foot";
+
+  const row = document.createElement("div");
+  row.className = "ss-btn-row";
+
+  const addBtn = document.createElement("button");
+  addBtn.type = "button";
+  addBtn.className = "ss-action-btn primary";
+  addBtn.textContent = "+ Connecter un ami";
+  addBtn.onclick = async (e) => {
+    e.stopPropagation();
+    const name = prompt("Nom de la session (ex: Thomas, Second compte) :", "Ami");
+    if (!name || !name.trim()) return;
+    await UCA_SESSIONS.createSession(name.trim());
+    location.reload();
+  };
+
+  const codeBtn = document.createElement("button");
+  codeBtn.type = "button";
+  codeBtn.className = "ss-action-btn";
+  codeBtn.textContent = "🔑 Par code";
+  codeBtn.onclick = async (e) => {
+    e.stopPropagation();
+    const code = prompt("Code de partage ou de session d'un ami :");
+    if (!code || !code.trim()) return;
+    const name = prompt("Nom pour cet ami (optionnel) :", `Ami (${code.trim().toUpperCase()})`);
+    try {
+      await UCA_SESSIONS.connectWithCode(code.trim(), name);
+      location.reload();
+    } catch (err) {
+      alert(err.message || "Code invalide.");
+    }
+  };
+
+  row.append(addBtn, codeBtn);
+  foot.appendChild(row);
+
+  const manageBtn = document.createElement("button");
+  manageBtn.type = "button";
+  manageBtn.className = "ss-action-btn";
+  manageBtn.style.cssText = "font-size:11px;opacity:.9;";
+  manageBtn.textContent = "⚙️ Gérer les sessions dans les Paramètres";
+  manageBtn.onclick = (e) => {
+    e.stopPropagation();
+    UCA_CORE.openSettings();
+  };
+  foot.appendChild(manageBtn);
+
+  box.appendChild(foot);
+  panel.appendChild(box);
+}
 function renderBellButton() {
   const btn = $("bellBtn"); if (!btn) return;
   const n = UCA_ACTIVITY.unread(activity, activitySeenAt).length;
@@ -3283,6 +3469,7 @@ const TOOL_PANELS = {
   filterPanel: { wrap: "filterWrap", build: (p) => UCA_TOOLS.buildFilterPanel(p, personalEvents, { classCount: classEvents.length, classGroups, classBusy, classError, onConnect: connectClass }) },
   exportPanel: { wrap: "exportWrap", build: (p) => UCA_TOOLS.buildExportPanel(p, { tasks, shareImage: { day: () => ({ date: new Date(refDate), events: events.filter(UCA_TOOLS.passes) }), week: () => ({ days: Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(refDate), i)), events: events.filter(UCA_TOOLS.passes) }) }, allEvents: events, weekDays: displayedDays, eventKey, reminderMinutes: settings.reminderMinutes, onPhone: window.UCA_APP ? null : openPhoneModal, shareLink: window.UCA_APP ? null : () => UCA_TRANSFER.makeShareLink(), canShare: window.UCA_APP ? null : UCA_TRANSFER.canShare, sendLink: UCA_TRANSFER.shareLink }) },
   linksPanel: { wrap: "linksWrap", build: (p) => UCA_TOOLS.buildLinksPanel(p) },
+  sessionSwitcherPanel: { wrap: "sessionSwitcherWrap", build: (p) => buildSessionSwitcherPanel(p) },
 };
 function ensurePanelHeader(panel, id) {
   if (panel.querySelector(".panel-modal-topbar")) return;
@@ -3291,6 +3478,7 @@ function ensurePanelHeader(panel, id) {
     absencesPanel: "⚠️ Mes Absences",
     tasksPanel: "📝 Devoirs & Examens",
     bellPanel: "🔔 Activité",
+    sessionSwitcherPanel: "👥 Sessions & Amis",
     filterPanel: "🔍 Filtres de Cours",
     exportPanel: "📅 Exporter l'Agenda",
     linksPanel: "🔗 Liens Universitaires"
@@ -3409,7 +3597,7 @@ function renderFilterButton() {
   $("filterBtn").innerHTML = D.icon("filter") + '<span class="btn-label">Filtres</span>' + (n ? ` <span class="filter-count">${n}</span>` : "");
   $("filterBtn").classList.toggle("active", n > 0);
 }
-["filterPanel", "exportPanel", "linksPanel", "tasksPanel", "bellPanel"].forEach(id => {
+["filterPanel", "exportPanel", "linksPanel", "tasksPanel", "bellPanel", "sessionSwitcherPanel"].forEach(id => {
   const btn = $(id.replace("Panel", "Btn"));
   if (!btn) return;
   btn.addEventListener("click", (e) => { e.stopPropagation(); openToolPanel(id, false); });

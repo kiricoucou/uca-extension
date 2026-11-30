@@ -240,6 +240,7 @@ def run_reliability(browser, base, designs, data, errors):
         check(f"{design} APK : recherche complète : erreur levée, point de reprise effacé", pg.locator("#moodleReport").get_attribute("data-level") == "complet" and "uca_moodle_checkpoint" not in store(pg) and "moodle" not in store(pg).get("uca_scrape_issues", {}))
 
         # note validée puis modifiée sur Moodle : confirmation obligatoire
+        pg.locator(".np-moodle-card").first.locator("input[type=number]").fill("")
         pg.locator(".np-moodle-card").first.get_by_role("button", name="Valider la note").click(); pg.wait_for_timeout(500)
         check(f"{design} APK : sans coefficient saisi, la note n'est pas validée", not [i for i in store(pg)["uca_moodle"]["items"].values() if i["status"] == "validated"])
         pg.locator(".np-moodle-card").first.locator("input[type=number]").fill("2")

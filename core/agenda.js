@@ -2826,7 +2826,7 @@ function moodleCardNotes(it) {
   if (it.computed) out.push(moodleNote("Note calculée par Moodle : vérifie qu'elle ne reprend pas des notes déjà comptées.", true, "np-moodle-computed"));
   if (typeof it.weight === "number") out.push(moodleNote(`Pondération affichée par Moodle dans ce cours : ${f(it.weight)} %. Ce n'est pas forcément le coefficient de ta matière.`, false, "np-moodle-weight"));
   if (Array.isArray(it.history) && it.history.length) out.push(moodleHistory(it));
-  if (!it.coeffConfirmed && it.status === "pending") out.push(moodleNote("Coefficient inconnu : Moodle ne le donne pas. Saisis-le pour pouvoir valider la note.", false, "np-moodle-coeff"));
+  if (!it.coeffConfirmed && it.status === "pending") out.push(moodleNote("Coefficient prérempli à 1 (non fourni par Moodle) : ajuste-le si besoin avant de valider la note.", false, "np-moodle-coeff"));
   return out;
 }
 /* Ce qui est arrivé à cette note sur Moodle (les 20 derniers événements). */
@@ -2905,8 +2905,8 @@ function moodleCard(it, matieres) {
   const picker = moodlePicker(it, matieres, suggestion, (matiere) => paintDup(matiere));
   const coeffLbl = npEl("label", "", "Coeff"); coeffLbl.style.cssText = "font-size:.85em;font-weight:700;flex:none;white-space:nowrap;";
   const coeff = npEl("input"); coeff.id = picker.trigger.id + "-c"; coeffLbl.htmlFor = coeff.id; coeff.type = "number"; coeff.min = "0.5"; coeff.max = "100"; coeff.step = "0.5";
-  // Moodle ne donne pas le coefficient : rien n'est prérempli tant que tu ne l'as pas choisi toi-même.
-  coeff.value = coeffDraft[it.id] !== undefined ? coeffDraft[it.id] : it.status === "validated" || it.coeffConfirmed ? String(it.coeff || 1) : ""; coeff.placeholder = "?";
+  // Moodle ne donne pas le coefficient : prérempli à 1 par défaut, modifiable avant validation.
+  coeff.value = coeffDraft[it.id] !== undefined ? coeffDraft[it.id] : String(it.coeff != null ? it.coeff : 1); coeff.placeholder = "1";
   coeff.step = "any"; coeff.min = "0.1";
   coeff.setAttribute("aria-label", "Coefficient de cette note dans la matière"); coeff.title = "Coefficient"; coeff.style.cssText = "width:64px;font:inherit;min-height:34px;";
   const btn = (label, css, fn) => { const b = npEl("button", "", label); b.type = "button"; b.style.cssText = css; b.addEventListener("click", fn); return b; };

@@ -7,6 +7,7 @@ if (typeof UCA_STATUS === "undefined" && typeof importScripts === "function") im
 if (typeof UCA_ADE === "undefined" && typeof importScripts === "function") importScripts("core/ade.js");
 if (typeof UCA_ACTIVITY === "undefined" && typeof importScripts === "function") importScripts("core/activity.js");
 if (typeof UCA_EDTDIFF === "undefined" && typeof importScripts === "function") importScripts("core/edtdiff.js");
+if (typeof UCA_TELEMETRY === "undefined" && typeof importScripts === "function") { try { importScripts("core/telemetry.js"); } catch (e) {} }
 if (typeof UCA_SELFUPDATE === "undefined" && typeof importScripts === "function") { try { importScripts("core/selfupdate.js"); } catch (e) { /* Firefox : absent */ } }
 
 const EDT_URL = "https://odin.iut.uca.fr/etudiants/?p=edt";
@@ -868,6 +869,9 @@ async function storeResult(text) {
   const lastSync = new Date().toISOString();
   await chrome.storage.local.set({ uca_events: events, uca_last_sync: lastSync });
   await applyEdtChanges(uca_events || [], events);
+  if (typeof UCA_TELEMETRY !== "undefined" && UCA_TELEMETRY.report) {
+    UCA_TELEMETRY.report("sync_success", { status: 200, details: "Synchro EDT réussie (" + (events ? events.length : 0) + " cours)" });
+  }
   return { events, lastSync };
 }
 

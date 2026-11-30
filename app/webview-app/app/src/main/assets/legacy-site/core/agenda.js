@@ -1843,7 +1843,7 @@ function closeChartOverlay() {
 function chartOverlayKeys(e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeChartOverlay(); } }
 async function openChartOverlay(from) {
   closeChartOverlay();
-  const pts = historyPoints(); if (pts.length < 2) return;
+  const allPts = historyPoints(); if (allPts.length < 2) return;
   const stored = await new Promise((res) => chrome.storage.local.get(["uca_releve_notes_sync", "uca_last_sync"], res));
   const syncAt = Date.parse(stored.uca_releve_notes_sync || stored.uca_last_sync || "") || null;
   const panel = $("notesPanel") || document.body;
@@ -1854,94 +1854,183 @@ async function openChartOverlay(from) {
   o.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;";
   const box = npEl("div", "chart-box"); box.style.cssText = `background:${bg};color:${ink};width:min(1200px,100%);max-height:100%;overflow:auto;border-radius:16px;padding:16px;box-sizing:border-box;box-shadow:0 24px 60px rgba(0,0,0,.45);`;
   const head = npEl("div"); head.style.cssText = "display:flex;align-items:center;gap:12px;flex-wrap:wrap;";
-  const title = npEl("h2", "", "Évolution de la moyenne générale"); title.style.cssText = "margin:0;font-size:1.25em;flex:1;min-width:0;";
-  const close = npEl("button", "", "✕ Fermer le graphique"); close.type = "button"; close.id = "chartOverlayClose"; close.style.cssText = MOODLE_BTN_CSS + "margin-left:auto;min-height:40px;";
-  close.addEventListener("click", closeChartOverlay);
-  head.append(title, close); box.appendChild(head);
+  const title = npEl("h2", "", "Évolution de la moyenne générale"); title.style.cssText = "margin:0;font-size:1.25em;flex:0 1 auto;min-width:0;";
+
   const day = (t) => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   const full = (t) => day(t) + " à " + new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  const last = pts[pts.length - 1];
-  const high = pts.reduce((a, p) => (p.avg > a.avg ? p : a), pts[0]), low = pts.reduce((a, p) => (p.avg < a.avg ? p : a), pts[0]);
-  const tiles = npEl("div"); tiles.style.cssText = `display:grid;grid-template-columns:repeat(auto-fit,minmax(${window.innerWidth < 700 ? 135 : 190}px,1fr));gap:10px;margin:14px 0;`;
-  const tile = (id, name, value, line, color) => {
-    const t = npEl("div"); t.id = id; t.style.cssText = `border:2px solid ${color};border-radius:12px;padding:10px 12px;`;
-    const n = npEl("div", "", name); n.style.cssText = "font-size:.82em;font-weight:700;opacity:.85;";
-    const v = npEl("div", "chart-tile-value", fmtNote(value) + " / 20"); v.style.cssText = "font-size:1.7em;font-weight:800;";
-    const d = npEl("div", "chart-tile-date", line); d.style.cssText = "font-size:.85em;";
-    t.append(n, v, d); return t;
-  };
-  const current = tile("chartNow", "Moyenne actuelle", last.avg, day(last.now && syncAt ? syncAt : last.at), "var(--accent)");
-  const ago = npEl("div", "chart-tile-ago", ""); ago.id = "chartSyncAgo"; ago.style.cssText = "font-size:.85em;font-weight:700;"; current.appendChild(ago);
-  tiles.append(tile("chartHigh", "Moyenne la plus haute", high.avg, day(high.at), MDL_GREEN), tile("chartLow", "Moyenne la plus basse", low.avg, day(low.at), MDL_RED), current);
-  box.appendChild(tiles);
-  const paintAgo = () => { ago.textContent = syncAt ? "Dernière synchronisation : " + relTimeFr(Date.now() - syncAt) : "Date de la dernière synchronisation inconnue"; };
-  if (window.innerWidth < 700) current.style.gridColumn = "1 / -1";
-  paintAgo(); chartOverlayTimer = setInterval(paintAgo, 1000);
 
-  const stage = npEl("div"); stage.style.cssText = "position:relative;";
-  const detail = npEl("div", "chart-detail"); detail.id = "chartPointDetail"; detail.setAttribute("role", "status");
-  detail.style.cssText = "margin-top:10px;border:1px solid rgba(127,127,127,.55);border-radius:12px;padding:10px 12px;min-height:5.2em;";
-  detail.textContent = "Passe la souris sur un point (ou touche-le) pour voir sa date, ses notes et la moyenne.";
-  const tip = npEl("div"); tip.id = "chartTip"; tip.hidden = true;
-  tip.style.cssText = `position:absolute;pointer-events:none;background:${bg};color:${ink};border:2px solid var(--accent);border-radius:10px;padding:6px 10px;font-size:.85em;font-weight:700;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.35);z-index:2;`;
-  const narrow = window.innerWidth < 700;
-  const W = narrow ? 360 : 1000, H = narrow ? 300 : 460, L = narrow ? 34 : 46, Rr = narrow ? 14 : 24, T = narrow ? 18 : 26, B = narrow ? 34 : 40;
-  const lo = Math.max(0, Math.floor(low.avg - 1)), hi = Math.min(20, Math.ceil(high.avg + 1));
-  const first = pts[0].at, span = Math.max(1, last.at - first);
-  const x = (i) => L + (W - L - Rr) * i / (pts.length - 1), y = (v) => T + (H - T - B) * (1 - (v - lo) / Math.max(1, hi - lo));
-  void span;
-  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": `Évolution de la moyenne générale : ${pts.length} points, de ${fmtNote(pts[0].avg)} à ${fmtNote(last.avg)}` });
-  svg.style.cssText = "display:block;width:100%;height:auto;min-height:220px;max-height:56vh;";
-  const label = (tx, ty, text, anchor, size) => { const t = svgEl("text", { x: tx, y: ty, "font-size": size || 14, "text-anchor": anchor || "middle", fill: "currentColor", opacity: ".8" }); t.textContent = text; return t; };
-  const ticks = []; for (let v = lo; v <= hi; v += Math.max(1, Math.ceil((hi - lo) / 6))) ticks.push(v);
-  ticks.forEach((v) => { svg.appendChild(svgEl("line", { x1: L, x2: W - Rr, y1: y(v), y2: y(v), stroke: "currentColor", "stroke-opacity": ".15" })); svg.appendChild(label(L - 8, y(v) + 5, fmtNote(v), "end")); });
-  if (lo < 10 && hi > 10) svg.appendChild(svgEl("line", { x1: L, x2: W - Rr, y1: y(10), y2: y(10), stroke: "currentColor", "stroke-opacity": ".4", "stroke-dasharray": "5 5" }));
-  const guide = svgEl("line", { x1: 0, x2: 0, y1: T, y2: H - B, stroke: "currentColor", "stroke-opacity": ".35", "stroke-dasharray": "3 4", visibility: "hidden" });
-  svg.appendChild(guide);
-  svg.appendChild(svgEl("polyline", { points: pts.map((p, i) => `${x(i)},${y(p.avg)}`).join(" "), fill: "none", stroke: "var(--accent)", "stroke-width": 3, "stroke-linejoin": "round" }));
-  const every = Math.max(1, Math.ceil(pts.length / (narrow ? 4 : 9)));
-  pts.forEach((p, i) => {
-    if (i % every === 0 || i === pts.length - 1) {
-      if (i !== pts.length - 1 && pts.length - 1 - i < every) return;
-      svg.appendChild(label(x(i), H - 12, new Date(p.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }), i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle", 13));
+  // Référence d'année universitaire d'après les notes
+  const refDate = new Date((allPts[allPts.length - 1] && allPts[allPts.length - 1].at) || Date.now());
+  const yearStart = refDate.getMonth() >= 8 ? refDate.getFullYear() : refDate.getFullYear() - 1;
+
+  // Filtres : Semestre, Trimestre ou Année entière
+  const filterWrap = npEl("div", "chart-filters"); filterWrap.id = "chartFilters";
+  filterWrap.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:nowrap;";
+  const selStyle = "font:inherit;font-size:.88em;font-weight:700;padding:6px 12px;border-radius:10px;border:1.5px solid var(--border,rgba(128,128,128,.4));background:transparent;color:inherit;cursor:pointer;outline:none;";
+
+  const selType = npEl("select", "fp-search"); selType.id = "chartFilterType"; selType.setAttribute("aria-label", "Type de filtre"); selType.style.cssText = selStyle;
+  const optAnnee = npEl("option", "", "Année entière"); optAnnee.value = "annee";
+  const optSem = npEl("option", "", "Par semestre"); optSem.value = "semestre";
+  const optTrim = npEl("option", "", "Par trimestre"); optTrim.value = "trimestre";
+  selType.append(optAnnee, optSem, optTrim);
+
+  const selPeriod = npEl("select", "fp-search"); selPeriod.id = "chartFilterPeriod"; selPeriod.setAttribute("aria-label", "Période"); selPeriod.style.cssText = selStyle;
+
+  function populatePeriods() {
+    selPeriod.innerHTML = "";
+    const t = selType.value;
+    if (t === "annee") {
+      const o1 = npEl("option", "", `Année ${yearStart}–${yearStart + 1}`); o1.value = "annee"; selPeriod.appendChild(o1);
+      const hasOutside = allPts.some((p) => p.at < new Date(yearStart, 8, 1).getTime() || p.at > new Date(yearStart + 1, 7, 31, 23, 59, 59, 999).getTime());
+      if (hasOutside) { const o2 = npEl("option", "", "Tout l'historique"); o2.value = "all"; selPeriod.appendChild(o2); }
+    } else if (t === "semestre") {
+      const s1 = npEl("option", "", "Semestre 1 (sept. – janv.)"); s1.value = "s1";
+      const s2 = npEl("option", "", "Semestre 2 (févr. – août)"); s2.value = "s2";
+      selPeriod.append(s1, s2);
+      const m = new Date().getMonth();
+      selPeriod.value = (m >= 8 || m <= 0) ? "s1" : "s2";
+    } else if (t === "trimestre") {
+      const t1 = npEl("option", "", "Trimestre 1 (sept. – nov.)"); t1.value = "t1";
+      const t2 = npEl("option", "", "Trimestre 2 (déc. – févr.)"); t2.value = "t2";
+      const t3 = npEl("option", "", "Trimestre 3 (mars – août)"); t3.value = "t3";
+      selPeriod.append(t1, t2, t3);
+      const m = new Date().getMonth();
+      selPeriod.value = (m >= 8 && m <= 10) ? "t1" : (m === 11 || m <= 1) ? "t2" : "t3";
     }
-  });
-  const dots = [];
-  const show = (i) => {
-    const p = pts[i], prev = i ? pts[i - 1] : null, added = notesAppearedAt(p.at);
-    dots.forEach((d, k) => { d.setAttribute("r", k === i ? 9 : 5); });
-    guide.setAttribute("x1", x(i)); guide.setAttribute("x2", x(i)); guide.setAttribute("visibility", "visible");
-    const diff = prev ? Math.round((p.avg - prev.avg) * 100) / 100 : null;
-    const synced = (notesHistory || []).some((h) => h.at === p.at);
-    const kind = p.now ? "moyenne actuelle" : synced ? "enregistré lors d'une synchronisation" : "reconstitué d'après la date où les notes sont apparues";
-    detail.textContent = "";
-    const line = (text, strong) => { const n = npEl("div", "", text); if (strong) n.style.fontWeight = "800"; detail.appendChild(n); };
-    line(`Point ${i + 1} sur ${pts.length} · ${full(p.at)} · ${kind}`, true);
-    line(`Moyenne générale : ${fmtNote(p.avg)} / 20` + (diff === null ? "" : ` (${diff > 0 ? "+" : ""}${fmtNote(diff)} depuis le point précédent)`));
-    if (added.length) { line(`${added.length} note${added.length > 1 ? "s" : ""} apparue${added.length > 1 ? "s" : ""} à ce moment :`); added.slice(0, 8).forEach((n) => line(`• ${n.matiere} — ${n.label} : ${fmtNote(n.note)}`)); if (added.length > 8) line(`… et ${added.length - 8} autre(s)`); }
-    else line("Aucune note datée de ce moment (note déjà là au premier relevé, modifiée, ou validation d'une note Moodle).");
-    tip.textContent = `${new Date(p.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} · ${fmtNote(p.avg)} / 20`;
-    tip.hidden = false;
-    const r = svg.getBoundingClientRect(), s = stage.getBoundingClientRect(), pt = svg.createSVGPoint(); pt.x = x(i); pt.y = y(p.avg);
-    const m = svg.getScreenCTM(), at = m ? pt.matrixTransform(m) : { x: r.left, y: r.top };
-    const half = tip.offsetWidth / 2;
-    tip.style.left = Math.max(0, Math.min(s.width - tip.offsetWidth, at.x - s.left - half)) + "px";
-    tip.style.top = Math.max(0, at.y - s.top - tip.offsetHeight - 14) + "px";
-  };
-  pts.forEach((p, i) => {
-    const dot = svgEl("circle", { cx: x(i), cy: y(p.avg), r: 5, fill: p === high ? MDL_GREEN : p === low ? MDL_RED : "var(--accent)" });
-    dots.push(dot); svg.appendChild(dot);
-  });
-  // Zones sensibles : toute la colonne du point, plus facile à viser que le point lui-même.
-  const colW = (W - L - Rr) / (pts.length - 1);
-  pts.forEach((p, i) => {
-    const hit = svgEl("rect", { x: x(i) - colW / 2, y: T - 10, width: colW, height: H - T - B + 20, fill: "transparent", class: "chart-hit", tabindex: "0", role: "button", "aria-label": `${full(p.at)} : moyenne ${fmtNote(p.avg)} sur 20` });
-    hit.style.cursor = "pointer"; hit.style.outline = "none";     // le repère vertical et le point agrandi montrent la sélection
-    ["pointerenter", "pointermove", "focus", "click"].forEach((ev) => hit.addEventListener(ev, () => show(i)));
-    svg.appendChild(hit);
-  });
-  stage.append(svg, tip); box.append(stage, detail);
-  const ueBlock = chartUeStats(syncAt, day); if (ueBlock) box.appendChild(ueBlock);
+  }
+
+  function getRange() {
+    const t = selType.value, p = selPeriod.value;
+    if (t === "annee") {
+      if (p === "all") return { start: -Infinity, end: Infinity };
+      return { start: new Date(yearStart, 8, 1, 0, 0, 0, 0).getTime(), end: new Date(yearStart + 1, 7, 31, 23, 59, 59, 999).getTime() };
+    }
+    if (t === "semestre") {
+      if (p === "s1") return { start: new Date(yearStart, 8, 1, 0, 0, 0, 0).getTime(), end: new Date(yearStart + 1, 0, 31, 23, 59, 59, 999).getTime() };
+      return { start: new Date(yearStart + 1, 1, 1, 0, 0, 0, 0).getTime(), end: new Date(yearStart + 1, 7, 31, 23, 59, 59, 999).getTime() };
+    }
+    if (t === "trimestre") {
+      if (p === "t1") return { start: new Date(yearStart, 8, 1, 0, 0, 0, 0).getTime(), end: new Date(yearStart, 10, 30, 23, 59, 59, 999).getTime() };
+      if (p === "t2") return { start: new Date(yearStart, 11, 1, 0, 0, 0, 0).getTime(), end: new Date(yearStart + 1, 2, 0, 23, 59, 59, 999).getTime() };
+      return { start: new Date(yearStart + 1, 2, 1, 0, 0, 0, 0).getTime(), end: new Date(yearStart + 1, 7, 31, 23, 59, 59, 999).getTime() };
+    }
+    return { start: -Infinity, end: Infinity };
+  }
+
+  populatePeriods();
+  filterWrap.append(selType, selPeriod);
+
+  const close = npEl("button", "", "✕ Fermer le graphique"); close.type = "button"; close.id = "chartOverlayClose"; close.style.cssText = MOODLE_BTN_CSS + "margin-left:auto;min-height:40px;";
+  close.addEventListener("click", closeChartOverlay);
+  head.append(title, filterWrap, close); box.appendChild(head);
+
+  const bodyContainer = npEl("div", "chart-body-container");
+  box.appendChild(bodyContainer);
+
+  function renderChartBody() {
+    bodyContainer.innerHTML = "";
+    clearInterval(chartOverlayTimer);
+    const range = getRange();
+    const pts = allPts.filter((p) => p.at >= range.start && p.at <= range.end);
+    if (!pts.length) {
+      const emp = npEl("div", "fp-empty", "Aucune note enregistrée pour cette période (" + selPeriod.options[selPeriod.selectedIndex].text + ").");
+      emp.style.cssText = "padding:48px 16px;text-align:center;font-size:1.05em;color:inherit;opacity:.85;font-weight:600;";
+      bodyContainer.appendChild(emp);
+      return;
+    }
+    const last = pts[pts.length - 1];
+    const high = pts.reduce((a, p) => (p.avg > a.avg ? p : a), pts[0]), low = pts.reduce((a, p) => (p.avg < a.avg ? p : a), pts[0]);
+    const tiles = npEl("div"); tiles.style.cssText = `display:grid;grid-template-columns:repeat(auto-fit,minmax(${window.innerWidth < 700 ? 135 : 190}px,1fr));gap:10px;margin:14px 0;`;
+    const tile = (id, name, value, line, color) => {
+      const t = npEl("div"); t.id = id; t.style.cssText = `border:2px solid ${color};border-radius:12px;padding:10px 12px;`;
+      const n = npEl("div", "", name); n.style.cssText = "font-size:.82em;font-weight:700;opacity:.85;";
+      const v = npEl("div", "chart-tile-value", fmtNote(value) + " / 20"); v.style.cssText = "font-size:1.7em;font-weight:800;";
+      const d = npEl("div", "chart-tile-date", line); d.style.cssText = "font-size:.85em;";
+      t.append(n, v, d); return t;
+    };
+    const current = tile("chartNow", (last.now || selType.value === "annee") ? "Moyenne actuelle" : "Dernière moyenne", last.avg, day(last.now && syncAt ? syncAt : last.at), "var(--accent)");
+    const ago = npEl("div", "chart-tile-ago", ""); ago.id = "chartSyncAgo"; ago.style.cssText = "font-size:.85em;font-weight:700;"; current.appendChild(ago);
+    tiles.append(tile("chartHigh", "Moyenne la plus haute", high.avg, day(high.at), MDL_GREEN), tile("chartLow", "Moyenne la plus basse", low.avg, day(low.at), MDL_RED), current);
+    bodyContainer.appendChild(tiles);
+    const paintAgo = () => { ago.textContent = syncAt ? "Dernière synchronisation : " + relTimeFr(Date.now() - syncAt) : "Date de la dernière synchronisation inconnue"; };
+    if (window.innerWidth < 700) current.style.gridColumn = "1 / -1";
+    paintAgo(); chartOverlayTimer = setInterval(paintAgo, 1000);
+
+    if (pts.length < 2) {
+      const single = npEl("div", "fp-empty", `Un seul point enregistré pour cette période : ${fmtNote(pts[0].avg)} / 20 le ${day(pts[0].at)}.`);
+      single.style.cssText = "padding:32px 16px;text-align:center;font-size:1.05em;";
+      bodyContainer.appendChild(single);
+      return;
+    }
+
+    const stage = npEl("div"); stage.style.cssText = "position:relative;";
+    const detail = npEl("div", "chart-detail"); detail.id = "chartPointDetail"; detail.setAttribute("role", "status");
+    detail.style.cssText = "margin-top:10px;border:1px solid rgba(127,127,127,.55);border-radius:12px;padding:10px 12px;min-height:5.2em;";
+    detail.textContent = "Passe la souris sur un point (ou touche-le) pour voir sa date, ses notes et la moyenne.";
+    const tip = npEl("div"); tip.id = "chartTip"; tip.hidden = true;
+    tip.style.cssText = `position:absolute;pointer-events:none;background:${bg};color:${ink};border:2px solid var(--accent);border-radius:10px;padding:6px 10px;font-size:.85em;font-weight:700;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.35);z-index:2;`;
+    const narrow = window.innerWidth < 700;
+    const W = narrow ? 360 : 1000, H = narrow ? 300 : 460, L = narrow ? 34 : 46, Rr = narrow ? 14 : 24, T = narrow ? 18 : 26, B = narrow ? 34 : 40;
+    const lo = Math.max(0, Math.floor(low.avg - 1)), hi = Math.min(20, Math.ceil(high.avg + 1));
+    const x = (i) => L + (W - L - Rr) * i / (pts.length - 1), y = (v) => T + (H - T - B) * (1 - (v - lo) / Math.max(1, hi - lo));
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": `Évolution de la moyenne générale : ${pts.length} points, de ${fmtNote(pts[0].avg)} à ${fmtNote(last.avg)}` });
+    svg.style.cssText = "display:block;width:100%;height:auto;min-height:220px;max-height:56vh;";
+    const label = (tx, ty, text, anchor, size) => { const t = svgEl("text", { x: tx, y: ty, "font-size": size || 14, "text-anchor": anchor || "middle", fill: "currentColor", opacity: ".8" }); t.textContent = text; return t; };
+    const ticks = []; for (let v = lo; v <= hi; v += Math.max(1, Math.ceil((hi - lo) / 6))) ticks.push(v);
+    ticks.forEach((v) => { svg.appendChild(svgEl("line", { x1: L, x2: W - Rr, y1: y(v), y2: y(v), stroke: "currentColor", "stroke-opacity": ".15" })); svg.appendChild(label(L - 8, y(v) + 5, fmtNote(v), "end")); });
+    if (lo < 10 && hi > 10) svg.appendChild(svgEl("line", { x1: L, x2: W - Rr, y1: y(10), y2: y(10), stroke: "currentColor", "stroke-opacity": ".4", "stroke-dasharray": "5 5" }));
+    const guide = svgEl("line", { x1: 0, x2: 0, y1: T, y2: H - B, stroke: "currentColor", "stroke-opacity": ".35", "stroke-dasharray": "3 4", visibility: "hidden" });
+    svg.appendChild(guide);
+    svg.appendChild(svgEl("polyline", { points: pts.map((p, i) => `${x(i)},${y(p.avg)}`).join(" "), fill: "none", stroke: "var(--accent)", "stroke-width": 3, "stroke-linejoin": "round" }));
+    const every = Math.max(1, Math.ceil(pts.length / (narrow ? 4 : 9)));
+    pts.forEach((p, i) => {
+      if (i % every === 0 || i === pts.length - 1) {
+        if (i !== pts.length - 1 && pts.length - 1 - i < every) return;
+        svg.appendChild(label(x(i), H - 12, new Date(p.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }), i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle", 13));
+      }
+    });
+    const dots = [];
+    const show = (i) => {
+      const p = pts[i], prev = i ? pts[i - 1] : null, added = notesAppearedAt(p.at);
+      dots.forEach((d, k) => { d.setAttribute("r", k === i ? 9 : 5); });
+      guide.setAttribute("x1", x(i)); guide.setAttribute("x2", x(i)); guide.setAttribute("visibility", "visible");
+      const diff = prev ? Math.round((p.avg - prev.avg) * 100) / 100 : null;
+      const synced = (notesHistory || []).some((h) => h.at === p.at);
+      const kind = p.now ? "moyenne actuelle" : synced ? "enregistré lors d'une synchronisation" : "reconstitué d'après la date où les notes sont apparues";
+      detail.textContent = "";
+      const line = (text, strong) => { const n = npEl("div", "", text); if (strong) n.style.fontWeight = "800"; detail.appendChild(n); };
+      line(`Point ${i + 1} sur ${pts.length} · ${full(p.at)} · ${kind}`, true);
+      line(`Moyenne générale : ${fmtNote(p.avg)} / 20` + (diff === null ? "" : ` (${diff > 0 ? "+" : ""}${fmtNote(diff)} depuis le point précédent)`));
+      if (added.length) { line(`${added.length} note${added.length > 1 ? "s" : ""} apparue${added.length > 1 ? "s" : ""} à ce moment :`); added.slice(0, 8).forEach((n) => line(`• ${n.matiere} — ${n.label} : ${fmtNote(n.note)}`)); if (added.length > 8) line(`… et ${added.length - 8} autre(s)`); }
+      else line("Aucune note datée de ce moment (note déjà là au premier relevé, modifiée, ou validation d'une note Moodle).");
+      tip.textContent = `${new Date(p.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} · ${fmtNote(p.avg)} / 20`;
+      tip.hidden = false;
+      const r = svg.getBoundingClientRect(), s = stage.getBoundingClientRect(), pt = svg.createSVGPoint(); pt.x = x(i); pt.y = y(p.avg);
+      const m = svg.getScreenCTM(), at = m ? pt.matrixTransform(m) : { x: r.left, y: r.top };
+      const half = tip.offsetWidth / 2;
+      tip.style.left = Math.max(0, Math.min(s.width - tip.offsetWidth, at.x - s.left - half)) + "px";
+      tip.style.top = Math.max(0, at.y - s.top - tip.offsetHeight - 14) + "px";
+    };
+    pts.forEach((p, i) => {
+      const dot = svgEl("circle", { cx: x(i), cy: y(p.avg), r: 5, fill: p === high ? MDL_GREEN : p === low ? MDL_RED : "var(--accent)" });
+      dots.push(dot); svg.appendChild(dot);
+    });
+    const colW = (W - L - Rr) / (pts.length - 1);
+    pts.forEach((p, i) => {
+      const hit = svgEl("rect", { x: x(i) - colW / 2, y: T - 10, width: colW, height: H - T - B + 20, fill: "transparent", class: "chart-hit", tabindex: "0", role: "button", "aria-label": `${full(p.at)} : moyenne ${fmtNote(p.avg)} sur 20` });
+      hit.style.cursor = "pointer"; hit.style.outline = "none";
+      ["pointerenter", "pointermove", "focus", "click"].forEach((ev) => hit.addEventListener(ev, () => show(i)));
+      svg.appendChild(hit);
+    });
+    stage.append(svg, tip); bodyContainer.append(stage, detail);
+    const ueBlock = chartUeStats(syncAt, day); if (ueBlock) bodyContainer.appendChild(ueBlock);
+  }
+
+  selType.addEventListener("change", () => { populatePeriods(); renderChartBody(); });
+  selPeriod.addEventListener("change", renderChartBody);
+
+  renderChartBody();
+
   o.appendChild(box);
   o.addEventListener("click", (e) => { e.stopPropagation(); if (e.target === o) closeChartOverlay(); });
   o.addEventListener("pointerdown", (e) => e.stopPropagation());

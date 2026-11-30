@@ -16,7 +16,7 @@
 # (pas de « set -u » : bash 3.2 de macOS refuse les tableaux vides)
 
 # Version du pilote : à monter à chaque changement de ce script (elle figure dans le nom du fichier téléchargé).
-PILOT_VERSION="2.4"
+PILOT_VERSION="2.5"
 printf 'Pilote de mise à jour My UCA, version %s\n' "$PILOT_VERSION"
 
 URL_CHROME="${UCA_URL_CHROME:-https://kiricoucou.github.io/uca-extension/extension/uca-extension-chrome.zip}"
@@ -207,7 +207,7 @@ limit_to_browser() {   # --browser donné : on ne garde que les dossiers trouvé
 open_in_browser() {   # ouvre le navigateur demandé sur la page qui lance l'agenda de l'extension
   [ "${UCA_NOLAUNCH:-0}" = "1" ] && return 0
   [ -z "$BROWSER" ] && return 0
-  local url="https://kiricoucou.github.io/uca-extension/merci.html?v=${NEW:-$WANT_VER}&open=1" app="" cmd="" c
+  local url="https://kiricoucou.github.io/uca-extension/merci.html?v=${NEW:-$WANT_VER}&reload=1&open=1" app="" cmd="" c
   if [ "$OS" = "Darwin" ]; then
     case "$BROWSER" in chrome) app="Google Chrome" ;; edge) app="Microsoft Edge" ;; brave) app="Brave Browser" ;; vivaldi) app="Vivaldi" ;; chromium) app="Chromium" ;; firefox) app="Firefox" ;; esac
     [ -n "$app" ] && open -a "$app" "$url" 2>/dev/null && say "$app s'ouvre sur la nouvelle version de l'extension."

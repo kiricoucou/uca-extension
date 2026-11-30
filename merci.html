@@ -73,9 +73,33 @@
 (function () {
   var q = new URLSearchParams(location.search);
   var ba = document.getElementById('btnAgenda');
-  window.addEventListener('message', function (e) { if (e.source === window && e.data && e.data.source === 'uca-extension' && e.data.type === 'UCA_EXTENSION_READY') { ba.hidden = false; if (q.get('open') === '1' && !window.__ucaAutoOpened) { window.__ucaAutoOpened = true; window.postMessage({ source: 'uca-site', type: 'UCA_OPEN_AGENDA', auto: true }, location.origin === 'null' ? '*' : location.origin); } } });
-  ba.addEventListener('click', function () { window.postMessage({ source: 'uca-site', type: 'UCA_OPEN_AGENDA' }, location.origin === 'null' ? '*' : location.origin); });
-  document.getElementById('nVer').textContent = q.get('v') || '—';
+  var wantVer = q.get('v') || '';
+  var doReload = q.get('reload') === '1';
+  var targetOrigin = location.origin === 'null' ? '*' : location.origin;
+  var reloaded = false;
+
+  window.addEventListener('message', function (e) {
+    if (e.source !== window || !e.data || e.data.source !== 'uca-extension') return;
+    if (e.data.type === 'UCA_EXTENSION_READY') {
+      ba.hidden = false;
+      if (doReload && !reloaded && wantVer) {
+        reloaded = true;
+        window.postMessage({ source: 'uca-site', type: 'UCA_RELOAD_IF_NEWER', version: wantVer }, targetOrigin);
+        // Après un bref délai pour laisser l'extension se recharger, on ouvre l'agenda
+        if (q.get('open') === '1' && !window.__ucaAutoOpened) {
+          window.__ucaAutoOpened = true;
+          setTimeout(function () {
+            window.postMessage({ source: 'uca-site', type: 'UCA_OPEN_AGENDA', auto: true }, targetOrigin);
+          }, 800);
+        }
+      } else if (q.get('open') === '1' && !window.__ucaAutoOpened) {
+        window.__ucaAutoOpened = true;
+        window.postMessage({ source: 'uca-site', type: 'UCA_OPEN_AGENDA', auto: true }, targetOrigin);
+      }
+    }
+  });
+  ba.addEventListener('click', function () { window.postMessage({ source: 'uca-site', type: 'UCA_OPEN_AGENDA' }, targetOrigin); });
+  document.getElementById('nVer').textContent = wantVer || '—';
   function show(id, n, el) { if (typeof n === 'number' && n > 0) { document.getElementById(el).textContent = n.toLocaleString('fr-FR'); document.getElementById(id).hidden = false; } }
   fetch('stats.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (s) {
     show('stUsers', s.users, 'nUsers'); show('stLive', s.online, 'nLive');

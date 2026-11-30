@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 chcp 65001 >nul
 rem  Version du pilote : a monter a chaque changement de ce script (elle figure dans le nom du fichier telecharge).
-set "MYUCA_PILOT_VERSION=2.4"
+set "MYUCA_PILOT_VERSION=2.5"
 title Mise a jour de l'extension My UCA - pilote %MYUCA_PILOT_VERSION%
 rem ----------------------------------------------------------------------------------------------
 rem  Met a jour l'extension "My UCA" (Chrome, Edge, Brave, Vivaldi, Firefox) chargee en mode developpeur.
@@ -534,7 +534,7 @@ function Open-InBrowser([string]$ver) {
   $path = $null
   $rels = switch ($env:MYUCA_BROWSER) { 'chrome' { @('Google\Chrome\Application\chrome.exe') } 'chromium' { @('Chromium\Application\chrome.exe') } 'edge' { @('Microsoft\Edge\Application\msedge.exe') } 'brave' { @('BraveSoftware\Brave-Browser\Application\brave.exe') } 'vivaldi' { @('Vivaldi\Application\vivaldi.exe') } 'firefox' { @('Mozilla Firefox\firefox.exe') } }
   foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA)) { foreach ($rel in $rels) { if ($base) { $c = Join-Path $base $rel; if (Test-Path -LiteralPath $c) { $path = $c; break } } }; if ($path) { break } }
-  $url = 'https://kiricoucou.github.io/uca-extension/merci.html?v=' + $ver + '&open=1'
+  $url = 'https://kiricoucou.github.io/uca-extension/merci.html?v=' + $ver + '&reload=1&open=1'
   try { if (-not $path) { throw 'introuvable' }; Start-Process -FilePath $path -ArgumentList $url; Write-Host ($l + " s'ouvre sur la nouvelle version de l'extension.") } catch { Write-Host ("Ouvre " + $l + " toi-meme : l'extension est a jour.") }
 }
 # Pilote installe : une seule copie dans %LOCALAPPDATA%\MyUCA, lancee par le lien uca-maj: (aucun droit administrateur).

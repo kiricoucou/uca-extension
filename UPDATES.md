@@ -11,6 +11,13 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.47.8 — app Android 1.4.40 : rechargement automatique de l'extension, cadrage des images
+
+- **Rechargement automatique :** après exécution du script de mise à jour (.bat sous Windows, .command sous Mac, .sh sous Linux), l'extension recharge immédiatement son code en mémoire vive dans Chrome, Edge, Brave et Firefox sans intervention manuelle.
+- **Images des annonces :** cadrage complet et proportionnel des logos et médias (object-fit: contain), sans coupure ni rognage.
+- **Où le trouver :** dans l'extension (ordinateur), l'application Android et le site web.
+- **Nouvel APK 1.4.40 :** à installer par-dessus l'ancien.
+
 ## 1.47.7 — app Android 1.4.39 : accessibilité des annonces et widgets, stabilité des tests
 
 - **Accessibilité des annonces (WCAG 2.2 AA) :** la boîte de dialogue d'annonce dispose d'un nom accessible pour les lecteurs d'écran, et le contenu défilant est atteignable et utilisable au clavier.

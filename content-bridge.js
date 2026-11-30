@@ -90,6 +90,28 @@
       else post({ type: "UCA_RELOAD_ACK", reqId: data.reqId, ok: false });
       return;
     }
+    // Rechargement direct demandé par merci.html après exécution du script de mise à jour (maj-extension)
+    if (data.type === "UCA_RELOAD_IF_NEWER") {
+      const want = String(data.version || "");
+      const cmp = (a, b) => {
+        const pa = String(a).split(".").map(n => parseInt(n, 10) || 0);
+        const pb = String(b).split(".").map(n => parseInt(n, 10) || 0);
+        for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+          const x = pa[i] || 0, y = pb[i] || 0;
+          if (x !== y) return x - y;
+        }
+        return 0;
+      };
+      if (!want || cmp(manifest.version, want) < 0) {
+        post({ type: "UCA_RELOAD_ACK", ok: true, reloading: true });
+        setTimeout(() => {
+          try { chrome.runtime.sendMessage({ type: "UCA_RELOAD_EXTENSION" }); } catch (_) {}
+        }, 300);
+      } else {
+        post({ type: "UCA_RELOAD_ACK", ok: true, reloading: false });
+      }
+      return;
+    }
     if (data.type === "UCA_SYNC_REQUEST" && ALLOWED_MODES.has(data.mode)) {
       chrome.runtime.sendMessage({ type: "UCA_SYNC_REQUEST", mode: data.mode });
     }

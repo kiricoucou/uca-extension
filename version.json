@@ -1,24 +1,35 @@
 {
   "app_name": "My UCA",
-  "version": "1.4.39",
-  "version_code": 29,
-  "bundle_version": "1.4.39",
+  "version": "1.4.40",
+  "version_code": 30,
+  "bundle_version": "1.4.40",
   "commit_sha": "main",
   "branch": "main",
-  "published_at": "2026-11-30T08:49:49Z",
+  "published_at": "2026-11-30T09:34:16Z",
   "min_apk_version_code": 16,
   "raw_base_url": "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/",
   "apk_download_url": "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/EdtUca.apk",
   "github_repo_url": "https://github.com/kiricoucou/uca-extension",
   "changelog": [
-    "Annonces et widgets : accessibilité WCAG 2.2 AA (titre accessible, défilement au clavier).",
-    "Stabilité des tests et du chargement des annonces.",
-    "Lieux et bibliothèques : horaires officiels, ouvert / fermé, semaine complète, distance depuis ta position.",
-    "Notifications des changements d'emploi du temps et des absences avec pastille rouge."
+    "Mise à jour automatique : rechargement immédiat de l'extension en mémoire vive dans le navigateur.",
+    "Images d'annonces : centrage et redimensionnement proportionnel (object-fit: contain).",
+    "Accessibilité des annonces WCAG 2.2 AA (nom accessible, défilement au clavier).",
+    "Stabilité des tests et du chargement des annonces."
   ],
-  "ota_version": "1.4.39",
-  "ota_base_version_code": 29,
+  "ota_version": "1.4.40",
+  "ota_base_version_code": 30,
   "history": [
+    {
+      "version": "1.47.8",
+      "app": "1.4.40",
+      "title": "rechargement automatique de l'extension, cadrage des images",
+      "items": [
+        "Rechargement automatique : après exécution du script de mise à jour (.bat sous Windows, .command sous Mac, .sh sous Linux), l'extension recharge immédiatement son code en mémoire vive…",
+        "Images des annonces : cadrage complet et proportionnel des logos et médias (object-fit: contain), sans coupure ni rognage.",
+        "Où le trouver : dans l'extension (ordinateur), l'application Android et le site web.",
+        "Nouvel APK 1.4.40 : à installer par-dessus l'ancien."
+      ]
+    },
     {
       "version": "1.47.7",
       "app": "1.4.39",
@@ -104,19 +115,6 @@
         "Nouveau : tes notes Moodle dans ton relevé. L'extension lit tes notes sur Moodle (bouton « Chercher sur Moodle » de la fenêtre Notes, et à chaque synchro) et te propose chaque nouvelle…",
         "Le réglage Notes Moodle est activé par défaut (Paramètres pour le désactiver). Sur l'app Android et l'app web, les notes Moodle validées arrivent avec le partage chiffré.",
         "Synchro automatique : si tu n'es pas connecté à Moodle dans ce navigateur, elle ne fait rien (aucun onglet ouvert pour rien) ; le bouton « Chercher sur Moodle » essaie toujours et…"
-      ]
-    },
-    {
-      "version": "1.47.0",
-      "app": "1.4.31",
-      "title": "notes Moodle avec validation, corbeille, fenêtres déplaçables",
-      "items": [
-        "Notes Moodle (Paramètres → « Notes Moodle », désactivé par défaut) : à chaque synchro, l'extension lit tes cours et tes notes sur Moodle avec ta session (core/moodle.js, background.js).…",
-        "Rien n'entre dans les moyennes sans ton accord : chaque nouvelle note donne une notification « Nouvelle note détectée sur Moodle : matière, note / barème, commentaire » avec Valider la…",
-        "Choix de la matière : menu à couleurs avec recherche, matières rangées par UE, « Créer une nouvelle matière » toujours en tête. La matière du relevé qui porte le même code est…",
-        "Fenêtres de la fenêtre Notes : « Notes Moodle déjà traitées » s'ouvre dans une petite fenêtre à droite de l'écran (modifiables, bouton Fermer en haut à droite) : le graphique du panneau…",
-        "Corbeille : la fenêtre « Notes Moodle déjà traitées » ne montre que les notes validées (modifiables). Une note refusée ou ignorée va automatiquement à la corbeille (bouton 🗑 juste à côté…",
-        "App Android et app web (PWA) : mêmes pages que l'extension. La recherche sur Moodle se fait depuis l'extension (un navigateur isole les cookies de Moodle) ; les notes Moodle validées, la…"
       ]
     }
   ]

@@ -17,7 +17,39 @@
   const FALLBACK_URL = "https://kiricoucou.github.io/uca-extension/annonces.json";
   const SYNC_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 
-  // Détection de l'environnement d'exécution (OS, plateforme, navigateur).
+  // Comparaison sémantique de versions (ex: "1.47.8" vs "1.4.40").
+  function compareVersions(a, b) {
+    if (!a && !b) return 0;
+    if (!a) return -1;
+    if (!b) return 1;
+    const pa = String(a).split(".").map((n) => parseInt(n, 10) || 0);
+    const pb = String(b).split(".").map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const x = pa[i] || 0, y = pb[i] || 0;
+      if (x !== y) return x - y;
+    }
+    return 0;
+  }
+
+  // Détermine la version locale installée de l'application ou de l'extension.
+  function getInstalledVersion() {
+    try {
+      if (typeof chrome !== "undefined" && chrome.runtime && typeof chrome.runtime.getManifest === "function") {
+        const m = chrome.runtime.getManifest();
+        if (m && m.version) return String(m.version);
+      }
+    } catch (_) {}
+    if (typeof window !== "undefined") {
+      if (window.UCA_APP_VERSION) return String(window.UCA_APP_VERSION);
+      if (window.UCA_VERSION) return String(window.UCA_VERSION);
+      if (window.__TAURI_VERSION__) return String(window.__TAURI_VERSION__);
+    }
+    return "";
+  }
+
+  let cachedSystemVersionInfo = null;
+
+  // Détection de l'environnement d'exécution (OS, plateforme, navigateur, version).
   function detectEnvironment() {
     const ua = navigator.userAgent || "";
     let os = "other";
@@ -43,7 +75,9 @@
     else if (/Chrome\//i.test(ua)) browser = "chrome";
     else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = "safari";
 
-    return { os, platform, browser };
+    const version = getInstalledVersion();
+
+    return { os, platform, browser, version };
   }
 
   const CURRENT_ENV = detectEnvironment();
@@ -55,11 +89,54 @@
       if (!ruleList || !ruleList.length || ruleList.includes("all")) return true;
       return ruleList.map((s) => String(s).toLowerCase()).includes(String(currentVal).toLowerCase());
     };
-    return (
-      matchRule(ciblage.os, env.os) &&
-      matchRule(ciblage.plateformes, env.platform) &&
-      matchRule(ciblage.navigateurs, env.browser)
-    );
+    if (
+      !matchRule(ciblage.os, env.os) ||
+      !matchRule(ciblage.plateformes, env.platform) ||
+      !matchRule(ciblage.navigateurs, env.browser)
+    ) {
+      return false;
+    }
+
+    // Ciblage optionnel par version minimale / maximale / requise
+    const currentVer = (env && env.version) || getInstalledVersion();
+    if (currentVer) {
+      if (ciblage.version_min && compareVersions(currentVer, ciblage.version_min) < 0) {
+        return false;
+      }
+      if (ciblage.version_max && compareVersions(currentVer, ciblage.version_max) > 0) {
+        return false;
+      }
+      if (ciblage.version_cible && compareVersions(currentVer, ciblage.version_cible) >= 0) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  // Vérifie si l'utilisateur est déjà à jour (par rapport à l'annonce ou aux données du système).
+  function checkIsUpToDate(ann, env, storageData) {
+    const data = storageData || cachedSystemVersionInfo || {};
+    const currentVer = (env && env.version) || getInstalledVersion() || data.uca_current_version || "";
+    const latestVer = data.uca_latest_version || "";
+    const updateAvailable = data.uca_update_available;
+
+    // 1. Si l'annonce précise une version maximale ou cible
+    if (ann && ann.ciblage && currentVer) {
+      if (ann.ciblage.version_max && compareVersions(currentVer, ann.ciblage.version_max) >= 0) return true;
+      if (ann.ciblage.version_cible && compareVersions(currentVer, ann.ciblage.version_cible) >= 0) return true;
+    }
+
+    // 2. Si le système signale que la version actuelle est >= la dernière version connue
+    if (currentVer && latestVer && compareVersions(currentVer, latestVer) >= 0) return true;
+
+    // 3. Si uca_update_available est false et qu'une version est installée
+    if (updateAvailable === false && currentVer) return true;
+
+    // 4. Cas standard extension : si version >= 1.47.8
+    if (currentVer && compareVersions(currentVer, "1.47.8") >= 0) return true;
+
+    return false;
   }
 
   // Teste si une annonce est active dans le temps.
@@ -307,6 +384,16 @@
       .uca-ann-body p:last-child { margin-bottom: 0; }
       .uca-ann-body a { color: #2563eb; text-decoration: underline; font-weight: 600; }
 
+      .uca-ann-uptodate {
+        background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;
+        padding: 9px 13px; font-size: 13px; font-weight: 500;
+        border-radius: 9px; margin-bottom: 12px;
+        display: flex; align-items: center; gap: 8px; line-height: 1.4;
+      }
+      @media (prefers-color-scheme: dark) {
+        .uca-ann-uptodate { background: #064e3b; color: #a7f3d0; border-color: #047857; }
+      }
+
       .uca-ann-countdown {
         background: #fef3c7; color: #92400e; padding: 8px 14px; font-size: 13px; font-weight: 700;
         text-align: center; border-radius: 8px; margin: 12px 0 4px;
@@ -405,6 +492,9 @@
       } else {
         window.open("https://kiricoucou.github.io/uca-extension/extension/#maj", "_blank", "noopener");
       }
+      // Dès que l'utilisateur lance la mise à jour, on ferme ou ignore l'annonce
+      await dismissCurrent();
+      return;
     } else if (type === "navigation" && target) {
       if (target === "settings") {
         if (typeof window.openToolPanel === "function") window.openToolPanel("settingsPanel");
@@ -425,8 +515,8 @@
       } catch (_) {}
     }
 
-    // Si l'action demande la fermeture ou si c'est une action classique non bloquante
-    if (type === "fermer" || !ann.comportement || !ann.comportement.bloquant) {
+    // Si l'action demande la fermeture ou si c'est une action classique non bloquante ou en mode consultation ou déjà à jour
+    if (type === "fermer" || !ann.comportement || !ann.comportement.bloquant || ann._isConsultation || checkIsUpToDate(ann, CURRENT_ENV, cachedSystemVersionInfo)) {
       await dismissCurrent();
     }
   }
@@ -471,8 +561,10 @@
     const ann = activeQueue[currentIndex];
     if (!ann) { closeModal(); return; }
 
-    const isBlocking = ann.comportement && ann.comportement.bloquant;
-    let countdownLeft = Number(ann.comportement && ann.comportement.compte_a_rebours_secondes) || 0;
+    const isConsultation = !!ann._isConsultation;
+    const isUpToDate = checkIsUpToDate(ann, CURRENT_ENV, cachedSystemVersionInfo);
+    const isBlocking = !isConsultation && !isUpToDate && !!(ann.comportement && ann.comportement.bloquant);
+    let countdownLeft = isBlocking ? (Number(ann.comportement && ann.comportement.compte_a_rebours_secondes) || 0) : 0;
 
     const card = currentModalEl.querySelector(".uca-ann-card");
     if (!card) return;
@@ -513,9 +605,12 @@
     closeBtn.innerHTML = "&times;";
     closeBtn.setAttribute("aria-label", "Fermer");
 
-    if (isBlocking) {
+    if (isBlocking && countdownLeft > 0) {
       closeBtn.disabled = true;
-      closeBtn.style.visibility = countdownLeft > 0 ? "visible" : "hidden";
+      closeBtn.style.visibility = "visible";
+    } else {
+      closeBtn.disabled = false;
+      closeBtn.style.visibility = "visible";
     }
     closeBtn.onclick = () => dismissCurrent();
     topbar.appendChild(closeBtn);
@@ -564,6 +659,16 @@
     content.setAttribute("role", "region");
     content.setAttribute("aria-label", "Contenu de l'annonce");
 
+    // Message rassurant si déjà à jour
+    const isUpdateAnn = ann.type === "maj" || (ann.actions && ann.actions.some((a) => a.type_action === "maj")) || (ann.ciblage && (ann.ciblage.version_max || ann.ciblage.version_cible)) || (ann.contenu && /mise à jour/i.test(ann.contenu.titre || ""));
+    if (isUpToDate && isUpdateAnn) {
+      const upBanner = document.createElement("div");
+      upBanner.className = "uca-ann-uptodate";
+      const curV = (CURRENT_ENV && CURRENT_ENV.version) || getInstalledVersion();
+      upBanner.innerHTML = `<span>✓</span> Votre application est déjà à jour ${curV ? '(v' + curV + ')' : ''}. Vous pouvez ignorer cette alerte en toute sécurité.`;
+      content.appendChild(upBanner);
+    }
+
     if (ann.contenu && ann.contenu.titre) {
       const h2 = document.createElement("h2");
       h2.id = "ucaAnnTitle";
@@ -604,10 +709,8 @@
           clearInterval(countdownTimer);
           countdownTimer = null;
           if (countdownEl && countdownEl.parentNode) countdownEl.parentNode.removeChild(countdownEl);
-          if (!isBlocking || !ann.comportement.action_obligatoire) {
-            closeBtn.disabled = false;
-            closeBtn.style.visibility = "visible";
-          }
+          closeBtn.disabled = false;
+          closeBtn.style.visibility = "visible";
           // Réactivation des boutons
           card.querySelectorAll(".uca-ann-btn").forEach((b) => (b.disabled = false));
         }
@@ -623,9 +726,25 @@
     const actionsWrap = document.createElement("div");
     actionsWrap.className = "uca-ann-actions";
 
-    const actionList = Array.isArray(ann.actions) && ann.actions.length ? ann.actions : [
+    let actionList = Array.isArray(ann.actions) && ann.actions.length ? [...ann.actions] : [
       { id: "fermer_defaut", texte: isBlocking ? "Fermer" : "Compris", style: "primaire", type_action: "fermer" }
     ];
+
+    // Garantit qu'un bouton de fermeture ou d'ignorance est TOUJOURS disponible
+    const hasDismissAction = actionList.some((act) => act.type_action === "fermer");
+    if (!hasDismissAction) {
+      actionList.push({
+        id: "btn_ignorer_action",
+        texte: isUpToDate ? "Ignorer (déjà à jour)" : (isBlocking ? "Ignorer après lecture" : "Ignorer"),
+        style: "secondaire",
+        type_action: "fermer"
+      });
+    } else if (isUpToDate) {
+      const fermerAct = actionList.find((act) => act.type_action === "fermer");
+      if (fermerAct && !fermerAct.texte.includes("jour")) {
+        fermerAct.texte = "Ignorer (déjà à jour)";
+      }
+    }
 
     actionList.forEach((act) => {
       const btn = document.createElement("button");
@@ -738,13 +857,28 @@
         }
       }, { passive: true });
 
-      // Clavier : flèches gauche/droite et Échap si non bloquant
+      // Clic sur l'arrière-plan pour fermer si pas bloqué ou compte à rebours terminé ou déjà à jour
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) {
+          const cur = activeQueue[currentIndex];
+          const isBlock = cur && cur.comportement && cur.comportement.bloquant && !cur._isConsultation;
+          const upToDate = checkIsUpToDate(cur, CURRENT_ENV, cachedSystemVersionInfo);
+          if (!isBlock || !countdownTimer || upToDate) {
+            dismissCurrent();
+          }
+        }
+      });
+
+      // Clavier : flèches gauche/droite et Échap
       window.addEventListener("keydown", (e) => {
         if (!currentModalEl) return;
         const cur = activeQueue[currentIndex];
-        const isBlock = cur && cur.comportement && cur.comportement.bloquant;
-        if (e.key === "Escape" && !isBlock) {
-          dismissCurrent();
+        const isBlock = cur && cur.comportement && cur.comportement.bloquant && !cur._isConsultation;
+        const upToDate = checkIsUpToDate(cur, CURRENT_ENV, cachedSystemVersionInfo);
+        if (e.key === "Escape") {
+          if (!isBlock || !countdownTimer || upToDate) {
+            dismissCurrent();
+          }
         } else if (e.key === "ArrowRight" && currentIndex < activeQueue.length - 1) {
           currentIndex++; renderCurrentInModal();
         } else if (e.key === "ArrowLeft" && currentIndex > 0) {
@@ -769,7 +903,19 @@
     // Si la fenêtre de mise à jour obligatoire (updategate) est active, elle est strictement prioritaire
     if (document.getElementById("ucaUpdateGate")) return;
 
-    let { uca_annonces, uca_annonces_state } = await getStorage([STORAGE_KEY, STATE_KEY]);
+    let { uca_annonces, uca_annonces_state, uca_current_version, uca_latest_version, uca_update_available } = await getStorage([
+      STORAGE_KEY,
+      STATE_KEY,
+      "uca_current_version",
+      "uca_latest_version",
+      "uca_update_available",
+    ]);
+
+    cachedSystemVersionInfo = { uca_current_version, uca_latest_version, uca_update_available };
+    if (uca_current_version && !CURRENT_ENV.version) {
+      CURRENT_ENV.version = uca_current_version;
+    }
+
     let annonces = Array.isArray(uca_annonces) ? uca_annonces : [];
 
     // Téléchargement distant si demandé ou si aucune donnée en cache
@@ -792,8 +938,18 @@
 
     // Détermine lesquelles doivent être affichées en premier plan
     const toShow = valid.filter((a) => {
-      if (a.comportement && a.comportement.bloquant) return true; // Bloquante : affichage obligatoire
-      return !st.dismissed.includes(a.id); // Non bloquante : affichage si pas encore ignorée
+      // Si déjà ignorée par l'utilisateur, ne jamais la réafficher automatiquement
+      if (st.dismissed && st.dismissed.includes(a.id)) return false;
+
+      // Si l'annonce concerne une mise à jour mais que l'application est déjà à jour
+      const isUpToDate = checkIsUpToDate(a, CURRENT_ENV, cachedSystemVersionInfo);
+      const isUpdateAnn = a.type === "maj" || (a.actions && a.actions.some((act) => act.type_action === "maj")) || (a.ciblage && (a.ciblage.version_max || a.ciblage.version_cible));
+      if (isUpdateAnn && isUpToDate) {
+        return false;
+      }
+
+      if (a.comportement && a.comportement.bloquant) return true;
+      return true;
     });
 
     // Tri par priorité décroissante
@@ -847,8 +1003,14 @@
   root.UCA_ANNONCES = {
     sync: () => evaluateAndDisplay(true),
     showQueue: (queue, startIndex) => displayQueue(queue, startIndex),
-    show: async (id) => {
-      let { uca_annonces } = await getStorage(STORAGE_KEY);
+    show: async (id, options = {}) => {
+      let { uca_annonces, uca_current_version, uca_latest_version, uca_update_available } = await getStorage([
+        STORAGE_KEY,
+        "uca_current_version",
+        "uca_latest_version",
+        "uca_update_available",
+      ]);
+      cachedSystemVersionInfo = { uca_current_version, uca_latest_version, uca_update_available };
       let list = Array.isArray(uca_annonces) ? uca_annonces : [];
       if (!list.length) {
         const fresh = await fetchRemoteAnnounces();
@@ -856,7 +1018,9 @@
       }
       const match = list.find((a) => a.id === id);
       if (match) {
-        displayQueue([match], 0);
+        const copy = JSON.parse(JSON.stringify(match));
+        copy._isConsultation = options.consultation !== undefined ? !!options.consultation : true;
+        displayQueue([copy], 0);
       } else if (list.length) {
         displayQueue(list, 0);
       }
@@ -865,6 +1029,25 @@
       let { uca_annonces } = await getStorage(STORAGE_KEY);
       return Array.isArray(uca_annonces) ? uca_annonces : [];
     },
+    getState: async () => {
+      const { uca_annonces_state } = await getStorage(STATE_KEY);
+      return uca_annonces_state || { dismissed: [] };
+    },
+    dismissId: async (id) => {
+      const { uca_annonces_state } = await getStorage(STATE_KEY);
+      const st = uca_annonces_state || { dismissed: [] };
+      if (!st.dismissed.includes(id)) {
+        st.dismissed.push(id);
+        await setStorage({ [STATE_KEY]: st });
+      }
+    },
+    undismissId: async (id) => {
+      const { uca_annonces_state } = await getStorage(STATE_KEY);
+      const st = uca_annonces_state || { dismissed: [] };
+      st.dismissed = (st.dismissed || []).filter((x) => x !== id);
+      await setStorage({ [STATE_KEY]: st });
+    },
+    isUpToDate: (ann) => checkIsUpToDate(ann, CURRENT_ENV, cachedSystemVersionInfo),
     getEnv: () => CURRENT_ENV,
     dismiss: dismissCurrent,
     close: closeModal,

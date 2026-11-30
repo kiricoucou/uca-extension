@@ -433,26 +433,65 @@ async function renderAnnonces() {
     return;
   }
 
+  const state = (window.UCA_ANNONCES.getState ? await window.UCA_ANNONCES.getState() : null) || { dismissed: [] };
+  const dismissedList = state.dismissed || [];
+
   container.innerHTML = "";
   list.forEach((ann) => {
     const row = el("div", "row");
     const txt = el("div", "txt");
     const titre = (ann.contenu && ann.contenu.titre) || "Annonce";
     const badge = (ann.contenu && ann.contenu.badge) ? `[${ann.contenu.badge}] ` : "";
-    const lbl = el("div", "lbl", badge + titre);
+    const isDismissed = dismissedList.includes(ann.id);
+    const isUpToDate = window.UCA_ANNONCES.isUpToDate ? window.UCA_ANNONCES.isUpToDate(ann) : false;
+    const isUpd = ann.type === "maj" || (ann.actions && ann.actions.some((a) => a.type_action === "maj")) || (ann.ciblage && (ann.ciblage.version_max || ann.ciblage.version_cible));
+
+    let statusSuffix = "";
+    if (isDismissed) {
+      statusSuffix += " (Ignorée)";
+    } else if (isUpd && isUpToDate) {
+      statusSuffix += " · ✓ À jour";
+    }
+
+    const lbl = el("div", "lbl", badge + titre + statusSuffix);
     txt.appendChild(lbl);
     if (ann.contenu && ann.contenu.sous_titre) {
       txt.appendChild(el("div", "hint", ann.contenu.sous_titre));
     }
     const right = el("div", "foot-right");
+
+    // Bouton Ignorer / Réactiver
+    if (isDismissed) {
+      const btnReactivate = el("button", "upd-btn", "Réactiver");
+      btnReactivate.type = "button";
+      btnReactivate.onclick = async () => {
+        if (window.UCA_ANNONCES.undismissId) await window.UCA_ANNONCES.undismissId(ann.id);
+        await renderAnnonces();
+      };
+      right.appendChild(btnReactivate);
+    } else {
+      const btnIgnorer = el("button", "upd-btn", "Ignorer");
+      btnIgnorer.type = "button";
+      btnIgnorer.onclick = async () => {
+        if (window.UCA_ANNONCES.dismissId) await window.UCA_ANNONCES.dismissId(ann.id);
+        await renderAnnonces();
+      };
+      right.appendChild(btnIgnorer);
+    }
+
     const btn = el("button", "upd-btn primary", "Consulter");
     btn.type = "button";
-    btn.onclick = () => window.UCA_ANNONCES.show(ann.id);
+    btn.onclick = () => window.UCA_ANNONCES.show(ann.id, { consultation: true });
     right.appendChild(btn);
+
     row.append(txt, right);
     container.appendChild(row);
   });
 }
+
+chrome.storage.onChanged.addListener((c, area) => {
+  if (area === "local" && (c.uca_annonces || c.uca_annonces_state)) renderAnnonces();
+});
 
 if ($("annRefreshBtn")) {
   $("annRefreshBtn").addEventListener("click", async () => {

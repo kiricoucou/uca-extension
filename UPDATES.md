@@ -11,6 +11,22 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.47.6 — app Android 1.4.38 : lieux et horaires, notifications, choix du design, annonces
+
+- **Lieux et bibliothèques (application Android) :** horaires officiels des restaurants universitaires et des bibliothèques (ouvert, ferme bientôt, fermé), semaine complète dans un panneau en bas, itinéraire et fiche officielle. Un bouton affiche la distance depuis ta position (autorisation demandée ; position ni enregistrée ni envoyée).
+- **Notifications (application Android) :** changements d'emploi du temps, nouvelles absences et notes Moodle à valider, avec une pastille rouge sur la cloche. Créées sur ton téléphone, rien n'est envoyé ailleurs.
+- **Design de l'agenda (application Android) :** liste illustrée dans les Préférences, avec « Garder » et « Choisir ». Le design Studio, qui manquait dans l'application et pouvait bloquer l'agenda, est ajouté.
+- **ENT, Odin et sites extérieurs (application Android) :** ouverts dans un navigateur intégré ; pour les autres sites, une question « application ou Chrome ».
+- **Garde des données (application Android) :** une copie de tes données est gardée par l'application et remise en place si le stockage de la page est vide ou illisible.
+- **Notes Moodle :** « Me connecter à Moodle » s'ouvre dans une fenêtre par-dessus, comme « Synchroniser » ; une recherche incomplète propose « Détail » (cours lus, en échec) et « Ignorer » ; légende complète des couleurs des notes ; flèche animée, sur une seule ligne, devant les notes qui attendent un barème.
+- **Graphique des moyennes :** le grand vide à gauche sur téléphone a disparu ; les matières tiennent à l'écran.
+- **Bouton retour d'Android :** il ferme d'abord la fenêtre du dessus (Notes, détail, menu) au lieu de quitter l'application.
+- **Annonces :** les actualités officielles sont lues depuis GitHub (`annonces.json`) et s'affichent dans la cloche d'activité ; dans Paramètres, on peut relire ou masquer celles qu'on a ignorées.
+- **Application web sur ordinateur :** le bouton d'installation est grisé (inchangé sur téléphone).
+- **Affichage avec les polices larges (Linux, texte agrandi) :** barre du haut toujours sur deux étages, fenêtre « Notes Moodle déjà traitées » et fenêtre de l'extension lisibles.
+- **Où le trouver :** dans l'extension (ordinateur) et dans l'application Android, sauf mention contraire.
+- **Nouvel APK 1.4.38 :** à installer par-dessus l'ancien.
+
 ## 1.47.5 — app Android 1.4.36 : commentaires sur les notes et graphique en grand
 
 - **Commentaires sur les notes :** dans le détail d'une note, écris un commentaire personnel. Il reste sur ton appareil (et dans tes sauvegardes ou partages, quand tu les lances). Une icône signale les notes commentées et ouvre directement le commentaire.

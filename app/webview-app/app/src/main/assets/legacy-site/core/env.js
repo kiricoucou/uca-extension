@@ -592,7 +592,7 @@ async function handle(msg) {
   return undefined; // déconnexion, alarmes : sans objet dans l'app
 }
 
-window.chrome = {
+window.chrome = Object.assign(window.chrome || {}, {
   storage: { local, onChanged: { addListener: (fn) => listeners.push(fn) } },
   runtime: {
     id: null,
@@ -602,7 +602,7 @@ window.chrome = {
     onMessage: { addListener: (fn) => msgListeners.push(fn) },
   },
   tabs: { create: ({ url }) => { location.href = url; } },
-};
+});
 
 document.documentElement.classList.add("uca-app");
 if (DEMO) return;

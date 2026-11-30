@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://kiricoucou.github.io https://odin.iut.uca.fr https://ent.uca.fr https://moodle.uca.fr https://mail.uca.fr; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Emploi du temps UCA</title>
 <link rel="icon" type="image/png" href="icons/icon32.png">
@@ -1355,6 +1355,7 @@ html.uca-app header .view-tabs{bottom:max(14px,env(safe-area-inset-bottom));}
 <div id="toast-wrap"></div>
 <script src="../../core/env.js"></script>
 <script src="../../core/updategate.js"></script>
+<script src="../../core/annonces.js"></script>
 <script src="../../core/selfupdate.js"></script>
 <script src="../../core/demo.js"></script>
 <script src="../../core/settings.js"></script>

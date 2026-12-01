@@ -557,9 +557,20 @@ class MainActivity : AppCompatActivity() {
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("Se déconnecter")
             .setMessage("Garder mes données : la session est fermée ; notes, évolution de la moyenne, commentaires, devoirs et réglages restent sur ce téléphone.\n\nTout effacer : à choisir si quelqu'un d'autre va utiliser ce téléphone.")
-            .setPositiveButton("Garder mes données") { _, _ -> performLogout(wipe = false) }
+            .setPositiveButton("Garder mes données") { _, _ -> askSecondFactor() }
             .setNeutralButton("Tout effacer") { _, _ -> confirmWipe() }
             .setNegativeButton("Annuler", null)
+            .show()
+    }
+
+    /** Données gardées : faut-il aussi fermer la connexion à l'ENT (donc redemander mot de passe et double authentification) ? */
+    private fun askSecondFactor() {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("À ta prochaine connexion")
+            .setMessage("Veux-tu que la double authentification (A2F) te soit redemandée ?\n\nOui : ta connexion à l'ENT est aussi fermée, mot de passe et code seront redemandés.\n\nNon : ta connexion à l'ENT est gardée tant qu'elle est valable, tu te reconnectes sans retaper de code (à éviter si quelqu'un d'autre utilise ce téléphone).")
+            .setPositiveButton("Oui, avec l'A2F") { _, _ -> performLogout(wipe = false, secondFactor = true) }
+            .setNeutralButton("Non, sans l'A2F") { _, _ -> performLogout(wipe = false, secondFactor = false) }
+            .setNegativeButton("Retour") { _, _ -> logout() }
             .show()
     }
 
@@ -567,20 +578,25 @@ class MainActivity : AppCompatActivity() {
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("Tout effacer ?")
             .setMessage("Notes, évolution de la moyenne, commentaires, devoirs et réglages seront supprimés de ce téléphone. Cette action est définitive. Pour les garder : Annuler, puis Préférences > Mes données > Enregistrer une sauvegarde.")
-            .setPositiveButton("Effacer définitivement") { _, _ -> performLogout(wipe = true) }
+            .setPositiveButton("Effacer définitivement") { _, _ -> performLogout(wipe = true, secondFactor = true) }
             .setNegativeButton("Annuler", null)
             .show()
     }
 
-    /** Ferme la session et revient à l'écran de connexion unique ; [wipe] efface aussi les données. */
-    private fun performLogout(wipe: Boolean) {
+    /**
+     * Ferme la session et revient à l'écran de connexion unique ; [wipe] efface aussi les données.
+     * [secondFactor] : ferme aussi la connexion à l'ENT (cookies du CAS), donc mot de passe et double authentification
+     * redemandés. Sans lui, la connexion à l'ENT est gardée et l'écran de connexion repasse tout seul. Effacer les données
+     * ferme toujours la connexion : on ne laisse pas de session ouverte sur un téléphone dont on vide les données.
+     */
+    private fun performLogout(wipe: Boolean, secondFactor: Boolean = true) {
         PrefsStore.setLoggedIn(this, false)
         PrefsStore.setSessionExpired(this, false)
         showSessionBanner(false)
         PrefsStore.clearStudentProfile(this)
         ProfilePhoto.delete(this)
         val cookies = android.webkit.CookieManager.getInstance()
-        cookies.removeAllCookies { cookies.flush() }
+        if (secondFactor || wipe) cookies.removeAllCookies { cookies.flush() } else cookies.flush()
         // Cours, notes, absences stockés en localStorage par la page (et leur copie de sécurité) : seulement si demandé.
         if (wipe) {
             android.webkit.WebStorage.getInstance().deleteAllData()

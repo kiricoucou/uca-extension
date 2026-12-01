@@ -359,6 +359,11 @@ $("fullWipeBtn").addEventListener("click", () => {
 });
 document.addEventListener("click", (e) => { if (!e.target.closest("#fullWipeBtn") && $("fullWipeBtn").classList.contains("armed")) setFullArmed(false); });
 
+/* Se déconnecter : même fenêtre à questions partout (core/logout.js). « Tout supprimer » réutilise la remise à blanc ci-dessus. */
+$("logoutBtn").addEventListener("click", () => {
+  window.UCA_LOGOUT.open({ wipe: fullWipe, afterWipe: () => { location.href = chrome.runtime.getURL("choose.html?tab=1"); } });
+});
+
 let undoTimer = 0;
 function renderUndoBanner() {
   chrome.storage.local.get("uca_reset_backup").then(({ uca_reset_backup: backup }) => {

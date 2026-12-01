@@ -398,7 +398,7 @@ def main():
             ag.locator("#viewTabs button[data-view='week']").click(); ag.wait_for_timeout(300)
             shot(ag, f"{did}-semaine")
             ag.locator("#notesBtn").click(); ag.wait_for_timeout(300)
-            check(f"{did} : moyenne générale", ag.locator(".notes-avg .na-val").inner_text().startswith(EXPECTED_AVERAGE))
+            check(f"{did} : UE validées / non validées à la place de la moyenne générale", __import__("re").fullmatch(r"✓ \d+\s*✗ \d+", ag.locator(".notes-avg .na-val").inner_text().strip()) is not None and ag.locator(".notes-avg").get_attribute("data-avg").startswith(EXPECTED_AVERAGE) and "Moyenne générale ›" not in ag.locator(".notes-avg").inner_text(), ag.locator(".notes-avg").inner_text())
             cls = ag.evaluate("() => [...document.querySelectorAll('.notes-table td.note')].map(t => t.className)")
             check(f"{did} : note < 2 j orange, < 4 j jaune", sum("note-new" in c for c in cls) == 1 and sum("note-recent" in c for c in cls) == 1)
             check(f"{did} : légende notes récentes", ag.locator(".notes-legend").is_visible())

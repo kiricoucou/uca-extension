@@ -249,10 +249,10 @@ def run_reliability(browser, base, designs, data, errors):
         check(f"{design} APK : une note validée", len(valid) == 1, str(len(valid)))
         target = valid[0]
         modified = [dict(g, raw=3, note20=3 / g["max"] * 20) if g["title"] == target["title"] else g for g in data]
-        avg0 = pg.locator(".notes-avg .na-val").inner_text()
+        avg0 = pg.locator(".notes-avg").get_attribute("data-avg")
         deliver(pg, {"type": "UCA_MOODLE_RESULT", "data": modified, "report": ok_rep, "read": read})
         item = store(pg)["uca_moodle"]["items"][target["id"]]
-        check(f"{design} APK : note modifiée : validation conservée, moyenne inchangée, nouvelle valeur à confirmer", item["status"] == "validated" and item["raw"] == target["raw"] and item["change"]["raw"] == 3 and pg.locator(".notes-avg .na-val").inner_text() == avg0 and pg.locator(".np-moodle-change").count() == 1, json.dumps(item)[:300])
+        check(f"{design} APK : note modifiée : validation conservée, moyenne inchangée, nouvelle valeur à confirmer", item["status"] == "validated" and item["raw"] == target["raw"] and item["change"]["raw"] == 3 and pg.locator(".notes-avg").get_attribute("data-avg") == avg0 and pg.locator(".np-moodle-change").count() == 1, json.dumps(item)[:300])
         pg.locator(".np-moodle-change").get_by_role("button", name="Garder l'ancienne").click(); pg.wait_for_timeout(600)
         item = store(pg)["uca_moodle"]["items"][target["id"]]
         check(f"{design} APK : « Garder l'ancienne » : ancienne valeur, plus de demande", item["raw"] == target["raw"] and "change" not in item and pg.locator(".np-moodle-change").count() == 0)

@@ -1324,8 +1324,18 @@ async function getSessionMsRemaining() {
   if (!maxExp) return null;
   return Math.max(0, Math.round(maxExp * 1000 - Date.now()));
 }
-async function doLogout() {
-  const cookies = await getSessionCookies();
+/* Cookies à supprimer pour une déconnexion. « full » : ENT (CAS), Odin et Moodle -> mot de passe et double authentification
+   redemandés. « light » : Odin et Moodle seulement ; la connexion à l'ENT est gardée -> reconnexion sans retaper de code. */
+async function getLogoutCookies(mode) {
+  const domains = (mode === "light" ? ["odin.iut.uca.fr"] : SESSION_DOMAINS).concat(moodleBases().map((b) => new URL(b).hostname));
+  const all = [];
+  for (const domain of [...new Set(domains)]) {
+    try { all.push(...await chrome.cookies.getAll({ domain })); } catch (e) { /* domaine sans autorisation */ }
+  }
+  return all;
+}
+async function doLogout(mode) {
+  const cookies = await getLogoutCookies(mode === "light" ? "light" : "full");
   for (const c of cookies) {
     const url = (c.secure ? "https://" : "http://") + c.domain.replace(/^\./, "") + c.path;
     try { await chrome.cookies.remove({ url, name: c.name }); } catch (e) { /* cookie déjà parti */ }
@@ -1340,7 +1350,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== "UCA_LOGOUT_REQUEST") return false;
-  doLogout().then(() => sendResponse({ ok: true })).catch((err) => sendResponse({ ok: false, error: String((err && err.message) || err) }));
+  doLogout(msg.mode).then(() => sendResponse({ ok: true })).catch((err) => sendResponse({ ok: false, error: String((err && err.message) || err) }));
   return true;
 });
 

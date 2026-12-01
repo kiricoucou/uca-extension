@@ -244,7 +244,8 @@ const SCREENS = {
       <a class="btn secondary" href="${MAIL}" target="_blank" rel="noopener">Accéder à ma messagerie UCA</a>
       <div class="section-title">Données & déconnexion</div>
       <a class="btn" href="import.html">Importer / resynchroniser mes données</a>
-      <button class="btn danger" type="button" data-act="logout">Effacer mes données de cet appareil</button>
+      <button class="btn secondary" type="button" data-act="logoutFlow">Se déconnecter…</button>
+      <button class="btn danger" type="button" data-act="logout" style="margin-top:10px">Effacer mes données de cet appareil</button>
       <div class="section-title">Aide & conditions</div>
       <p class="small muted"><a href="../aide.html">Centre d'aide</a> · <a href="../confidentialite.html">Confidentialité</a> · <a href="../nouveautes.html">Nouveautés</a> · Version <span id="ver">—</span></p></div></div>`;
   }, after() { fetch("../version.json", { cache: "no-store" }).then((r) => r.json()).then((v) => { const e = $("ver"); if (e) e.textContent = v.version; }).catch(() => {}); } },
@@ -281,6 +282,8 @@ const SCREENS = {
           <select id="sel-keep" data-set="activityKeepDays" aria-label="Durée de conservation des notifications">${[[7, "7 jours"], [14, "14 jours"], [30, "30 jours"], [90, "90 jours"], [0, "Illimité"]].map(([v, l]) => `<option value="${v}"${Number(s.activityKeepDays === undefined ? 30 : s.activityKeepDays) === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
         ${sw("taskReminders", "Devoirs et examens", "La veille à 18 h")}
       </div>
+      <div class="section-title">Compte</div>
+      <div class="card"><p class="small muted" style="margin-top:0">Choisis de garder ou de supprimer tes données, et de redemander ou non la double authentification (A2F).</p><button class="btn secondary" type="button" data-act="logoutFlow">Se déconnecter…</button></div>
       <div class="section-title">Design de l'agenda</div>
       <a class="btn secondary" href="../choose.html?tab=1">Changer de design</a>
       <a class="btn secondary" href="../settings.html">Tous les réglages de l'agenda</a>
@@ -492,6 +495,15 @@ async function onAction(act, el) {
   else if (act === "nRestore") { localStorage.removeItem(NK.dismissed); refreshBell(); toast("Notifications restaurées"); show(); }
   else if (act === "update") await checkUpdates(true);
   else if (act === "applyUpdate") await applyUpdate();
+  else if (act === "logoutFlow") {
+    window.UCA_LOGOUT.open({
+      wipe: async () => {
+        await chrome.storage.local.clear();
+        ["uca_profile_photo", "uca_notif_read", "uca_notif_dismissed", "uca_notif_saved", "uca_maps_consent", "uca_install_seen"].forEach((k) => localStorage.removeItem(k));
+      },
+      afterWipe: () => location.replace("index.html?go=1"),
+    });
+  }
   else if (act === "logout") {
     // Rien n'est effacé sans un choix explicite, après avoir pu enregistrer ses données.
     $("sheet").innerHTML = '<h2>Effacer les données de cet appareil ?</h2><p class="small muted" style="margin:0 0 10px">Emploi du temps, notes, évolution de la moyenne, commentaires, devoirs et réglages seront supprimés. Cette action est définitive. Enregistre d\'abord un fichier de sauvegarde si tu veux les retrouver.</p>'

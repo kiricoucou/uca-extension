@@ -327,7 +327,7 @@ def main():
             table = ag.locator(".notes-table").inner_text()
             check(f"{did} : note validée ajoutée au tableau des notes", "Résultats évaluation 1" in table and "Moodle" in table, table[:200])
             # R1.07 : (10 + 19) / 2 = 14,5 ; R1.03 : 8 ; moyenne générale (coeff égaux) : 11,25 (9 avant validation)
-            avg = ag.locator(".notes-avg .na-val").inner_text()
+            avg = ag.locator(".notes-avg").get_attribute("data-avg")
             check(f"{did} : moyenne générale recalculée avec la note validée (9 -> 11,25)", avg.startswith("11,25"), avg)
             ag.locator(".np-moodle-card", has_text="Quizz n°2").get_by_role("button", name="Refuser la note").click(); ag.wait_for_timeout(400)
             check(f"{did} : note refusée ignorée du tableau", "Quizz" not in ag.locator(".notes-table").inner_text() and ag.locator(".np-moodle-card").count() == 2)

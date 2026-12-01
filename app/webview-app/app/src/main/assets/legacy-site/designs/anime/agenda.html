@@ -560,7 +560,7 @@ html.uca-app .footer-link{display:none;}
   <div class="hdr-break" aria-hidden="true"></div>
   <div class="absences-wrap mobile-hide-zoom" id="notesWrap">
     <button id="notesBtn" title="Voir mon relevé de notes"><img class="gi" src="svg/notes.svg" alt="">Notes</button>
-    <span id="notesAvg" class="notes-avg-badge hidden" title="Moyenne générale (UE notées, pondérée par coefficient)"></span>
+    <span id="notesAvg" class="notes-avg-badge hidden" title="UE validées (✓) et non validées (✗)"></span>
     <div class="absences-panel notes-panel" id="notesPanel">
       <div id="npContent"></div>
       <div class="np-foot"><a class="ap-link" href="https://odin.iut.uca.fr/etudiants/?p=notes" target="_blank" rel="noopener noreferrer">Voir le détail sur Odin ↗</a><span class="notes-legend"><span class="lg-dot lg-new"></span>Nouvelle (&lt; 2 j)<span class="lg-dot lg-recent"></span>Récente (&lt; 4 j)</span></div>
@@ -630,6 +630,7 @@ html.uca-app .footer-link{display:none;}
 <script src="../../vendor/qrcode.js"></script>
 <script src="../../core/transfer.js"></script>
 <script src="../../core/sessions.js"></script>
+<script src="../../core/telemetry.js"></script>
 <script src="design.js"></script>
 <script src="../../core/agenda.js"></script>
 </body>

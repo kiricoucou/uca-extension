@@ -21,6 +21,17 @@ function weightedAvg(items) {
 // niveau en dessous avec les coefficients du tableau (éval -> matière -> UE).
 function matiereNote(m) { return m.note != null ? m.note : weightedAvg(m.evals || []); }
 function ueNote(ue) { return ue.note != null ? ue.note : weightedAvg((ue.matieres || []).map((m) => ({ note: matiereNote(m), coeff: m.coeff }))); }
+/* UE validées (moyenne d'UE >= 10) et non validées (< 10). Une UE sans aucune note n'est comptée ni dans l'un ni dans l'autre. */
+function ueValidation(releve) {
+  const out = { ok: 0, ko: 0, total: 0 };
+  ((releve && releve.ue) || []).forEach((ue) => {
+    const n = ueNote(ue);
+    if (n == null || !isFinite(n)) return;
+    out.total++;
+    if (n >= 10) out.ok++; else out.ko++;
+  });
+  return out;
+}
 function generalAvg(releve) {
   if (!releve || !releve.ue || !releve.ue.length) return null;
   return weightedAvg(releve.ue.map((ue) => ({ note: ueNote(ue), coeff: ue.coeff })));
@@ -332,5 +343,5 @@ function competences(releve) {
   return { years, items };
 }
 
-root.UCA_GRADES = { ueHistory, reconstructHistory, competences, maxOf, scaleKey, applyScales, weightedAvg, matiereNote, ueNote, generalAvg, pendingEvals, scopes, simulate, projection, priorities, nextHistory, markSeen, mergeHistory, mergeSeen, matiereSeries, gradedMatieres };
+root.UCA_GRADES = { ueHistory, reconstructHistory, competences, maxOf, scaleKey, applyScales, weightedAvg, matiereNote, ueNote, ueValidation, generalAvg, pendingEvals, scopes, simulate, projection, priorities, nextHistory, markSeen, mergeHistory, mergeSeen, matiereSeries, gradedMatieres };
 })(self);

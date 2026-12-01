@@ -52,7 +52,7 @@ D'autres captures de chaque design (vue mois, détail d'un cours...) sont dans `
 - **Site** : démo interactive sur l'accueil (vrai agenda, données inventées, aucune requête), FAQ, « Quoi de neuf » généré depuis `UPDATES.md` (`tests/gen_news.py`), version anglaise `/en/` avec `hreflang`, balises de partage, `sitemap.xml`, `robots.txt`.
 - **Tests et CI** : `tests/scrape.py` (pages Odin factices dans `tests/pages/`), GitHub Actions (`.github/workflows/tests.yml`) lance toutes les suites à chaque push et produit les paquets Chrome/Firefox (`tests/build_chrome.py`, `tests/build_firefox.py`) ; un tag `vX.Y.Z` publie une version GitHub avec les deux zips.
 - Responsive (menu hamburger sous 820px).
-- **Cinq designs au choix** : animé, professionnel, carnet, lumen et studio.
+- **Six designs au choix** : animé, professionnel, carnet, lumen, studio et quai.
 - **Plusieurs designs au choix** : au premier lancement l'extension demande quel design utiliser (changeable ensuite). Les fonctionnalités sont identiques, seul l'affichage change.
 
 ## App téléphone (Android et iPhone)
@@ -78,7 +78,7 @@ Pas de Chrome Web Store (extension non publiée) : l'installation se fait « en 
 2. Ouvre un nouvel onglet et tape `chrome://extensions` dans la barre d'adresse (sur Edge : `edge://extensions`).
 3. En haut à droite, active **Mode développeur**.
 4. Clique **Charger l'extension non empaquetée**, puis sélectionne le dossier décompressé (celui qui contient `manifest.json`).
-5. L'icône de l'extension apparaît dans la barre d'outils (épingle-la pour la garder visible). Un onglet s'ouvre automatiquement pour **choisir un design** (animé, professionnel, carnet, lumen ou studio) — rien n'empêche d'en changer plus tard avec le bouton **Design**.
+5. L'icône de l'extension apparaît dans la barre d'outils (épingle-la pour la garder visible). Un onglet s'ouvre automatiquement pour **choisir un design** (animé, professionnel, carnet, lumen, studio ou quai) — rien n'empêche d'en changer plus tard avec le bouton **Design**.
 6. Clique l'icône de l'extension → **Se connecter**. Une fenêtre CAS UCA s'ouvre : connecte-toi normalement (identifiant, mot de passe, double authentification). L'emploi du temps se charge automatiquement une fois connecté.
 
 ### Firefox

@@ -89,6 +89,7 @@ const SCENARIOS = {
 };
 const PLAN = {   // chaque design a son scénario d'emploi du temps : un cours annulé, ou déplacé, ou une salle changée, etc.
   studio:        [["cancel", 3], ["room", 7], ["added", 20], ["teacher", 30]],
+  quai:          [["moved", 2], ["teacher", 11], ["cancel", 28], ["room", 44]],
   anime:         [["added", 1], ["moved", 2], ["room", 9], ["cancel", 26], ["title", 40]],
   professionnel: [["room", 4], ["time", 8], ["title", 21], ["added2", 30], ["cancel", 52]],
   lumen:         [["added2", 2], ["cancel", 5], ["teacher", 11], ["moved", 24], ["time", 36]],

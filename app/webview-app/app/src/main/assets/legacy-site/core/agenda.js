@@ -674,7 +674,7 @@ function buildMobileMenu() {
   let curDesign = "Design Actuel";
   try {
     const p = location.pathname;
-    const names = { anime: "Animé", studio: "Studio", professionnel: "Professionnel", lumen: "Lumen", carnet: "Carnet" };
+    const names = { anime: "Animé", studio: "Studio", professionnel: "Professionnel", lumen: "Lumen", carnet: "Carnet", quai: "Quai" };
     const folder = (p.match(/designs\/([a-z]+)\//) || [])[1];
     if (names[folder]) curDesign = "Design " + names[folder];
   } catch(e) {}
@@ -707,8 +707,8 @@ function buildMobileMenu() {
   });
   m.appendChild(menuButton("mi", escapeHtml(withIcon("📍", T("today"))), () => { refDate = todayDate(); render(); }));
   m.appendChild(Object.assign(document.createElement("div"), { className: "msep" }));
-  const avg = generalAverage();
-  m.appendChild(menuButton("mi", "🎓 Notes & Moyennes" + (avg != null ? ` — moyenne ${fmtNote(avg)}` : ""), () => openToolPanel("notesPanel", true)));
+  const ueV = UCA_GRADES.ueValidation(releveNotes);
+  m.appendChild(menuButton("mi", "🎓 Notes & Moyennes" + (ueV.total ? ` — ${ueV.ok} ✓ · ${ueV.ko} ✗` : ""), () => openToolPanel("notesPanel", true)));
   m.appendChild(menuButton("mi", "📊 " + escapeHtml(absences ? `Absences : ${plural(absences.declarees, "déclarée")}, ${plural(absences.nonJustifiees, "non justifiée")}` : "Absences"), () => openToolPanel("absencesPanel", true)));
   ((absences && absences.declarations) || []).slice(0, 3).forEach(d => { const n = declarationNode(d); n.classList.add("m-decl"); m.appendChild(n); });
   { const nb = UCA_ACTIVITY.unread(activity, activitySeenAt).length; m.appendChild(menuButton("mi", "🔔 Activité" + (nb ? ` (${nb})` : ""), () => openToolPanel("bellPanel", true))); }
@@ -1447,7 +1447,9 @@ function setScale(key, value) {
 @media (prefers-reduced-motion:reduce){.sc-arrow{animation:none}}
 .note-val.sc-note-ask,.notes-table td.note.note-val.sc-note-ask,.np-mat .sc-note-ask{color:var(--sc-ask,#a78bfa)!important;font-weight:800}
 .note-val.sc-note-done,.notes-table td.note.note-val.sc-note-done,.np-mat .sc-note-done{color:var(--sc-done,#f472b6)!important;font-weight:800}
-.notes-avg .na-lbl,.notes-avg .na-val{white-space:nowrap}`;
+.notes-avg .na-lbl,.notes-avg .na-val{white-space:nowrap}
+.ue-count{display:inline-block;white-space:nowrap;font-weight:800;line-height:1.45;padding:0 9px;border-radius:999px;background:#0f172a;color:#f8fafc}.ue-count .ue-ok{color:#4ade80}.ue-count .ue-ko{color:#f87171;margin-left:.5em}
+.notes-avg-badge:has(.ue-count){background:transparent!important;border:0!important;padding:0!important;margin-left:4px!important}.notes-avg-badge .ue-count,.notes-avg-inline .ue-count{font-size:.92em;padding:0 7px}.notes-avg-badge .ue-ko{margin-left:.3em}`;
   document.head.appendChild(st);
 })();
 function scaleBlock(key, ev, label, inTable) {
@@ -1527,6 +1529,9 @@ const weightedAvg = UCA_GRADES.weightedAvg;
 const matiereEffectiveNote = UCA_GRADES.matiereNote;
 const ueEffectiveNote = UCA_GRADES.ueNote;
 function generalAverage() { return UCA_GRADES.generalAvg(releveNotes); }
+/* Nombre d'UE validées / non validées, affiché à la place de la moyenne générale. */
+function ueCountHtml(v) { return `<span class="ue-count"><span class="ue-ok" title="UE validées">✓ ${v.ok}</span><span class="ue-ko" title="UE non validées">✗ ${v.ko}</span></span>`; }
+function ueCountLabel(v) { return `${v.ok} UE validée${v.ok > 1 ? "s" : ""}, ${v.ko} non validée${v.ko > 1 ? "s" : ""}`; }
 
 
 /* ---- Outils de la fenêtre Notes : examens à venir, simulateur d'objectif, évolution ----
@@ -3085,7 +3090,7 @@ function renderNotesPanelNow() {
   npNeed = 0;
   const issueNode = scrapeIssueNode("notes"); if (issueNode) content.appendChild(issueNode);
   const moodleNode = moodleBlock(); if (moodleNode) content.appendChild(inkify(moodleNode));
-  const avg = generalAverage();
+  const ueV = UCA_GRADES.ueValidation(releveNotes);
   if (!releveNotes || !releveNotes.ue || !releveNotes.ue.length) {
     const empty = document.createElement("div");
     empty.className = "notes-empty";
@@ -3094,11 +3099,12 @@ function renderNotesPanelNow() {
     const exams = examsButtonBlock(); if (exams) content.appendChild(inkify(exams));
     fitNotesPanel();
   } else {
-    if (avg != null) {
+    if (ueV.total) {
       const avgBar = document.createElement("div"); avgBar.className = "notes-avg";
-      avgBar.innerHTML = `<span class="na-lbl">Moyenne générale ›</span><span class="na-val">${fmtNote(avg)} / 20</span>`;
+      avgBar.innerHTML = `<span class="na-lbl">UE validées ›</span><span class="na-val">${ueCountHtml(ueV)}</span>`;
+      if (generalAverage() != null) avgBar.dataset.avg = fmtNote(generalAverage()); /* non affichée : sert aux tests */
       avgBar.setAttribute("role", "button"); avgBar.tabIndex = 0; avgBar.style.cursor = "pointer";
-      avgBar.setAttribute("aria-label", `Moyenne générale ${fmtNote(avg)} sur 20 : afficher le graphique de toutes les matières`);
+      avgBar.setAttribute("aria-label", `${ueCountLabel(ueV)} : afficher le graphique de toutes les matières`);
       const openChart = () => { chartScope = "overview"; renderNotesPanel(); const c = $("npContent").querySelector(".np-chart"); if (c) c.scrollIntoView({ block: "start", behavior: "smooth" }); };
       avgBar.addEventListener("click", openChart);
       avgBar.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openChart(); } });
@@ -3113,7 +3119,7 @@ function renderNotesPanelNow() {
       content.appendChild(inkify(npEl("div", "fp-h", "Mes compétences (UE)")));
       content.appendChild(inkify(competencesView()));
       fitNotesPanel();
-      const badge0 = $("notesAvg"); if (badge0) { badge0.textContent = avg != null ? fmtNote(avg) : ""; badge0.classList.toggle("hidden", avg == null); }
+      const badge0 = $("notesAvg"); if (badge0) { badge0.innerHTML = ueV.total ? ueCountHtml(ueV) : ""; badge0.setAttribute("aria-label", ueV.total ? ueCountLabel(ueV) : ""); badge0.classList.toggle("hidden", !ueV.total); }
       return;
     }
     if (hasComp) {
@@ -3170,11 +3176,12 @@ function renderNotesPanelNow() {
   }
   const badge = $("notesAvg");
   if (badge) {
-    badge.textContent = avg != null ? fmtNote(avg) : "";
-    badge.classList.toggle("hidden", avg == null);
+    badge.innerHTML = ueV.total ? ueCountHtml(ueV) : "";
+    badge.setAttribute("aria-label", ueV.total ? ueCountLabel(ueV) : "");
+    badge.classList.toggle("hidden", !ueV.total);
     $("notesBtn").innerHTML = D.icon("book") + '<span class="btn-label">Notes</span>';
   } else {
-    $("notesBtn").innerHTML = D.icon("book") + '<span class="btn-label">Notes</span>' + (avg != null ? ` <span class="notes-avg-inline">${fmtNote(avg)}</span>` : "");
+    $("notesBtn").innerHTML = D.icon("book") + '<span class="btn-label">Notes</span>' + (ueV.total ? ` <span class="notes-avg-inline" aria-label="${ueCountLabel(ueV)}">${ueCountHtml(ueV)}</span>` : "");
   }
 }
 $("notesBtn").addEventListener("click", (e) => {

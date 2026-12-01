@@ -146,7 +146,8 @@ object PrefsStore {
         Design("studio", "Studio", "Gris sombre, boutons arrondis. Très proche de Professionnel dans l'application."),
         Design("professionnel", "Professionnel", "Gris sombre et sobre. Très proche de Studio dans l'application."),
         Design("lumen", "Lumen", "Effet verre, barre de vues en bas"),
-        Design("carnet", "Carnet", "Papier, écriture manuscrite, post-it")
+        Design("carnet", "Carnet", "Papier, écriture manuscrite, post-it"),
+        Design("quai", "Quai", "Tableau de départs : graphite, ambre, angles droits")
     )
 
     /** Design choisi (agenda de l'app), ou null s'il n'a jamais été choisi. */

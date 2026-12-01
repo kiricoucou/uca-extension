@@ -84,7 +84,7 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
 .session-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .session-icon{font-size:16px;}
 .session-name{font-weight:700;font-size:14px;color:var(--text);}
-.session-badge-active{font-size:11px;font-weight:700;color:#059669;background:#ecfdf5;border:1px solid #a7f3d0;padding:2px 8px;border-radius:999px;}
+.session-badge-active{font-size:11px;font-weight:700;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:2px 8px;border-radius:999px;}
 @media (prefers-color-scheme:dark){
   .session-badge-active{background:#064e3b;color:#6ee7b7;border-color:#047857;}
   .session-item.active-session{background:rgba(59,130,246,0.08);}
@@ -141,6 +141,15 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
       </div>
     </div>
   </section>
+  <section id="compteSection">
+    <h2>Compte</h2>
+    <div class="row">
+      <div class="txt"><div class="lbl">Se déconnecter</div><div class="hint">Ferme ta connexion à l'UCA (ENT, Odin, Moodle). Tu choisis ensuite de garder ou de supprimer tes données, et de redemander ou non la double authentification (A2F) à la prochaine connexion.</div></div>
+      <div class="foot-right">
+        <button type="button" class="upd-btn primary" id="logoutBtn">Se déconnecter…</button>
+      </div>
+    </div>
+  </section>
   <section>
     <h2>Données</h2>
     <div class="row">
@@ -173,6 +182,7 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
 <script src="core/status.js"></script>
 <script src="core/transfer.js"></script>
 <script src="core/sessions.js"></script>
+<script src="core/logout.js"></script>
 <script src="core/telemetry.js"></script>
 <script src="settings.js"></script>
 </body>

@@ -11,6 +11,16 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.47.9 — app Android 1.4.41 : bouton « Se déconnecter », UE validées, nouveau design Quai
+
+- **Se déconnecter :** nouveau bouton dans les paramètres de l'extension, du site, de l'application web et de l'application Android. On choisit de garder ses données ou de tout supprimer.
+- **Avec ou sans double authentification :** si on garde ses données, une question demande si l'A2F doit être redemandée (connexion à l'ENT fermée) ou non (connexion à l'ENT gardée).
+- **UE validées à la place de la moyenne générale :** à droite de « Notes », dans le menu et en tête du panneau, la moyenne générale laisse la place au nombre d'UE validées (✓ vert, 10/20 ou plus) et non validées (✗ rouge).
+- **Tout supprimer :** confirmation, sauvegarde proposée d'abord, puis effacement des données et fermeture de la connexion.
+- **Nouveau design « Quai » :** tableau de départs de gare, graphite chaud et signal ambre, angles droits, heures en chasse fixe, mode clair et sombre. Mêmes fonctions que les autres designs, disponible dans l'extension, le site, l'application web et l'application Android.
+- **Où le trouver :** Paramètres → Compte (extension, site, application web) ; Préférences et Compte (application Android).
+- **Nouvel APK 1.4.41 :** à installer par-dessus l'ancien.
+
 ## 1.47.8 — app Android 1.4.40 : rechargement automatique de l'extension, cadrage des images
 
 - **Rechargement automatique :** après exécution du script de mise à jour (.bat sous Windows, .command sous Mac, .sh sous Linux), l'extension recharge immédiatement son code en mémoire vive dans Chrome, Edge, Brave et Firefox sans intervention manuelle.

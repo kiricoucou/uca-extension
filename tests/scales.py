@@ -72,9 +72,9 @@ def ui(browser, base, errors):
         check(f"{design} : question « sur combien » pour chaque barème différent de 20 (12 et 25, pas le 20)", asks == ["sur 20/sur 12", "sur 20/sur 25"], str(asks))
         ask_cols = fr.evaluate("() => [...document.querySelectorAll('td.note.sc-note-ask, .np-mat .sc-note-ask')].map(e => getComputedStyle(e).color)")
         check(f"{design} : note à barème non confirmé en violet (tableau et liste), pas en rouge/orange", len(ask_cols) == 4 and all(c == "rgb(167, 139, 250)" for c in ask_cols), str(ask_cols))
-        avg0 = fr.evaluate("() => document.querySelector('.notes-avg .na-val').textContent")
+        avg0 = fr.evaluate("() => document.querySelector('.notes-avg').dataset.avg")
         fr.evaluate("() => [...document.querySelectorAll('.np-mat .sc-ask button')].find(b => b.textContent === 'sur 12').click()"); pg.wait_for_timeout(500)
-        avg1 = fr.evaluate("() => document.querySelector('.notes-avg .na-val').textContent")
+        avg1 = fr.evaluate("() => document.querySelector('.notes-avg').dataset.avg")
         check(f"{design} : « sur 12 » recalcule la moyenne générale", avg0 != avg1 and "10,33" in avg0 and "10,61" in avg1, f"{avg0} -> {avg1}")
         done_cols = fr.evaluate("() => [...document.querySelectorAll('td.note.sc-note-done, .np-mat .sc-note-done')].map(e => getComputedStyle(e).color)")
         check(f"{design} : note à barème confirmé en rose (tableau et liste)", len(done_cols) == 2 and all(c == "rgb(244, 114, 182)" for c in done_cols), str(done_cols))
@@ -83,18 +83,19 @@ def ui(browser, base, errors):
         check(f"{design} : flèche ⇄ à côté de « (sur 12) », l'autre évaluation attend toujours sa réponse", fr.evaluate("() => document.querySelectorAll('.np-mat .sc-flip').length") == 1 and fr.evaluate("() => document.querySelectorAll('.np-mat .sc-ask').length") == 1)
         check(f"{design} : barème affiché une seule fois par intitulé (pas « (sur 12.0) (sur 12) »)", fr.evaluate("() => ![...document.querySelectorAll('.np-mat span')].some(e => (e.textContent.match(/\\(sur/g) || []).length > 1)"))
         fr.evaluate("() => document.querySelector('.np-mat .sc-flip').click()"); pg.wait_for_timeout(500)
-        avg2 = fr.evaluate("() => document.querySelector('.notes-avg .na-val').textContent")
+        avg2 = fr.evaluate("() => document.querySelector('.notes-avg').dataset.avg")
         check(f"{design} : la flèche rebascule sur 20 (moyenne d'origine)", avg2 == avg0, f"{avg2} vs {avg0}")
         fr.evaluate("() => document.querySelector('.np-mat .sc-flip').click()"); pg.wait_for_timeout(500)
         saved = pg.evaluate("() => JSON.parse(localStorage.getItem('uca_store')).uca_scales")
         check(f"{design} : choix enregistré par évaluation", saved.get("R1.01 : Init dev|QCM1 (sur 12.0)") == 12 or any(v == 12 for v in saved.values()), str(saved))
         pg.goto(base + "app/index.html?source=pwa"); pg.wait_for_timeout(2500)
         fr = pg.query_selector("#agendaFrame").content_frame(); open_notes(pg, fr, True)
-        check(f"{design} : choix retrouvé après rechargement", fr.evaluate("() => document.querySelector('.notes-avg .na-val').textContent") == avg1)
+        check(f"{design} : choix retrouvé après rechargement", fr.evaluate("() => document.querySelector('.notes-avg').dataset.avg") == avg1)
         m = fr.evaluate("""() => {
           const lbl = document.querySelector('.notes-avg .na-lbl'), val = document.querySelector('.notes-avg .na-val');
           const lines = (e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(q => Math.round(q.top))).size; };
-          return { lbl: lines(lbl), val: lines(val) };
+          const tall = (e) => e.getBoundingClientRect().height < parseFloat(getComputedStyle(e).fontSize) * 2.4 ? 1 : 2; /* hauteur : la pastille UE décale les rectangles de texte sans rien replier */
+          return { lbl: lines(lbl), val: tall(val) };
         }""")
         check(f"{design} : « Moyenne générale » et la note tiennent chacune sur une ligne", m["lbl"] == 1 and m["val"] == 1, str(m))
         if design == "carnet":

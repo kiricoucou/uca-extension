@@ -216,5 +216,48 @@
       }
     ],
     "logo": "designs/studio/svg/logo.svg"
+  },
+  {
+    "id": "quai",
+    "name": "Quai",
+    "description": "Graphite et ambre, façon tableau de départs de gare",
+    "folder": "designs/quai",
+    "badgeColor": "#ffb81c",
+    "preview": {
+      "background": "#11110f",
+      "surface": "#1a1916",
+      "accent": "#ffb81c",
+      "text": "#f1ece0",
+      "textDim": "#aaa391",
+      "border": "#3a362f",
+      "onAccent": "#1a1400"
+    },
+    "screenshots": [
+      {
+        "src": "designs/quai/previews/1-semaine.jpg",
+        "label": "Agenda de la semaine"
+      },
+      {
+        "src": "designs/quai/previews/2-notes.jpg",
+        "label": "Relevé de notes et moyenne"
+      },
+      {
+        "src": "designs/quai/previews/3-popup.jpg",
+        "label": "Popup de la barre d'outils"
+      },
+      {
+        "src": "designs/quai/previews/4-mobile.jpg",
+        "label": "Vue Jour sur téléphone"
+      },
+      {
+        "src": "designs/quai/previews/5-mois.jpg",
+        "label": "Vue Mois"
+      },
+      {
+        "src": "designs/quai/previews/6-detail.jpg",
+        "label": "Détail d'un cours et note perso"
+      }
+    ],
+    "logo": "designs/studio/svg/logo.svg"
   }
 ]

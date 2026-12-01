@@ -48,7 +48,7 @@ def main():
                 cards = pg.locator(".notif")
                 n0 = cards.count()
                 check(f"{design} : des notifications sont listées", n0 >= 2, str(n0))
-                check(f"{design} : filtres, lu, garder, supprimer présents", pg.locator(".nchip").count() == 5 and pg.locator("[data-act=nKeep]").count() == n0 and pg.locator("[data-act=nDel]").count() == n0)
+                check(f"{design} : filtres, lu, garder, supprimer présents", pg.locator(".nchip").count() == 6 and pg.locator("[data-act=nKeep]").count() == n0 and pg.locator("[data-act=nDel]").count() == n0)
                 # lue / non lue
                 pg.locator("[data-act=nRead]").first.click(); pg.wait_for_timeout(200)
                 check(f"{design} : marquer lue", pg.locator(".notif.read").count() == 1)

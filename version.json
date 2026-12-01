@@ -2,7 +2,7 @@
   "app_name": "My UCA",
   "version": "1.4.41",
   "version_code": 31,
-  "bundle_version": "1.4.41",
+  "bundle_version": "1.4.42",
   "commit_sha": "main",
   "branch": "main",
   "published_at": "2026-11-30T09:34:16Z",
@@ -11,14 +11,26 @@
   "apk_download_url": "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/EdtUca.apk",
   "github_repo_url": "https://github.com/kiricoucou/uca-extension",
   "changelog": [
-    "Nouveau bouton « Se déconnecter » dans les réglages (extension, site, application web, Android).",
-    "Choix : garder ou supprimer ses données, puis redemander ou non la double authentification (A2F).",
-    "Notes : le nombre d'UE validées (✓) et non validées (✗) remplace la moyenne générale.",
-    "Nouveau design « Quai » (tableau de départs de gare), partout."
+    "Plusieurs comptes : ajouter, changer et supprimer des comptes dans les paramètres (extension et application web).",
+    "Se connecter avec un autre utilisateur : « Synchroniser » ne reprend plus la session de la personne connectée avant.",
+    "Les comptes supplémentaires passent par la navigation privée : ta session ENT principale n'est pas touchée."
   ],
-  "ota_version": "1.4.41",
+  "ota_version": "1.4.42",
   "ota_base_version_code": 31,
   "history": [
+    {
+      "version": "1.47.10",
+      "app": "1.4.42",
+      "title": "plusieurs comptes, connexion à un autre utilisateur corrigée",
+      "items": [
+        "Plusieurs comptes : dans les paramètres de l'extension (section « Comptes »), on peut ajouter, renommer, changer et supprimer des comptes (8 au maximum). Chaque compte garde ses propres…",
+        "Autre utilisateur sur la même machine : « Synchroniser » ne reprend plus les cookies de la personne qui était connectée avant. Le compte principal supprime d'abord la session ENT…",
+        "Garder sa session ENT : les comptes supplémentaires se connectent dans une fenêtre de navigation privée (à autoriser dans les détails de l'extension). La session ENT du navigateur reste…",
+        "Comptes supplémentaires : ils lisent l'emploi du temps ; notes, absences et Moodle restent sur le compte principal.",
+        "Application web (iPhone, PWA) : section « Comptes » dans l'écran Compte ; chaque compte est rempli par import (lien, QR ou fichier) depuis l'extension.",
+        "Mise à jour : automatique pour l'extension et les pages de l'application Android."
+      ]
+    },
     {
       "version": "1.47.9",
       "app": "1.4.41",
@@ -105,19 +117,6 @@
         "Transports partout : les passages marchent maintenant sans extension : site, iPhone, app web, application Android et extension.",
         "Données officielles : horaires et temps réel viennent des données ouvertes de T2C (transport.data.gouv.fr, Licence Ouverte). « En direct » = temps réel ; « Prévu » = horaire officiel.",
         "Plus de coupure : si le temps réel ne répond pas, les horaires prévus restent affichés, et la page le dit."
-      ]
-    },
-    {
-      "version": "1.47.2",
-      "app": "1.4.33",
-      "title": "transports plus clairs, notes Moodle expliquées",
-      "items": [
-        "Transports refaits : uniquement de vrais passages (« En direct » ou « Prévu », sinon « Indisponible »). Les anciens horaires, trajets, trains et covoiturages inventés sont supprimés ;…",
-        "Notes Moodle expliquées : une nouvelle page simple (comment la note, le barème, le commentaire et la matière sont trouvés, et ce que deviennent tes données), reliée à l'aide et à…",
-        "Première connexion : une seule question, « Odin, Moodle ou les deux ? ». Ta réponse reste sur ton appareil.",
-        "Notes Moodle corrigées : le menu des matières ne se referme plus tout seul ; une note validée pendant une recherche n'est plus effacée ; un avertissement signale une note déjà présente…",
-        "Nouvel APK 1.4.33 : à installer par-dessus l'ancien. L'écran Transports y affiche les vrais passages et ouvre les sites officiels dans ton navigateur.",
-        "Une seule extension : l'ancienne « Édition Moodle » de test est retirée. Les paquets installés par un magasin ont aussi un bouton « Vérifier la mise à jour »."
       ]
     }
   ]

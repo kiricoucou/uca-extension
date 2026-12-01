@@ -242,13 +242,15 @@ const SCREENS = {
       <button class="btn secondary" type="button" data-go="preferences">Ouvrir les préférences</button>
       <div class="section-title">Messagerie Zimbra</div>
       <a class="btn secondary" href="${MAIL}" target="_blank" rel="noopener">Accéder à ma messagerie UCA</a>
+      <div class="section-title">Comptes</div>
+      <div id="profBox" class="card"></div>
       <div class="section-title">Données & déconnexion</div>
       <a class="btn" href="import.html">Importer / resynchroniser mes données</a>
       <button class="btn secondary" type="button" data-act="logoutFlow">Se déconnecter…</button>
       <button class="btn danger" type="button" data-act="logout" style="margin-top:10px">Effacer mes données de cet appareil</button>
       <div class="section-title">Aide & conditions</div>
       <p class="small muted"><a href="../aide.html">Centre d'aide</a> · <a href="../confidentialite.html">Confidentialité</a> · <a href="../nouveautes.html">Nouveautés</a> · Version <span id="ver">—</span></p></div></div>`;
-  }, after() { fetch("../version.json", { cache: "no-store" }).then((r) => r.json()).then((v) => { const e = $("ver"); if (e) e.textContent = v.version; }).catch(() => {}); } },
+  }, after() { renderProfiles(); fetch("../version.json", { cache: "no-store" }).then((r) => r.json()).then((v) => { const e = $("ver"); if (e) e.textContent = v.version; }).catch(() => {}); } },
 
   notifications: { title: "Notifications", sub: true, render() {
     const all = notifications();
@@ -460,7 +462,32 @@ async function checkStatus() {
   }));
 }
 
+/* Plusieurs comptes : chacun garde ses données à part, remplies par import depuis l'extension (core/profiles.js). */
+async function renderProfiles(msg) {
+  const box = $("profBox"); if (!box || !window.UCA_PROFILES) return;
+  const r = await window.UCA_PROFILES.call({ action: "list" });
+  if (!r.ok) { box.textContent = r.error; return; }
+  box.innerHTML = '<p class="small muted" style="margin-top:0">Chaque compte garde son emploi du temps, ses notes et ses absences à part. Importe les données de chaque personne depuis l’extension (lien, QR ou fichier). Aucun mot de passe n’est conservé.</p>'
+    + r.list.map((p) => '<div class="prof-row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0"><b style="flex:1;min-width:120px;overflow-wrap:anywhere">' + esc(p.name) + (p.id === r.active ? ' · actif' : '') + '</b>'
+      + (p.id === r.active ? '' : '<button class="btn secondary" type="button" data-act="profSwitch" data-id="' + esc(p.id) + '">Passer à ce compte</button>')
+      + '<button class="btn secondary" type="button" data-act="profRename" data-id="' + esc(p.id) + '" data-name="' + esc(p.name) + '">Renommer</button>'
+      + (r.list.length > 1 ? '<button class="btn danger" type="button" data-act="profDelete" data-id="' + esc(p.id) + '" data-name="' + esc(p.name) + '">Supprimer</button>' : '') + '</div>').join("")
+    + '<label class="small muted" for="profNew" style="display:block;margin-top:10px">Ajouter un compte</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="profNew" type="text" maxlength="40" placeholder="Nom du compte" autocomplete="off" style="flex:1;min-width:140px;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line,#888);background:transparent;color:inherit"><button class="btn" type="button" data-act="profAdd">Ajouter</button></div>'
+    + '<p class="small muted" id="profMsg" role="status" aria-live="polite">' + esc(msg || "") + '</p>';
+}
+async function profileAction(act, el) {
+  const P = window.UCA_PROFILES; let r;
+  if (act === "profAdd") { r = await P.call({ action: "add", name: ($("profNew") || {}).value }); if (r.ok) { toast("Compte ajouté : importe ses données"); location.href = "import.html"; return; } }
+  else if (act === "profSwitch") { r = await P.call({ action: "switch", id: el.dataset.id }); if (r.ok) { toast("Compte changé"); show(); return; } }
+  else if (act === "profRename") { const n = prompt("Nouveau nom du compte", el.dataset.name || ""); if (n === null) return; r = await P.call({ action: "rename", id: el.dataset.id, name: n }); }
+  else if (act === "profDelete") {
+    if (el.dataset.armed !== "1") { el.dataset.armed = "1"; el.textContent = "Confirmer : données supprimées"; setTimeout(() => { el.dataset.armed = ""; el.textContent = "Supprimer"; }, 4000); return; }
+    r = await P.call({ action: "delete", id: el.dataset.id }); if (r.ok) { show(); return; }
+  }
+  renderProfiles(r && !r.ok ? r.error : "");
+}
 async function onAction(act, el) {
+  if (act.indexOf("prof") === 0) return profileAction(act, el);
   if (act === "mapsOk") { localStorage.setItem("uca_maps_consent", "1"); show(); }
   else if (act === "mapsNo") { localStorage.setItem("uca_maps_consent", "0"); el.closest(".card").remove(); }
   else if (act === "closeSheet") closeSheet();

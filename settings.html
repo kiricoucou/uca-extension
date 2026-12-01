@@ -52,6 +52,12 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
 .upd-btn.primary{background:var(--focus);color:var(--on-focus);border-color:transparent;font-weight:600;}
 .upd-btn.danger{color:var(--danger);border-color:var(--danger);}
 .upd-btn.danger.armed{background:var(--danger);color:var(--on-danger);border-color:transparent;font-weight:600;}
+.profile-list{list-style:none;margin:0;padding:0;}
+.profile-list li{display:flex;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid var(--border);flex-wrap:wrap;}
+.profile-list .pname{flex:1;min-width:120px;font-weight:500;overflow-wrap:anywhere;}
+.profile-list .ptag{font-size:12px;font-weight:600;color:var(--ok);border:1px solid currentColor;border-radius:999px;padding:1px 8px;}
+.profile-list input,#profileNewName{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:7px 10px;min-width:0;width:200px;}
+.profile-list input:focus-visible,#profileNewName:focus-visible,.profile-list button:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
 .upd-block{position:fixed;inset:0;z-index:5000;background:rgba(8,9,11,.92);display:flex;align-items:center;justify-content:center;padding:20px;}
 .upd-block .box{background:var(--surface);color:var(--text);border-radius:16px;padding:24px;max-width:380px;text-align:center;}
 .upd-block h2{margin:0 0 8px;font-size:20px;}
@@ -138,6 +144,20 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
       <div class="foot-right">
         <button type="button" class="upd-btn" id="diagCopyBtn">Copier</button>
         <button type="button" class="upd-btn" id="diagClearBtn">Vider</button>
+      </div>
+    </div>
+  </section>
+  <section id="comptesSection">
+    <h2>Comptes</h2>
+    <div class="row">
+      <div class="txt"><div class="lbl">Plusieurs comptes sur cet appareil</div><div class="hint">Le premier compte est le principal : il utilise ta session du navigateur (emploi du temps, notes, absences, Moodle). Les autres comptes se connectent dans une fenêtre privée, fermée juste après : ta session principale n'est jamais touchée, et seul l'emploi du temps est lu. Il faut autoriser l'extension en navigation privée. Identifiants et cookies ne sont jamais conservés.</div></div>
+    </div>
+    <ul id="profileList" class="profile-list" aria-label="Comptes"></ul>
+    <div class="row">
+      <div class="txt"><label class="lbl" for="profileNewName">Ajouter un compte</label><div class="hint" id="profileMsg" role="status" aria-live="polite">Donne-lui un nom (par exemple : Moi, Camille).</div></div>
+      <div class="foot-right">
+        <input type="text" id="profileNewName" maxlength="40" placeholder="Nom du compte" autocomplete="off">
+        <button type="button" class="upd-btn primary" id="profileAddBtn">Ajouter et se connecter</button>
       </div>
     </div>
   </section>

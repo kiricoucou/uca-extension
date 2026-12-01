@@ -11,6 +11,15 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.47.10 — app Android 1.4.42 : plusieurs comptes, connexion à un autre utilisateur corrigée
+
+- **Plusieurs comptes :** dans les paramètres de l'extension (section « Comptes »), on peut ajouter, renommer, changer et supprimer des comptes (8 au maximum). Chaque compte garde ses propres données, sans mélange.
+- **Autre utilisateur sur la même machine :** « Synchroniser » ne reprend plus les cookies de la personne qui était connectée avant. Le compte principal supprime d'abord la session ENT précédente, puis demande une vraie connexion.
+- **Garder sa session ENT :** les comptes supplémentaires se connectent dans une fenêtre de navigation privée (à autoriser dans les détails de l'extension). La session ENT du navigateur reste sur le compte principal et n'est jamais touchée.
+- **Comptes supplémentaires :** ils lisent l'emploi du temps ; notes, absences et Moodle restent sur le compte principal.
+- **Application web (iPhone, PWA) :** section « Comptes » dans l'écran Compte ; chaque compte est rempli par import (lien, QR ou fichier) depuis l'extension.
+- **Mise à jour :** automatique pour l'extension et les pages de l'application Android.
+
 ## 1.47.9 — app Android 1.4.41 : bouton « Se déconnecter », UE validées, nouveau design Quai
 
 - **Se déconnecter :** nouveau bouton dans les paramètres de l'extension, du site, de l'application web et de l'application Android. On choisit de garder ses données ou de tout supprimer.

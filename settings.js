@@ -359,6 +359,59 @@ $("fullWipeBtn").addEventListener("click", () => {
 });
 document.addEventListener("click", (e) => { if (!e.target.closest("#fullWipeBtn") && $("fullWipeBtn").classList.contains("armed")) setFullArmed(false); });
 
+/* Plusieurs comptes : le travail est fait par background.js (UCA_PROFILES). Ici, seulement l'affichage. */
+function profileCall(msg) {
+  return new Promise((resolve) => chrome.runtime.sendMessage(Object.assign({ type: "UCA_PROFILES" }, msg), (r) => resolve(r || { ok: false, error: "L'extension ne répond pas." })));
+}
+function profileSay(text, bad) { const m = $("profileMsg"); m.textContent = text; m.classList.toggle("err", !!bad); }
+let profileDelArmed = null;
+function renderProfiles(res) {
+  const ul = $("profileList"); ul.textContent = "";
+  res.list.forEach((p) => {
+    const li = el("li"), name = el("span", "pname", p.name);
+    li.appendChild(name);
+    if (p.id === res.active) { li.appendChild(el("span", "ptag", "Compte actif")); }
+    else {
+      const sw = el("button", "upd-btn", "Passer à ce compte"); sw.type = "button";
+      sw.addEventListener("click", async () => {
+        sw.disabled = true; const r = await profileCall({ action: "switch", id: p.id });
+        if (!r.ok) { sw.disabled = false; return profileSay(r.error, true); }
+        renderProfiles(r); profileSay("Compte « " + p.name + " » chargé. Pour le mettre à jour, lance Synchroniser (fenêtre privée, identifiants redemandés), sauf s'il s'agit du compte principal.");
+      });
+      li.appendChild(sw);
+    }
+    const rn = el("button", "upd-btn", "Renommer"); rn.type = "button";
+    rn.addEventListener("click", () => {
+      const inp = el("input"); inp.type = "text"; inp.maxLength = 40; inp.value = p.name; inp.setAttribute("aria-label", "Nouveau nom du compte " + p.name);
+      name.replaceWith(inp); inp.focus(); inp.select(); rn.textContent = "Enregistrer";
+      const save = async () => { const r = await profileCall({ action: "rename", id: p.id, name: inp.value }); if (r.ok) renderProfiles(r); else profileSay(r.error, true); };
+      rn.onclick = save; inp.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); if (e.key === "Escape") profileCall({ action: "list" }).then(renderProfiles); });
+    });
+    li.appendChild(rn);
+    if (res.list.length > 1) {
+      const del = el("button", "upd-btn danger", "Supprimer"); del.type = "button";
+      del.addEventListener("click", async () => {
+        if (profileDelArmed !== p.id) { profileDelArmed = p.id; del.textContent = "Confirmer : données supprimées"; del.classList.add("armed"); setTimeout(() => { if (profileDelArmed === p.id) { profileDelArmed = null; del.textContent = "Supprimer"; del.classList.remove("armed"); } }, 4000); return; }
+        profileDelArmed = null; const r = await profileCall({ action: "delete", id: p.id });
+        if (r.ok) { renderProfiles(r); profileSay("Compte supprimé."); } else profileSay(r.error, true);
+      });
+      li.appendChild(del);
+    }
+    ul.appendChild(li);
+  });
+}
+$("profileAddBtn").addEventListener("click", async () => {
+  const b = $("profileAddBtn"); b.disabled = true;
+  const r = await profileCall({ action: "add", name: $("profileNewName").value });
+  b.disabled = false;
+  if (!r.ok) return profileSay(r.error, true);
+  $("profileNewName").value = ""; renderProfiles(r);
+  profileSay("Nouveau compte créé. Une fenêtre privée s'ouvre sur la connexion de l'UCA : saisis les identifiants de cette personne. Ta session principale reste en place.");
+  chrome.runtime.sendMessage({ type: "UCA_SYNC_REQUEST", mode: "login" });
+});
+$("profileNewName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("profileAddBtn").click(); });
+profileCall({ action: "list" }).then((r) => { if (r.ok) renderProfiles(r); });
+
 /* Se déconnecter : même fenêtre à questions partout (core/logout.js). « Tout supprimer » réutilise la remise à blanc ci-dessus. */
 $("logoutBtn").addEventListener("click", () => {
   window.UCA_LOGOUT.open({ wipe: fullWipe, afterWipe: () => { location.href = chrome.runtime.getURL("choose.html?tab=1"); } });

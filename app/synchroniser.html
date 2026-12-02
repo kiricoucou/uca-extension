@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://kiricoucou.github.io; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Synchroniser — Emploi du temps UCA</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+<style>
+  main { max-width: 640px; }
+  .opts { display: grid; gap: 12px; margin: 0 0 14px; }
+  .opt { display: flex; gap: 14px; align-items: flex-start; text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+  .opt:hover, .opt:focus-visible { border-color: var(--accent); outline: none; }
+  .opt .ico { font-size: 28px; line-height: 1; flex: none; width: 36px; text-align: center; }
+  .opt b { display: block; font-size: 16px; margin-bottom: 2px; }
+  .opt span { color: var(--text-dim); font-size: 14.5px; }
+  .sim-card { border-color: var(--accent); }
+  .sim-card ul { margin: 0 0 14px; padding-left: 20px; color: var(--text-dim); font-size: 14.5px; }
+  .sim-card li { margin: 3px 0; }
+  .warn { background: color-mix(in srgb, #f59e0b 14%, var(--surface)); border: 1px solid #f59e0b; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin: 0 0 12px; color: var(--text); }
+  .hidden { display: none !important; }
+  .status { min-height: 1.4em; text-align: center; color: var(--text-dim); margin: 8px 0 0; }
+  .danger { color: var(--err); }
+</style>
+</head>
+<body>
+<main>
+  <img class="app-logo" src="icons/icon-192.png" alt="">
+  <h1>Synchroniser mon emploi du temps</h1>
+  <p class="lead">Un site web ne peut pas se connecter à ton ENT à ta place. Pour synchroniser pour de vrai, installe l'une de ces solutions, puis reviens sur le site.</p>
+
+  <div class="opts" role="list">
+    <a class="opt" role="listitem" href="../extension/">
+      <span class="ico" aria-hidden="true">🧩</span>
+      <div><b>L'extension Chrome, Edge, Brave ou Firefox</b><span>Sur ordinateur : se connecte à l'ENT, lit l'emploi du temps, les notes et les absences, et les envoie sur ce site.</span></div>
+    </a>
+    <a class="opt" role="listitem" href="../telecharger/">
+      <span class="ico" aria-hidden="true">📱</span>
+      <div><b>L'application Android (APK)</b><span>Sur téléphone ou tablette Android : la même chose, avec widgets et notifications.</span></div>
+    </a>
+    <a class="opt" role="listitem" href="../appli.html">
+      <span class="ico" aria-hidden="true">🖥️</span>
+      <div><b>L'application de bureau (Windows, Linux)</b><span>Un vrai programme pour ordinateur, avec sa propre connexion à l'ENT.</span></div>
+    </a>
+    <a class="opt" role="listitem" href="import.html">
+      <span class="ico" aria-hidden="true">📥</span>
+      <div><b>J'ai déjà un lien, un QR code ou un fichier</b><span>Importe ici les données exportées depuis l'extension ou l'application.</span></div>
+    </a>
+  </div>
+
+  <section class="card sim-card" aria-labelledby="simTitle">
+    <h2 id="simTitle">🧪 Ou essaie avec une simulation</h2>
+    <div id="simIntro">
+      <p>Pour découvrir le site sans rien installer : un faux étudiant en <b>BUT Informatique</b>, de la première année (septembre 2025) à la soutenance de stage (juin 2028).</p>
+      <ul>
+        <li>emploi du temps complet : cours magistraux, TD et TP, vacances, jours fériés, examens, stages ;</li>
+        <li>notes et moyennes par compétence, absences, devoirs à rendre et notes Moodle ;</li>
+        <li>enseignants aux prénoms courants et aux noms inventés, salles tirées au sort.</li>
+      </ul>
+      <p id="stashWarn" class="warn hidden">Tu as déjà des données sur ce navigateur. Elles sont mises de côté pendant la simulation et remises en place quand tu la quittes.</p>
+      <button class="btn primary" id="createBtn" type="button">Créer une simulation</button>
+    </div>
+    <div id="simOn" class="hidden">
+      <p>Une simulation est en cours : toutes les données affichées sont fictives. Le bouton « Synchroniser » de l'agenda la fait vivre (un changement de salle ou d'enseignant apparaît de temps en temps).</p>
+      <button class="btn primary" id="openBtn" type="button">Ouvrir mon agenda simulé</button>
+      <button class="btn" id="refreshBtn" type="button">Recréer la simulation</button>
+      <button class="btn" id="quitBtn" type="button"><span class="danger">Quitter la simulation</span> (supprime les données fictives)</button>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <p class="muted fine">Rien n'est envoyé nulle part : la simulation est fabriquée sur ton appareil, et seulement quand tu cliques.</p>
+  <a class="btn" href="../">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5"/></svg>Revenir à l'accueil
+  </a>
+</main>
+<script src="../core/env.js"></script>
+<script src="../core/simulation.js"></script>
+<script src="synchroniser.js"></script>
+</body>
+</html>

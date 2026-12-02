@@ -14,10 +14,11 @@ ROOT = HERE.parent.parent  # racine du dépôt
 DIST = HERE / "dist"
 
 # Dossiers copiés en entier.
-DIRS = ["core", "designs", "vendor"]
+DIRS = ["core", "designs", "vendor", "icons"]
 # Fichiers racine.
 FILES = [
     "app.webmanifest",
+    "manifest.json",   # lu par core/env.js (comparaison de version) : sans lui, chaque page recevrait une erreur 500 en boucle
     "site-nav.js",
     "choose.html",
     "choose.js",
@@ -27,6 +28,10 @@ FILES = [
     "settings.js",
     "nouveautes.html",
     "aide.html",
+    "lieux-map.html",
+    "site.css",
+    "site-theme.css",
+    "site-fx.js",
     "confidentialite.html",
 ]
 # Dans app/ : tout sauf le projet Android (app/webview-app), qui n'a rien à faire ici.

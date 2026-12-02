@@ -8,7 +8,7 @@ const KEYS = ["uca_events", "uca_last_sync", "uca_notes", "uca_grade_notes", "uc
   "uca_releve_notes", "uca_releve_notes_sync", "uca_notes_seen", "uca_moodle", "uca_moodle_all", "uca_moodle_report", "uca_moodle_checkpoint",
   "uca_moodle_progress", "uca_notes_history", "uca_tasks", "uca_absence_alert", "uca_edt_changes", "uca_activity", "uca_activity_seen",
   "uca_activity_dismissed", "uca_scales", "uca_class_events", "uca_my_groups", "uca_class_sync", "uca_ade_url", "uca_scrape_issues",
-  "uca_app_imported_at", "uca_app_exported_at"];
+  "uca_app_imported_at", "uca_app_exported_at", "uca_simulation"];
 const MAX = 8;
 const slot = (id) => "uca_profile_data_" + id;
 const store = () => chrome.storage.local;

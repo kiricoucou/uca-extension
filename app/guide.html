@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide d'utilisation — Emploi du temps UCA</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<main class="wide guide">
+  <p><a class="link" href="shell.html#compte" id="backLink">← Retour à l'application</a></p>
+  <h1>Guide d'utilisation</h1>
+  <p class="lead">Tout ce qu'il faut savoir pour utiliser l'application, pas à pas. Appuie sur <kbd>F1</kbd> n'importe où pour revenir ici.</p>
+
+  <div class="guide-top">
+    <input type="search" id="q" placeholder="Chercher dans le guide (notes, session, notifications…)" aria-label="Chercher dans le guide" autocomplete="off" spellcheck="false">
+    <ul class="toc" id="toc">
+      <li><a href="#demarrer">Démarrer</a></li>
+      <li><a href="#connexion">Connexion et synchro</a></li>
+      <li><a href="#agenda">Agenda</a></li>
+      <li><a href="#notes">Notes et Moodle</a></li>
+      <li><a href="#absences">Absences</a></li>
+      <li><a href="#devoirs">Devoirs et rappels</a></li>
+      <li><a href="#reglages">Designs et réglages</a></li>
+      <li><a href="#comptes">Plusieurs comptes</a></li>
+      <li><a href="#donnees">Données et sécurité</a></li>
+      <li><a href="#raccourcis">Raccourcis</a></li>
+      <li><a href="#depannage">Dépannage</a></li>
+      <li><a href="#liens">Liens utiles</a></li>
+    </ul>
+  </div>
+  <p class="nores card" id="noRes" role="status">Aucune rubrique ne correspond. Essaie un autre mot, ou consulte le <a href="https://kiricoucou.github.io/uca-extension/aide.html" target="_blank" rel="noopener">centre d'aide en ligne</a>.</p>
+
+  <section class="card" id="demarrer">
+    <h2>🚀 Démarrer</h2>
+    <p>Emploi du temps UCA lit ton emploi du temps, tes notes et tes absences sur Odin et les affiche dans un agenda clair, avec des alertes quand un cours change. Ce n'est <b>pas</b> un service officiel de l'Université Clermont Auvergne : c'est un projet étudiant, gratuit, sans compte et sans publicité.</p>
+    <h3>La première fois</h3>
+    <ol>
+      <li>Lance l'application. L'écran d'accueil te propose <b>Me connecter à l'ENT</b>.</li>
+      <li>Une fenêtre « Connexion UCA » s'ouvre avec la page de l'université. Saisis ton identifiant et ton mot de passe, puis valide la double authentification si elle est demandée.</li>
+      <li>La fenêtre se ferme toute seule. Ton emploi du temps, tes absences et tes notes arrivent dans l'agenda.</li>
+    </ol>
+    <div class="note"><b>Windows affiche « Windows a protégé votre ordinateur » (SmartScreen) à l'installation ?</b> C'est normal : l'application n'est pas encore signée par un certificat payant. Clique sur <b>Informations complémentaires</b>, puis sur <b>Exécuter quand même</b>. Télécharge toujours l'installateur depuis le site officiel du projet.</div>
+  </section>
+
+  <section class="card" id="connexion">
+    <h2>🔑 Connexion et synchronisation</h2>
+    <ul>
+      <li><b>Ton mot de passe n'est jamais vu ni gardé</b> par l'application : tu le tapes dans la vraie page de l'université, comme dans ton navigateur.</li>
+      <li>Une fois connecté, l'application <b>se resynchronise toute seule</b> à chaque ouverture, tant que ta session reste valable. Aucune fenêtre ne s'ouvre pour ça.</li>
+      <li>Pour forcer une mise à jour : bouton <b>Synchroniser</b> dans l'agenda.</li>
+      <li>Quand la session expire, un bandeau ou un bouton « Se connecter (session expirée) » apparaît : clique dessus, la fenêtre de l'ENT se rouvre.</li>
+      <li>Si Odin est en maintenance, l'application te le dit et <b>garde ton ancien emploi du temps</b> : rien n'est effacé.</li>
+    </ul>
+    <p><a class="btn" href="https://ent.uca.fr/" target="_blank" rel="noopener">Ouvrir l'ENT dans le navigateur</a></p>
+  </section>
+
+  <section class="card" id="agenda">
+    <h2>📅 Agenda</h2>
+    <ul>
+      <li><b>Vues :</b> jour, 3 jours, 5 jours, 6 jours, semaine et mois. La vue d'ouverture se règle dans les préférences.</li>
+      <li><b>Cours coloré par matière</b> ; ton prochain cours (ou le cours en cours) s'affiche avec un compte à rebours.</li>
+      <li><b>Changements d'emploi du temps :</b> cours ajouté, déplacé, annulé (affiché barré) ou salle changée, signalé pendant 7 jours, avec notification.</li>
+      <li><b>Filtres :</b> recherche (matière, enseignant, salle), type de cours (CM, TD, TP, examen) et matières masquées.</li>
+      <li><b>Export .ics :</b> la semaine affichée, 4 semaines ou tout, pour Google Agenda, Outlook ou ton téléphone. Le fichier est enregistré dans ton dossier <b>Téléchargements</b>.</li>
+      <li><b>Notes personnelles :</b> un champ texte par cours, avec un petit repère sur le cours.</li>
+      <li><b>Jours fériés</b> repérés automatiquement.</li>
+    </ul>
+    <div class="note">L'emploi du temps de <b>toute la classe</b> (ADE) n'est pas encore disponible dans l'application de bureau : il l'est dans l'extension du navigateur et l'application Android.</div>
+  </section>
+
+  <section class="card" id="notes">
+    <h2>📊 Notes et Moodle</h2>
+    <ul>
+      <li>Le bouton <b>Notes</b> de l'agenda ouvre ton relevé : UE, matières, évaluations (coefficient, note, moyenne, maxi, mini).</li>
+      <li>En tête : le nombre d'<b>UE validées</b> (✓, 10/20 ou plus) et non validées (✗).</li>
+      <li><b>Couleurs :</b> note récente orange (moins de 2 jours) ou jaune (moins de 4 jours).</li>
+      <li><b>Simulateur d'objectif :</b> la note à obtenir sur les évaluations à venir pour atteindre 10 dans une matière, une UE ou la moyenne générale.</li>
+      <li><b>Notes Moodle :</b> à chaque synchronisation, l'application cherche tes notes dans tes cours Moodle. Chaque nouvelle note te demande de la <b>valider ou la refuser</b> avant qu'elle compte. Si Moodle demande une connexion, une fenêtre de l'ENT s'ouvre.</li>
+      <li>Pour désactiver les notes Moodle : <b>Préférences</b>.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="absences">
+    <h2>🚪 Absences</h2>
+    <p>Les absences déclarées, justifiées et non justifiées sont lues en même temps que l'emploi du temps, avec le motif présenté et la liste de tes déclarations. Une nouvelle absence te prévient par notification.</p>
+  </section>
+
+  <section class="card" id="devoirs">
+    <h2>📝 Devoirs, rappels et notifications</h2>
+    <ul>
+      <li><b>Devoirs :</b> une liste de tâches liée à tes matières, avec compte à rebours. Les examens de l'emploi du temps s'y ajoutent tout seuls, avec un rappel la veille à 18 h.</li>
+      <li><b>Notifications Windows :</b> changement d'emploi du temps, nouvelle note, note Moodle à valider, nouvelle version. Chaque type se coupe dans <b>Préférences</b>.</li>
+      <li>La <b>cloche</b> garde l'historique : marque comme lue, garde (★) ou supprime.</li>
+    </ul>
+    <div class="note">Pas de notification ? Vérifie dans Windows : <b>Paramètres → Système → Notifications</b> (que « Emploi du temps UCA » soit activé) et que le mode <b>Ne pas déranger</b> ou l'assistant de concentration est désactivé.</div>
+  </section>
+
+  <section class="card" id="reglages">
+    <h2>🎨 Designs et réglages</h2>
+    <ul>
+      <li><b>Six designs</b> au choix : Animé, Professionnel, Carnet, Lumen, Studio et Quai. Les fonctions sont les mêmes, seul l'affichage change.</li>
+      <li>Change de design dans <b>Compte → Préférences → Changer de design</b>.</li>
+      <li>Les modes clair et sombre suivent ton réglage Windows.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="comptes">
+    <h2>👥 Plusieurs comptes</h2>
+    <ul>
+      <li>Dans <b>Compte → Comptes</b>, ajoute un compte (par exemple celui d'un proche sur le même ordinateur) : il a son propre emploi du temps, ses notes et ses absences.</li>
+      <li>Après l'ajout, l'application te propose de te connecter : <b>l'ancienne connexion à l'ENT est fermée</b> pour que tu saisisses les identifiants de l'autre personne, jamais ceux d'avant.</li>
+      <li>Pour revenir au premier compte, utilise « Passer à ce compte ». Il garde ses données ; une nouvelle connexion est demandée à la prochaine synchronisation.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="donnees">
+    <h2>🔒 Données et sécurité</h2>
+    <ul>
+      <li><b>Tout reste sur cet ordinateur.</b> Emploi du temps, notes, absences et devoirs sont dans un fichier de l'application, dans ton dossier utilisateur. Rien n'est envoyé à un serveur du projet.</li>
+      <li>L'application contacte seulement les sites de l'université (ENT, Odin, Moodle) pour lire tes données, et le site du projet pour savoir si une nouvelle version existe.</li>
+      <li><b>Se déconnecter</b> (Compte) : tu choisis de <b>garder</b> tes données ou de <b>tout supprimer</b>, et de redemander ou non la double authentification. Sur un ordinateur partagé (salle de TP, bibliothèque), choisis toujours <b>tout supprimer</b>.</li>
+      <li>Les liens vers des sites externes s'ouvrent dans ton navigateur habituel, jamais dans l'application.</li>
+      <li>Désinstaller : <b>Paramètres Windows → Applications → Emploi du temps UCA → Désinstaller</b>. Pense à te déconnecter avant, avec « tout supprimer », si tu veux effacer tes données.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="raccourcis">
+    <h2>⌨️ Raccourcis clavier</h2>
+    <table>
+      <tr><td><kbd>F1</kbd></td><td>Ouvrir ce guide</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>1</kbd> … <kbd>5</kbd></td><td>Accueil, Études, Agenda, Lieux, Compte</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>Préférences</td></tr>
+      <tr><td><kbd>Échap</kbd></td><td>Fermer une fenêtre ou un panneau</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Agrandir, réduire, réinitialiser la taille de l'affichage</td></tr>
+    </table>
+  </section>
+
+  <section class="card" id="depannage">
+    <h2>🛠️ Dépannage</h2>
+    <details><summary>La fenêtre de connexion ne s'affiche pas</summary><p>Elle peut être passée <b>derrière</b> la fenêtre principale : cherche « Connexion UCA » dans la barre des tâches. Si tu l'as fermée, clique à nouveau sur « Me connecter ».</p></details>
+    <details><summary>« Connexion non aboutie » ou « délai dépassé »</summary><p>La connexion doit être terminée dans les 10 minutes. Relance « Me connecter » et valide la double authentification sans tarder.</p></details>
+    <details><summary>« Session expirée »</summary><p>Normal après un certain temps : clique sur « Me connecter ». Tes données restent en place.</p></details>
+    <details><summary>« Site Odin en maintenance » ou « Odin injoignable »</summary><p>Le problème vient d'Odin ou du réseau, pas de l'application. Ton ancien emploi du temps est conservé ; réessaie plus tard. L'état des services est visible dans <b>Compte → Statut des services UCA</b>.</p></details>
+    <details><summary>Aucun cours reconnu</summary><p>Odin n'affiche peut-être aucun cours pour ton groupe, ou sa page a changé. Ouvre Odin dans ton navigateur pour vérifier, puis signale le problème si les cours y sont bien.</p></details>
+    <details><summary>Les notes ou Moodle ne se chargent pas</summary><p>Moodle demande sa propre connexion : lance une synchronisation, et connecte-toi dans la fenêtre qui s'ouvre si elle apparaît. Le bouton « Chercher sur Moodle » de la fenêtre Notes relance la recherche.</p></details>
+    <details><summary>Je veux tout remettre à zéro</summary><p><b>Compte → Se déconnecter → Tout supprimer</b>, puis relance l'application.</p></details>
+    <details><summary>Mettre l'application à jour</summary><p><b>Compte → Rechercher une mise à jour</b>. L'application te prévient aussi par une notification au démarrage quand une nouvelle version existe ; le téléchargement s'ouvre dans ton navigateur.</p></details>
+    <details><summary>Comment signaler un problème ?</summary><p>Ouvre un ticket sur <a href="https://github.com/kiricoucou/uca-extension/issues" target="_blank" rel="noopener">GitHub (Issues)</a> : ce que tu faisais, ce que tu attendais, ce qui s'est passé, et la version de l'application (Compte → À propos). N'écris jamais ton mot de passe.</p></details>
+  </section>
+
+  <section class="card" id="liens">
+    <h2>🔗 Liens utiles</h2>
+    <div class="links">
+      <a class="btn" href="https://ent.uca.fr/" target="_blank" rel="noopener">ENT UCA</a>
+      <a class="btn" href="https://odin.iut.uca.fr/" target="_blank" rel="noopener">Odin (IUT)</a>
+      <a class="btn" href="https://mail.uca.fr/zimbra/" target="_blank" rel="noopener">Messagerie UCA (Zimbra)</a>
+      <a class="btn" href="https://kiricoucou.github.io/uca-extension/aide.html" target="_blank" rel="noopener">Centre d'aide en ligne</a>
+      <a class="btn" href="https://kiricoucou.github.io/uca-extension/nouveautes.html" target="_blank" rel="noopener">Nouveautés</a>
+      <a class="btn" href="https://kiricoucou.github.io/uca-extension/confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a>
+      <a class="btn" href="https://github.com/kiricoucou/uca-extension" target="_blank" rel="noopener">Code source et projet sur GitHub</a>
+    </div>
+  </section>
+</main>
+<script src="tips.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

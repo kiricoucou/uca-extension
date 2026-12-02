@@ -32,6 +32,11 @@ pub const EXTRACT_TEXT_JS: &str = r#"
 })()
 "#;
 
+/// Vrai si une demande explicite (connexion, déconnexion) a été faite depuis que la tâche de génération `gen` a démarré.
+pub fn is_cancelled(app: &AppHandle, gen: u64) -> bool {
+    app.try_state::<AppState>().map(|s| s.gen() != gen).unwrap_or(false)
+}
+
 pub fn get_or_create(app: &AppHandle, visible: bool) -> tauri::Result<WebviewWindow> {
     if let Some(w) = app.get_webview_window(WINDOW_LABEL) {
         if visible {
@@ -43,7 +48,7 @@ pub fn get_or_create(app: &AppHandle, visible: bool) -> tauri::Result<WebviewWin
         return Ok(w);
     }
     let app_for_load = app.clone();
-    let win = WebviewWindowBuilder::new(
+    let mut builder = WebviewWindowBuilder::new(
         app,
         WINDOW_LABEL,
         WebviewUrl::External(url::Url::parse("about:blank").unwrap()),
@@ -51,6 +56,10 @@ pub fn get_or_create(app: &AppHandle, visible: bool) -> tauri::Result<WebviewWin
     .title("Connexion UCA")
     .visible(visible)
     .inner_size(460.0, 780.0)
+    .on_navigation(|url| {
+        // La fenêtre de connexion ne charge que du web sécurisé (https) : jamais file://, ftp:, ni un schéma d'application.
+        matches!(url.scheme(), "https" | "about")
+    })
     .on_page_load(move |_window, payload| {
         if matches!(payload.event(), PageLoadEvent::Finished) {
             let url_str = payload.url().to_string();
@@ -61,8 +70,11 @@ pub fn get_or_create(app: &AppHandle, visible: bool) -> tauri::Result<WebviewWin
                 let _ = state.nav_broadcast.send(url_str);
             }
         }
-    })
-    .build()?;
+    });
+    if let Some(dir) = crate::state::data_dir_override() {
+        builder = builder.data_directory(dir.join("webview"));
+    }
+    let win = builder.build()?;
 
     let win_for_close = win.clone();
     let app_for_close = app.clone();
@@ -113,6 +125,7 @@ pub async fn wait_for_login(
     app: &AppHandle,
     win: &WebviewWindow,
     timeout: Duration,
+    gen: u64,
     is_success: impl Fn(&str) -> bool,
 ) -> Result<String, &'static str> {
     let mut rx = match app.try_state::<AppState>() {
@@ -124,12 +137,16 @@ pub async fn wait_for_login(
 
     let deadline = tokio::time::Instant::now() + timeout;
     loop {
+        if is_cancelled(app, gen) {
+            return Err("interrompue par une nouvelle demande");
+        }
         let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
         if remaining.is_zero() {
             let _ = win.hide();
             return Err("délai de connexion dépassé");
         }
-        match tokio::time::timeout(remaining, rx.recv()).await {
+        // Tranches d'une demi-seconde : l'annulation est vue rapidement.
+        match tokio::time::timeout(remaining.min(Duration::from_millis(500)), rx.recv()).await {
             Ok(Ok(url)) => {
                 if url == "__CLOSED__" {
                     return Err("connexion annulée par l'utilisateur");
@@ -147,10 +164,7 @@ pub async fn wait_for_login(
                 let _ = win.hide();
                 return Err("canal de navigation fermé");
             }
-            Err(_) => {
-                let _ = win.hide();
-                return Err("délai de connexion dépassé");
-            }
+            Err(_) => continue,   // fin d'une tranche : on revérifie l'annulation et le délai en haut de boucle
         }
     }
 }
@@ -178,11 +192,15 @@ pub async fn poll_until(
     js: &str,
     tries: u32,
     delay: Duration,
+    gen: u64,
     ready: impl Fn(&str) -> bool,
 ) -> Option<String> {
     let mut last = None;
     for _ in 0..tries.max(1) {
-        let r = eval_and_wait(app, win, js, Duration::from_secs(10)).await;
+        if is_cancelled(app, gen) {
+            return None;
+        }
+        let r = eval_and_wait(app, win, js, Duration::from_secs(5)).await;
         if let Some(text) = &r {
             if ready(text) {
                 return r;

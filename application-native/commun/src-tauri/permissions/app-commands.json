@@ -13,7 +13,11 @@
           "request_moodle_login",
           "set_moodle_checkpoint",
           "notify_changes",
-          "notify_moodle"
+          "notify_moodle",
+          "request_logout",
+          "app_info",
+          "open_external",
+          "check_update"
         ]
       }
     }

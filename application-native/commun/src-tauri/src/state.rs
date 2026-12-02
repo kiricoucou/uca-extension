@@ -2,8 +2,31 @@
 //! ou visible selon le besoin), utilisée une étape à la fois : `worker_busy` garantit qu'une
 //! recherche Moodle et une synchro Odin, par exemple, ne se marchent jamais dessus.
 
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use tokio::sync::{broadcast, oneshot, Mutex as AsyncMutex};
+
+/// Dossier de données imposé par la variable UCA_DESKTOP_DATA_DIR (tests automatisés : le vrai .exe est lancé sans jamais
+/// toucher aux données de la personne qui l'utilise). Absente en usage normal : l'application utilise alors les dossiers de Windows.
+pub fn data_dir_override() -> Option<PathBuf> {
+    std::env::var_os("UCA_DESKTOP_DATA_DIR").map(PathBuf::from).filter(|p| !p.as_os_str().is_empty())
+}
+
+/// Journal de diagnostic : n'écrit que si UCA_DESKTOP_DEBUG est défini ET UCA_DESKTOP_DATA_DIR aussi (tests et dépannage ;
+/// jamais en usage normal). Aucune donnée personnelle : seulement le nom des étapes.
+pub fn dlog(msg: &str) {
+    if std::env::var_os("UCA_DESKTOP_DEBUG").is_none() {
+        return;
+    }
+    if let Some(dir) = data_dir_override() {
+        use std::io::Write;
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("debug.log")) {
+            let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+            let _ = writeln!(f, "{t} {msg}");
+        }
+    }
+}
 
 pub struct AppState {
     /// Un seul flux à la fois utilise la fenêtre de travail (voir worker.rs).
@@ -17,6 +40,10 @@ pub struct AppState {
     /// Point de reprise d'une recherche Moodle interrompue (cours déjà lus) : mémorisé entre deux
     /// appels, comme `UcaMoodle.checkpoint` côté Android.
     pub moodle_checkpoint: Mutex<String>,
+    /// Compteur d'annulation : une demande EXPLICITE de la personne (se connecter, se déconnecter) l'incrémente ; toute tâche
+    /// de fond qui a démarré avant s'arrête alors à sa prochaine étape et rend la fenêtre de travail, au lieu de la garder
+    /// jusqu'à plusieurs minutes (sinon le clic sur « Me reconnecter » resterait sans effet).
+    pub cancel_gen: AtomicU64,
 }
 
 impl Default for AppState {
@@ -28,11 +55,18 @@ impl Default for AppState {
             nav_broadcast,
             scrape_result: Mutex::new(None),
             moodle_checkpoint: Mutex::new(String::new()),
+            cancel_gen: AtomicU64::new(0),
         }
     }
 }
 
 impl AppState {
+    pub fn cancel_all(&self) {
+        self.cancel_gen.fetch_add(1, Ordering::SeqCst);
+    }
+    pub fn gen(&self) -> u64 {
+        self.cancel_gen.load(Ordering::SeqCst)
+    }
     pub fn take_page_finished(&self) -> Option<oneshot::Sender<String>> {
         self.page_finished.lock().unwrap().take()
     }

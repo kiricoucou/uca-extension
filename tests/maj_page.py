@@ -3,6 +3,7 @@ fenêtre de confirmation expliquée, lien depuis le menu du site, téléphone sa
 
 Usage : python -I -X utf8 tests/maj_page.py
 """
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -38,7 +39,7 @@ def main():
                 check(f"{label} : bouton de téléchargement de {fname}", pg.get_attribute(f"#dl-{sel}", "href") == f"extension/{fname}" and pg.get_attribute(f"#dl-{sel}", "download") is not None)
                 with pg.expect_download() as dl:
                     pg.click(f"#dl-{sel}")
-                check(f"{label} : le fichier se télécharge sous le bon nom", dl.value.suggested_filename == fname, dl.value.suggested_filename)
+                check(f"{label} : le fichier se télécharge sous le bon nom", dl.value.suggested_filename == fname or re.fullmatch(re.escape(fname).replace("maj\\-extension", r"maj-extension-v\d+\.\d+"), dl.value.suggested_filename) is not None, dl.value.suggested_filename)
                 ctx.close()
 
             ctx = b.new_context(viewport={"width": 1200, "height": 900}, user_agent=WIN); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))

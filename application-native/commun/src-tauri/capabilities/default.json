@@ -1,7 +1,7 @@
 {
   "identifier": "default",
-  "description": "Permissions de base : commandes internes de Tauri, notifications système, ouverture de liens externes dans le navigateur par défaut.",
-  "windows": ["main", "worker"],
+  "description": "Permissions de la fenêtre principale (pages locales de l'application) : commandes internes de Tauri, notifications système, ouverture de liens externes. La fenêtre de connexion (sites de l'université) n'en a aucune : voir worker-remote.json.",
+  "windows": ["main"],
   "permissions": [
     "core:default",
     "notification:default",

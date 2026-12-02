@@ -31,7 +31,7 @@ fn host_of(url: &str) -> String {
     url::Url::parse(url).ok().and_then(|u| u.host_str().map(|h| h.to_string())).unwrap_or_default()
 }
 
-async fn search(app: &AppHandle, _manual: bool) -> serde_json::Value {
+async fn search(app: &AppHandle, _manual: bool, gen: u64) -> serde_json::Value {
     let checkpoint = app
         .state::<AppState>()
         .moodle_checkpoint
@@ -84,6 +84,9 @@ async fn search(app: &AppHandle, _manual: bool) -> serde_json::Value {
         let mut last_beat = String::new();
         let deadline = tokio::time::Instant::now() + Duration::from_secs(10 * 60);
         loop {
+            if worker::is_cancelled(app, gen) {
+                return json!({ "issue": "cancelled" });
+            }
             if tokio::time::Instant::now() > deadline {
                 return json!({ "issue": "error", "detail": "recherche trop longue" });
             }
@@ -117,7 +120,11 @@ async fn search(app: &AppHandle, _manual: bool) -> serde_json::Value {
 #[tauri::command]
 pub async fn request_moodle(app: AppHandle, state: tauri::State<'_, AppState>, manual: bool) -> Result<(), String> {
     let _guard = state.worker_busy.lock().await;
-    let result = search(&app, manual).await;
+    let gen = state.gen();
+    let result = search(&app, manual, gen).await;
+    if result.get("issue").and_then(|v| v.as_str()) == Some("cancelled") {
+        return Ok(());   // interrompue par une demande plus récente (connexion, déconnexion) : rien à annoncer
+    }
     let mut payload = serde_json::Map::new();
     payload.insert("type".into(), json!("UCA_MOODLE_RESULT"));
     if let serde_json::Value::Object(r) = result {
@@ -134,12 +141,14 @@ pub async fn request_moodle(app: AppHandle, state: tauri::State<'_, AppState>, m
 /// la recherche (voir core/env.js, UCA_MOODLE_LOGIN_DONE).
 #[tauri::command]
 pub async fn request_moodle_login(app: AppHandle, state: tauri::State<'_, AppState>) -> Result<(), String> {
+    state.cancel_all();
     let _guard = state.worker_busy.lock().await;
+    let gen = state.gen();
     let win = worker::get_or_create(&app, true).map_err(|e| e.to_string())?;
     let url = format!("{}/login/index.php", bases()[0]);
     let _ = win.navigate(url::Url::parse(&url).map_err(|e| e.to_string())?);
 
-    let success = worker::wait_for_login(&app, &win, Duration::from_secs(600), |u| {
+    let success = worker::wait_for_login(&app, &win, Duration::from_secs(600), gen, |u| {
         let host = host_of(u);
         host.starts_with("moodle") && host.ends_with(".uca.fr") && !u.contains("/login/") && !u.contains("/cas/")
     })
@@ -151,6 +160,9 @@ pub async fn request_moodle_login(app: AppHandle, state: tauri::State<'_, AppSta
             Ok(())
         }
         Err(e) => {
+            if worker::is_cancelled(&app, gen) {
+                return Ok(());
+            }
             worker::deliver(&app, json!({ "type": "UCA_MOODLE_RESULT", "issue": "session", "detail": e }));
             Ok(())
         }

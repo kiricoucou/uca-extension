@@ -8,11 +8,13 @@ mod backup;
 mod moodle;
 mod notify;
 mod odin;
+mod session;
 mod state;
 mod update;
 mod worker;
 
 use state::AppState;
+use tauri::Manager;
 
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -22,6 +24,15 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        // Une seule fenêtre à la fois : relancer l'application ramène la fenêtre existante au premier
+        // plan (deux instances se disputeraient la garde des données et la fenêtre de connexion).
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }))
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             worker::scrape_result,
@@ -33,6 +44,10 @@ fn main() {
             moodle::set_moodle_checkpoint,
             notify::notify_changes,
             notify::notify_moodle,
+            session::request_logout,
+            session::app_info,
+            session::open_external,
+            update::check_update,
         ])
         .setup(|app| {
             let handle = app.handle().clone();
@@ -48,21 +63,63 @@ fn main() {
             // ne s'exécute, pour les deux cadres (la page principale ET l'iframe de l'agenda —
             // WebView2 injecte un initialization_script dans toutes les frames, par défaut).
             let handle_for_links = handle.clone();
-            tauri::WebviewWindowBuilder::new(&handle, "main", tauri::WebviewUrl::App("app/shell.html".into()))
+            let handle_for_nav = handle.clone();
+            let handle_for_dl = handle.clone();
+            let mut builder = tauri::WebviewWindowBuilder::new(&handle, "main", tauri::WebviewUrl::App("app/shell.html".into()))
                 .title("Emploi du temps UCA")
                 .inner_size(1280.0, 860.0)
                 .min_inner_size(760.0, 560.0)
                 .visible(true)
                 .initialization_script(init_script.as_str())
                 .on_new_window(move |url, _| {
-                    // Ouvre les liens externes (ex: vers le site web ou la doc) dans le navigateur par défaut
-                    let _ = tauri_plugin_opener::OpenerExt::opener(&handle_for_links)
-                        .open_url(url.to_string(), None::<&str>);
+                    // Lien externe (target="_blank", window.open) : navigateur par défaut, jamais une nouvelle fenêtre.
+                    if session::is_allowed_external(url.as_str()) {
+                        let _ = tauri_plugin_opener::OpenerExt::opener(&handle_for_links).open_url(url.to_string(), None::<&str>);
+                    }
                     tauri::webview::NewWindowResponse::Deny
                 })
-                .build()?;
+                .on_navigation(move |url| {
+                    // La fenêtre principale ne quitte jamais les pages de l'application : un lien vers un site
+                    // externe s'ouvre dans le navigateur par défaut, et la page reste là où elle est.
+                    let local = matches!(url.scheme(), "tauri" | "about" | "blob" | "data")
+                        || url.host_str().map(|h| h == "tauri.localhost" || h == "localhost" || h == "127.0.0.1").unwrap_or(false);
+                    if local {
+                        return true;
+                    }
+                    if session::is_allowed_external(url.as_str()) {
+                        let _ = tauri_plugin_opener::OpenerExt::opener(&handle_for_nav).open_url(url.to_string(), None::<&str>);
+                    }
+                    false
+                })
+                .on_download(move |_webview, event| {
+                    // Exports (.ics, .ucasync, sauvegardes) : enregistrés dans Téléchargements (sans jamais écraser un
+                    // fichier existant) ; la personne est prévenue à la fin.
+                    match event {
+                        tauri::webview::DownloadEvent::Requested { destination, .. } => {
+                            if let Ok(dir) = handle_for_dl.path().download_dir() {
+                                let name = destination.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "telechargement".to_string());
+                                *destination = session::unique_path(&dir, &name);
+                            }
+                        }
+                        tauri::webview::DownloadEvent::Finished { path, success, .. } => {
+                            if success {
+                                let name = path.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                                let _ = tauri_plugin_notification::NotificationExt::notification(&handle_for_dl)
+                                    .builder()
+                                    .title("Fichier enregistré")
+                                    .body(format!("{name} est dans ton dossier Téléchargements."))
+                                    .show();
+                            }
+                        }
+                        _ => {}
+                    }
+                    true
+                });
+            if let Some(dir) = state::data_dir_override() {
+                builder = builder.data_directory(dir.join("webview"));
+            }
+            builder.build()?;
 
-            update::check_in_background(handle);
             Ok(())
         })
         .run(tauri::generate_context!())

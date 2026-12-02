@@ -55,6 +55,14 @@ D'autres captures de chaque design (vue mois, détail d'un cours...) sont dans `
 - **Six designs au choix** : animé, professionnel, carnet, lumen, studio et quai.
 - **Plusieurs designs au choix** : au premier lancement l'extension demande quel design utiliser (changeable ensuite). Les fonctionnalités sont identiques, seul l'affichage change.
 
+## Application de bureau (Windows, en préparation)
+
+Une application native pour ordinateur (Tauri, Rust), qui affiche les mêmes pages que l'extension, le site et l'application
+Android : mêmes designs, mêmes fonctions, avec sa propre connexion à l'ENT (fenêtre de l'université, mot de passe jamais lu ni
+conservé), un guide d'utilisation intégré (touche F1), des astuces et une visite rapide au premier lancement. Installateurs
+`.exe` (NSIS) et `.msi` (WiX). Tout le code et la documentation sont dans [`application-native/`](application-native/README.md) ;
+`tests/native_windows.py` et `tests/native_installers.py` vérifient le vrai `.exe` et les installateurs.
+
 ## App téléphone (Android et iPhone)
 
 Le site est servi par GitHub Pages : <https://kiricoucou.github.io/uca-extension/> — accueil avec comparatif (site / agenda en ligne / extension / app), [aide complète](https://kiricoucou.github.io/uca-extension/aide.html), page 404, et l'app installable (PWA). Un lien de partage (`#e=…`) ouvert sur la racine part directement à l'import.

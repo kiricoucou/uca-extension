@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
 fn backup_path(app: &AppHandle) -> Option<PathBuf> {
-    let dir = app.path().app_data_dir().ok()?;
+    let dir = crate::state::data_dir_override().or_else(|| app.path().app_data_dir().ok())?;
     std::fs::create_dir_all(&dir).ok()?;
     Some(dir.join("garde-des-donnees.json"))
 }
@@ -20,4 +20,11 @@ pub fn save_backup(app: AppHandle, json: String) {
 #[tauri::command]
 pub fn load_backup(app: AppHandle) -> Option<String> {
     backup_path(&app).and_then(|p| std::fs::read_to_string(p).ok())
+}
+
+/// Supprime la copie (« Tout supprimer » dans la déconnexion).
+pub fn delete_backup(app: &AppHandle) {
+    if let Some(path) = backup_path(app) {
+        let _ = std::fs::remove_file(path);
+    }
 }

@@ -238,3 +238,28 @@ demande explicite (il a dit « la PWA reste disponible pour tout le monde sauf l
 - Si une décision structurante doit être reconsidérée (ex. changer de techno, signer les
   paquets), le dire clairement à l'utilisateur plutôt que de la changer silencieusement — ces
   choix (§2) viennent directement de lui.
+
+## 11. Session du 2026-12-02 : ce qui a changé (l'état du §4 est dépassé)
+
+Version 1.0.0. Voir `README.md` (liste de ce qui est fait) et `windows/README.md` (construire, tester, où sont les données).
+À retenir, appris à la dure :
+
+- **Ne jamais appeler `clear_all_browsing_data`** : la fenêtre principale et la fenêtre de connexion partagent le même profil
+  WebView2, cet appel effacerait aussi le stockage local de l'application (emploi du temps, notes). Les cookies se suppriment
+  un par un (`cookies()` + `delete_cookie`, `session.rs`).
+- **Tauri ignore `APPDATA` / `LOCALAPPDATA`** : un test lancé avec ces variables modifiées écrit quand même dans les vrais
+  dossiers. Seule `UCA_DESKTOP_DATA_DIR` (ajoutée ici, `state.rs`) isole vraiment ; `tests/native_windows.py` s'arrête si
+  l'exe ne la respecte pas.
+- **Une synchro de fond ne doit jamais garder la fenêtre de travail** : `AppState::cancel_gen` est incrémenté par toute
+  demande explicite (connexion, déconnexion, connexion Moodle) ; les boucles d'attente (`wait_for_login`, `poll_until`, recherche
+  Moodle) s'arrêtent à la tranche suivante.
+- **Synchro silencieuse = aucune fenêtre** (comme l'extension en arrière-plan et l'APK) : si le CAS redirige, on signale
+  seulement « session expirée ». Seules les demandes explicites affichent la fenêtre.
+- **CSP** : Tauri ajoute un nonce à `style-src` et rend alors `'unsafe-inline'` inutile ; `dangerousDisableAssetCspModification`
+  pour `style-src` le désactive. Les agendas déclarent leur propre CSP sans l'adresse IPC : Tauri bascule seul sur
+  postMessage, tout fonctionne (vérifié), seul un avertissement de console apparaît.
+- `package_frontend.py` doit aussi copier `manifest.json` (lu par `core/env.js` : sans lui, une erreur 500 en boucle), `icons/`,
+  `site.css`, `site-theme.css`, `site-fx.js`, `lieux-map.html`.
+- Les liens vers des pages du site depuis l'application pointent vers le site publié (https), pas vers `../xxx.html` : un
+  `target="_blank"` local n'a pas d'adresse utilisable dans un navigateur.
+

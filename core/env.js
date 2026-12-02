@@ -153,6 +153,11 @@ function compareVersions(a, b) {
   return 0;
 }
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+/* La simulation (core/simulation.js) n'est chargée que si on s'en sert. */
+function loadSimulation() {
+  if (window.UCA_SIM) return Promise.resolve();
+  return new Promise((ok, ko) => { const s = document.createElement("script"); s.src = ROOT + "core/simulation.js"; s.onload = ok; s.onerror = () => ko(new Error("simulation introuvable")); document.head.appendChild(s); });
+}
 // Version de la page en cours, lue une fois au chargement (même chemin que la page elle-même).
 const loadedManifest = fetch(ROOT + "manifest.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
 async function fetchLatestManifest() {
@@ -388,7 +393,7 @@ async function applyMoodleResult(r) {
 // Page rechargée pendant une recherche : la barre de progression ne doit pas rester bloquée.
 if (window.AndroidUCA) setTimeout(() => { const p = readAll().uca_moodle_progress; if (p && p.active && !moodleJob) moodleIdle(); }, 0);
 // La démo et l'app Android se comportent comme l'app avec l'extension : bouton « Synchroniser ».
-window.UCA_APP.extensionReady = DEMO || !!window.AndroidUCA;
+window.UCA_APP.extensionReady = DEMO || !!window.AndroidUCA || !!readAll().uca_simulation;
 if (window.AndroidUCA) {
   hasExtensionBridge = true;
 }
@@ -584,8 +589,18 @@ async function handle(msg) {
       window.postMessage({ source: "uca-site", type: "UCA_SYNC_REQUEST", mode: msg.mode || "resync" }, "*");
       return undefined;
     }
-    // 3. Sans extension, une page web n'a aucun accès à Odin : seul le transfert (lien/QR/fichier) reste possible.
-    location.href = ROOT + "app/import.html"; return undefined;
+    // 3. Simulation active (créée depuis la page « Synchroniser ») : la synchro est simulée, sans aucune requête.
+    if (readAll().uca_simulation) {
+      msgListeners.forEach((fn) => fn({ type: "UCA_SYNC_PROGRESS", stage: "resync" }));
+      await sleep(900);
+      try { await loadSimulation(); await window.UCA_SIM.fakeSync(); } catch (e) { /* la simulation reste telle quelle */ }
+      const lastSync = new Date().toISOString();
+      await local.set({ uca_last_sync: lastSync });
+      msgListeners.forEach((fn) => fn({ type: "UCA_SYNC_RESULT", ok: true, silent: true, events: readAll().uca_events || [], lastSync }));
+      return undefined;
+    }
+    // 4. Sans extension, une page web n'a aucun accès à Odin : on propose l'extension, l'application ou la simulation.
+    location.href = ROOT + "app/synchroniser.html"; return undefined;
   }
   if (msg.type === "UCA_FORCE_UPDATE_CHECK") { checkAppUpdate(); return undefined; }
   if (msg.type === "UCA_APPLY_UPDATE") { applyAppUpdate(); return undefined; }

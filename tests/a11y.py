@@ -79,7 +79,7 @@ def main():
     with sync_playwright() as p:
         ctx, sw, base = launch(p, viewport={"width": 390, "height": 844})
         sw.evaluate("(d) => chrome.storage.local.set(d)", seed())
-        for name in ("app/import.html", "app/install.html", "settings.html", "choose.html"):
+        for name in ("app/import.html", "app/install.html", "app/guide.html", "settings.html", "choose.html"):
             pg = ctx.new_page(); pg.goto(f"{base}/{name}"); pg.wait_for_timeout(900)
             audit(pg, name)
             pg.close()
@@ -101,6 +101,11 @@ def main():
             pg.goto(f"{base}/{d['folder']}/popup.html"); pg.wait_for_timeout(900)
             audit(pg, f"{d['id']} popup")
             pg.close()
+        # Accueil de l'application de bureau : sans le pont natif, la page renvoie vers l'import ; on le simule.
+        pg = ctx.new_page(); pg.add_init_script("window.AndroidUCA = { desktop: true };")
+        pg.goto(f"{base}/app/bienvenue.html"); pg.wait_for_timeout(900)
+        audit(pg, "app/bienvenue.html (application de bureau)")
+        pg.close()
         ctx.close()
         site_audit(p)
     print(f"\n{sum(results)}/{len(results)} vérifications OK")

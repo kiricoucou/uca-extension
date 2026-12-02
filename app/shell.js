@@ -30,6 +30,9 @@ const ICON = {
 const ODIN = "https://odin.iut.uca.fr/etudiants/";
 const MAIL = "https://mail.uca.fr/zimbra/";
 const ENT = "https://ent.uca.fr/";
+/* Application de bureau (Windows, Linux, macOS) : le pont natif window.AndroidUCA porte desktop = true (voir application-native). */
+const DESKTOP = !!(window.AndroidUCA && window.AndroidUCA.desktop);
+const ISSUES = "https://github.com/kiricoucou/uca-extension/issues";
 
 /* Mêmes lieux que l'app Android (LieuxFragment.kt), positions relevées dans OpenStreetMap ; aucun horaire ni affluence inventés. */
 const LIEUX = [
@@ -215,11 +218,11 @@ const SCREENS = {
     const details = [["Nom", p.lastName], ["Prénom", p.firstName], ["N° étudiant", p.id], ["Formation", p.formation], ["Groupe", groups.join(" · ")], ["Email", p.email]];
     const siteMenu = window.UCA_NAV ? window.UCA_NAV.menuHtml() : "";
     const homeUrl = window.UCA_NAV ? window.UCA_NAV.homeUrl : "../";
-    return `<div class="home-card card" style="margin-bottom:14px">
+    return `${DESKTOP ? "" : `<div class="home-card card" style="margin-bottom:14px">
         <a class="btn" href="${esc(homeUrl)}" data-act="siteHome">← Retour au site d'accueil</a>
         <details class="site-menu"><summary>Menu du site</summary>${siteMenu}</details>
         <button class="btn secondary" type="button" data-act="openNav">Ouvrir le menu complet (thème clair / sombre)</button>
-      </div>
+      </div>`}
       <div class="grid2"><div>
       <div class="profile-head">
         <button class="avatar" type="button" data-act="photo" aria-label="Photo de profil : touche pour la changer">${photo ? `<img src="${esc(photo)}" alt="">` : ICON.person}</button>
@@ -231,7 +234,7 @@ const SCREENS = {
       </div><div>
       <div class="card private" style="margin:0 0 14px">
         <b>🔒 Session privée</b>
-        <p class="small muted" style="margin:6px 0 10px">Tes données restent <b>uniquement dans ce navigateur</b> (stockage local de cet appareil, aucun serveur, aucune donnée envoyée). Le site ne lit pas Odin à ta place : ouvre ce même lien sur un autre ordinateur et l'app y sera vide, jusqu'à ce que tu y importes tes données. ${data.uca_app_imported_at ? "Dernière importation ici : " + esc(new Date(data.uca_app_imported_at).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })) + "." : ""}</p>
+        <p class="small muted" style="margin:6px 0 10px">${DESKTOP ? "Tes données restent <b>uniquement sur cet ordinateur</b> (un fichier de l’application, aucun serveur, aucune donnée envoyée). L’application se connecte elle-même à l’ENT : utilise « Me reconnecter » plus bas si ta session a expiré. " : "Tes données restent <b>uniquement dans ce navigateur</b> (stockage local de cet appareil, aucun serveur, aucune donnée envoyée). Le site ne lit pas Odin à ta place : ouvre ce même lien sur un autre ordinateur et l'app y sera vide, jusqu'à ce que tu y importes tes données. "}${data.uca_app_imported_at ? "Dernière importation ici : " + esc(new Date(data.uca_app_imported_at).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })) + "." : ""}</p>
         <button class="btn" type="button" data-act="sendFrames">Envoyer vers un autre appareil (QR animé)</button>
         <p class="small muted" style="margin:8px 0 0">Même système de trames que l'application Android : l'autre appareil scanne le code qui tourne, via « Importer ».</p>
       </div>
@@ -245,12 +248,13 @@ const SCREENS = {
       <div class="section-title">Comptes</div>
       <div id="profBox" class="card"></div>
       <div class="section-title">Données & déconnexion</div>
-      <a class="btn" href="import.html">Importer / resynchroniser mes données</a>
+      ${DESKTOP ? `<button class="btn" type="button" data-act="desktopLogin">Me reconnecter à l’ENT</button><a class="btn secondary" href="import.html">Importer depuis l’extension ou un autre appareil</a>` : `<a class="btn" href="import.html">Importer / resynchroniser mes données</a>`}
       <button class="btn secondary" type="button" data-act="logoutFlow">Se déconnecter…</button>
       <button class="btn danger" type="button" data-act="logout" style="margin-top:10px">Effacer mes données de cet appareil</button>
+      ${DESKTOP ? desktopBox() : ""}
       <div class="section-title">Aide & conditions</div>
-      <p class="small muted"><a href="../aide.html">Centre d'aide</a> · <a href="../confidentialite.html">Confidentialité</a> · <a href="../nouveautes.html">Nouveautés</a> · Version <span id="ver">—</span></p></div></div>`;
-  }, after() { renderProfiles(); fetch("../version.json", { cache: "no-store" }).then((r) => r.json()).then((v) => { const e = $("ver"); if (e) e.textContent = v.version; }).catch(() => {}); } },
+      <p class="small muted">${DESKTOP ? `<a href="guide.html">Guide d’utilisation (F1)</a> · ` : ""}<a href="../aide.html">Centre d'aide</a> · <a href="../confidentialite.html">Confidentialité</a> · <a href="../nouveautes.html">Nouveautés</a> · Version <span id="ver">—</span></p></div></div>`;
+  }, after() { renderProfiles(); desktopAfter(); fetch("../version.json", { cache: "no-store" }).then((r) => r.json()).then((v) => { const e = $("ver"); if (e) e.textContent = v.version; }).catch(() => {}); } },
 
   notifications: { title: "Notifications", sub: true, render() {
     const all = notifications();
@@ -272,7 +276,7 @@ const SCREENS = {
     const notifState = !("Notification" in window) ? "indisponibles sur ce navigateur" : Notification.permission === "granted" ? "autorisées" : Notification.permission === "denied" ? "bloquées dans les réglages du navigateur" : "pas encore autorisées";
     return `
       <div class="section-title">Synchronisation</div>
-      <div class="card"><p class="small muted" style="margin-top:0">Un navigateur ne peut pas se connecter lui-même à Odin : tes données arrivent depuis l'extension ou l'app Android, par lien ou QR code.</p><a class="btn" href="import.html">Importer mes données</a></div>
+      <div class="card"><p class="small muted" style="margin-top:0">${DESKTOP ? "L’application se connecte elle-même à l’ENT (fenêtre de l’université) et se resynchronise à chaque ouverture. Utilise « Me reconnecter » si la session a expiré ou pour changer de personne." : "Un navigateur ne peut pas se connecter lui-même à Odin : tes données arrivent depuis l'extension ou l'app Android, par lien ou QR code."}</p>${DESKTOP ? `<button class="btn" type="button" data-act="desktopLogin">Me reconnecter à l’ENT</button>` : `<a class="btn" href="import.html">Importer mes données</a>`}</div>
       <div class="section-title">Notifications</div>
       <div class="card">
         <p class="small muted" style="margin-top:0">Notifications ${esc(notifState)}.${/iPhone|iPad/.test(navigator.userAgent) ? " Sur iPhone : app ajoutée à l'écran d'accueil, iOS 16.4 ou plus." : ""}</p>
@@ -290,7 +294,7 @@ const SCREENS = {
       <a class="btn secondary" href="../choose.html?tab=1">Changer de design</a>
       <a class="btn secondary" href="../settings.html">Tous les réglages de l'agenda</a>
       <div class="section-title">Mises à jour</div>
-      <div class="card"><p class="small muted" style="margin-top:0">L'app web se met à jour toute seule dès qu'elle est en ligne (dernière version publiée sur GitHub).</p><button class="btn secondary" type="button" data-act="update">Vérifier maintenant</button></div>
+      <div class="card"><p class="small muted" style="margin-top:0">${DESKTOP ? "L’application te prévient au démarrage quand une nouvelle version existe ; le téléchargement s’ouvre dans ton navigateur." : "L'app web se met à jour toute seule dès qu'elle est en ligne (dernière version publiée sur GitHub)."}</p><button class="btn secondary" type="button" data-act="update">Vérifier maintenant</button></div>
       <div class="section-title">À propos</div>
       <p class="small muted">Application non officielle, non affiliée à l'Université Clermont Auvergne. Tes données (emploi du temps, notes, absences, préférences) restent uniquement sur cet appareil : aucun serveur, aucune collecte.</p>`;
   } },
@@ -420,6 +424,7 @@ function showUpdateSheet(v, kind, since) {
   $("sheet").hidden = false; $("sheetBackdrop").hidden = false;
 }
 async function checkUpdates(manual) {
+  if (DESKTOP) return desktopCheckUpdate(manual);
   if (navigator.onLine === false) { if (manual) toast("Impossible de vérifier : pas de connexion"); return; }
   const v = await fetchVersion();
   if (!v) { if (manual) toast("Impossible de vérifier : pas de connexion"); return; }
@@ -467,7 +472,7 @@ async function renderProfiles(msg) {
   const box = $("profBox"); if (!box || !window.UCA_PROFILES) return;
   const r = await window.UCA_PROFILES.call({ action: "list" });
   if (!r.ok) { box.textContent = r.error; return; }
-  box.innerHTML = '<p class="small muted" style="margin-top:0">Chaque compte garde son emploi du temps, ses notes et ses absences à part. Importe les données de chaque personne depuis l’extension (lien, QR ou fichier). Aucun mot de passe n’est conservé.</p>'
+  box.innerHTML = '<p class="small muted" style="margin-top:0">Chaque compte garde son emploi du temps, ses notes et ses absences à part. ' + (DESKTOP ? 'Après l’ajout d’un compte, tu te connectes avec les identifiants de cette personne (la connexion précédente est fermée). Aucun mot de passe n’est conservé.' : 'Importe les données de chaque personne depuis l’extension (lien, QR ou fichier). Aucun mot de passe n’est conservé.') + '</p>'
     + r.list.map((p) => '<div class="prof-row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0"><b style="flex:1;min-width:120px;overflow-wrap:anywhere">' + esc(p.name) + (p.id === r.active ? ' · actif' : '') + '</b>'
       + (p.id === r.active ? '' : '<button class="btn secondary" type="button" data-act="profSwitch" data-id="' + esc(p.id) + '">Passer à ce compte</button>')
       + '<button class="btn secondary" type="button" data-act="profRename" data-id="' + esc(p.id) + '" data-name="' + esc(p.name) + '">Renommer</button>'
@@ -477,7 +482,7 @@ async function renderProfiles(msg) {
 }
 async function profileAction(act, el) {
   const P = window.UCA_PROFILES; let r;
-  if (act === "profAdd") { r = await P.call({ action: "add", name: ($("profNew") || {}).value }); if (r.ok) { toast("Compte ajouté : importe ses données"); location.href = "import.html"; return; } }
+  if (act === "profAdd") { r = await P.call({ action: "add", name: ($("profNew") || {}).value }); if (r.ok) { toast(DESKTOP ? "Compte ajouté : connecte-toi avec ses identifiants" : "Compte ajouté : importe ses données"); location.href = DESKTOP ? "bienvenue.html" : "import.html"; return; } }
   else if (act === "profSwitch") { r = await P.call({ action: "switch", id: el.dataset.id }); if (r.ok) { toast("Compte changé"); show(); return; } }
   else if (act === "profRename") { const n = prompt("Nouveau nom du compte", el.dataset.name || ""); if (n === null) return; r = await P.call({ action: "rename", id: el.dataset.id, name: n }); }
   else if (act === "profDelete") {
@@ -486,7 +491,76 @@ async function profileAction(act, el) {
   }
   renderProfiles(r && !r.ok ? r.error : "");
 }
+/* ============ Application de bureau : connexion, À propos, mises à jour, raccourcis ============ */
+function desktopBox() {
+  return `<div class="section-title">Application de bureau</div>
+      <div class="card"><p class="small muted" style="margin-top:0">Version <b id="deskVer">—</b> · <span id="deskOs"></span></p>
+        <button class="btn secondary" type="button" data-act="update">Rechercher une mise à jour</button>
+        <a class="btn secondary" href="guide.html">📘 Guide d’utilisation et astuces</a>
+        <a class="btn secondary" href="${ISSUES}" target="_blank" rel="noopener">Signaler un problème (GitHub)</a>
+        <p class="small muted" id="deskTip" style="margin-bottom:0"></p></div>`;
+}
+function desktopAfter() {
+  if (!DESKTOP) return;
+  window.AndroidUCA.appInfo().then((i) => {
+    if ($("deskVer")) $("deskVer").textContent = i.version;
+    if ($("deskOs")) $("deskOs").textContent = ({ windows: "Windows", linux: "Linux", macos: "macOS" }[i.os] || i.os) + " " + i.arch;
+  }).catch(() => {});
+  if ($("deskTip") && window.UCA_TIPS) $("deskTip").textContent = "💡 " + window.UCA_TIPS.pick(-1).text;
+}
+function desktopLogin() { toast("Fenêtre de connexion ouverte (cherche « Connexion UCA » dans la barre des tâches)"); chrome.runtime.sendMessage({ type: "UCA_SYNC_REQUEST", mode: "login" }); }
+async function desktopCheckUpdate(manual) {
+  let r;
+  try { r = await window.AndroidUCA.checkUpdate(); } catch (e) { if (manual) toast(String(e && e.message || e || "Impossible de vérifier la mise à jour")); return; }
+  if (r.available) {
+    if (!manual) { try { if (sessionStorage.getItem("uca_desk_upd") === r.latest) return; sessionStorage.setItem("uca_desk_upd", r.latest); } catch (e) { /* stockage indisponible */ } }
+    $("sheet").innerHTML = `<h2>Nouvelle version disponible (v${esc(r.latest)})</h2><p class="small muted">Tu utilises la v${esc(r.current)}. Le téléchargement s’ouvre dans ton navigateur ; lance ensuite le nouvel installateur par-dessus l’ancienne version (tes données sont conservées).</p>
+      <button class="btn" type="button" data-act="deskDownload" data-url="${esc(r.url)}" style="margin-top:12px">Télécharger</button><button class="btn secondary" type="button" data-act="closeSheet" style="margin-top:8px">Plus tard</button>`;
+    $("sheet").hidden = false; $("sheetBackdrop").hidden = false;
+  } else if (manual) toast("L’application est à jour (v" + r.current + ")");
+}
+if (DESKTOP) {
+  document.addEventListener("keydown", (e) => {
+    const t = e.target, typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+    if (e.key === "F1") { e.preventDefault(); location.href = "guide.html"; return; }
+    if (!e.ctrlKey || e.altKey || e.shiftKey || typing) return;
+    const tabs = { 1: "home", 2: "etudes", 3: "agenda", 4: "lieux", 5: "compte" };
+    if (tabs[e.key]) { e.preventDefault(); goTab(tabs[e.key]); }
+    else if (e.key === ",") { e.preventDefault(); stack.length = 0; open("preferences"); }
+  });
+}
+/* Visite rapide : une seule fois, après la première arrivée des données, une fois l'annonce de bienvenue refermée. */
+function desktopTour() {
+  if (!DESKTOP) return;
+  try { if (localStorage.getItem("uca_desk_tour_seen")) return; } catch (e) { return; }
+  let tries = 0;
+  const timer = setInterval(() => {
+    tries++;
+    let blocked = false;
+    try { const d = $("agendaFrame").contentDocument; blocked = !!(d && d.getElementById("ucaAnnoncesRoot")); } catch (e) { /* iframe pas prête */ }
+    if (blocked && tries < 40) return;
+    clearInterval(timer);
+    if (!$("sheet").hidden) return;
+    $("sheet").innerHTML = `<h2>Visite rapide</h2>
+      <ul class="tour" style="margin:0 0 6px;padding-left:20px;line-height:1.5">
+        <li><b>📅 Agenda</b> : change de vue (jour, semaine, mois) et clique un cours pour son détail.</li>
+        <li><b>📊 Notes</b> : le bouton « Notes » de l’agenda montre tes UE validées et le simulateur d’objectif.</li>
+        <li><b>🔔 Notifications</b> : la cloche en haut à droite garde les changements d’emploi du temps et les nouvelles notes.</li>
+        <li><b>🔑 Session expirée ?</b> Compte → « Me reconnecter à l’ENT ».</li>
+        <li><b>❓ Aide</b> : touche <b>F1</b>, ou Compte → Guide d’utilisation.</li>
+      </ul>
+      <button class="btn" type="button" data-act="deskTourOk" style="margin-top:12px">C’est parti</button>
+      <button class="btn secondary" type="button" data-act="deskTourGuide" style="margin-top:8px">Ouvrir le guide complet</button>`;
+    $("sheet").hidden = false; $("sheetBackdrop").hidden = false;
+    desktopTourDone();   // vue une fois : même fermée d’un clic à côté, elle ne revient pas
+  }, 1500);
+}
+function desktopTourDone() { try { localStorage.setItem("uca_desk_tour_seen", "1"); } catch (e) { /* stockage indisponible */ } }
 async function onAction(act, el) {
+  if (act === "deskTourOk") { desktopTourDone(); $("sheet").hidden = true; $("sheetBackdrop").hidden = true; return; }
+  if (act === "deskTourGuide") { desktopTourDone(); location.href = "guide.html"; return; }
+  if (act === "desktopLogin") return desktopLogin();
+  if (act === "deskDownload") { try { await window.AndroidUCA.openExternal(el.dataset.url); } catch (e) { toast("Lien refusé"); } return; }
   if (act.indexOf("prof") === 0) return profileAction(act, el);
   if (act === "mapsOk") { localStorage.setItem("uca_maps_consent", "1"); show(); }
   else if (act === "mapsNo") { localStorage.setItem("uca_maps_consent", "0"); el.closest(".card").remove(); }
@@ -580,6 +654,7 @@ document.addEventListener("change", async (e) => {
 $("backBtn").addEventListener("click", back);
 $("bellBtn").addEventListener("click", () => open("notifications"));
 $("menuBtn").addEventListener("click", () => { if (window.UCA_NAV) window.UCA_NAV.open(); });
+if (DESKTOP) $("menuBtn").hidden = true;   // le menu du site (pages web) n’a pas de sens dans l’application de bureau
 $("personBtn").addEventListener("click", () => goTab("compte"));
 $("sheetBackdrop").addEventListener("click", closeSheet);
 document.addEventListener("keydown", (e) => {
@@ -588,11 +663,15 @@ document.addEventListener("keydown", (e) => {
 });
 
 async function load() {
-  const keys = ["uca_events", "uca_edt_changes", "uca_notes_seen", "uca_my_groups", "uca_profile", "uca_last_sync", "uca_app_imported_at", "uca_session_expired", "uca_design", "uca_releve_notes", "uca_scales", "uca_tasks", "uca_absences", "uca_notes_history", "uca_annonces"];
+  const keys = ["uca_events", "uca_edt_changes", "uca_notes_seen", "uca_my_groups", "uca_profile", "uca_last_sync", "uca_app_imported_at", "uca_session_expired", "uca_design", "uca_releve_notes", "uca_scales", "uca_tasks", "uca_absences", "uca_simulation", "uca_notes_history", "uca_annonces"];
   data = await store.get(keys);
   data.settings = await UCA_getSettings();
   const stale = data.uca_last_sync && Date.now() - data.uca_last_sync > 3 * 86400000;
   $("sessionBanner").hidden = !(data.uca_session_expired || stale);
+  if (DESKTOP) $("sessionBanner").innerHTML = 'Session expirée ou données anciennes : <button type="button" class="linkbtn" data-act="desktopLogin">reconnecte-toi à l’ENT</button>.';
+  // Simulation (page « Synchroniser » du site) : on le dit en haut de chaque écran.
+  $("sessionBanner").classList.toggle("sim", !!data.uca_simulation);
+  if (data.uca_simulation) { $("sessionBanner").hidden = false; $("sessionBanner").innerHTML = '🧪 <b>Simulation</b> : ces données sont fictives. <a href="synchroniser.html">Gérer ou quitter la simulation</a>'; }
 }
 
 /* Le menu et la coque prennent l'aspect du design choisi (voir html[data-design] dans shell.css). */
@@ -602,7 +681,7 @@ function applyDesign(id) { document.documentElement.dataset.design = id; }
   const designs = await fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json()).catch(() => []);
   await load();
   // Premier lancement sans données : écran d'import, comme l'agenda (core/agenda.js) le fait déjà.
-  if (!(data.uca_events || []).length && !sessionStorage.getItem("uca_import_skip")) { location.replace("import.html"); return; }
+  if (!(data.uca_events || []).length && !sessionStorage.getItem("uca_import_skip")) { location.replace(DESKTOP ? "bienvenue.html" : "import.html"); return; }
   const d = designs.find((x) => x.id === data.uca_design);
   if (d) designFolder = d.folder;
   applyDesign(d ? d.id : "anime");
@@ -614,6 +693,7 @@ function applyDesign(id) { document.documentElement.dataset.design = id; }
   history.replaceState({ t: tab }, "", location.pathname + location.search + "#" + tab);
   show();
   checkUpdates(false);
+  desktopTour();
   chrome.storage.onChanged && chrome.storage.onChanged.addListener(async () => { await load(); { const dd = designs.find((x) => x.id === data.uca_design); if (dd) { designFolder = dd.folder; applyDesign(dd.id); } } if (current() !== "agenda") show(); else refreshBell(); });
 })();
 })();

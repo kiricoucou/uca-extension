@@ -731,9 +731,9 @@ function buildMobileMenu() {
   }
   m.appendChild(menuButton("mi", "🎨 Changer de design", () => { location.href = chrome.runtime.getURL("choose.html?change=1&tab=1"); }));
   m.appendChild(Object.assign(document.createElement("div"), { className: "msep" }));
-  if (window.UCA_APP && window.UCA_APP.extensionReady && !window.UCA_APP.demo && !window.AndroidUCA) m.appendChild(menuButton("mi", "📥 Importer mes données", () => { location.href = chrome.runtime.getURL("app/import.html"); }));
+  if (window.UCA_APP && !window.UCA_APP.demo && !window.AndroidUCA) m.appendChild(menuButton("mi", "📥 Importer mes données", () => { location.href = chrome.runtime.getURL("app/import.html"); }));
   if (window.AndroidUCA && sessionIsExpired) m.appendChild(menuButton("mi", "🔑 Se connecter (session expirée)", () => window.AndroidUCA.requestSync("login")));
-  m.appendChild(menuButton("mi msync primary", window.UCA_APP && !window.UCA_APP.extensionReady ? "📥 Importer mes données" : "🔄 Synchroniser Odin", triggerSync));
+  m.appendChild(menuButton("mi msync primary", window.UCA_APP && !window.UCA_APP.extensionReady ? "🔄 Synchroniser" : "🔄 Synchroniser Odin", triggerSync));
   const r = $("menuBtn").getBoundingClientRect();
   m.style.top = (r.bottom + 6) + "px"; m.style.left = r.left + "px";
 }
@@ -1448,7 +1448,7 @@ function setScale(key, value) {
 .note-val.sc-note-ask,.notes-table td.note.note-val.sc-note-ask,.np-mat .sc-note-ask{color:var(--sc-ask,#a78bfa)!important;font-weight:800}
 .note-val.sc-note-done,.notes-table td.note.note-val.sc-note-done,.np-mat .sc-note-done{color:var(--sc-done,#f472b6)!important;font-weight:800}
 .notes-avg .na-lbl,.notes-avg .na-val{white-space:nowrap}
-.ue-count{display:inline-block;white-space:nowrap;font-weight:800;line-height:1.45;padding:0 9px;border-radius:999px;background:#0f172a;color:#f8fafc}.ue-count .ue-ok{color:#4ade80}.ue-count .ue-ko{color:#f87171;margin-left:.5em}
+.ue-count{display:inline-block;white-space:nowrap;font-weight:800;line-height:1.45;padding:0 9px;border-radius:999px;background:#e2e8f0;color:#0f172a;border:1px solid rgba(15,23,42,.14)}.ue-count .ue-ok{color:#166534}.ue-count .ue-ko{color:#b91c1c;margin-left:.5em}.ue-count.ue-s-all{background:#dcfce7;border-color:#86efac}.ue-count.ue-s-more{background:#fef9c3;border-color:#fde047}.ue-count.ue-s-eq{background:#ffedd5;border-color:#fdba74}.ue-count.ue-s-less{background:#fee2e2;border-color:#fca5a5}.ue-count.ue-s-all .ue-ok,.ue-count.ue-s-more .ue-ok,.ue-count.ue-s-eq .ue-ok,.ue-count.ue-s-less .ue-ok{color:#166534}.ue-count.ue-s-all .ue-ko,.ue-count.ue-s-more .ue-ko,.ue-count.ue-s-eq .ue-ko,.ue-count.ue-s-less .ue-ko{color:#b91c1c}
 .notes-avg-badge:has(.ue-count){background:transparent!important;border:0!important;padding:0!important;margin-left:4px!important}.notes-avg-badge .ue-count,.notes-avg-inline .ue-count{font-size:.92em;padding:0 7px}.notes-avg-badge .ue-ko{margin-left:.3em}`;
   document.head.appendChild(st);
 })();
@@ -1530,7 +1530,8 @@ const matiereEffectiveNote = UCA_GRADES.matiereNote;
 const ueEffectiveNote = UCA_GRADES.ueNote;
 function generalAverage() { return UCA_GRADES.generalAvg(releveNotes); }
 /* Nombre d'UE validées / non validées, affiché à la place de la moyenne générale. */
-function ueCountHtml(v) { return `<span class="ue-count"><span class="ue-ok" title="UE validées">✓ ${v.ok}</span><span class="ue-ko" title="UE non validées">✗ ${v.ko}</span></span>`; }
+function ueCountState(v) { return v.ko === 0 ? "ue-s-all" : v.ok === v.ko ? "ue-s-eq" : v.ok > v.ko ? "ue-s-more" : "ue-s-less"; }
+function ueCountHtml(v) { return `<span class="ue-count ${ueCountState(v)}"><span class="ue-ok" title="UE validées">✓ ${v.ok}</span><span class="ue-ko" title="UE non validées">✗ ${v.ko}</span></span>`; }
 function ueCountLabel(v) { return `${v.ok} UE validée${v.ok > 1 ? "s" : ""}, ${v.ko} non validée${v.ko > 1 ? "s" : ""}`; }
 
 
@@ -3767,18 +3768,23 @@ if (window.UCA_APP) {
     }
     syncBtn.title = importer ? "Importer les données depuis l'extension de l'ordinateur" : "Synchroniser avec Odin";
   };
-  setSyncLabel(!window.UCA_APP.extensionReady);
+  // Sans extension, « Synchroniser » ouvre la page qui propose l'extension, l'application ou la simulation (core/env.js).
+  setSyncLabel(false);
+  if (!window.UCA_APP.demo && !window.AndroidUCA) syncBtn.title = window.UCA_APP.extensionReady ? "Synchroniser avec Odin" : "Synchroniser : extension, application ou simulation";
+  // On garde toujours un bouton Importer (lien, QR ou fichier .ucasync) à côté de « Synchroniser ».
+  const addImportBtn = () => {
+    if ($("appImportBtn") || isMobileUI() || window.UCA_APP.demo || window.AndroidUCA) return;
+    const imp = document.createElement("button");
+    imp.id = "appImportBtn"; imp.type = "button"; imp.className = syncBtn.className.replace("primary", "").trim() + " mobile-hide-zoom";
+    imp.innerHTML = D.icon("export") + "Importer";
+    imp.title = "Importer un lien, un QR ou un fichier .ucasync";
+    imp.addEventListener("click", () => { location.href = chrome.runtime.getURL("app/import.html"); });
+    syncBtn.before(imp);
+  };
+  addImportBtn();
   window.addEventListener("uca-extension-ready", () => {
     setSyncLabel(false);
-    // "Synchroniser" passe par l'extension : on garde quand même un bouton Importer (lien/QR/fichier).
-    if (!$("appImportBtn") && !isMobileUI()) {
-      const imp = document.createElement("button");
-      imp.id = "appImportBtn"; imp.type = "button"; imp.className = syncBtn.className.replace("primary", "").trim() + " mobile-hide-zoom";
-      imp.innerHTML = D.icon("export") + "Importer";
-      imp.title = "Importer un lien, un QR ou un fichier .ucasync";
-      imp.addEventListener("click", () => { location.href = chrome.runtime.getURL("app/import.html"); });
-      syncBtn.before(imp);
-    }
+    addImportBtn();
     // Synchro automatique si la dernière date de plus que le réglage "synchro auto" (0 = jamais).
     chrome.storage.local.get("uca_last_sync", (d) => {
       const hours = settings.autoSyncHours;

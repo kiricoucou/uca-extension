@@ -46,6 +46,22 @@
     notifyChanges: (json) => { invoke("notify_changes", { json }).catch(() => {}); },
     notifyMoodle: (count) => { invoke("notify_moodle", { count }).catch(() => {}); },
 
+    // ---- Déconnexion (core/logout.js, plateforme « android » = pont natif) : ferme la connexion de la
+    //      fenêtre de travail ; { wipe, a2f } -> avec ou sans effacement, avec ou sans A2F redemandée ----
+    requestLogout: (json) => { invoke("request_logout", { json: json || "{}" }).catch(() => {}); },
+
+    // ---- Emploi du temps de la classe (ADE) : pas encore porté sur ordinateur, on le dit clairement ----
+    requestClass: () => {
+      window.postMessage({ source: "uca-extension", type: "UCA_CLASS_RESULT", ok: false,
+        error: "L'emploi du temps de toute la classe n'est pas encore disponible dans l'application de bureau. Utilise l'extension du navigateur ou l'application Android." }, "*");
+    },
+
+    // ---- Spécifique à l'application de bureau (aide, À propos, mises à jour, liens) ----
+    desktop: true,
+    appInfo: () => invoke("app_info"),
+    checkUpdate: () => invoke("check_update"),
+    openExternal: (url) => invoke("open_external", { url: String(url || "") }),
+
     // ---- Mise à jour / design : pas d'action native nécessaire (le design est juste mémorisé) ----
     onDesignChanged: () => {},
   };

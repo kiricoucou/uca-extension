@@ -38,11 +38,12 @@ fn host_of(url: &str) -> String {
 }
 
 /// Navigue vers `url`. Si la session est encore valide, la page Odin est directement atteinte.
-/// Si la page est redirigée vers le CAS (ent.uca.fr), la fenêtre de connexion s'ouvre pour que
-/// l'utilisateur s'identifie (identifiants + 2FA Trustbuilder). Dès que la connexion aboutit et
-/// revient sur odin.iut.uca.fr, la fenêtre se referme automatiquement et la navigation vers `url`
-/// est complétée.
-async fn reach_odin_page(app: &AppHandle, url: &str) -> Result<String, &'static str> {
+/// Si la page est redirigée vers le CAS (ent.uca.fr) : en synchro silencieuse (`interactive` faux, ce qui est le cas à
+/// chaque ouverture de l'application), AUCUNE fenêtre ne s'ouvre, on signale seulement que la session a expiré (comme
+/// l'extension en arrière-plan et l'application Android) ; sur demande explicite (`interactive` vrai), la fenêtre de
+/// connexion s'ouvre pour que la personne s'identifie (identifiants + double authentification). Dès que la connexion
+/// aboutit et revient sur odin.iut.uca.fr, la fenêtre se referme automatiquement et la navigation vers `url` est complétée.
+async fn reach_odin_page(app: &AppHandle, url: &str, interactive: bool, gen: u64) -> Result<String, &'static str> {
     let win = worker::get_or_create(app, false).map_err(|_| "fenêtre indisponible")?;
     let landed = worker::navigate_and_wait(app, &win, url, Duration::from_secs(30))
         .await
@@ -54,8 +55,11 @@ async fn reach_odin_page(app: &AppHandle, url: &str) -> Result<String, &'static 
     }
 
     if host == "ent.uca.fr" {
+        if !interactive {
+            return Err("session expirée");
+        }
         // Redirigé vers le CAS : affichage de la fenêtre et attente de la fin de connexion
-        worker::wait_for_login(app, &win, Duration::from_secs(600), |u| {
+        worker::wait_for_login(app, &win, Duration::from_secs(600), gen, |u| {
             host_of(u) == "odin.iut.uca.fr"
         })
         .await?;
@@ -70,10 +74,10 @@ async fn reach_odin_page(app: &AppHandle, url: &str) -> Result<String, &'static 
     Err("domaine inattendu")
 }
 
-async fn read_text(app: &AppHandle, ready: impl Fn(&str) -> bool) -> Option<String> {
+async fn read_text(app: &AppHandle, gen: u64, ready: impl Fn(&str) -> bool) -> Option<String> {
     let win = worker::get_or_create(app, false).ok()?;
     let js = worker::extract_and_report_js();
-    let raw = worker::poll_until(app, &win, &js, 35, Duration::from_millis(800), |raw| {
+    let raw = worker::poll_until(app, &win, &js, 25, Duration::from_millis(800), gen, |raw| {
         serde_json::from_str::<String>(raw)
             .map(|t| is_maintenance(&t) || ready(&t))
             .unwrap_or(false)
@@ -85,25 +89,48 @@ async fn read_text(app: &AppHandle, ready: impl Fn(&str) -> bool) -> Option<Stri
 /// `mode` : "resync" (synchro en arrière-plan) ou "login" (l'utilisateur a explicitement demandé à se connecter).
 #[tauri::command]
 pub async fn request_sync(app: AppHandle, state: tauri::State<'_, AppState>, mode: String) -> Result<(), String> {
+    if mode == "login" {
+        state.cancel_all();   // une demande explicite passe avant toute synchro de fond en cours
+    }
+    crate::state::dlog(&format!("request_sync({mode}) demandé"));
     let _guard = state.worker_busy.lock().await;
+    let gen = state.gen();
+    crate::state::dlog(&format!("request_sync({mode}) verrou pris, gen={gen}"));
 
     if mode == "login" {
+        // Demande explicite de connexion (autre personne, session expirée) : on ferme d'abord toute connexion
+        // gardée par la fenêtre de travail, sinon le CAS reconnecterait en silence la personne d'avant
+        // au lieu d'afficher le formulaire (même correction que dans l'extension, background.js).
+        let cleared = crate::session::clear_worker_session(&app, true);
+        crate::state::dlog(&format!("cookies effacés : {cleared:?}"));
         // Demande explicite de connexion : on ouvre directement la page CAS pour l'utilisateur
         let win = worker::get_or_create(&app, true).map_err(|e| e.to_string())?;
         let _ = win.navigate(url::Url::parse(CAS_URL).map_err(|e| e.to_string())?);
-        let login_res = worker::wait_for_login(&app, &win, Duration::from_secs(600), |u| {
+        crate::state::dlog("fenêtre de connexion affichée, navigation vers le CAS");
+        let login_res = worker::wait_for_login(&app, &win, Duration::from_secs(600), gen, |u| {
             host_of(u) == "odin.iut.uca.fr"
         })
         .await;
 
         if let Err(e) = login_res {
+            if worker::is_cancelled(&app, gen) {
+                return Ok(());   // remplacée par une demande plus récente : elle s'occupe de tout
+            }
             worker::deliver(&app, json!({ "type": "UCA_SESSION_STATE", "expired": true }));
             worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": format!("Connexion non aboutie ({e}).") }));
             return Ok(());
         }
     }
 
-    match reach_odin_page(&app, EDT_URL).await {
+    let reached = reach_odin_page(&app, EDT_URL, mode == "login", gen).await;
+    if worker::is_cancelled(&app, gen) {
+        return Ok(());
+    }
+    match reached {
+        Err("session expirée") => {
+            worker::deliver(&app, json!({ "type": "UCA_SESSION_STATE", "expired": true }));
+            worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "silent": true, "error": "Session ENT expirée : clique sur « Me reconnecter » pour la rouvrir." }));
+        }
         Err(e) if e.contains("annulée") || e.contains("dépassé") || e.contains("non terminée") => {
             worker::deliver(&app, json!({ "type": "UCA_SESSION_STATE", "expired": true }));
             worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": format!("Connexion Odin interrompue ({e}).") }));
@@ -112,7 +139,10 @@ pub async fn request_sync(app: AppHandle, state: tauri::State<'_, AppState>, mod
             worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": format!("Odin injoignable ({e}).") }));
         }
         Ok(_) => {
-            let text = read_text(&app, looks_like_schedule).await.unwrap_or_default();
+            let text = read_text(&app, gen, looks_like_schedule).await.unwrap_or_default();
+            if worker::is_cancelled(&app, gen) {
+                return Ok(());
+            }
             if is_maintenance(&text) {
                 worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": "Site Odin en maintenance. Réessaie plus tard." }));
             } else if !looks_like_schedule(&text) {
@@ -121,23 +151,26 @@ pub async fn request_sync(app: AppHandle, state: tauri::State<'_, AppState>, mod
                 worker::deliver(&app, json!({ "type": "UCA_SESSION_STATE", "expired": false }));
                 worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": true, "text": text, "silent": true }));
             }
-            sync_absences_and_notes(&app).await;
+            sync_absences_and_notes(&app, gen).await;
         }
     }
     Ok(())
 }
 
-async fn sync_absences_and_notes(app: &AppHandle) {
-    if reach_odin_page(app, ABSENCES_URL).await.is_ok() {
-        if let Some(text) = read_text(app, looks_like_absences).await {
-            if !is_maintenance(&text) {
+async fn sync_absences_and_notes(app: &AppHandle, gen: u64) {
+    if reach_odin_page(app, ABSENCES_URL, false, gen).await.is_ok() {
+        if let Some(text) = read_text(app, gen, looks_like_absences).await {
+            if !worker::is_cancelled(app, gen) && !is_maintenance(&text) {
                 worker::deliver(app, json!({ "type": "UCA_ABSENCES_RESULT", "ok": true, "text": text, "sync": chrono::Local::now().to_rfc3339() }));
             }
         }
     }
-    if reach_odin_page(app, NOTES_URL).await.is_ok() {
-        if let Some(text) = read_text(app, looks_like_notes).await {
-            if !is_maintenance(&text) {
+    if worker::is_cancelled(app, gen) {
+        return;
+    }
+    if reach_odin_page(app, NOTES_URL, false, gen).await.is_ok() {
+        if let Some(text) = read_text(app, gen, looks_like_notes).await {
+            if !worker::is_cancelled(app, gen) && !is_maintenance(&text) {
                 worker::deliver(app, json!({ "type": "UCA_NOTES_RESULT", "ok": true, "text": text, "sync": chrono::Local::now().to_rfc3339() }));
             }
         }

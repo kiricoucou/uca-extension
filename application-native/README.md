@@ -37,18 +37,32 @@ lecture se fait ensuite sur le texte ou le DOM de la page, exactement comme le f
 `background.js` (l'extension) ou `UcaSync.kt`/`UcaMoodle.kt` (l'app Android) — ports directs
 de la même logique, pas une nouvelle façon de faire.
 
-## État au 2026-11-29 (premier jet, Windows)
+## État au 2026-12-02 (version 1.0.0, Windows)
 
-Fait : fenêtre principale (app/shell.html, donc tous les onglets : Accueil, Études, Agenda,
-Lieux, Compte), garde des données sur disque, emploi du temps/notes/absences Odin, notes
-Moodle (recherche et connexion), notifications système, mise à jour automatique (même
-format `version.json` que l'extension/APK).
+Fait, et vérifié sur le vrai .exe par `tests/native_windows.py` (voir `windows/README.md`) :
 
-Pas encore fait (prochaines étapes, à affiner après le premier essai Windows) : widgets,
-transfert par QR depuis cette fenêtre (l'import par lien/fichier marche déjà, c'est la même
-page web), emploi du temps de la classe (ADE), messagerie Zimbra. Compilation Linux/macOS :
-voir `linux/README.md` et `macos/README.md`.
+- **Accueil de connexion** (`app/bienvenue.html`) au premier lancement : un bouton, trois étapes, astuces, liens d'aide.
+- **Connexion** dans une vraie fenêtre de l'ENT (CAS) ; synchro silencieuse à chaque ouverture, **sans fenêtre** quand la
+  session a expiré (un message demande de se reconnecter) ; une demande explicite (« Me reconnecter », déconnexion) annule
+  toute synchro de fond en cours.
+- **Se connecter avec une autre personne** : la connexion précédente est fermée (cookies supprimés) avant d'afficher le
+  formulaire, sans toucher au stockage de l'application.
+- **Déconnexion** (`core/logout.js`) : sans A2F (cookies Odin et Moodle supprimés, ENT gardé), avec A2F (tous les cookies),
+  tout supprimer (la garde des données aussi).
+- **Guide d'utilisation** (`app/guide.html`, touche F1), astuces (`app/tips.js`), raccourcis Ctrl+1 à 5, section
+  « Application de bureau » dans Compte (version, mise à jour, signalement).
+- **Liens externes** toujours dans le navigateur par défaut (jamais dans l'application), liste fermée de schémas.
+- **Téléchargements** (.ics, sauvegardes) dans Téléchargements, sans écraser, avec notification.
+- **Instance unique**, **CSP**, capacités Tauri réduites (la fenêtre de connexion n'a aucun droit sur l'application).
+- **Mise à jour** : « Rechercher une mise à jour » compare à `version.json` (`desktop_version`, `desktop_windows_url`…) ;
+  rien n'est annoncé tant que ces clés ne sont pas publiées.
 
-Rien n'est signé (aucun certificat pour l'instant, sur ta demande) : Windows affichera
-l'avertissement SmartScreen, macOS bloquera l'app par défaut (clic droit → Ouvrir pour la
-première fois).
+Pas encore fait : widgets, emploi du temps de la classe (ADE : message clair), messagerie Zimbra intégrée (lien vers le
+navigateur), compilation et essai Linux/macOS (voir `linux/README.md` et `macos/README.md`), signature des installateurs.
+
+Jamais testé de bout en bout : la lecture d'Odin et de Moodle AVEC de vrais identifiants (la connexion elle-même ne peut pas
+être automatisée : mot de passe et double authentification restent à la personne). Les analyseurs de texte sont ceux de
+l'extension, déjà couverts par `tests/scrape.py`.
+
+Rien n'est signé (aucun certificat pour l'instant) : Windows affichera l'avertissement SmartScreen, macOS bloquera l'app par
+défaut (clic droit → Ouvrir pour la première fois).

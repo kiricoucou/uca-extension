@@ -39,6 +39,7 @@
       "core/ade.js",
       "core/activity.js",
       "core/edtdiff.js",
+      "core/integrity.js",
       "background.js"
     ]
   },

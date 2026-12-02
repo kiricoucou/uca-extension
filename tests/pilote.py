@@ -77,16 +77,16 @@ def windows():
             # reproduit Windows : %1 remplacé par le lien dans la commande enregistrée, sans interpréteur de commandes
             return subprocess.run(command.replace("%1", link), env=dict(env, **(extra or {})), capture_output=True, stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", timeout=240)
 
-        for link, expected in (("uca-maj:chrome", "[/browser chrome]"), ("uca-maj://edge/", "[/browser edge]"), ("uca-maj:firefox", "[/browser firefox]")):
+        for link, expected in (("uca-maj:chrome", "[/terminal /browser chrome]"), ("uca-maj://edge/", "[/terminal /browser edge]"), ("uca-maj:firefox", "[/terminal /browser firefox]")):
             out = open_link(link, {"MYUCA_DRYRUN": "1"}).stdout.strip()
             check(f"Windows : {link} -> {expected}", out == expected, out)
         ident = "abcdefghijklmnopabcdefghijklmnop"
         out = open_link("uca-maj:chrome/" + ident, {"MYUCA_DRYRUN": "1"}).stdout.strip()
-        check("Windows : le lien transmet l'identifiant de l'extension (32 lettres a-p)", out == "[/browser chrome /id " + ident + "]", out)
+        check("Windows : le lien transmet l'identifiant de l'extension (32 lettres a-p)", out == "[/terminal /browser chrome /id " + ident + "]", out)
         out = open_link("uca-maj:chrome/" + ident[:-1] + "z", {"MYUCA_DRYRUN": "1"}).stdout.strip()
-        check("Windows : identifiant de forme incorrecte : rien n'est transmis", out == "[]", out)
+        check("Windows : identifiant de forme incorrecte : rien n'est transmis", out == "[/terminal]", out)
         outs = {link: open_link(link, {"MYUCA_DRYRUN": "1"}).stdout.strip() for link in BAD_LINKS}
-        check("Windows : un lien piégé ne transmet rien (et aucun lien ne peut demander le mode sans fenêtre)", all(o == "[]" for o in outs.values()), str(outs))
+        check("Windows : un lien piégé ne transmet rien (et aucun lien ne peut demander le mode sans fenêtre)", all(o == "[/terminal]" for o in outs.values()), str(outs))
         old_extension(ext)
         # MYUCA_AUTO : remplace ici le clic sur « Valider » dans les fenêtres que le pilote affiche en vrai.
         r = open_link("uca-maj:chrome", {"MYUCA_AUTO": "1", "MYUCA_NOPAUSE": "1"})

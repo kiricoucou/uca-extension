@@ -1,0 +1,11 @@
+{
+  "windows": {
+    "1.0": "f3813e152936a73384e2e104206ecf9a8df3d27031d87d19cef140f0560455ea"
+  },
+  "mac": {
+    "1.0": "8fd4bb7a6ab73421bef5d0fceacd11db0ef07a1e2e6d947835c9cfe320139ce1"
+  },
+  "linux": {
+    "2.0": "127af0aca2d3d568c31a7de1e7e6ad7954c798c3b53a051e1acf662910cf1f0c"
+  }
+}

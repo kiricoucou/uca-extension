@@ -1,0 +1,104 @@
+/* Contrôle d'intégrité de l'extension : détecte une extension dont les fichiers ne sont pas ceux publiés par le projet
+   (par exemple le numéro de version de manifest.json modifié à la main pour échapper à la mise à jour obligatoire).
+
+   Trois barrières, de la plus simple à la plus solide :
+   1. BUILD, la version écrite DANS le code (ici), doit être égale à celle de manifest.json. Changer seulement le manifeste
+      ne trompe plus rien : la version réelle est celle du code, et la différence est signalée.
+   2. Le projet publie extension/integrity.json (empreinte SHA-256 de chaque fichier de chaque paquet) avec sa signature :
+      la clé privée du projet seule peut la produire, personne ne peut donc fabriquer une fausse liste.
+   3. Si la version du code est la dernière publiée, les fichiers du dossier doivent avoir exactement ces empreintes ;
+      sinon l'extension est « modifiée » et reste verrouillée (core/updategate.js) jusqu'à la réinstallation officielle.
+   Les mêmes contrôles tournent dans le service worker (background.js) ET dans chaque page (updategate.js) : en retirer un
+   ne suffit pas. Une extension modifiée à la main peut toujours retirer ces contrôles de SON dossier : ce que cela garantit,
+   c'est qu'aucune modification n'est invisible pour le projet (version.json, signatures) ni pour l'utilisateur de bonne foi.
+   Panne de réseau, paquet de magasin ou copie de développement (uca_dev) : aucun blocage. */
+(function (root) {
+"use strict";
+
+const BUILD = "1.47.10";
+const LIST_URL = "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/extension/integrity.json";
+const PUBLIC_KEY = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAonKu45jPQjfHM+Cd9QAjIvEnRkG3SJP1W88Ok0OLyWR7K7DlwVxBPxz1WhEeKrNWyVVf5blUe4+4iiU9gLVDo55T+k8oVp3x14sblS09oN7QE/dTKeGS3GfKF0oTYZAcAwlj6BQadjfyAhf98rimDdt8EdyCGzEO5+yyxVsCwIkBlzvbCPAZvzQWioIzY4hhuYGaYGNpqTnGWnb2BjGOWCsgEGJLFqWknSvkdHEmh+jZQBzGYGmXhetAeJHe4yAw5SaTsi92P9FwFJ46C1+ICnVI/7QnpBYp6pDJ93biCpOoiyICRTcnhTDKtV2gc3REw1paQAauM03nyHGo8b33UQIDAQAB";
+const RESULT = "uca_integrity", CACHE = "uca_integrity_list";
+const FULL_EVERY_MS = 6 * 3600 * 1000;
+
+function cmp(a, b) {
+  const pa = String(a).split(".").map((n) => parseInt(n, 10) || 0), pb = String(b).split(".").map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const x = pa[i] || 0, y = pb[i] || 0; if (x !== y) return x - y; }
+  return 0;
+}
+const b64bytes = (s) => { const bin = atob(String(s || "").trim()), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; };
+const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+const sha256 = async (buf) => hex(await crypto.subtle.digest("SHA-256", buf));
+const get = (k) => new Promise((ok) => chrome.storage.local.get(k, ok));
+const set = (o) => new Promise((ok) => chrome.storage.local.set(o, ok));
+
+/* La version qui compte pour décider d'une mise à jour : la plus ancienne des deux (manifeste, code). */
+function effectiveVersion() { const m = chrome.runtime.getManifest().version; return cmp(m, BUILD) < 0 ? m : BUILD; }
+function manifestMismatch() { return chrome.runtime.getManifest().version !== BUILD; }
+
+/* Vrai seulement si sigB64 est une signature valable de buf par la clé du projet (message « UCA-EXT-PKG-V1:<sha256> »). */
+async function verify(buf, sigB64) {
+  try {
+    const key = await crypto.subtle.importKey("spki", b64bytes(PUBLIC_KEY), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    const msg = new TextEncoder().encode("UCA-EXT-PKG-V1:" + (await sha256(buf)));
+    return await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64bytes(sigB64), msg);
+  } catch (e) { return false; }
+}
+async function parseSigned(text, sig) {
+  if (!text || !sig || !(await verify(new TextEncoder().encode(text), sig))) return null;
+  try { const l = JSON.parse(text); return l && l.version && l.packages ? l : null; } catch (e) { return null; }
+}
+/* Liste signée la plus récente : publiée (réseau, service worker seulement : les pages n'ont pas le droit d'hôte) sinon gardée. */
+async function loadList(allowNetwork) {
+  if (allowNetwork) {
+    try {
+      const q = "?t=" + Date.now();
+      const [a, b] = await Promise.all([fetch(LIST_URL + q, { cache: "no-store" }), fetch(LIST_URL + ".sig" + q, { cache: "no-store" })]);
+      if (a.ok && b.ok) {
+        const text = await a.text(), sig = (await b.text()).trim(), list = await parseSigned(text, sig);
+        if (list) { await set({ [CACHE]: { text, sig, at: Date.now() } }); return list; }
+      }
+    } catch (e) { /* hors ligne : on garde la liste connue */ }
+  }
+  const c = (await get(CACHE))[CACHE];
+  return c ? parseSigned(c.text, c.sig) : null;
+}
+async function localHash(path) {
+  try { const r = await fetch(chrome.runtime.getURL(path), { cache: "no-store" }); return r.ok ? await sha256(await r.arrayBuffer()) : null; } catch (e) { return null; }
+}
+
+/* Contrôle complet (réseau + tous les fichiers) ou rapide (liste gardée + fichiers sentinelles) -> résultat rangé dans uca_integrity. */
+async function run(opts) {
+  opts = opts || {};
+  const d = await get([RESULT, "uca_dev", "uca_store_build"]);
+  const prev = d[RESULT] || null;
+  const res = { at: Date.now(), fullAt: prev && prev.fullAt || 0, build: BUILD, manifest: chrome.runtime.getManifest().version, version: prev && prev.version || null, checked: false, tampered: false, reasons: [], files: [] };
+  if (d.uca_store_build || d.uca_dev) { res.skipped = true; await set({ [RESULT]: res }); return res; }
+  if (manifestMismatch()) res.reasons.push("Le numéro de version de manifest.json (" + res.manifest + ") ne correspond pas à celui du code (" + BUILD + ").");
+  const full = !!opts.full || !res.fullAt || Date.now() - res.fullAt > FULL_EVERY_MS;
+  const list = await loadList(!!opts.network);
+  if (list) {
+    res.version = list.version;
+    if (cmp(BUILD, list.version) === 0) {
+      const name = chrome.runtime.getManifest().browser_specific_settings ? "firefox" : "chrome";
+      const files = list.packages[name] || {};
+      const paths = full || !Array.isArray(list.guard) ? Object.keys(files) : list.guard.filter((p) => files[p]);
+      res.checked = true;
+      for (const p of paths) {
+        const h = await localHash(p);
+        if (h !== files[p]) res.files.push(p);
+      }
+      if (full) res.fullAt = Date.now();
+      if (res.files.length) res.reasons.push(res.files.length + " fichier(s) ne correspondent pas à la version " + BUILD + " publiée : " + res.files.slice(0, 4).join(", ") + (res.files.length > 4 ? "…" : "") + ".");
+    }
+  } else if (prev && prev.tampered && !prev.reasons.every((r) => /manifest\.json/.test(r))) {
+    // Liste introuvable (hors ligne) : un constat déjà fait n'est pas effacé par une simple panne de réseau.
+    res.files = prev.files || []; res.reasons = res.reasons.concat((prev.reasons || []).filter((r) => !/manifest\.json/.test(r))); res.checked = !!prev.checked;
+  }
+  res.tampered = res.reasons.length > 0;
+  await set({ [RESULT]: res });
+  return res;
+}
+
+root.UCA_INTEGRITY = { BUILD, LIST_URL, cmp, effectiveVersion, manifestMismatch, verify, loadList, run, RESULT };
+})(typeof self !== "undefined" ? self : window);

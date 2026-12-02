@@ -60,7 +60,7 @@ def main():
             check("la fiche est à droite du menu (bureau)", card[0] and card[1], str(card))
             with pg.expect_download() as dl:
                 pg.click("#osDl")
-            check("clic sur le bouton : téléchargement de install-linux.sh", dl.value.suggested_filename == "install-linux.sh", dl.value.suggested_filename)
+            check("clic sur le bouton : téléchargement sous le nom avec la version (install-linux-v2.0.sh)", dl.value.suggested_filename == "install-linux-v2.0.sh", dl.value.suggested_filename)
             # clavier
             pg.focus("#osBtn"); pg.keyboard.press("ArrowDown"); pg.wait_for_timeout(100)
             check("clavier : flèche bas ouvre le menu", pg.is_visible("#osList"))
@@ -73,6 +73,12 @@ def main():
             check("clic ailleurs ferme le menu", pg.is_hidden("#osList"))
             pg.click("#osBtn"); pg.click("#os-mac"); pg.wait_for_timeout(250)
             check("macOS : bon fichier .command", pg.get_attribute("#osDl", "href") == "extension/installer-mac.command")
+            names = {}
+            for os_id in ("windows", "mac", "linux"):
+                pg.click("#osBtn"); pg.click("#os-" + os_id); pg.wait_for_timeout(200)
+                names[os_id] = pg.get_attribute("#osDl", "download")
+            check("les trois installateurs se téléchargent sous un nom AVEC la version (installer-windows-vX.bat, installer-mac-vX.command, install-linux-vX.sh)",
+                  all(__import__("re").fullmatch(r, names[k] or "") for k, r in (("windows", r"installer-windows-v\d+\.\d+\.bat"), ("mac", r"installer-mac-v\d+\.\d+\.command"), ("linux", r"install-linux-v\d+\.\d+\.sh"))), str(names))
             for f in ("installer-windows.bat", "installer-mac.command", "install-linux.sh"):
                 check(f"{f} servi par le site", pg.request.get(base.replace("installation.html", "extension/" + f)).status == 200)
             ctx.close()

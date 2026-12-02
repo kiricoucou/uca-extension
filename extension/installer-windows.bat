@@ -1,7 +1,9 @@
 @echo off
 setlocal EnableExtensions
 chcp 65001 >nul
-title Installateur My UCA (cmd)
+rem  Version de l'installateur : a monter a chaque changement de ce fichier (elle figure dans le nom du fichier telecharge).
+set "UCA_INSTALLER_VERSION=1.0"
+title Installateur My UCA - version %UCA_INSTALLER_VERSION%
 rem ----------------------------------------------------------------------------------------------
 rem  Installateur graphique de l'extension My UCA pour Windows (Chrome, Edge, Brave, Vivaldi, Firefox).
 rem  - Double-clique ce fichier : une fenetre s'ouvre (dossier, navigateurs, barre de progression).
@@ -101,7 +103,7 @@ function Get-FirefoxProfile {
 
 # ---------------------------------------------------------------- fenetre
 $form = New-Object System.Windows.Forms.Form
-$form.Text = 'Installateur My UCA'
+$form.Text = 'Installateur My UCA - version ' + $env:UCA_INSTALLER_VERSION
 $form.ClientSize = New-Object System.Drawing.Size(640, 470)
 $form.StartPosition = 'CenterScreen'
 $form.FormBorderStyle = 'FixedDialog'; $form.MaximizeBox = $false

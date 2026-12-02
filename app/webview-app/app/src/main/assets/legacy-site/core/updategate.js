@@ -4,16 +4,31 @@
    Résistant : l'état est recalculé à chaque chargement / retour sur la page / changement du stockage depuis la
    version installée (chrome.runtime.getManifest) et la dernière version connue, jamais depuis un « ignoré » ; si la
    fenêtre est retirée du DOM elle est remise, le reste de la page reste inerte (inert + aria-hidden).
-   Inactif dans l'app web / l'APK (window.UCA_APP) et dans les paquets des magasins (uca_store_build). */
+   Inactif dans l'app web / l'APK (window.UCA_APP) et dans les paquets des magasins (uca_store_build).
+   Deux autres causes de verrouillage, voir core/integrity.js : une extension MODIFIÉE (numéro de version de manifest.json
+   changé à la main, fichiers différents de ceux publiés : la version réelle est celle du code, pas celle du manifeste) et un
+   pilote de mise à jour FERMÉ avant la fin (le pilote écrit pilote-en-cours.json dans le dossier : s'il s'arrête sans avoir
+   fini, la page demande « veux-tu vraiment mettre à jour ? » et relance le pilote si la réponse est oui). */
 (function () {
   "use strict";
   function ready(fn) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn); else fn(); }
   ready(function () {
     if (window.UCA_APP || !window.chrome || !chrome.runtime || !chrome.runtime.getManifest || !chrome.storage || !chrome.storage.local) return;
     if (/[?&]demo=1(?:&|$)/.test(location.search)) return;
-    var CURRENT = chrome.runtime.getManifest().version;
-    var KEYS = ["uca_store_build", "uca_latest_version"];
-    var gate = null, latest = null;
+    var MANIFEST_VERSION = chrome.runtime.getManifest().version;
+    var CURRENT = MANIFEST_VERSION;   // remplacé par la version du CODE (la plus ancienne des deux) dès que core/integrity.js est chargé
+    var KEYS = ["uca_store_build", "uca_latest_version", "uca_integrity", "uca_dev", "uca_pilot_run"];
+    var gate = null, latest = null, tampered = null, resumed = false, INTEG = null, gateResume = null;
+
+    /* core/integrity.js est chargé ici : s'il a été retiré du dossier, c'est lui-même un signe de modification. */
+    function loadIntegrity(cb) {
+      if (window.UCA_INTEGRITY) { INTEG = window.UCA_INTEGRITY; return cb(true); }
+      var s = document.createElement("script");
+      s.src = chrome.runtime.getURL("core/integrity.js");
+      s.onload = function () { INTEG = window.UCA_INTEGRITY || null; cb(!!INTEG); };
+      s.onerror = function () { cb(false); };
+      (document.head || document.documentElement).appendChild(s);
+    }
 
     function cmp(a, b) {
       var pa = String(a).split(".").map(function (n) { return parseInt(n, 10) || 0; });
@@ -30,6 +45,7 @@
       g.id = "ucaUpdateGate"; g.setAttribute("role", "alertdialog"); g.setAttribute("aria-modal", "true"); g.setAttribute("aria-labelledby", "ucaGateTitle"); g.setAttribute("aria-describedby", "ucaGateDesc");
       var box = el("div", "max-width:460px;width:100%;text-align:center;margin:auto 0;");
       var h = el("h1", "font-size:24px;margin:0 0 10px;letter-spacing:-.02em;", "Mise à jour obligatoire"); h.id = "ucaGateTitle";
+      var why = el("p", "margin:0 0 12px;font-size:13.5px;color:" + dim + ";display:none;"); why.id = "ucaGateWhy";
       var p = el("p", "margin:0 0 6px;color:" + dim + ";"); p.id = "ucaGateDesc";
       p.textContent = "Cette version de l'extension est périmée : elle est verrouillée tant qu'elle n'est pas à jour (rien ne fonctionne en attendant).";
       var v = el("p", "margin:0 0 18px;font-weight:700;"); v.id = "ucaGateVersions";
@@ -54,17 +70,60 @@
       function diskVersion() {
         return fetch(chrome.runtime.getURL("manifest.json"), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (m) { return String(m.version || ""); }).catch(function () { return ""; });
       }
-      var watching = null;
+      /* Le pilote écrit pilote-en-cours.json dans le dossier de l'extension tant qu'il tourne (une fois le dossier connu) :
+         { state: "running" | "termine" | "interrompu", t: dernier battement en ms, pilot, force }. Un pilote dont la fenêtre est
+         fermée n'écrit plus : « interrompu » (écrit par son veilleur) ou un battement trop vieux. */
+      function pilotState() {
+        return fetch(chrome.runtime.getURL("pilote-en-cours.json?t=" + Date.now()), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      }
+      var watching = null, askedNow = false;
+      function stopped(run, st) {
+        var now = Date.now();
+        if (st && st.state === "interrompu") return "Le pilote de mise à jour a été fermé avant la fin.";
+        if (st && st.state === "erreur") return "Le pilote de mise à jour s'est arrêté sur une erreur.";
+        if (st && st.state === "running" && st.t && now - st.t > 12000) return "Le pilote de mise à jour ne répond plus : sa fenêtre a été fermée avant la fin.";
+        if (!st && run && now - run.at > 150000) return "Le pilote de mise à jour ne semble pas avoir démarré.";
+        return "";
+      }
+      /* Question posée quand le pilote s'est arrêté : oui = on le relance, non = on attend (l'extension reste verrouillée). */
+      function askRelaunch(reason) {
+        if (askedNow) return; askedNow = true; clearInterval(watching);
+        var info = fromUA();
+        var q = el("div", "margin-top:14px;padding:14px;border-radius:12px;border:2px solid " + accent + ";text-align:left;"); q.id = "ucaPilotAsk"; q.setAttribute("role", "group"); q.setAttribute("aria-labelledby", "ucaPilotAskT");
+        var qt = el("p", "margin:0 0 4px;font-weight:700;", "Veux-tu vraiment mettre à jour l'extension ?"); qt.id = "ucaPilotAskT";
+        var qd = el("p", "margin:0 0 10px;font-size:14px;color:" + dim + ";", reason + " L'extension reste verrouillée tant que la mise à jour n'est pas terminée. Oui : le pilote est relancé tout de suite. Non : rien ne se passe, et l'extension reste bloquée.");
+        var yes = el("button", "font:inherit;font-weight:700;margin:0 8px 0 0;border:0;border-radius:10px;padding:10px 18px;min-height:42px;background:" + accent + ";color:" + (dark ? "#0b1d3a" : "#fff") + ";cursor:pointer;", "Oui, relancer le pilote"); yes.type = "button"; yes.id = "ucaPilotAskYes";
+        var no = el("button", "font:inherit;font-weight:600;border:1px solid " + accent + ";background:transparent;color:" + accent + ";border-radius:10px;padding:10px 18px;min-height:42px;cursor:pointer;", "Non"); no.type = "button"; no.id = "ucaPilotAskNo";
+        yes.addEventListener("click", function () { q.remove(); askedNow = false; launchPilot(info); });
+        no.addEventListener("click", function () {
+          chrome.storage.local.remove("uca_pilot_run");
+          q.remove(); askedNow = false;
+          status.style.color = dim; status.textContent = "D'accord : rien n'est relancé. L'extension reste verrouillée ; clique sur le bouton ci-dessus quand tu veux faire la mise à jour.";
+        });
+        q.append(qt, qd, yes, no);
+        cmdBox.style.display = "block"; cmdBox.appendChild(q);
+        yes.focus();
+      }
       function watch() {
         clearInterval(watching);
         var n = 0;
         watching = setInterval(function () {
-          if (++n > 200) { clearInterval(watching); return; }
-          diskVersion().then(function (v) {
-            if (v && cmp(v, CURRENT) > 0) { clearInterval(watching); say("Mise à jour détectée (" + v + "). Rechargement de l'extension…"); setTimeout(function () { chrome.runtime.reload(); }, 800); }
+          if (++n > 400) { clearInterval(watching); return; }
+          chrome.storage.local.get("uca_pilot_run", function (d) {
+            var run = d.uca_pilot_run || null;
+            Promise.all([diskVersion(), pilotState()]).then(function (r) {
+              var v = r[0], st = r[1];
+              if (v && cmp(v, MANIFEST_VERSION) > 0) { clearInterval(watching); say("Mise à jour détectée (" + v + "). Rechargement de l'extension…"); setTimeout(function () { chrome.runtime.reload(); }, 800); return; }
+              // Réinstallation à numéro de version identique (extension modifiée) : c'est la fin annoncée par le pilote qui compte.
+              if (run && st && st.state === "termine" && st.t >= run.at - 2000) { clearInterval(watching); chrome.storage.local.remove("uca_pilot_run"); say("Le pilote a terminé. Rechargement de l'extension…"); setTimeout(function () { chrome.runtime.reload(); }, 800); return; }
+              var why = run ? stopped(run, st) : "";
+              if (why) askRelaunch(why);
+            });
           });
         }, 3000);
       }
+      /* Page rouverte pendant une mise à jour commencée : on reprend la surveillance là où elle en était. */
+      gateResume = function (run) { if (run && Date.now() - run.at < 30 * 60000) { cmdBox.style.display = "block"; say("Mise à jour en cours : cette page surveille le pilote."); watch(); } };
       function say(t) { status.style.color = dim; status.textContent = t; }
       function textButton(label, onClick) {
         var x = el("button", "font:inherit;margin:8px 8px 0 0;border:0;background:none;color:" + accent + ";text-decoration:underline;cursor:pointer;padding:8px 0;min-height:40px;", label);
@@ -82,9 +141,11 @@
         });
       }
       function ownId() { var id = String((chrome.runtime && chrome.runtime.id) || ""); return /^[a-p]{32}$/.test(id) ? id : ""; }
+      function forced() { return !!tampered; }   // extension modifiée : le pilote réinstalle même si les numéros de version sont identiques
       function launchPilot(info) {
-        say("Ouverture du pilote de mise à jour… Si le navigateur demande l'autorisation, accepte, puis suis ses fenêtres (vérifie le dossier proposé, puis « Valider »).");
-        var a = document.createElement("a"); a.href = "uca-maj:" + info.browser + (ownId() ? "/" + ownId() : ""); a.id = "ucaPilotLink"; document.body.appendChild(a); a.click(); a.remove();
+        say("Ouverture du pilote de mise à jour… Si le navigateur demande l'autorisation, accepte, puis suis ses fenêtres (vérifie le dossier proposé, puis « Valider »). Une fenêtre noire reste ouverte pendant la mise à jour : c'est normal, c'est le pilote.");
+        chrome.storage.local.set({ uca_pilot_run: { at: Date.now(), force: forced(), asked: false } });
+        var a = document.createElement("a"); a.href = "uca-maj:" + info.browser + (ownId() ? "/" + ownId() : "") + (forced() ? "/force" : ""); a.id = "ucaPilotLink"; document.body.appendChild(a); a.click(); a.remove();
         cmdBox.textContent = ""; cmdBox.style.display = "block";
         cmdBox.append(
           el("p", "margin:0;font-size:14px;color:" + dim + ";", "Garde cette page ouverte : l'extension se rechargera toute seule quand le pilote aura fini."),
@@ -103,7 +164,7 @@
             var m = /PILOT_VERSION="?(\d{1,3}(?:\.\d{1,3}){1,2})"/.exec(code);
             var file = m ? source.replace("maj-extension.", "maj-extension-v" + m[1] + ".") : source;
             var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = file; document.body.appendChild(a); a.click(); a.remove();
-            chrome.storage.local.set({ uca_pilot_pending: CURRENT });
+            chrome.storage.local.set({ uca_pilot_pending: CURRENT, uca_pilot_run: { at: Date.now(), force: forced(), asked: false } });
             say(file + " téléchargé dans tes Téléchargements.");
             showCommand(info, file, m ? m[1] : "");
             watch();
@@ -118,8 +179,8 @@
           var ver = (d && d.uca_latest_version) || "";
           if (!/^\d{1,4}(\.\d{1,5}){1,3}$/.test(String(ver))) ver = "";   // jamais de texte libre dans une commande de terminal
           var cmd = info.os === "windows"
-            ? "\"%USERPROFILE%\\Downloads\\" + file + "\" /browser " + info.browser + " /os windows /version " + ver + (ownId() ? " /id " + ownId() : "")
-            : "bash ~/Downloads/" + file + " --browser " + info.browser + " --os " + info.os + " --version " + ver + (ownId() ? " --id " + ownId() : "");
+            ? "\"%USERPROFILE%\\Downloads\\" + file + "\" /browser " + info.browser + " /os windows /version " + ver + (ownId() ? " /id " + ownId() : "") + (forced() ? " /force" : "")
+            : "bash ~/Downloads/" + file + " --browser " + info.browser + " --os " + info.os + " --version " + ver + (ownId() ? " --id " + ownId() : "") + (forced() ? " --force" : "");
           cmdBox.textContent = "";
           cmdBox.style.display = "block";
           cmdBox.appendChild(el("p", "margin:0 0 6px;font-size:14px;color:" + dim + ";", "Une seule fois : ouvre " + file + " (liste des téléchargements du navigateur) et suis ses fenêtres. Il retrouve le dossier tout seul, met à jour et installe le pilote : les prochaines fois, ce bouton l'ouvrira directement. Autre moyen, la commande ci-dessous dans un terminal :"));
@@ -143,8 +204,8 @@
         busy = true; btn.disabled = true; status.style.color = dim;
         var info = fromUA(), SU = window.UCA_SELFUPDATE;
         diskVersion().then(function (v) {
-          if (v && cmp(v, CURRENT) > 0) { chrome.runtime.reload(); return; }
-          if (!SU || !SU.supported(false)) { usePilot(info); return; }
+          if (v && cmp(v, MANIFEST_VERSION) > 0) { chrome.runtime.reload(); return; }
+          if (forced() || !SU || !SU.supported(false)) { usePilot(info); return; }
           // interactive: false = aucune fenêtre, aucune demande de dossier : renvoie null si ce n'est pas possible.
           SU.run({ interactive: false, onProgress: function (n, total, label) { say(total > 1 ? "Application des changements : " + n + " / " + total : label); } })
             .then(function (done) {
@@ -161,7 +222,7 @@
       var again = el("button", "display:block;margin:10px auto 0;font:inherit;border:0;background:none;color:" + accent + ";text-decoration:underline;cursor:pointer;padding:8px;min-height:36px;", "Vérifier à nouveau");
       again.type = "button";
       again.addEventListener("click", function () { again.textContent = "Vérification…"; chrome.runtime.sendMessage({ type: "UCA_FORCE_UPDATE_CHECK" }); setTimeout(function () { again.textContent = "Vérifier à nouveau"; evaluate(); }, 3500); });
-      box.append(h, p, v, btn, status, cmdBox, how, link, again);
+      box.append(h, p, why, v, btn, status, cmdBox, how, link, again);
       g.appendChild(box);
       // Ni Échap ni Tab ne permettent de sortir de la fenêtre.
       g.addEventListener("keydown", function (e) {
@@ -182,7 +243,21 @@
       document.documentElement.style.overflow = "hidden";
       if (gate.parentNode !== document.body) document.body.appendChild(gate);
       var vs = gate.querySelector("#ucaGateVersions");
-      if (vs) vs.textContent = "Installée : " + CURRENT + " · Dernière : " + latest;
+      var title = gate.querySelector("#ucaGateTitle"), desc = gate.querySelector("#ucaGateDesc"), why = gate.querySelector("#ucaGateWhy"), apply = gate.querySelector("#ucaGateApply");
+      if (tampered) {
+        if (title) title.textContent = "Extension modifiée : réinstallation obligatoire";
+        if (desc) desc.textContent = "Les fichiers de cette extension ne sont pas ceux de la version officielle (par exemple le numéro de version a été changé à la main). Elle est verrouillée tant qu'elle n'est pas réinstallée proprement.";
+        if (why) { why.style.display = "block"; why.textContent = tampered; }
+        if (vs) vs.textContent = "Version affichée : " + MANIFEST_VERSION + " · version du code : " + (INTEG ? INTEG.BUILD : "?") + (latest ? " · Dernière : " + latest : "");
+        if (apply) apply.textContent = "Réinstaller la version officielle";
+      } else {
+        if (title) title.textContent = "Mise à jour obligatoire";
+        if (desc) desc.textContent = "Cette version de l'extension est périmée : elle est verrouillée tant qu'elle n'est pas à jour (rien ne fonctionne en attendant).";
+        if (why) why.style.display = "none";
+        if (vs) vs.textContent = "Installée : " + CURRENT + " · Dernière : " + latest;
+        if (apply) apply.textContent = "Télécharger et appliquer la mise à jour";
+      }
+      if (!resumed && gateResume) { resumed = true; chrome.storage.local.get("uca_pilot_run", function (d) { if (gate && gateResume) gateResume(d.uca_pilot_run); }); }
       Array.prototype.forEach.call(document.body.children, function (c) {
         if (c === gate) return;
         if (!c.inert) c.inert = true;
@@ -199,8 +274,19 @@
     function evaluate() {
       chrome.storage.local.get(KEYS, function (d) {
         latest = d.uca_latest_version || null;
-        var must = !d.uca_store_build && !!latest && cmp(CURRENT, latest) < 0;
-        if (must) enforce(); else if (gate) release();
+        var exempt = !!d.uca_store_build || !!d.uca_dev;
+        if (INTEG) CURRENT = INTEG.effectiveVersion();
+        var outdated = !d.uca_store_build && !!latest && cmp(CURRENT, latest) < 0;
+        // Modifiée : contrôle absent (fichier retiré), manifeste ≠ code, ou constat du service worker / de ce contrôle (uca_integrity).
+        var reason = "";
+        if (!exempt) {
+          if (!INTEG) reason = "Le fichier core/integrity.js (contrôle d'intégrité) est absent ou illisible.";
+          else if (INTEG.manifestMismatch()) reason = "Le numéro de version de manifest.json (" + MANIFEST_VERSION + ") ne correspond pas à celui du code (" + INTEG.BUILD + ").";
+          else if (d.uca_integrity && d.uca_integrity.tampered) reason = (d.uca_integrity.reasons || []).join(" ") || "Des fichiers de l'extension ont été modifiés.";
+        }
+        tampered = reason || null;
+        if (outdated && tampered) tampered = null;   // périmée ET modifiée : la mise à jour normale règle les deux
+        if (outdated || tampered) enforce(); else if (gate) release();
       });
     }
 
@@ -208,8 +294,12 @@
     chrome.storage.local.get("uca_pilot_pending", function (d) {
       if (d.uca_pilot_pending && cmp(CURRENT, d.uca_pilot_pending) > 0) { chrome.storage.local.set({ uca_pilot_ok: true }); chrome.storage.local.remove("uca_pilot_pending"); }
     });
-    evaluate();
-    chrome.storage.onChanged.addListener(function (c, area) { if (area === "local" && (c.uca_latest_version || c.uca_store_build || c.uca_update_available)) evaluate(); });
+    loadIntegrity(function () {
+      // Contrôle rapide de cette page (liste signée gardée par le service worker, fichiers sentinelles) puis décision.
+      var go = function () { evaluate(); };
+      if (INTEG) INTEG.run({}).then(go, go); else go();
+    });
+    chrome.storage.onChanged.addListener(function (c, area) { if (area === "local" && (c.uca_latest_version || c.uca_store_build || c.uca_update_available || c.uca_integrity || c.uca_dev)) evaluate(); });
     ["pageshow", "focus", "visibilitychange"].forEach(function (ev) { window.addEventListener(ev, evaluate); document.addEventListener(ev, evaluate); });
     // Retrait de la fenêtre ou de l'attribut inert par un script / les outils de développement : remis aussitôt.
     new MutationObserver(function () { if (gate) enforce(); }).observe(document.body, { childList: true });

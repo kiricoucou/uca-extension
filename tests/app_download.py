@@ -68,7 +68,7 @@ def main():
             check("Linux : bon installateur", pg.locator("#res a[href='extension/install-linux.sh']").count() == 1)
             with pg.expect_download() as dl:
                 pg.click("#res a[href='extension/install-linux.sh']")
-            check("le clic télécharge install-linux.sh", dl.value.suggested_filename == "install-linux.sh", dl.value.suggested_filename)
+            check("le clic télécharge l'installateur Linux sous le nom avec la version (install-linux-v2.0.sh)", dl.value.suggested_filename == "install-linux-v2.0.sh", dl.value.suggested_filename)
             # ZIP : fenêtre de progression
             pg.click("#zipGo"); pg.wait_for_timeout(700)
             mid = pg.evaluate("() => [document.getElementById('dlDlg').open, parseInt(document.getElementById('dlBar').getAttribute('aria-valuenow'), 10), document.getElementById('dlPct').textContent]")
@@ -108,7 +108,7 @@ def main():
             pick(pg, "#osBtn", "#osList-ios")
             check("PC : bouton d'installation de la PWA iPhone grisé lui aussi", pg.is_disabled("#iosGo"))
             pg.goto(base.replace("app-download.html", "app/install.html?force=1")); pg.wait_for_timeout(1200)
-            check("PC : page « Installer » : étape extension (lien vers les installateurs), plus d'installation de l'application, sans manifeste", pg.locator("#installBtn").count() == 0 and (pg.get_attribute("#extBtn", "href") or "").endswith("extension/#installateurs") and pg.locator("link[rel=manifest]").count() == 0, pg.url)
+            check("PC : page « Installer » : étape extension (guide pas à pas), plus d'installation de l'application, sans manifeste", pg.locator("#installBtn").count() == 0 and (pg.get_attribute("#extBtn", "href") or "").endswith("app-download.html") and pg.locator("link[rel=manifest]").count() == 0, pg.url)
             ctx.close()
             # Téléphone : rien ne change.
             ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, user_agent="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/157 Mobile Safari/537.36")

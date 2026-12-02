@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 chcp 65001 >nul
 rem  Version du pilote : a monter a chaque changement de ce script (elle figure dans le nom du fichier telecharge).
-set "MYUCA_PILOT_VERSION=2.5"
+set "MYUCA_PILOT_VERSION=2.6"
 title Mise a jour de l'extension My UCA - pilote %MYUCA_PILOT_VERSION%
 rem ----------------------------------------------------------------------------------------------
 rem  Met a jour l'extension "My UCA" (Chrome, Edge, Brave, Vivaldi, Firefox) chargee en mode developpeur.
@@ -35,6 +35,7 @@ if /i "%~1"=="/browser" (set "MYUCA_BROWSER=%~2" & shift & shift & goto :args)
 if /i "%~1"=="/id" (set "MYUCA_ID=%~2" & shift & shift & goto :args)
 if /i "%~1"=="/version" (set "MYUCA_VERSION=%~2" & shift & shift & goto :args)
 if /i "%~1"=="/os" (shift & shift & goto :args)
+if /i "%~1"=="/terminal" (set "MYUCA_TERMINAL=1" & shift & goto :args)
 set "MYUCA_ARGDEST=%~1"
 shift
 goto :args
@@ -43,6 +44,10 @@ goto :args
 rem  Mode normal (double-clic ou bouton de l'extension) : tout se passe dans des fenetres, sans terminal.
 rem  Les modes automatiques (/yes) gardent la console.
 if defined MYUCA_AUTO goto :console
+rem  Lance par le bouton de l'extension (ou par une ancienne version du pilote qui le remplace) : la console reste visible,
+rem  elle affiche chaque etape et ne se ferme pas, pour que l'utilisateur reconnaisse le pilote de mise a jour.
+if defined MYUCA_TERMINAL goto :termhere
+if defined MYUCA_UPDATED_TO if not defined MYUCA_SHOTDIR if not defined MYUCA_NOPAUSE goto :relaunch
 if defined MYUCA_NOPAUSE if not defined MYUCA_SHOTDIR goto :console
 set "MYUCA_GUI=1"
 if defined MYUCA_SHOTDIR if not defined MYUCA_HEADLESS goto :guihere
@@ -51,6 +56,25 @@ exit /b 0
 :guihere
 powershell -NoProfile -STA -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); Invoke-Expression $s.Substring($i)"
 exit /b %ERRORLEVEL%
+
+:relaunch
+start "Pilote My UCA" "%ComSpec%" /c ""%~f0" /terminal %MYUCA_RAWARGS%"
+exit /b 0
+
+:termhere
+set "MYUCA_GUI=1"
+echo.
+echo ==============================================================
+echo   PILOTE DE MISE A JOUR My UCA - version %MYUCA_PILOT_VERSION%
+echo   Cette fenetre reste ouverte : elle montre ce que fait le pilote.
+echo ==============================================================
+echo Rechargement de la mise a jour...
+powershell -NoProfile -STA -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); Invoke-Expression $s.Substring($i)"
+set "RC=%ERRORLEVEL%"
+echo.
+if "%RC%"=="0" (echo Termine.) else if "%RC%"=="10" (echo Termine.) else if "%RC%"=="11" (echo Termine.) else if "%RC%"=="3" (echo Annule : rien n'a ete modifie.) else (echo Le pilote s'est arrete, code %RC%. Rien n'a ete casse : l'ancienne version est toujours en place.)
+if not defined MYUCA_CHILD (echo Tu peux fermer cette fenetre. & pause)
+exit /b %RC%
 
 :console
 echo.
@@ -169,6 +193,7 @@ if ($GUI) {
     $text = ($args -join ' ').Trim()
     if (-not $text) { return }
     [void]$script:log.Add($text)
+    if ($env:MYUCA_TERMINAL -eq '1') { [Console]::WriteLine($text) }
     if ($script:progress) { $script:progress.Line.Text = $text; [System.Windows.Forms.Application]::DoEvents() }
   }
 }
@@ -351,19 +376,67 @@ function Confirm-LatestPilot {
   else { $new = Join-Path $env:TEMP ('maj-extension-v' + $published + '.bat') }
   try { [IO.File]::WriteAllText($new, $code, (New-Object Text.UTF8Encoding $false)) }
   catch { $new = Join-Path $env:TEMP ('maj-extension-v' + $published + '.bat'); [IO.File]::WriteAllText($new, $code, (New-Object Text.UTF8Encoding $false)) }
-  # L'ancien fichier est supprime. En mode console, la fenetre noire le lit encore : suppression quelques secondes apres.
-  if ($canReplace -and -not $isInstalled -and ($mine -ine $new)) {
-    if ($GUI) { Remove-Item -LiteralPath $mine -Force -ErrorAction SilentlyContinue }
-    else { Start-Process -FilePath $env:ComSpec -ArgumentList ('/c ping -n 5 127.0.0.1 >nul & del /f /q "' + $mine + '"') -WindowStyle Hidden }
-    Write-Host ("Ancien outil supprime : " + $mine)
-  }
+  # L'ancien fichier n'est pas supprime ici : c'est la nouvelle version qui le fait des qu'elle demarre (Remove-OldPilots).
+  if ($canReplace -and -not $isInstalled -and ($mine -ine $new)) { $env:MYUCA_REPLACES = $mine }
   Write-Host ("Lancement de l'outil " + $published + "...")
   $env:MYUCA_UPDATED_TO = $published
   $line = '/c ""' + $new + '" ' + $env:MYUCA_RAWARGS + '"'
   Close-Progress
-  if ($GUI) { Start-Process -FilePath $env:ComSpec -ArgumentList $line -WindowStyle Hidden; exit 0 }
+  if ($env:MYUCA_TERMINAL -eq '1') { $env:MYUCA_CHILD = '1' }
+  if ($GUI -and $env:MYUCA_TERMINAL -ne '1') { Start-Process -FilePath $env:ComSpec -ArgumentList $line -WindowStyle Hidden; exit 0 }
   $child = Start-Process -FilePath $env:ComSpec -ArgumentList $line -NoNewWindow -Wait -PassThru
   exit $child.ExitCode
+}
+
+# Battement du pilote : tant qu'il tourne, pilote-en-cours.json (dans le dossier de l'extension) porte l'heure de son dernier battement.
+# L'extension le lit : si la fenetre du pilote est fermee avant la fin, le fichier dit « interrompu » (ou n'est plus mis a jour) et
+# l'extension demande a l'utilisateur s'il veut vraiment mettre a jour. Un petit veilleur cache bat toutes les secondes.
+$script:hbFile = $null; $script:hbWatcher = $null
+function Write-Heartbeat([string]$state) {
+  if (-not $script:hbFile) { return }
+  try { [IO.File]::WriteAllText($script:hbFile, ('{"state":"' + $state + '","t":' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + ',"pilot":"' + $env:MYUCA_PILOT_VERSION + '","pid":' + $PID + '}'), (New-Object Text.UTF8Encoding $false)) } catch {}
+}
+function Start-Heartbeat([string]$folder) {
+  try {
+    $script:hbFile = Join-Path $folder 'pilote-en-cours.json'
+    Write-Heartbeat 'running'
+    $w = @'
+$f = '__FILE__'; $pp = __PID__
+function W($s) { try { [IO.File]::WriteAllText($f, ('{"state":"' + $s + '","t":' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + ',"pilot":"__VER__","pid":' + $pp + '}')) } catch {} }
+while (Get-Process -Id $pp -ErrorAction SilentlyContinue) { W 'running'; Start-Sleep -Seconds 1 }
+W 'interrompu'
+'@
+    $w = $w.Replace('__FILE__', $script:hbFile.Replace("'", "''")).Replace('__PID__', [string]$PID).Replace('__VER__', $env:MYUCA_PILOT_VERSION)
+    $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($w))
+    $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $script:hbWatcher = Start-Process -FilePath $ps -ArgumentList @('-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $enc) -WindowStyle Hidden -PassThru
+    Write-Host "Suivi de la mise a jour active : cette fenetre doit rester ouverte jusqu'a la fin."
+  } catch { $script:hbFile = $null }
+}
+# Fin propre (termine) ou sur erreur : le veilleur est arrete AVANT d'ecrire l'etat final (sinon il l'ecraserait).
+function Stop-Heartbeat([string]$state) {
+  if ($script:hbWatcher) { try { Stop-Process -Id $script:hbWatcher.Id -Force -ErrorAction SilentlyContinue } catch {}; $script:hbWatcher = $null }
+  Write-Heartbeat $state
+}
+
+# Cette version est la derniere : les anciennes versions du pilote encore presentes (a cote d'elle, ou celle qui l'a installee) sont supprimees.
+function Remove-OldPilots {
+  $own = [version]$env:MYUCA_PILOT_VERSION
+  $olds = New-Object System.Collections.ArrayList
+  if ($env:MYUCA_REPLACES) { [void]$olds.Add($env:MYUCA_REPLACES) }
+  foreach ($f in (Get-ChildItem -LiteralPath (Split-Path $env:SELFBAT -Parent) -Filter 'maj-extension*.bat' -File -ErrorAction SilentlyContinue)) { [void]$olds.Add($f.FullName) }
+  foreach ($p in ($olds | Select-Object -Unique)) {
+    if (-not (Test-Path -LiteralPath $p)) { continue }
+    if ($p -ieq $env:SELFBAT) { continue }
+    if ((Split-Path $p -Leaf) -notmatch '(?i)^maj-extension(-v[\d.]+)?\.bat$') { continue }
+    if ($p -ieq (Join-Path $PILOT_DIR 'maj-extension.bat')) { continue }   # la copie installee est remplacee par Install-Pilot
+    if (Test-InGit $p) { continue }
+    $m = [regex]::Match([IO.File]::ReadAllText($p), 'MYUCA_PILOT_VERSION=(\d+(?:\.\d+){1,3})"')
+    if (-not $m.Success -or [version]$m.Groups[1].Value -ge $own) { continue }
+    $gone = $false
+    for ($i = 0; $i -lt 12 -and -not $gone; $i++) { try { Remove-Item -LiteralPath $p -Force -ErrorAction Stop; $gone = $true } catch { Start-Sleep -Milliseconds 500 } }
+    if ($gone) { Write-Host ("Ancien pilote " + $m.Groups[1].Value + " supprime : " + $p) } else { Write-Host ("Ancien pilote " + $m.Groups[1].Value + " impossible a supprimer (il est ouvert) : " + $p) }
+  }
 }
 
 # Garde une copie des fichiers qui vont etre remplaces (seulement ceux qui changent). Les 5 dernieres sont conservees.
@@ -543,11 +616,11 @@ $PILOT_DIR = Join-Path $env:LOCALAPPDATA 'MyUCA'
 # N'importe quel site peut ouvrir un lien uca-maj: ; rien de ce lien n'est execute ni transmis, sauf un nom de navigateur de la liste.
 $LAUNCHER = @'
 $u = [string]($args -join ' ')
-$b = ''; $i = ''
+$b = ''; $i = ''; $f = ''
 # Seules deux choses sont tirees du lien, de forme fixe : un navigateur de la liste et l'identifiant d'une extension (32 lettres a-p).
-if ($u -match '^uca-maj:(//)?(chrome|edge|brave|vivaldi|chromium|firefox)(/([a-p]{32}))?/?$') { $b = $Matches[2].ToLower(); if ($Matches[4]) { $i = $Matches[4].ToLower() } }
+if ($u -match '^uca-maj:(//)?(chrome|edge|brave|vivaldi|chromium|firefox)(/([a-p]{32}))?(/force)?/?$') { $b = $Matches[2].ToLower(); if ($Matches[4]) { $i = $Matches[4].ToLower() }; if ($Matches[5]) { $f = '1' } }
 # Sans /yes : le pilote montre ses fenetres (dossier trouve, « Valider ») et attend avant de se fermer.
-$p = @(); if ($b) { $p = @('/browser', $b) }; if ($i) { $p += @('/id', $i) }
+$p = @('/terminal'); if ($b) { $p += @('/browser', $b) }; if ($i) { $p += @('/id', $i) }; if ($f) { $p += @('/force') }
 if ($env:MYUCA_DRYRUN -eq '1') { Write-Output (('[' + ($p -join ' ') + ']')); exit 0 }
 & (Join-Path $PSScriptRoot 'maj-extension.bat') @p
 '@
@@ -560,7 +633,7 @@ function Install-Pilot {
     $launch = Join-Path $PILOT_DIR 'lancer.ps1'
     Set-Content -LiteralPath $launch -Value $LAUNCHER -Encoding ASCII
     $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    $cmd = '"' + $ps + '" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $launch + '" "%1"'
+    $cmd = '"' + $ps + '" -NoProfile -ExecutionPolicy Bypass -File "' + $launch + '" "%1"'
     New-Item -Path "$PILOT_KEY\shell\open\command" -Force | Out-Null
     Set-Item -Path $PILOT_KEY -Value 'URL:Pilote de mise a jour My UCA'
     New-ItemProperty -Path $PILOT_KEY -Name 'URL Protocol' -Value '' -PropertyType String -Force | Out-Null
@@ -630,7 +703,7 @@ function Show-Confirm([string]$latest) {
 try {
   # Essai : seulement le bouton « Ouvrir la page des extensions », sans rien mettre a jour.
   if ($env:MYUCA_OPENTEST) { Write-Output ("ouverture " + $env:MYUCA_OPENTEST + " : " + (Open-ExtensionsPage $env:MYUCA_OPENTEST)); exit 0 }
-  if ($env:MYUCA_UNINSTALL -ne '1') { Show-Progress; Confirm-LatestPilot; Close-Progress }
+  if ($env:MYUCA_UNINSTALL -ne '1') { Show-Progress; Confirm-LatestPilot; Remove-OldPilots; Close-Progress }
   if ($env:MYUCA_UNINSTALL -eq '1') { Uninstall-Pilot; Show-Result 'info' 'Pilote désinstallé' "Le bouton de l'extension ne pourra plus ouvrir l'outil tant que tu ne le relances pas."; exit 0 }
   $tmp = Join-Path $env:TEMP ('myuca-' + [guid]::NewGuid().ToString('N'))
   $pk = @{}
@@ -639,7 +712,7 @@ try {
     if ($pk.ContainsKey($key)) { return $pk[$key] }
     if (-not (Test-Path $tmp)) { New-Item -ItemType Directory -Path $tmp | Out-Null }
     $url = if ($ff) { $env:MYUCA_URL_FF } else { $env:MYUCA_URL }
-    Write-Host ("Recherche de la derniere version (" + $(if ($ff) { 'Firefox' } else { 'Chrome / Edge / Brave' }) + ")...")
+    Write-Host ("Telechargement de la mise a jour (" + $(if ($ff) { 'Firefox' } else { 'Chrome / Edge / Brave' }) + ")...")
     $zip = Join-Path $tmp ($key + '.zip')
     Invoke-WebRequest -Uri ($url + '?t=' + [DateTime]::UtcNow.Ticks) -OutFile $zip -UseBasicParsing -TimeoutSec 60
     $x = Join-Path $tmp ('x' + $key)
@@ -703,6 +776,7 @@ try {
   # memorise le dossier pour la prochaine fois
   if ($env:MYUCA_CFG) { New-Item -ItemType Directory -Force -Path (Split-Path $env:MYUCA_CFG -Parent) | Out-Null; Set-Content -LiteralPath $env:MYUCA_CFG -Value $dest -Encoding ASCII }
 
+  Start-Heartbeat $dest
   Show-Progress
   Install-Pilot
 
@@ -750,6 +824,7 @@ try {
     if ($first) { $firstVersion = (Get-ExtInfo $t).version; $first = $false }
   }
   Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+  Stop-Heartbeat 'termine'
   if ($env:MYUCA_VERSION -and $firstVersion -ne $env:MYUCA_VERSION) { Write-Host ("Remarque : la version attendue etait " + $env:MYUCA_VERSION + ", le dossier contient maintenant " + $firstVersion + ".") }
   if ($loadedDest) { Open-InBrowser $firstVersion }
   else {
@@ -782,6 +857,7 @@ try {
   exit 0
 } catch {
   Write-Host ("Erreur : " + $_.Exception.Message)
+  Stop-Heartbeat 'erreur'
   Show-Result 'error' 'La mise à jour a échoué' ($_.Exception.Message + "`r`n`r`nSi une copie de sécurité a été faite, elle est indiquée dans « Voir le détail ».")
   exit 1
 }

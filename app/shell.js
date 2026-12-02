@@ -32,6 +32,7 @@ const MAIL = "https://mail.uca.fr/zimbra/";
 const ENT = "https://ent.uca.fr/";
 /* Application de bureau (Windows, Linux, macOS) : le pont natif window.AndroidUCA porte desktop = true (voir application-native). */
 const DESKTOP = !!(window.AndroidUCA && window.AndroidUCA.desktop);
+const SIM = () => !!(window.UCA_APP && window.UCA_APP.simulation);   // simulation pure : aucune donnée réelle, ni import ni synchronisation
 const ISSUES = "https://github.com/kiricoucou/uca-extension/issues";
 
 /* Mêmes lieux que l'app Android (LieuxFragment.kt), positions relevées dans OpenStreetMap ; aucun horaire ni affluence inventés. */
@@ -235,8 +236,8 @@ const SCREENS = {
       <div class="card private" style="margin:0 0 14px">
         <b>🔒 Session privée</b>
         <p class="small muted" style="margin:6px 0 10px">${DESKTOP ? "Tes données restent <b>uniquement sur cet ordinateur</b> (un fichier de l’application, aucun serveur, aucune donnée envoyée). L’application se connecte elle-même à l’ENT : utilise « Me reconnecter » plus bas si ta session a expiré. " : "Tes données restent <b>uniquement dans ce navigateur</b> (stockage local de cet appareil, aucun serveur, aucune donnée envoyée). Le site ne lit pas Odin à ta place : ouvre ce même lien sur un autre ordinateur et l'app y sera vide, jusqu'à ce que tu y importes tes données. "}${data.uca_app_imported_at ? "Dernière importation ici : " + esc(new Date(data.uca_app_imported_at).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })) + "." : ""}</p>
-        <button class="btn" type="button" data-act="sendFrames">Envoyer vers un autre appareil (QR animé)</button>
-        <p class="small muted" style="margin:8px 0 0">Même système de trames que l'application Android : l'autre appareil scanne le code qui tourne, via « Importer ».</p>
+        ${SIM() ? `<p class="small muted" style="margin:0"><b>Simulation :</b> toutes ces données sont générées, aucune n'est réelle et rien n'est envoyé nulle part.</p>` : `<button class="btn" type="button" data-act="sendFrames">Envoyer vers un autre appareil (QR animé)</button>
+        <p class="small muted" style="margin:8px 0 0">Même système de trames que l'application Android : l'autre appareil scanne le code qui tourne, via « Importer ».</p>`}
       </div>
       <div class="section-title">Mes groupes (repérés dans ton emploi du temps)</div>
       <div class="pills">${groups.map((g, i) => `<span class="pill" style="color:${palette[(i * 2 + 1) % 7]};background:${palette[(i * 2 + 1) % 7]}33">${esc(g)}</span>`).join("")}</div>
@@ -248,9 +249,9 @@ const SCREENS = {
       <div class="section-title">Comptes</div>
       <div id="profBox" class="card"></div>
       <div class="section-title">Données & déconnexion</div>
-      ${DESKTOP ? `<button class="btn" type="button" data-act="desktopLogin">Me reconnecter à l’ENT</button><a class="btn secondary" href="import.html">Importer depuis l’extension ou un autre appareil</a>` : `<a class="btn" href="import.html">Importer / resynchroniser mes données</a>`}
-      <button class="btn secondary" type="button" data-act="logoutFlow">Se déconnecter…</button>
-      <button class="btn danger" type="button" data-act="logout" style="margin-top:10px">Effacer mes données de cet appareil</button>
+      ${SIM() ? `<a class="btn" href="simulation.html">Régénérer ou reconfigurer la simulation</a>` : DESKTOP ? `<button class="btn" type="button" data-act="desktopLogin">Me reconnecter à l’ENT</button><a class="btn secondary" href="import.html">Importer depuis l’extension ou un autre appareil</a>` : `<a class="btn" href="import.html">Importer / resynchroniser mes données</a>`}
+      ${SIM() ? "" : `<button class="btn secondary" type="button" data-act="logoutFlow">Se déconnecter…</button>
+      <button class="btn danger" type="button" data-act="logout" style="margin-top:10px">Effacer mes données de cet appareil</button>`}
       ${DESKTOP ? desktopBox() : ""}
       <div class="section-title">Aide & conditions</div>
       <p class="small muted">${DESKTOP ? `<a href="guide.html">Guide d’utilisation (F1)</a> · ` : ""}<a href="../aide.html">Centre d'aide</a> · <a href="../confidentialite.html">Confidentialité</a> · <a href="../nouveautes.html">Nouveautés</a> · Version <span id="ver">—</span></p></div></div>`;
@@ -275,8 +276,8 @@ const SCREENS = {
     const sw = (key, label, hint, dis) => `<div class="switch-row"><label for="sw-${key}">${esc(label)}${hint ? `<small>${esc(hint)}</small>` : ""}</label><input class="switch" type="checkbox" id="sw-${key}" data-set="${key}"${s[key] ? " checked" : ""}${dis ? " disabled" : ""}></div>`;
     const notifState = !("Notification" in window) ? "indisponibles sur ce navigateur" : Notification.permission === "granted" ? "autorisées" : Notification.permission === "denied" ? "bloquées dans les réglages du navigateur" : "pas encore autorisées";
     return `
-      <div class="section-title">Synchronisation</div>
-      <div class="card"><p class="small muted" style="margin-top:0">${DESKTOP ? "L’application se connecte elle-même à l’ENT (fenêtre de l’université) et se resynchronise à chaque ouverture. Utilise « Me reconnecter » si la session a expiré ou pour changer de personne." : "Un navigateur ne peut pas se connecter lui-même à Odin : tes données arrivent depuis l'extension ou l'app Android, par lien ou QR code."}</p>${DESKTOP ? `<button class="btn" type="button" data-act="desktopLogin">Me reconnecter à l’ENT</button>` : `<a class="btn" href="import.html">Importer mes données</a>`}</div>
+<!--sim-hide-->      <div class="section-title">Synchronisation</div>
+      <div class="card"><p class="small muted" style="margin-top:0">${DESKTOP ? "L’application se connecte elle-même à l’ENT (fenêtre de l’université) et se resynchronise à chaque ouverture. Utilise « Me reconnecter » si la session a expiré ou pour changer de personne." : "Un navigateur ne peut pas se connecter lui-même à Odin : tes données arrivent depuis l'extension ou l'app Android, par lien ou QR code."}</p>${DESKTOP ? `<button class="btn" type="button" data-act="desktopLogin">Me reconnecter à l’ENT</button>` : `<a class="btn" href="import.html">Importer mes données</a>`}</div><!--/sim-hide-->
       <div class="section-title">Notifications</div>
       <div class="card">
         <p class="small muted" style="margin-top:0">Notifications ${esc(notifState)}.${/iPhone|iPad/.test(navigator.userAgent) ? " Sur iPhone : app ajoutée à l'écran d'accueil, iOS 16.4 ou plus." : ""}</p>
@@ -288,8 +289,8 @@ const SCREENS = {
           <select id="sel-keep" data-set="activityKeepDays" aria-label="Durée de conservation des notifications">${[[7, "7 jours"], [14, "14 jours"], [30, "30 jours"], [90, "90 jours"], [0, "Illimité"]].map(([v, l]) => `<option value="${v}"${Number(s.activityKeepDays === undefined ? 30 : s.activityKeepDays) === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
         ${sw("taskReminders", "Devoirs et examens", "La veille à 18 h")}
       </div>
-      <div class="section-title">Compte</div>
-      <div class="card"><p class="small muted" style="margin-top:0">Choisis de garder ou de supprimer tes données, et de redemander ou non la double authentification (A2F).</p><button class="btn secondary" type="button" data-act="logoutFlow">Se déconnecter…</button></div>
+<!--sim-hide-->      <div class="section-title">Compte</div>
+      <div class="card"><p class="small muted" style="margin-top:0">Choisis de garder ou de supprimer tes données, et de redemander ou non la double authentification (A2F).</p><button class="btn secondary" type="button" data-act="logoutFlow">Se déconnecter…</button></div><!--/sim-hide-->
       <div class="section-title">Design de l'agenda</div>
       <a class="btn secondary" href="../choose.html?tab=1">Changer de design</a>
       <a class="btn secondary" href="../settings.html">Tous les réglages de l'agenda</a>
@@ -351,7 +352,7 @@ function show() {
   const s = SCREENS[id];
   $("topbarTitle").textContent = s.title;
   $("backBtn").hidden = !stack.length;
-  $("screen").innerHTML = `<div class="wrap">${s.render()}</div>`;
+  $("screen").innerHTML = `<div class="wrap">${SIM() ? s.render().replace(/<!--sim-hide-->[\s\S]*?<!--\/sim-hide-->/g, "") : s.render()}</div>`;
   $("screen").scrollTop = 0;
   if (s.after) s.after();
   refreshBell();

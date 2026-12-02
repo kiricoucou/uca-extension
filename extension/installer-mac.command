@@ -9,6 +9,8 @@
 #  - Tes donnees (Odin, notes...) ne sont jamais touchees : elles vivent dans le navigateur.
 #  Variables : UCA_YES=1 (reponses par defaut)  UCA_NO_OPEN=1 (n'ouvre rien)  UCA_BASE_URL=... (tests)
 # ----------------------------------------------------------------------------------------------------------------
+# Version de l'installateur : à monter à chaque changement de ce fichier (elle figure dans le nom du fichier téléchargé).
+INSTALLER_VERSION="1.0"
 set -u
 BASE_URL="${UCA_BASE_URL:-https://kiricoucou.github.io/uca-extension}"
 YES="${UCA_YES:-0}"; NO_OPEN="${UCA_NO_OPEN:-0}"
@@ -20,6 +22,7 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
 BLUE=$'\033[38;2;61;155;233m'; BOLD=$'\033[1m'; RST=$'\033[0m'
 say() { printf '%s\n' "$*"; }
+say "Installateur My UCA pour macOS, version $INSTALLER_VERSION"
 warn() { printf '! %s\n' "$*" >&2; }
 bar() {   # bar pourcentage texte
   local p="$1" t="$2" w=40 f i s=""

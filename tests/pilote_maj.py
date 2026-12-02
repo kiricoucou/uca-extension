@@ -53,7 +53,7 @@ def wait(cond, seconds=40):
 def windows(site, base, tmp):
     src = (ROOT / "extension" / "maj-extension.bat").read_bytes()
     marker = tmp / "lance.txt"
-    stub = ('@echo off\r\nrem faux pilote d\'essai\r\nset "MYUCA_PILOT_VERSION=99.0"\r\n>"' + str(marker) + '" echo %~nx0 %*\r\nexit /b 0\r\n').encode("ascii")
+    stub = ('@echo off\r\nrem faux pilote d\'essai\r\nset "MYUCA_PILOT_VERSION=99.0"\r\n>"' + str(marker) + '" echo %~nx0 %* REPLACES=%MYUCA_REPLACES%\r\nexit /b 0\r\n').encode("ascii")
     published = site / "maj-extension.bat"
 
     def publish(content, signed=True, tamper=False):
@@ -83,7 +83,7 @@ def windows(site, base, tmp):
     r = run(old, "/browser", "chrome", "/yes", nowhere)
     ran = marker.read_text(encoding="utf-8", errors="replace").strip() if marker.exists() else ""
     check("Windows : version plus récente publiée : la nouvelle est téléchargée et lancée avec les mêmes arguments", ran.startswith("maj-extension-v99.0.bat") and "/browser chrome /yes" in ran and nowhere in ran, f"rc={r.returncode} {ran!r} {r.stdout[-500:]!r}")
-    check("Windows : l'ancien fichier est supprimé, le nouveau est à côté", wait(lambda: not old.exists()) and (dl / "maj-extension-v99.0.bat").exists(), str(sorted(p.name for p in dl.iterdir())))
+    check("Windows : le nouveau pilote est à côté et on lui dit quel ancien fichier supprimer (c'est lui qui le fera)", (dl / "maj-extension-v99.0.bat").exists() and ("REPLACES=" + str(old)) in ran, f"{ran!r} {sorted(p.name for p in dl.iterdir())}")
     check("Windows : le résultat de la nouvelle version est transmis", r.returncode == 0, f"rc={r.returncode}")
 
     for title, kwargs in (("fichier modifié après signature", dict(tamper=True)), ("signature absente", dict(signed=False))):
@@ -126,7 +126,17 @@ def windows(site, base, tmp):
     old = old_pilot(tmp / "double_clic_maj")
     shutil.rmtree(shots); shots.mkdir()
     subprocess.run(["cmd", "/c", str(old)], env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=240)
-    check("Windows : double-clic sur un outil périmé : remplacé, supprimé et nouvelle version lancée", wait(lambda: marker.exists()) and wait(lambda: not old.exists()), f"lancé={marker.exists()} ancien={old.exists()}")
+    check("Windows : double-clic sur un outil périmé : nouvelle version lancée, avec l'ancien fichier à supprimer", wait(lambda: marker.exists()) and ("REPLACES=" + str(old)) in marker.read_text(encoding="utf-8", errors="replace"), f"lancé={marker.exists()}")
+
+    # La nouvelle version (la vraie, déjà à jour) supprime les anciennes versions du pilote : à côté d'elle, et celle qui la remplace.
+    publish(src)
+    folder = tmp / "nettoyage"; folder.mkdir()
+    cur = folder / "maj-extension-v2.6.bat"; cur.write_bytes(src)
+    older = folder / "maj-extension-v2.5.bat"; older.write_bytes(src.replace(b"MYUCA_PILOT_VERSION=2.6", b"MYUCA_PILOT_VERSION=2.5"))
+    other = folder / "notes-perso.bat"; other.write_bytes(b"@echo off")
+    far = tmp / "ailleurs"; far.mkdir(); farold = far / "maj-extension.bat"; farold.write_bytes(src.replace(b"MYUCA_PILOT_VERSION=2.6", b"MYUCA_PILOT_VERSION=2.4"))
+    r = run(cur, "/yes", nowhere, MYUCA_REPLACES=str(farold))
+    check("Windows : la nouvelle version supprime les anciens pilotes (à côté, et celui qui l'a remplacée), jamais les autres fichiers", not older.exists() and not farold.exists() and cur.exists() and other.exists() and "Ancien pilote 2.5 supprime" in r.stdout, f"{r.stdout[-400:]!r} {[p.name for p in folder.iterdir()]}")
 
 
 def shell(site, base, tmp):
@@ -141,7 +151,7 @@ def shell(site, base, tmp):
 
     src = (ROOT / "extension" / "maj-extension.sh").read_bytes()
     marker = tmp / "lance-sh.txt"
-    stub = ('#!/usr/bin/env bash\n# faux pilote d\'essai\nPILOT_VERSION="99.0"\nprintf "%s\\n" "$*" > "' + posix(marker) + '"\n').encode("ascii")
+    stub = ('#!/usr/bin/env bash\n# faux pilote d\'essai\nPILOT_VERSION="99.0"\nprintf "%s\\n" "$* REPLACES=$UCA_REPLACES" > "' + posix(marker) + '"\n').encode("ascii")
     published = site / "maj-extension.sh"
 
     def publish(content, signed=True, tamper=False):
@@ -166,7 +176,7 @@ def shell(site, base, tmp):
     old = old_pilot(tmp / "linux ok")
     r = run(old, "--browser", "brave", "--yes", posix(tmp / "rien"))
     ran = marker.read_text(encoding="utf-8").strip() if marker.exists() else ""
-    check("Linux / macOS : nouvelle version signée : téléchargée, ancienne supprimée, lancée avec les mêmes arguments", "--browser brave --yes" in ran and not old.exists() and (old.parent / "maj-extension-v99.0.sh").exists(), f"rc={r.returncode} {ran!r} {r.stdout[-400:]!r} {r.stderr[-300:]!r}")
+    check("Linux / macOS : nouvelle version signée : téléchargée, lancée avec les mêmes arguments, l'ancienne est désignée pour suppression", "--browser brave --yes" in ran and ("REPLACES=" + posix(old)) in ran and (old.parent / "maj-extension-v99.0.sh").exists(), f"rc={r.returncode} {ran!r} {r.stdout[-400:]!r} {r.stderr[-300:]!r}")
     for title, kwargs in (("fichier modifié après signature", dict(tamper=True)), ("signature absente", dict(signed=False))):
         publish(stub, **kwargs)
         old = old_pilot(tmp / ("sh " + title))

@@ -731,9 +731,9 @@ function buildMobileMenu() {
   }
   m.appendChild(menuButton("mi", "🎨 Changer de design", () => { location.href = chrome.runtime.getURL("choose.html?change=1&tab=1"); }));
   m.appendChild(Object.assign(document.createElement("div"), { className: "msep" }));
-  if (window.UCA_APP && !window.UCA_APP.demo && !window.AndroidUCA) m.appendChild(menuButton("mi", "📥 Importer mes données", () => { location.href = chrome.runtime.getURL("app/import.html"); }));
+  if (window.UCA_APP && !window.UCA_APP.demo && !window.UCA_APP.simulation && !window.AndroidUCA) m.appendChild(menuButton("mi", "📥 Importer mes données", () => { location.href = chrome.runtime.getURL("app/import.html"); }));
   if (window.AndroidUCA && sessionIsExpired) m.appendChild(menuButton("mi", "🔑 Se connecter (session expirée)", () => window.AndroidUCA.requestSync("login")));
-  m.appendChild(menuButton("mi msync primary", window.UCA_APP && !window.UCA_APP.extensionReady ? "🔄 Synchroniser" : "🔄 Synchroniser Odin", triggerSync));
+  if (!(window.UCA_APP && window.UCA_APP.simulation)) m.appendChild(menuButton("mi msync primary", window.UCA_APP && !window.UCA_APP.extensionReady ? "🔄 Synchroniser" : "🔄 Synchroniser Odin", triggerSync));
   const r = $("menuBtn").getBoundingClientRect();
   m.style.top = (r.bottom + 6) + "px"; m.style.left = r.left + "px";
 }
@@ -3773,7 +3773,7 @@ if (window.UCA_APP) {
   if (!window.UCA_APP.demo && !window.AndroidUCA) syncBtn.title = window.UCA_APP.extensionReady ? "Synchroniser avec Odin" : "Synchroniser : extension, application ou simulation";
   // On garde toujours un bouton Importer (lien, QR ou fichier .ucasync) à côté de « Synchroniser ».
   const addImportBtn = () => {
-    if ($("appImportBtn") || isMobileUI() || window.UCA_APP.demo || window.AndroidUCA) return;
+    if ($("appImportBtn") || isMobileUI() || window.UCA_APP.demo || window.UCA_APP.simulation || window.AndroidUCA) return;
     const imp = document.createElement("button");
     imp.id = "appImportBtn"; imp.type = "button"; imp.className = syncBtn.className.replace("primary", "").trim() + " mobile-hide-zoom";
     imp.innerHTML = D.icon("export") + "Importer";

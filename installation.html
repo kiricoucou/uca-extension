@@ -108,11 +108,11 @@ dialog.dlg h3{margin:0 0 6px;font-size:21px}dialog.dlg p{margin:0 0 16px;color:v
 </article><article class="st" id="installateur-2">
   <div class="st-head"><span class="n">2</span><h3>Le fichier .bat se télécharge</h3></div>
   <button type="button" class="shot" data-full="aide-install/img/inst-02.webp" data-cap="Étape 2 : Le fichier .bat se télécharge"><img src="aide-install/img/inst-02.webp" alt="Capture d'écran, étape 2 : Le fichier .bat se télécharge" loading="lazy"><span class="zoom">Agrandir</span></button>
-  <div class="st-txt"><p><b>Ce que tu fais.</b> Chrome télécharge installer-windows.bat (environ 22 Ko). Clique sur le fichier dans la liste des téléchargements pour l'ouvrir.</p><p class="why"><b>À quoi ça sert.</b> Le script est public et lisible : tu peux l'ouvrir avec le Bloc-notes avant de le lancer.</p></div>
+  <div class="st-txt"><p><b>Ce que tu fais.</b> Chrome télécharge <b data-inst="installer-windows.bat">installer-windows.bat</b> (environ 22 Ko). Clique sur le fichier dans la liste des téléchargements pour l'ouvrir.</p><p class="why"><b>À quoi ça sert.</b> Le script est public et lisible : tu peux l'ouvrir avec le Bloc-notes avant de le lancer.</p></div>
 </article><article class="st" id="installateur-3">
   <div class="st-head"><span class="n">3</span><h3>Autorise l'exécution</h3></div>
   <button type="button" class="shot" data-full="aide-install/img/inst-03.webp" data-cap="Étape 3 : Autorise l'exécution"><img src="aide-install/img/inst-03.webp" alt="Capture d'écran, étape 3 : Autorise l'exécution" loading="lazy"><span class="zoom">Agrandir</span></button>
-  <div class="st-txt"><p><b>Ce que tu fais.</b> Windows affiche « Fichier ouvert - Avertissement de sécurité » parce que le fichier vient d'Internet. Vérifie le nom installer-windows.bat, puis clique sur « Exécuter ».</p><p class="why"><b>À quoi ça sert.</b> C'est une protection normale de Windows pour tout fichier téléchargé et non signé numériquement.</p></div>
+  <div class="st-txt"><p><b>Ce que tu fais.</b> Windows affiche « Fichier ouvert - Avertissement de sécurité » parce que le fichier vient d'Internet. Vérifie le nom <b data-inst="installer-windows.bat">installer-windows.bat</b>, puis clique sur « Exécuter ».</p><p class="why"><b>À quoi ça sert.</b> C'est une protection normale de Windows pour tout fichier téléchargé et non signé numériquement.</p></div>
 </article><article class="st" id="installateur-4">
   <div class="st-head"><span class="n">4</span><h3>Choisis où installer et où télécharger</h3></div>
   <button type="button" class="shot" data-full="aide-install/img/inst-04.webp" data-cap="Étape 4 : Choisis où installer et où télécharger"><img src="aide-install/img/inst-04.webp" alt="Capture d'écran, étape 4 : Choisis où installer et où télécharger" loading="lazy"><span class="zoom">Agrandir</span></button>
@@ -267,6 +267,12 @@ dialog.dlg h3{margin:0 0 6px;font-size:21px}dialog.dlg p{margin:0 0 16px;color:v
       mac: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
       linux: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7.5 9 3 3-3 3M13 15h4"/></svg>'
     };
+    var INSTALLER_VERSIONS = {"windows": "1.0", "mac": "1.0", "linux": "2.0"};   // écrit par tests/gen_extension_page.py d'après les installateurs publiés
+    var INST_KEY = { 'installer-windows': 'windows', 'installer-mac': 'mac', 'install-linux': 'linux' };
+    /* Nom de téléchargement avec la version : installer-windows-v1.0.bat, installer-mac-v1.0.command, install-linux-v2.0.sh */
+    function vname(f) { return f.replace(/^(installer-windows|installer-mac|install-linux)\.(\w+)$/, function (m, b, e) { return b + '-v' + (INSTALLER_VERSIONS[INST_KEY[b]] || '') + '.' + e; }); }
+    function vtxt(s) { return String(s).replace(/installer-windows\.bat|installer-mac\.command|install-linux\.sh/g, vname); }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-inst]'), function (e) { e.textContent = vname(e.getAttribute('data-inst')); });
     var OS = [
       { id: 'windows', name: 'Windows', sub: 'Windows 10 et 11', title: 'Installateur Windows', file: 'installer-windows.bat', size: '31 Ko',
         desc: 'Une fenêtre te guide : choix des dossiers et des navigateurs (Chrome, Edge, Brave, Firefox), barre de progression, puis il prépare tout. Aucun droit administrateur nécessaire.',
@@ -295,8 +301,8 @@ dialog.dlg h3{margin:0 0 6px;font-size:21px}dialog.dlg p{margin:0 0 16px;color:v
       items().forEach(function (li, k) { li.setAttribute('aria-selected', String(k === i)); });
       label.className = ''; label.innerHTML = '<span style="display:inline-flex;align-items:center;gap:12px"><span class="os-ico">' + ICON[o.id] + '</span>' + o.name + '</span>';
       empty.hidden = true; card.hidden = false;
-      card.innerHTML = '<div class="os-head"><span class="os-ico">' + ICON[o.id] + '</span><h3>' + o.title + '</h3></div><p>' + o.desc + '</p><p class="meta">Fichier : ' + o.file + ' · ' + o.size + ' · le navigateur peut afficher un avertissement : garde le fichier.</p>'
-        + '<a class="btn-dl" id="osDl" href="extension/' + o.file + '" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>' + o.btn + '</a>'
+      card.innerHTML = '<div class="os-head"><span class="os-ico">' + ICON[o.id] + '</span><h3>' + o.title + '</h3></div><p>' + vtxt(o.desc) + '</p><p class="meta">Fichier : ' + vname(o.file) + ' · ' + o.size + ' · le navigateur peut afficher un avertissement : garde le fichier.</p>'
+        + '<a class="btn-dl" id="osDl" href="extension/' + o.file + '" download="' + vname(o.file) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>' + o.btn + '</a>'
         + (o.next ? '<br><a class="next" href="' + o.next[0] + '">' + o.next[1] + ' ↓</a>' : '');
     }
     btn.addEventListener('click', function () { if (list.hidden) open(); else close(true); });

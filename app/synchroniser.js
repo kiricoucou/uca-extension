@@ -30,12 +30,6 @@ async function busy(btn, text, fn) {
 }
 function openAgenda() { try { sessionStorage.setItem("uca_app_go", "1"); } catch (e) { /* ignoré */ } location.href = "index.html?go=1"; }
 
-$("createBtn").addEventListener("click", async () => {
-  if (await busy($("createBtn"), "Création de la simulation…", () => sim.create())) { say("Simulation prête."); openAgenda(); }
-});
-$("refreshBtn").addEventListener("click", async () => {
-  if (await busy($("refreshBtn"), "Nouvelle simulation…", () => sim.create())) { say("Simulation recréée."); await refresh(); }
-});
 $("quitBtn").addEventListener("click", async () => {
   if (await busy($("quitBtn"), "Suppression des données fictives…", () => sim.remove())) { say("Simulation supprimée."); await refresh(); }
 });

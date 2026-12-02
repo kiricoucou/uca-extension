@@ -143,6 +143,19 @@ def main():
         rc2 = run(bash, script, h2, args=("--browser", "chrome", "--yes"), env_extra={"UCA_NOLAUNCH": "1"})
         check("commande complète : --browser chrome met à jour le dossier Chrome", rc2.returncode == 0 and vers(e_c) != "1.0.0" and vers(e_f) == "1.0.0", f"rc={rc2.returncode} {rc2.stdout[-300:]!r}")
 
+        # ---- identifiant donné par l'extension + gros fichier « Secure Preferences » d'une seule ligne (Chrome en écrit de plus d'1 Mo) :
+        # l'ancienne recherche (grep « .{0,8000} ») figeait le pilote pendant des minutes sur « Recherche de l'extension... »
+        h4 = tmp / "h quatre"; e_g = h4 / "ext" / "uca"; make_ext(e_g)
+        pg = h4 / ".config" / "google-chrome" / "Default"; pg.mkdir(parents=True)
+        ident = "abcdefghijklmnopabcdefghijklmnop"
+        settings = {("".join(chr(97 + (i * 7 + k) % 16) for k in range(32))): {"path": "x" + str(i), "manifest": {"name": "y" * 300}} for i in range(80)}
+        settings[ident] = {"location": 4, "path": mp(e_g)}
+        (pg / "Secure Preferences").write_text(json.dumps({"extensions": {"settings": settings}, "pad": "z" * 1500000}, separators=(",", ":")), encoding="utf-8")
+        import time
+        t0 = time.time()
+        rg = run(bash, script, h4, args=("--browser", "chrome", "--id", ident, "--yes"), env_extra={"UCA_NOLAUNCH": "1"})
+        check("--id avec un « Secure Preferences » de 1,5 Mo sur une ligne : dossier retrouvé en quelques secondes (pas de blocage)", rg.returncode == 0 and vers(e_g) != "1.0.0" and "lu dans la configuration du navigateur" in rg.stdout and time.time() - t0 < 30, f"rc={rg.returncode} {time.time() - t0:.1f}s {rg.stdout[-300:]!r}")
+
         # ---- dossiers rangés côte à côte : extension_uca_chrome / _edge / _firefox, tous mis à jour, navigateurs nommés
         h3 = tmp / "h trois"; base = h3 / "uca-extension"
         d_c = base / "extension_uca_chrome"; d_e = base / "extension_uca_edge"; d_f = base / "extension_uca_firefox"

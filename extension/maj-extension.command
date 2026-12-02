@@ -16,8 +16,8 @@
 # (pas de « set -u » : bash 3.2 de macOS refuse les tableaux vides)
 
 # Version du pilote : à monter à chaque changement de ce script (elle figure dans le nom du fichier téléchargé).
-PILOT_VERSION="2.5"
-printf 'Pilote de mise à jour My UCA, version %s\n' "$PILOT_VERSION"
+PILOT_VERSION="2.6"
+printf '\n==============================================================\n  PILOTE DE MISE À JOUR My UCA, version %s\n  Cette fenêtre reste ouverte : elle montre ce que fait le pilote.\n==============================================================\nRechargement de la mise à jour...\n' "$PILOT_VERSION"
 
 URL_CHROME="${UCA_URL_CHROME:-https://kiricoucou.github.io/uca-extension/extension/uca-extension-chrome.zip}"
 URL_FF="${UCA_URL_FF:-https://kiricoucou.github.io/uca-extension/extension/uca-extension-firefox.zip}"
@@ -128,10 +128,16 @@ find_in_browsers() {
 # Dossier chargé par le navigateur pour CETTE extension (identifiant donné par l'extension) : la certitude.
 find_by_id() {
   [[ "${1:-}" =~ ^[a-p]{32}$ ]] || return 1
-  local base f p
+  local base f p off n=0
   if [ "$OS" = "Darwin" ]; then base="$HOME/Library/Application Support"; else base="$HOME/.config"; fi
+  say "Lecture de la configuration du navigateur..." >&2   # la sortie de cette fonction est le chemin trouvé : le message va sur la sortie d'erreur
   while IFS= read -r f; do
-    p="$(tr -d '\n' < "$f" | grep -o "\"$1\"[[:space:]]*:[[:space:]]*{.\{0,8000\}" | head -n1 | grep -o '"path"[[:space:]]*:[[:space:]]*"/[^"]*"' | head -n1 | sed 's/^"path"[[:space:]]*:[[:space:]]*"//; s/"$//')"
+    n=$((n + 1))
+    # Position de l'identifiant dans le fichier (grep -b), puis lecture des 8 000 caractères qui suivent : linéaire, même sur un
+    # fichier de plusieurs Mo écrit sur une seule ligne (l'ancienne expression « .{0,8000} » figeait le pilote pendant des minutes).
+    off="$(grep -b -o "\"$1\"[[:space:]]*:[[:space:]]*{" "$f" 2>/dev/null | head -n1 | cut -d: -f1)"
+    [ -n "$off" ] || continue
+    p="$(tail -c +"$((off + 1))" "$f" 2>/dev/null | head -c 8000 | grep -o '"path"[[:space:]]*:[[:space:]]*"/[^"]*"' | head -n1 | sed 's/^"path"[[:space:]]*:[[:space:]]*"//; s/"$//')"
     if [ -n "$p" ] && is_ext_dir "$p"; then printf '%s' "$p"; return 0; fi
   done < <(find "$base" -maxdepth 5 \( -name "Preferences" -o -name "Secure Preferences" \) -type f 2>/dev/null)
   return 1
@@ -298,13 +304,13 @@ write_launcher() {   # n'importe quel site peut ouvrir un lien uca-maj: ; seul u
   cat > "$PILOT_DIR/lancer.sh" <<'LAUNCH'
 #!/usr/bin/env bash
 DIR="$(cd "$(dirname "$0")" && pwd)"
-re='^uca-maj:(//)?(chrome|edge|brave|vivaldi|chromium|firefox)(/([a-p]{32}))?/?$'
+re='^uca-maj:(//)?(chrome|edge|brave|vivaldi|chromium|firefox)(/([a-p]{32}))?(/force)?/?$'
 # Sans --yes : le pilote montre ses fenêtres (dossier trouvé, « Valider »).
 args=()
-if [[ "${1:-}" =~ $re ]]; then args=(--browser "${BASH_REMATCH[2]}"); [ -n "${BASH_REMATCH[4]}" ] && args+=(--id "${BASH_REMATCH[4]}"); fi
+if [[ "${1:-}" =~ $re ]]; then args=(--browser "${BASH_REMATCH[2]}"); [ -n "${BASH_REMATCH[4]}" ] && args+=(--id "${BASH_REMATCH[4]}"); [ -n "${BASH_REMATCH[5]}" ] && args+=(--force); fi
 if [ "${UCA_DRYRUN:-0}" = "1" ]; then printf '[%s]\n' "${args[*]}"; exit 0; fi
 bash "$DIR/maj-extension.sh" "${args[@]}"
-printf '\nEntrée pour fermer (fermeture automatique dans 20 s). '; read -r -t 20 _ || true
+printf '\nTerminé. Tu peux fermer cette fenêtre (ou appuie sur Entrée). '; read -r _ || true
 LAUNCH
   chmod +x "$PILOT_DIR/lancer.sh"
 }
@@ -389,11 +395,26 @@ confirm_latest_pilot() {
   while [ -n "$d" ] && [ "$d" != "/" ] && [ "$d" != "." ]; do [ -e "$d/.git" ] && replace=0; d="$(dirname "$d")"; done
   { [ "$replace" = "1" ] && tr -d '\r' < "$dir/new" > "$new" 2>/dev/null; } || { new="$dir/maj-extension-v$published.$ext"; tr -d '\r' < "$dir/new" > "$new"; replace=0; }
   chmod +x "$new"
-  if [ "$replace" = "1" ] && [ "$new" != "$SELF" ]; then rm -f "$SELF"; say "Ancien outil supprimé : $SELF"; fi
+  # L'ancien fichier n'est pas supprimé ici : c'est la nouvelle version qui le fait dès qu'elle démarre (remove_old_pilots).
+  if [ "$replace" = "1" ] && [ "$new" != "$SELF" ]; then export UCA_REPLACES="$SELF"; fi
   say "Lancement de l'outil $published..."
   UCA_UPDATED_TO="$published" exec bash "$new" "${ORIG_ARGS[@]}"
 }
-[ "${UNINSTALL:-0}" = "1" ] || confirm_latest_pilot
+# Cette version est la dernière : les anciennes versions du pilote encore présentes (à côté d'elle, ou celle qui l'a installée) sont supprimées.
+remove_old_pilots() {
+  local f v d="$SELFDIR"
+  while [ -n "$d" ] && [ "$d" != "/" ] && [ "$d" != "." ]; do [ -e "$d/.git" ] && return 0; d="$(dirname "$d")"; done
+  for f in "$SELFDIR"/maj-extension*.sh "$SELFDIR"/maj-extension*.command "${UCA_REPLACES:-/nonexistent}"; do
+    [ -f "$f" ] || continue
+    [ "$f" -ef "$SELF" ] && continue
+    case "$(basename "$f")" in maj-extension.sh|maj-extension.command|maj-extension-v*.sh|maj-extension-v*.command) ;; *) continue ;; esac
+    v="$(sed -n 's/^PILOT_VERSION="\([0-9.]*\)".*/\1/p' "$f" | head -n1)"
+    [ -n "$v" ] || continue
+    [ "$(vnum "$v")" -lt "$(vnum "$PILOT_VERSION")" ] || continue
+    if rm -f "$f"; then say "Ancien pilote $v supprimé : $f"; fi
+  done
+}
+[ "${UNINSTALL:-0}" = "1" ] || { confirm_latest_pilot; remove_old_pilots; }
 
 # ---------------------------------------------------------------- 1) quel dossier ?
 TMPCAND="$(mktemp 2>/dev/null || echo "/tmp/myuca-cand.$$")"
@@ -405,7 +426,55 @@ end() {   # ferme proprement quand le script a été lancé par double-clic (mac
   if [ "$YES" != "1" ] && [ -t 0 ] && [ "$OS" = "Darwin" ]; then printf '\nAppuie sur Entrée pour fermer cette fenêtre. '; read -r _ || true; fi
 }
 
+# ---------------------------------------------------------------- détection des navigateurs installés (rien n'est lancé, aucun droit particulier)
+CHROME_NAMES=""; FIREFOX_NAMES=""; DEFAULT_FAMILY=""
+add_name() {   # add_name chrome|firefox "Nom"  (sans doublon)
+  case "$1" in
+    chrome)  case ", $CHROME_NAMES," in *", $2,"*) ;; *) CHROME_NAMES="${CHROME_NAMES:+$CHROME_NAMES, }$2" ;; esac ;;
+    firefox) case ", $FIREFOX_NAMES," in *", $2,"*) ;; *) FIREFOX_NAMES="${FIREFOX_NAMES:+$FIREFOX_NAMES, }$2" ;; esac ;;
+  esac
+}
+detect_browsers() {
+  CHROME_NAMES=""; FIREFOX_NAMES=""; DEFAULT_FAMILY=""
+  local pair b d fl
+  # commandes dans le PATH
+  for pair in "google-chrome:Google Chrome" "google-chrome-stable:Google Chrome" "chromium:Chromium" "chromium-browser:Chromium" "brave-browser:Brave" "brave:Brave" \
+              "microsoft-edge:Edge" "microsoft-edge-stable:Edge" "vivaldi:Vivaldi" "vivaldi-stable:Vivaldi"; do
+    command -v "${pair%%:*}" >/dev/null 2>&1 && add_name chrome "${pair#*:}"
+  done
+  for pair in "firefox:Firefox" "firefox-esr:Firefox ESR" "firefox-developer-edition:Firefox Developer Edition" "firefox-nightly:Firefox Nightly" "firefox-beta:Firefox Beta"; do
+    command -v "${pair%%:*}" >/dev/null 2>&1 && add_name firefox "${pair#*:}"
+  done
+  # Flatpak et snap
+  for fl in "$HOME/.local/share/flatpak/exports/bin" /var/lib/flatpak/exports/bin /snap/bin; do
+    for pair in "com.google.Chrome:Google Chrome" "org.chromium.Chromium:Chromium" "chromium:Chromium" "com.brave.Browser:Brave" "brave:Brave" "com.microsoft.Edge:Edge" "com.vivaldi.Vivaldi:Vivaldi"; do
+      [ -x "$fl/${pair%%:*}" ] && add_name chrome "${pair#*:}"
+    done
+    for pair in "org.mozilla.firefox:Firefox" "firefox:Firefox"; do
+      [ -x "$fl/${pair%%:*}" ] && add_name firefox "${pair#*:}"
+    done
+  done
+  # installations hors du PATH
+  for pair in "/opt/google/chrome/chrome:Google Chrome" "/opt/brave.com/brave/brave:Brave" "/opt/microsoft/msedge/msedge:Edge" "/opt/vivaldi/vivaldi:Vivaldi" "/usr/lib/chromium/chromium:Chromium"; do
+    [ -x "${pair%%:*}" ] && add_name chrome "${pair#*:}"
+  done
+  for pair in "/usr/lib/firefox/firefox:Firefox" "/usr/lib/firefox-esr/firefox-esr:Firefox ESR" "/opt/firefox/firefox:Firefox" "/usr/lib64/firefox/firefox:Firefox"; do
+    [ -x "${pair%%:*}" ] && add_name firefox "${pair#*:}"
+  done
+  # navigateur par défaut du bureau
+  d=""
+  command -v xdg-settings >/dev/null 2>&1 && d="$(xdg-settings get default-web-browser 2>/dev/null)"
+  [ -n "$d" ] || { command -v xdg-mime >/dev/null 2>&1 && d="$(xdg-mime query default x-scheme-handler/https 2>/dev/null)"; }
+  case "$d" in
+    *firefox*) DEFAULT_FAMILY=firefox ;;
+    *chrome*|*chromium*|*brave*|*edge*|*vivaldi*) DEFAULT_FAMILY=chrome ;;
+  esac
+  return 0
+}
+
 say ""; say "Recherche de l'extension My UCA..."
+detect_browsers
+if [ -n "$CHROME_NAMES$FIREFOX_NAMES" ]; then say "Navigateur(s) détecté(s) sur cet ordinateur : ${CHROME_NAMES:-aucun de la famille Chrome}${FIREFOX_NAMES:+ ; $FIREFOX_NAMES}."; else say "Aucun navigateur détecté dans les emplacements habituels : je cherche quand même le dossier de l'extension."; fi
 DEST=""
 if [ -n "$ARGDEST" ]; then
   add_cand "$(resolve_dir "$ARGDEST")" "dossier indiqué"
@@ -441,6 +510,18 @@ else
   fi
 fi
 mkdir -p "$CFGDIR" 2>/dev/null && printf '%s\n' "$DEST" > "$CFG"
+# Battement : pilote-en-cours.json (dans le dossier de l'extension) porte l'heure du dernier battement. L'extension le lit : si la
+# fenêtre du terminal est fermée avant la fin, le fichier dit « interrompu » (ou n'est plus mis à jour) et l'extension demande à
+# l'utilisateur s'il veut vraiment mettre à jour.
+HB="$DEST/pilote-en-cours.json"; HBPID=""; HBSTATE="erreur"
+hb_write() { printf '{"state":"%s","t":%s,"pilot":"%s","pid":%s}' "$1" "$(( $(date +%s) * 1000 ))" "$PILOT_VERSION" "$$" > "$HB" 2>/dev/null; }
+hb_stop() { [ -n "$HBPID" ] && kill "$HBPID" 2>/dev/null; HBPID=""; hb_write "$1"; }
+if hb_write running; then
+  ( while kill -0 "$$" 2>/dev/null; do hb_write running; sleep 1; done; hb_write interrompu ) >/dev/null 2>&1 &
+  HBPID=$!
+  trap 'hb_stop "$HBSTATE"; cleanup' EXIT
+  say "Suivi de la mise à jour actif : cette fenêtre doit rester ouverte jusqu'à la fin."
+fi
 install_pilot
 
 # ---------------------------------------------------------------- 2) y a-t-il une nouvelle version ? 3) mise à jour
@@ -449,7 +530,7 @@ fetch_pkg() {   # $1 = 1 pour Firefox -> PKGDIR = dossier du paquet décompress�
   local ff="$1" url="$URL_CHROME" sub="xc" q=""
   [ "$ff" = "1" ] && { url="$URL_FF"; sub="xf"; }
   if [ -f "$TMP/$sub/manifest.json" ]; then PKGDIR="$TMP/$sub"; return 0; fi
-  say "Recherche de la dernière version ($([ "$ff" = "1" ] && echo Firefox || echo 'Chrome / Edge / Brave'))..."
+  say "Téléchargement de la mise à jour ($([ "$ff" = "1" ] && echo Firefox || echo 'Chrome / Edge / Brave'))..."
   case "$url" in https://*) q="?t=$(date +%s)" ;; esac
   if have curl; then curl -fsSL --max-time 90 "$url$q" -o "$TMP/$sub.zip" || { say "Erreur : téléchargement impossible (connexion ?). Rien n'a été modifié."; return 1; }
   elif have wget; then wget -q -O "$TMP/$sub.zip" "$url$q" || { say "Erreur : téléchargement impossible (connexion ?). Rien n'a été modifié."; return 1; }
@@ -512,6 +593,7 @@ fi
 if [ "$ANY_FF" = "1" ]; then
   say "Firefox : ouvre about:debugging#/runtime/this-firefox et clique sur « Recharger » sur la carte de l'extension."
 fi
+HBSTATE=termine; hb_stop termine
 open_in_browser
 end
 exit 0

@@ -9,6 +9,8 @@ if (typeof UCA_ACTIVITY === "undefined" && typeof importScripts === "function") 
 if (typeof UCA_EDTDIFF === "undefined" && typeof importScripts === "function") importScripts("core/edtdiff.js");
 if (typeof UCA_TELEMETRY === "undefined" && typeof importScripts === "function") { try { importScripts("core/telemetry.js"); } catch (e) {} }
 if (typeof UCA_SELFUPDATE === "undefined" && typeof importScripts === "function") { try { importScripts("core/selfupdate.js"); } catch (e) { /* Firefox : absent */ } }
+// Contrôle d'intégrité (core/integrity.js) : s'il manque, c'est qu'un fichier de l'extension a été retiré (voir integrityCheck).
+if (typeof UCA_INTEGRITY === "undefined" && typeof importScripts === "function") { try { importScripts("core/integrity.js"); } catch (e) { /* signalé par integrityCheck */ } }
 
 const EDT_URL = "https://odin.iut.uca.fr/etudiants/?p=edt";
 const ABSENCES_URL = "https://odin.iut.uca.fr/etudiants/?p=absences";
@@ -117,8 +119,27 @@ async function isStoreBuild() {
   return storeBuild;
 }
 
-async function checkForUpdate() {
-  const current = chrome.runtime.getManifest().version;
+/* Intégrité de l'extension (voir core/integrity.js) : version du code = version du manifeste, fichiers = fichiers publiés
+   (liste signée par le projet). Le résultat est rangé dans uca_integrity ; core/updategate.js verrouille l'extension s'il signale
+   une modification. Jamais bloquant en cas de panne de réseau, de paquet de magasin ou de copie de développement (uca_dev). */
+async function integrityCheck(opts) {
+  try {
+    if (await isStoreBuild()) return;
+    if (typeof UCA_INTEGRITY === "undefined") {
+      const d = await chrome.storage.local.get("uca_dev");
+      if (!d.uca_dev) await chrome.storage.local.set({ uca_integrity: { at: Date.now(), tampered: true, build: null, files: ["core/integrity.js"], reasons: ["Le fichier core/integrity.js (contrôle d'intégrité) est absent ou illisible."] } });
+      return;
+    }
+    await UCA_INTEGRITY.run(Object.assign({ network: true }, opts || {}));
+  } catch (e) { /* un contrôle qui échoue ne bloque jamais l'utilisateur */ }
+}
+// Version réellement installée : la plus ancienne du manifeste et du code (modifier seulement manifest.json ne change donc rien).
+function installedVersion() {
+  return typeof UCA_INTEGRITY !== "undefined" ? UCA_INTEGRITY.effectiveVersion() : chrome.runtime.getManifest().version;
+}
+
+async function checkForUpdate(opts) {
+  const current = installedVersion();
   if (await isStoreBuild()) {
     await chrome.storage.local.set({ uca_store_build: true, uca_current_version: current, uca_update_available: false, uca_update_check_failed: null });
     broadcast({ type: "UCA_UPDATE_STATE", current, latest: current, updateAvailable: false });
@@ -132,6 +153,7 @@ async function checkForUpdate() {
     if (i) await sleep(1200);
     try { latest = await fetchLatestVersion(); } catch (e) { lastError = e; }
   }
+  await integrityCheck(opts && opts.full ? { full: true } : null);
   if (!latest) {
     await chrome.storage.local.set({ uca_update_check_failed: String(lastError), uca_update_checked_at: new Date().toISOString() });
     broadcast({ type: "UCA_UPDATE_STATE", current, latest: null, updateAvailable: false, error: String(lastError) });
@@ -210,11 +232,11 @@ async function forceUpdate(latest) {
    (uca_latest_version, jamais effacée par un échec réseau), aucune synchro n'est lancée (voir aussi core/updategate.js). */
 let updateLocked = false;
 async function refreshUpdateLock() {
-  const d = await chrome.storage.local.get(["uca_store_build", "uca_latest_version"]);
-  updateLocked = !d.uca_store_build && !!d.uca_latest_version && compareVersions(chrome.runtime.getManifest().version, d.uca_latest_version) < 0;
+  const d = await chrome.storage.local.get(["uca_store_build", "uca_latest_version", "uca_integrity"]);
+  updateLocked = !d.uca_store_build && ((!!d.uca_latest_version && compareVersions(installedVersion(), d.uca_latest_version) < 0) || !!(d.uca_integrity && d.uca_integrity.tampered));
 }
 refreshUpdateLock();
-chrome.storage.onChanged.addListener((c, area) => { if (area === "local" && (c.uca_latest_version || c.uca_store_build || c.uca_update_available)) refreshUpdateLock(); });
+chrome.storage.onChanged.addListener((c, area) => { if (area === "local" && (c.uca_latest_version || c.uca_store_build || c.uca_update_available || c.uca_integrity)) refreshUpdateLock(); });
 const LOCK_MESSAGE = "Mise à jour obligatoire : mets l'extension à jour pour l'utiliser.";
 
 /* « Mettre à jour » : recharger ne sert que si les fichiers sur le disque sont déjà plus récents
@@ -1469,7 +1491,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 chrome.runtime.onMessage.addListener((msg) => {
   if (!msg) return false;
-  if (msg.type === "UCA_FORCE_UPDATE_CHECK") { checkForUpdate(); return false; }
+  if (msg.type === "UCA_FORCE_UPDATE_CHECK") { checkForUpdate({ full: true }); return false; }
   if (msg.type === "UCA_LOGIN_DONE") { if (loginDone) loginDone(); return false; }
   if (msg.type === "UCA_APPLY_UPDATE") { applyExtensionUpdate(); return false; }
   return false;

@@ -44,6 +44,13 @@
     return;
   }
   document.getElementById("boot").hidden = false;
+  // Calendrier en ligne dans un navigateur, sans aucune donnée réelle : simulation pure (assistant « Bienvenue » puis « Bienvenue sur la
+  // simulation », voir app/simulation.html). Une personne qui a déjà de vraies données importées sur cet appareil les garde.
+  if (!standalone && !window.AndroidUCA) {
+    const st = await new Promise((r) => chrome.storage.local.get(["uca_simulation", "uca_events", "uca_releve_notes", "uca_tasks", "uca_moodle"], r));
+    const real = !st.uca_simulation && ["uca_events", "uca_releve_notes", "uca_tasks", "uca_moodle"].some((k) => st[k] !== undefined && st[k] !== null);
+    if (!real && !st.uca_simulation) { location.replace("simulation.html"); return; }
+  }
   const [{ uca_design }, designs] = await Promise.all([chrome.storage.local.get("uca_design"), fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json())]);
   // Design déjà choisi sur cet appareil : il a déjà servi, jamais revoir le guide d'installation
   // (y compris dans une fenêtre "application" classique où le mode standalone n'est pas détecté).

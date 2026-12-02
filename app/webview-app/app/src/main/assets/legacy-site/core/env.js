@@ -393,7 +393,14 @@ async function applyMoodleResult(r) {
 // Page rechargée pendant une recherche : la barre de progression ne doit pas rester bloquée.
 if (window.AndroidUCA) setTimeout(() => { const p = readAll().uca_moodle_progress; if (p && p.active && !moodleJob) moodleIdle(); }, 0);
 // La démo et l'app Android se comportent comme l'app avec l'extension : bouton « Synchroniser ».
-window.UCA_APP.extensionReady = DEMO || !!window.AndroidUCA || !!readAll().uca_simulation;
+window.UCA_APP.extensionReady = DEMO || !!window.AndroidUCA;
+/* Simulation pure (voir core/simulation.js et app/simulation.html) : pas d'import de données, pas de synchronisation. */
+window.UCA_APP.simulation = !DEMO && !window.AndroidUCA && !!readAll().uca_simulation;
+if (window.UCA_APP.simulation) {
+  const st = document.createElement("style");
+  st.textContent = "#syncBtn,#appImportBtn,#appImportBtn+#syncBtn,.msync,#phoneBtn{display:none!important;}";
+  (document.head || document.documentElement).appendChild(st);
+}
 if (window.AndroidUCA) {
   hasExtensionBridge = true;
 }
@@ -589,14 +596,9 @@ async function handle(msg) {
       window.postMessage({ source: "uca-site", type: "UCA_SYNC_REQUEST", mode: msg.mode || "resync" }, "*");
       return undefined;
     }
-    // 3. Simulation active (créée depuis la page « Synchroniser ») : la synchro est simulée, sans aucune requête.
+    // 3. Simulation active : tout est généré, rien n'est réel, et il n'y a AUCUNE synchronisation ni import.
     if (readAll().uca_simulation) {
-      msgListeners.forEach((fn) => fn({ type: "UCA_SYNC_PROGRESS", stage: "resync" }));
-      await sleep(900);
-      try { await loadSimulation(); await window.UCA_SIM.fakeSync(); } catch (e) { /* la simulation reste telle quelle */ }
-      const lastSync = new Date().toISOString();
-      await local.set({ uca_last_sync: lastSync });
-      msgListeners.forEach((fn) => fn({ type: "UCA_SYNC_RESULT", ok: true, silent: true, events: readAll().uca_events || [], lastSync }));
+      msgListeners.forEach((fn) => fn({ type: "UCA_SYNC_RESULT", ok: false, error: "Simulation : il n'y a rien à synchroniser, toutes les données sont générées." }));
       return undefined;
     }
     // 4. Sans extension, une page web n'a aucun accès à Odin : on propose l'extension, l'application ou la simulation.

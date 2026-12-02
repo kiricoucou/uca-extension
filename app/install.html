@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Installer l'app — Emploi du temps UCA</title>
+<title>Installer l'extension — Emploi du temps UCA</title>
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="stylesheet" href="app.css">
 </head>
@@ -11,39 +11,19 @@
 <main>
   <img class="app-logo" src="icons/icon-192.png" alt="">
   <h1>Emploi du temps UCA</h1>
-  <p class="lead">Ton emploi du temps, tes notes et tes absences sur ton téléphone, même hors ligne.</p>
+  <p class="lead">Ton emploi du temps, tes notes et tes absences : l'extension se connecte à Odin, ce site les affiche.</p>
 
-  <section class="card" id="androidCard">
-    <h2><span class="step-num">1</span>Installer l'application</h2>
-    <p>Elle s'ajoute à ton écran d'accueil comme une vraie app, avec son icône, en plein écran.</p>
-    <button class="btn primary" id="installBtn" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Installer l'application
-    </button>
-    <p class="muted hidden" id="installHint">Si le bouton ne réagit pas : menu ⋮ du navigateur → « Installer l'application » ou « Ajouter à l'écran d'accueil ».</p>
-  </section>
-
-  <section class="card hidden" id="iosCard">
-    <h2><span class="step-num">1</span>Ajouter à l'écran d'accueil</h2>
-    <p class="hidden" id="iosOther"><b>Sur iPhone, seul Safari peut installer l'app.</b> Copie l'adresse de cette page puis ouvre-la dans Safari.</p>
-    <p>Dans Safari :</p>
-    <ol class="ios-steps">
-      <li><span class="ios-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span>Appuie sur <b>Partager</b>, en bas de l'écran.</li>
-      <li><span class="ios-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>Choisis <b>Sur l'écran d'accueil</b> (fais défiler si besoin).</li>
-      <li><span class="ios-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Appuie sur <b>Ajouter</b>, puis ouvre l'app depuis son icône.</li>
-    </ol>
-  </section>
-
-  <section class="card">
-    <h2><span class="step-num">2</span>Récupérer tes données</h2>
-    <p>Sur ton ordinateur, dans l'extension : <b>Exporter → Envoyer vers l'app téléphone</b>. Ensuite, dans l'app, scanne le code animé.</p>
-  </section>
-
-  <section class="card">
-    <h2><span class="step-num">+</span>Installer l'extension (ordinateur)</h2>
-    <p>Cette app seule ne peut pas se connecter à Odin : un navigateur isole une page web des cookies d'un autre site, et la double authentification passe par une fenêtre CAS dédiée. L'extension Chrome/Edge fait la vraie synchro et alimente cette app (lien ou QR).</p>
-    <a class="btn" href="../aide.html#installer-extension">
+  <section class="card" id="extCard">
+    <h2><span class="step-num">1</span>Installer l'extension</h2>
+    <p>Ce site seul ne peut pas se connecter à Odin : un navigateur isole une page web des cookies d'un autre site, et la double authentification passe par une fenêtre CAS dédiée. L'extension Chrome, Edge, Brave ou Firefox fait la vraie synchro. Un installateur automatique existe pour Windows, macOS et Linux.</p>
+    <a class="btn primary" id="extBtn" href="../extension/#installateurs">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Installer l'extension
     </a>
+  </section>
+
+  <section class="card" id="dataCard">
+    <h2><span class="step-num">2</span>Récupérer tes données</h2>
+    <p>Dans l'extension, clique sur <b>Synchroniser</b> : elle lit Odin et remplit ton emploi du temps, tes notes et tes absences, puis elle les envoie sur ce site.</p>
   </section>
 
   <p class="center"><button class="link" id="continueBtn" type="button">Continuer dans le navigateur</button> · <a class="link" href="../aide.html">Aide</a></p>
@@ -51,58 +31,14 @@
 <script src="../core/env.js"></script>
 <script>
 (async function () {
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  // "standalone" peut ne pas être détecté dans certaines fenêtres "application" (raccourci créé
-  // autrement qu'avec le bouton ci-dessous) : un design déjà choisi sur cet appareil veut dire
-  // qu'il a déjà servi, donc jamais revoir ce guide — sinon l'app resterait bloquée dessus.
+  // "standalone" peut ne pas être détecté dans certaines fenêtres "application" : un design déjà choisi sur cet appareil veut dire
+  // qu'il a déjà servi, donc jamais revoir ce guide : sinon l'app resterait bloquée dessus.
   const { uca_design } = await new Promise((r) => chrome.storage.local.get("uca_design", r));
   // ?force=1 : demandé depuis l'app (menu « Installer l'app ») : le guide s'affiche même si un design est déjà choisi.
   const force = new URLSearchParams(location.search).get("force") === "1";
   if (standalone) { try { localStorage.setItem("uca_pwa_installed", "1"); } catch (e) { /* ignore */ } }
   if (standalone || (uca_design && !force)) { localStorage.setItem("uca_install_seen", "1"); location.replace("index.html?go=1"); return; }
-  const ua = navigator.userAgent;
-  const iosOther = /crios|fxios|edgios|opios/i.test(ua);
-  const firefoxAndroid = /android/i.test(ua) && /firefox/i.test(ua);
-  // App déjà installée côté système (détecté sans passer par le stockage, ex. autre profil/onglet
-  // qui n'a pas ses données ici) : plus la peine de proposer d'installer, juste de vérifier la maj.
-  let alreadyInstalled = false;
-  if ("getInstalledRelatedApps" in navigator) {
-    try { alreadyInstalled = (await navigator.getInstalledRelatedApps()).length > 0; } catch (e) { /* ignore */ }
-  }
-  if (alreadyInstalled) {
-    try { localStorage.setItem("uca_pwa_installed", "1"); } catch (e) { /* ignore */ }
-    const btn = document.getElementById("installBtn");
-    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 0 1-13.4 4.6M4.5 12a7.5 7.5 0 0 1 13.4-4.6"/><path d="M18.4 3.2v4.4H14M5.6 20.8v-4.4H10"/></svg>Vérifier les mises à jour';
-    const hint = document.getElementById("installHint");
-    hint.textContent = "App déjà installée sur cet appareil."; hint.classList.remove("hidden");
-    btn.addEventListener("click", async () => {
-      btn.disabled = true; btn.textContent = "Vérification…";
-      await chrome.runtime.sendMessage({ type: "UCA_FORCE_UPDATE_CHECK" });
-      location.href = "index.html?go=1";
-    });
-    document.getElementById("iosCard").classList.add("hidden");
-    return;
-  }
-  document.getElementById("iosCard").classList.toggle("hidden", !ios);
-  document.getElementById("androidCard").classList.toggle("hidden", ios);
-  document.getElementById("iosOther").classList.toggle("hidden", !(ios && iosOther));
-  if (firefoxAndroid) {
-    const hint = document.getElementById("installHint");
-    hint.textContent = "Dans Firefox : menu ⋮ → « Installer » (ou « Ajouter à l'écran d'accueil »).";
-    hint.classList.remove("hidden");
-  }
-  let deferred = null;
-  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; });
-  if (!(/android|iphone|ipad|ipod|mobi/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))) document.getElementById("installBtn").disabled = true;   // pas d'installation sur PC
-  window.addEventListener("appinstalled", () => { localStorage.setItem("uca_install_seen", "1"); try { localStorage.setItem("uca_pwa_installed", "1"); } catch (e) { /* ignore */ } });
-  document.getElementById("installBtn").addEventListener("click", async () => {
-    if (!deferred) { document.getElementById("installHint").classList.remove("hidden"); return; }
-    deferred.prompt();
-    const choice = await deferred.userChoice;
-    if (choice.outcome === "accepted") { localStorage.setItem("uca_install_seen", "1"); try { localStorage.setItem("uca_pwa_installed", "1"); } catch (e) { /* ignore */ } }
-    deferred = null;
-  });
   document.getElementById("continueBtn").addEventListener("click", () => { localStorage.setItem("uca_install_seen", "1"); location.href = "index.html?go=1"; });
 })();
 </script>

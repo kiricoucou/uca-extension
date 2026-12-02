@@ -516,22 +516,23 @@ def install_guide(browser, base, errors):
     item = page.locator("#mobileMenu .mi", has_text="Installer l'app")
     check("installation : entrée « Installer l'app » dans le menu (app ouverte dans un navigateur)", item.count() == 1)
     item.click(); page.wait_for_url("**/app/install.html?force=1", timeout=8000); page.wait_for_timeout(600)
-    check("installation : le guide s'affiche même avec un design déjà choisi", page.locator("#androidCard").is_visible() and "/app/install.html" in page.url)
+    check("installation : le guide s'affiche même avec un design déjà choisi", page.locator("#extCard").is_visible() and "/app/install.html" in page.url)
     shot(page, "installation-android")
     page.goto(base + "app/install.html"); page.wait_for_timeout(800)
     check("installation : sans ?force=1, un design choisi renvoie vers l'app", "install.html" not in page.url, page.url)
     ctx.close()
     for label, ua, expect in (
-        ("iPhone Safari", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1", ("iosCard", None)),
-        ("iPhone Chrome", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0 Mobile/15E148 Safari/604.1", ("iosCard", "iosOther")),
-        ("Firefox Android", "Mozilla/5.0 (Android 14; Mobile; rv:130.0) Gecko/130.0 Firefox/130.0", ("androidCard", "installHint")),
+        ("iPhone Safari", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1", None),
+        ("iPhone Chrome", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0 Mobile/15E148 Safari/604.1", None),
+        ("Firefox Android", "Mozilla/5.0 (Android 14; Mobile; rv:130.0) Gecko/130.0 Firefox/130.0", None),
     ):
         ctx = browser.new_context(viewport={"width": 412, "height": 900}, user_agent=ua)
         page = ctx.new_page()
         page.goto(base + "app/install.html"); page.wait_for_timeout(900)
-        card, extra = expect
-        ok = page.locator("#" + card).is_visible() and (extra is None or page.locator("#" + extra).is_visible())
-        check(f"installation : conseils pour {label}", ok, page.locator("main").inner_text()[:200])
+        # L'installation de l'application est retirée de cette page : étape 1 = l'extension (lien vers les installateurs), étape 2 = Synchroniser.
+        ok = (page.locator("#extCard").is_visible() and (page.get_attribute("#extBtn", "href") or "").endswith("extension/#installateurs")
+              and page.locator("#installBtn, #iosCard, #androidCard").count() == 0 and "Synchroniser" in page.inner_text("#dataCard"))
+        check(f"installation : {label} : « Installer l'extension » (installateurs automatiques) puis « Récupérer tes données »", ok, page.locator("main").inner_text()[:200])
         if label == "iPhone Chrome":
             shot(page, "installation-ios-chrome")
         ctx.close()

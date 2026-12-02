@@ -108,7 +108,7 @@ def main():
             pick(pg, "#osBtn", "#osList-ios")
             check("PC : bouton d'installation de la PWA iPhone grisé lui aussi", pg.is_disabled("#iosGo"))
             pg.goto(base.replace("app-download.html", "app/install.html?force=1")); pg.wait_for_timeout(1200)
-            check("PC : page de l'app : bouton « Installer » grisé, sans manifeste", pg.is_disabled("#installBtn") and pg.locator("link[rel=manifest]").count() == 0, pg.url)
+            check("PC : page « Installer » : étape extension (lien vers les installateurs), plus d'installation de l'application, sans manifeste", pg.locator("#installBtn").count() == 0 and (pg.get_attribute("#extBtn", "href") or "").endswith("extension/#installateurs") and pg.locator("link[rel=manifest]").count() == 0, pg.url)
             ctx.close()
             # Téléphone : rien ne change.
             ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, user_agent="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/157 Mobile Safari/537.36")
@@ -117,7 +117,7 @@ def main():
             pick(pg, "#devBtn", "#devList-phone"); pick(pg, "#osBtn", "#osList-android")
             pg.click("#pwaGo"); pg.wait_for_timeout(1500)
             check("PWA sur Android : le bouton reste actif et mène au guide d'installation de l'app web", "app/install.html" in pg.url, pg.url)
-            check("Android : page de l'app : bouton « Installer » actif, manifeste présent", pg.is_enabled("#installBtn") and pg.locator("link[rel=manifest]").count() == 1)
+            check("Android : page « Installer » : bouton « Installer l'extension » présent, manifeste présent", pg.locator("#extBtn").count() == 1 and pg.locator("link[rel=manifest]").count() == 1)
             ctx.close()
 
             # ---------- Android : PWA, vraie fenêtre d'installation puis ouverture de l'app installée ----------

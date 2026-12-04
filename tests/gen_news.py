@@ -206,7 +206,7 @@ def page(vs, dates):
 </main>
 <footer class="site">
   <div class="wrap">
-    <span>Emploi du temps UCA — projet étudiant, non affilié à l'Université Clermont Auvergne.</span>
+    <span>© 2026 kiricoucou — Emploi du temps UCA, une idée et un projet de kiricoucou. Tous droits réservés (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licence</a>). Projet étudiant, non affilié à l'Université Clermont Auvergne.</span>
     <span><a href="aide.html">Aide</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="https://github.com/kiricoucou/uca-extension">Code source</a></span>
   </div>
 </footer>

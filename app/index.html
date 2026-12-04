@@ -37,7 +37,7 @@
   // avant d'afficher quoi que ce soit. Pas de question dans l'appli installée, dans un cadre, avec un raccourci (?view=, ?open=, ?source=…)
   // ni une fois le choix fait dans cet onglet.
   let asked = false; try { asked = sessionStorage.getItem("uca_app_go") === "1"; } catch (e) { /* stockage indisponible */ }
-  if (!standalone && window.top === window && !location.search && !asked) {
+  if (!standalone && !window.AndroidUCA && window.top === window && !location.search && !asked) {   // jamais dans l'app de bureau ni Android
     const gate = document.getElementById("gate"); gate.hidden = false;
     document.getElementById("gateAgenda").onclick = () => { try { sessionStorage.setItem("uca_app_go", "1"); } catch (e) { /* ignoré */ } location.reload(); };
     document.getElementById("gateAgenda").focus();
@@ -55,7 +55,8 @@
   // Design déjà choisi sur cet appareil : il a déjà servi, jamais revoir le guide d'installation
   // (y compris dans une fenêtre "application" classique où le mode standalone n'est pas détecté).
   if (uca_design) localStorage.setItem("uca_install_seen", "1");
-  if (!standalone && !uca_design && !localStorage.getItem("uca_install_seen")) { location.replace("install.html"); return; }
+  // Le guide « Installer l'extension » ne concerne que le navigateur : jamais dans l'application de bureau ni Android (window.AndroidUCA).
+  if (!standalone && !window.AndroidUCA && !uca_design && !localStorage.getItem("uca_install_seen")) { location.replace("install.html"); return; }
   const design = designs.find((d) => d.id === uca_design);
   if (!design) { location.replace(chrome.runtime.getURL("choose.html?tab=1")); return; }
   // Même app que l'APK Android : barre du bas Accueil / Études / Agenda / Lieux / Compte (app/shell.html).

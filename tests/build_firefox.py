@@ -26,6 +26,7 @@ EXCLUDE_FILES = {"manifest.firefox.json", ".gitignore", ".nojekyll", "app.webman
 EXCLUDE_ROOT_FILES = {"index.html", "install.html", "aide.html", "404.html", "confidentialite.html", "site.css", "site-demo.js", "site-fx.js", "nouveautes.html", "sitemap.xml", "robots.txt", "site-theme.css", "site-nav.js", "merci.html", "don.html", "stats.json", "installation.html", "RAPPORT-PARCOURS-UTILISATEUR.md", "app-download.html", "mise-a-jour.html", "statut.html", "appli.html", "bureau.html", "synchro-moodle.html"}
 EXCLUDE_SUFFIXES = {".pyc"}
 # Réservés à l'app téléphone (APK, mise à jour à chaud, carte) : jamais dans l'extension.
+EXCLUDE_ROOT_FILES |= {"LICENSE.md"}   # licence du dépôt (GitHub) : hors du paquet signé de l'extension
 EXCLUDE_ROOT_FILES |= {"EdtUca.apk", "lieux-map.html", "version.json", "pages-files.txt", "ota-bundle.zip", "ota-bundle.sig"}
 EXCLUDE_PATHS = set()
 EXCLUDE_DIR_PATHS = {"vendor/leaflet", "images"}

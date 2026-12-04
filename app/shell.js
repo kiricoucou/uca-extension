@@ -499,7 +499,8 @@ function desktopBox() {
         <button class="btn secondary" type="button" data-act="update">Rechercher une mise à jour</button>
         <a class="btn secondary" href="guide.html">📘 Guide d’utilisation et astuces</a>
         <a class="btn secondary" href="${ISSUES}" target="_blank" rel="noopener">Signaler un problème (GitHub)</a>
-        <p class="small muted" id="deskTip" style="margin-bottom:0"></p></div>`;
+        <p class="small muted" id="deskTip" style="margin-bottom:0"></p>
+        <p class="small muted" style="margin:10px 0 0">© 2026 kiricoucou — Emploi du temps UCA, une idée et un projet de kiricoucou. Tous droits réservés.</p></div>`;
 }
 function desktopAfter() {
   if (!DESKTOP) return;
@@ -513,12 +514,8 @@ function desktopLogin() { toast("Fenêtre de connexion ouverte (cherche « Conne
 async function desktopCheckUpdate(manual) {
   let r;
   try { r = await window.AndroidUCA.checkUpdate(); } catch (e) { if (manual) toast(String(e && e.message || e || "Impossible de vérifier la mise à jour")); return; }
-  if (r.available) {
-    if (!manual) { try { if (sessionStorage.getItem("uca_desk_upd") === r.latest) return; sessionStorage.setItem("uca_desk_upd", r.latest); } catch (e) { /* stockage indisponible */ } }
-    $("sheet").innerHTML = `<h2>Nouvelle version disponible (v${esc(r.latest)})</h2><p class="small muted">Tu utilises la v${esc(r.current)}. Le téléchargement s’ouvre dans ton navigateur ; lance ensuite le nouvel installateur par-dessus l’ancienne version (tes données sont conservées).</p>
-      <button class="btn" type="button" data-act="deskDownload" data-url="${esc(r.url)}" style="margin-top:12px">Télécharger</button><button class="btn secondary" type="button" data-act="closeSheet" style="margin-top:8px">Plus tard</button>`;
-    $("sheet").hidden = false; $("sheetBackdrop").hidden = false;
-  } else if (manual) toast("L’application est à jour (v" + r.current + ")");
+  if (r.available) window.UCA_DESK_LOCK && window.UCA_DESK_LOCK(r);   // mise à jour obligatoire (app/desklock.js)
+  else if (manual) toast("L’application est à jour (v" + r.current + ")");
 }
 if (DESKTOP) {
   document.addEventListener("keydown", (e) => {

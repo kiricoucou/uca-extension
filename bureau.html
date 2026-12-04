@@ -32,6 +32,8 @@
 .cards3 .big{font-size:16.5px;min-height:52px;padding:0 14px;text-align:center}
 .alt{display:flex;flex-wrap:wrap;gap:8px}
 .alt .ghost{min-height:42px;font-size:14.5px}
+.nl{margin:0;padding-left:20px;display:grid;gap:8px;font-size:15.5px;line-height:1.5}
+.nl a{color:var(--accent);font-weight:600}
 .pc .note{margin:0;color:var(--text-dim);font-size:14px;line-height:1.45}
 @media(max-width:960px){.cards3{grid-template-columns:1fr}}
 </style>
@@ -61,6 +63,17 @@
     </section>
   </div>
   <p class="note" style="margin-top:12px">Toutes les versions et leurs empreintes SHA-256 : <a href="https://github.com/kiricoucou/uca-extension/releases/latest">page de publication</a>.</p>
+
+  <section class="pc news" id="nouveautes" aria-labelledby="hN" style="margin-top:22px">
+    <div class="hd"><div><h2 id="hN">Nouveautés de la version 1.1.2</h2><small>4 décembre 2026 · Windows, Linux, macOS</small></div></div>
+    <ul class="nl">
+      <li><b>Pourquoi cette version :</b> une personne qui installait l'application pour la première fois arrivait, après sa connexion, sur une page « Installer l'extension » qui n'avait rien à faire là. Et une mise à jour pouvait être repoussée indéfiniment avec « Plus tard ».</li>
+      <li><b>Premier démarrage réparé :</b> après la connexion (ou « Plus tard, voir l'application »), tu choisis ton design puis tu arrives directement dans l'application, avec son menu Accueil, Études, Agenda, Lieux et Compte.</li>
+      <li><b>Mise à jour obligatoire :</b> comme l'extension, l'application vérifie au démarrage, dès l'écran d'accueil, puis toutes les 15 minutes. Si une nouvelle version existe, elle se bloque jusqu'à l'installation : un seul bouton, « Télécharger la mise à jour ». Tes données sont gardées.</li>
+      <li><b>Depuis la 1.1.0 ou la 1.1.1 :</b> l'application t'annonce la 1.1.2 au démarrage ; « Télécharger » puis lance l'installateur par-dessus.</li>
+      <li><b>Droits d'auteur :</b> © 2026 kiricoucou, mention ajoutée dans l'application (Compte) et sur le site ; <a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licence du projet</a>.</li>
+    </ul>
+  </section>
 
   <p class="more">Sur téléphone : <a href="appli.html">appli Android et iPhone</a> · Dans le navigateur : <a href="extension/">extension</a> · <a href="aide.html">Aide</a></p>
 </main>

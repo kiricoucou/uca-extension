@@ -43,6 +43,13 @@
   // Poste un message depuis CE cadre : core/env.js n'accepte que les messages dont la source est sa propre fenêtre.
   window.__ucaPost = (msg) => { window.postMessage(msg, "*"); };
 
+  // Un agenda ouvert en pleine fenêtre (après « Choisir » un design, pages partagées avec l'extension) revient dans la coque
+  // de l'application (menu Accueil / Études / Agenda…, mise à jour obligatoire) : l'agenda n'y est affiché que dans un cadre.
+  if (window.top === window && /\/designs\/[^/]+\/agenda\.html$/.test(window.location.pathname)) {
+    window.location.replace("/app/index.html" + (window.location.search || "?go=1"));
+    return;
+  }
+
   window.AndroidUCA = {
     // ---- Garde des données (UserBackup.kt côté Android) ----
     saveBackup: (json) => { invoke("save_backup", { json }).catch(() => {}); },

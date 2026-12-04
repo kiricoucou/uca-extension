@@ -10,6 +10,10 @@
   "raw_base_url": "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/",
   "apk_download_url": "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/EdtUca.apk",
   "github_repo_url": "https://github.com/kiricoucou/uca-extension",
+  "desktop_version": "1.1.1",
+  "desktop_windows_url": "https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Windows-setup.exe",
+  "desktop_linux_url": "https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Linux.deb",
+  "desktop_macos_url": "https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-macOS.dmg",
   "changelog": [
     "Application de bureau : Emploi du temps UCA en application installable pour Windows, macOS et Linux.",
     "Sécurité : le site ne modifie plus le dossier de l'extension ; pilotes et installateurs vérifient la signature du paquet.",

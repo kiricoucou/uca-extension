@@ -2,7 +2,7 @@
   "app_name": "My UCA",
   "version": "1.4.43",
   "version_code": 32,
-  "bundle_version": "1.4.43",
+  "bundle_version": "1.4.44",
   "commit_sha": "main",
   "branch": "main",
   "published_at": "2026-12-04T08:10:00Z",
@@ -19,9 +19,22 @@
     "Sécurité : le site ne modifie plus le dossier de l'extension ; pilotes et installateurs vérifient la signature du paquet.",
     "Application Android : un nouvel APK n'est installé que s'il est signé par le projet et plus récent."
   ],
-  "ota_version": "1.4.43",
+  "ota_version": "1.4.44",
   "ota_base_version_code": 32,
   "history": [
+    {
+      "version": "1.48.1",
+      "app": "1.4.44",
+      "title": "application de bureau 1.1.1, synchro et Moodle réparés",
+      "items": [
+        "Pourquoi cette version : dans l'application de bureau 1.1.0, l'agenda ne parlait pas au moteur de l'application. « Synchroniser » restait grisé, la recherche des notes Moodle ne se…",
+        "Application de bureau 1.1.1 (Windows, Linux, macOS) : « Synchroniser » fonctionne et affiche le résultat ; la recherche Moodle va jusqu'au bout (notes trouvées, ou « Pas encore connecté…",
+        "Mise à jour de l'application de bureau : l'application 1.1.0 annonce « Nouvelle version disponible (v1.1.1) » au démarrage. « Télécharger » ouvre l'installateur, qui ferme l'application,…",
+        "Installateur Windows aux couleurs de l'UCA : bannière et en-tête avec le logo, messages en français.",
+        "Design Animé : la vue Mois garde ses 7 colonnes alignées, même quand un cours a un nom très long ; les cours d'une journée chargée ne sont plus écrasés.",
+        "Notifications de notes (application web et de bureau) : les notes s'écrivent avec une virgule (10,5 au lieu de 10.5)."
+      ]
+    },
     {
       "version": "1.48.0",
       "app": "1.4.43",
@@ -108,19 +121,6 @@
         "UE cliquables : un appui sur une UE t'amène à sa ligne dans le tableau, désignée par une flèche.",
         "Coefficients Moodle : boutons − et +, décimales acceptées, et tes coefficients fréquents à un appui (réglables dans les Paramètres).",
         "Devoirs et Notes côte à côte : sur ordinateur, les deux fenêtres restent ouvertes sans se recouvrir."
-      ]
-    },
-    {
-      "version": "1.47.4",
-      "app": "1.4.35",
-      "title": "notes Moodle fiabilisées",
-      "items": [
-        "Plus d'échec silencieux : rapport après chaque recherche (cours lus, en échec, non lus, lignes illisibles). Une recherche incomplète n'est jamais annoncée réussie ; une page mal chargée…",
-        "Notes modifiées : une note validée garde sa valeur dans ta moyenne jusqu'à ce que tu acceptes la nouvelle.",
-        "Doublons et renommages : chaque note est suivie par son identifiant Moodle ; les activités renommées, disparues ou en double probable sont signalées, rien n'est effacé tout seul.",
-        "Reprise : nouvelles tentatives automatiques, et après une coupure les cours déjà lus ne sont pas relus.",
-        "Coefficients : jamais inventés : la case est vide et il faut la remplir pour valider ; la pondération affichée par Moodle est montrée à part.",
-        "Historique et sécurité : historique de chaque note à l'écran ; les années (adresses Moodle) ne se mélangent plus ; « Réinitialiser » efface aussi le rapport et le point de reprise."
       ]
     }
   ]

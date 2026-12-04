@@ -11,6 +11,17 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.48.1 — app Android 1.4.44 : application de bureau 1.1.1, synchro et Moodle réparés
+
+- **Pourquoi cette version :** dans l'application de bureau 1.1.0, l'agenda ne parlait pas au moteur de l'application. « Synchroniser » restait grisé, la recherche des notes Moodle ne se terminait jamais et la copie de tes données n'était pas remise en place au démarrage. Cette version corrige tout ça et aligne l'extension, le site et l'application Android.
+- **Application de bureau 1.1.1 (Windows, Linux, macOS) :** « Synchroniser » fonctionne et affiche le résultat ; la recherche Moodle va jusqu'au bout (notes trouvées, ou « Pas encore connecté à Moodle ») ; la garde de tes données est restaurée au démarrage ; sous Linux et macOS, l'agenda reçoit enfin les réponses de l'application.
+- **Mise à jour de l'application de bureau :** l'application 1.1.0 annonce « Nouvelle version disponible (v1.1.1) » au démarrage. « Télécharger » ouvre l'installateur, qui ferme l'application, la met à jour dans le même dossier et garde tes données.
+- **Installateur Windows aux couleurs de l'UCA :** bannière et en-tête avec le logo, messages en français.
+- **Design Animé :** la vue Mois garde ses 7 colonnes alignées, même quand un cours a un nom très long ; les cours d'une journée chargée ne sont plus écrasés.
+- **Notifications de notes (application web et de bureau) :** les notes s'écrivent avec une virgule (10,5 au lieu de 10.5).
+- **Annonce des designs :** elle présente les 6 designs (Animé, Carnet, Lumen, Professionnel, Quai, Studio) et explique où les changer.
+- **Mise à jour :** automatique pour l'extension, les pages de l'application Android et l'application de bureau. Pas de nouvel APK à installer.
+
 ## 1.48.0 — app Android 1.4.43 : applications de bureau et sécurité renforcée
 
 - **Application de bureau (nouveau) :** Emploi du temps UCA existe maintenant en application installable pour **Windows** (`.exe` et `.msi`), **macOS** et **Linux** (`.deb`, `.rpm`, `.AppImage`). Tu te connectes à l'ENT dans une fenêtre dédiée, et ton agenda, tes notes et tes absences sont au même endroit, sans navigateur.

@@ -13,7 +13,13 @@ fn backup_path(app: &AppHandle) -> Option<PathBuf> {
 #[tauri::command]
 pub fn save_backup(app: AppHandle, json: String) {
     if let Some(path) = backup_path(&app) {
-        let _ = std::fs::write(path, json);
+        let _ = std::fs::write(&path, json);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+            if let Some(dir) = path.parent() { let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700)); }
+        }
     }
 }
 

@@ -15,7 +15,7 @@
 (function (root) {
 "use strict";
 
-const BUILD = "1.47.10";
+const BUILD = "1.48.0";
 const LIST_URL = "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/extension/integrity.json";
 const PUBLIC_KEY = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAonKu45jPQjfHM+Cd9QAjIvEnRkG3SJP1W88Ok0OLyWR7K7DlwVxBPxz1WhEeKrNWyVVf5blUe4+4iiU9gLVDo55T+k8oVp3x14sblS09oN7QE/dTKeGS3GfKF0oTYZAcAwlj6BQadjfyAhf98rimDdt8EdyCGzEO5+yyxVsCwIkBlzvbCPAZvzQWioIzY4hhuYGaYGNpqTnGWnb2BjGOWCsgEGJLFqWknSvkdHEmh+jZQBzGYGmXhetAeJHe4yAw5SaTsi92P9FwFJ46C1+ICnVI/7QnpBYp6pDJ93biCpOoiyICRTcnhTDKtV2gc3REw1paQAauM03nyHGo8b33UQIDAQAB";
 const RESULT = "uca_integrity", CACHE = "uca_integrity_list";
@@ -67,11 +67,26 @@ async function localHash(path) {
   try { const r = await fetch(chrome.runtime.getURL(path), { cache: "no-store" }); return r.ok ? await sha256(await r.arrayBuffer()) : null; } catch (e) { return null; }
 }
 
+/* Copie de développement du projet : un fichier « copie-dev.txt » SIGNÉ par la clé du projet (jamais publié ni mis dans un paquet).
+   Sans la clé privée, impossible d'en fabriquer un : le verrou reste entier pour les autres installations. */
+async function signedDevCopy() {
+  try {
+    // Seule une copie bêta/dev (version_name) peut porter le marqueur : ailleurs, aucune lecture d'un fichier absent (erreur dans la console).
+    const vn = (chrome.runtime.getManifest && chrome.runtime.getManifest().version_name) || "";
+    if (!/b[eê]ta|dev/i.test(vn)) return false;
+    const [a, b] = await Promise.all([fetch(chrome.runtime.getURL("copie-dev.txt"), { cache: "no-store" }), fetch(chrome.runtime.getURL("copie-dev.txt.sig"), { cache: "no-store" })]);
+    if (!a.ok || !b.ok) return false;
+    const bytes = await a.arrayBuffer();
+    return new TextDecoder().decode(bytes).startsWith("UCA-COPIE-DEV") && (await verify(bytes, await b.text()));
+  } catch (e) { return false; }
+}
+
 /* Contrôle complet (réseau + tous les fichiers) ou rapide (liste gardée + fichiers sentinelles) -> résultat rangé dans uca_integrity. */
 async function run(opts) {
   opts = opts || {};
   const d = await get([RESULT, "uca_dev", "uca_store_build"]);
   const prev = d[RESULT] || null;
+  if (!d.uca_dev && await signedDevCopy()) { d.uca_dev = true; await set({ uca_dev: true }); }
   const res = { at: Date.now(), fullAt: prev && prev.fullAt || 0, build: BUILD, manifest: chrome.runtime.getManifest().version, version: prev && prev.version || null, checked: false, tampered: false, reasons: [], files: [] };
   if (d.uca_store_build || d.uca_dev) { res.skipped = true; await set({ [RESULT]: res }); return res; }
   if (manifestMismatch()) res.reasons.push("Le numéro de version de manifest.json (" + res.manifest + ") ne correspond pas à celui du code (" + BUILD + ").");
@@ -98,6 +113,21 @@ async function run(opts) {
   res.tampered = res.reasons.length > 0;
   await set({ [RESULT]: res });
   return res;
+}
+
+/* Repère visible sur les pages de la copie de développement, pour ne pas la confondre avec la version officielle. */
+if (typeof document !== "undefined" && typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id) {
+  signedDevCopy().then((ok) => {
+    if (!ok) return;
+    const add = () => {
+      if (document.getElementById("ucaBeta")) return;
+      const b = document.createElement("div");
+      b.id = "ucaBeta"; b.textContent = "BÊTA (dev)";
+      b.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:2147483647;pointer-events:none;padding:3px 9px;border-radius:999px;background:#b45309;color:#fff;font:700 11px/1.4 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)";
+      document.body.appendChild(b);
+    };
+    if (document.body) add(); else document.addEventListener("DOMContentLoaded", add);
+  });
 }
 
 root.UCA_INTEGRITY = { BUILD, LIST_URL, cmp, effectiveVersion, manifestMismatch, verify, loadList, run, RESULT };

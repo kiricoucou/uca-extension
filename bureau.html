@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application de bureau — Emploi du temps UCA</title>
+<meta name="description" content="Télécharger l'application de bureau Emploi du temps UCA pour Windows, Linux et macOS (projet étudiant non officiel).">
+<link rel="canonical" href="https://kiricoucou.github.io/uca-extension/bureau.html">
+<link rel="icon" type="image/png" href="app/icons/icon-192.png">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site-theme.css">
+<style>
+.ap{max-width:960px;margin:0 auto;padding:28px 16px 64px}
+.ap h1{font-size:clamp(30px,6vw,46px);margin:0 0 6px;letter-spacing:-.03em}
+.ap .lead{color:var(--text-dim);font-size:18px;margin:0 0 24px}
+.pc{position:relative;display:flex;flex-direction:column;gap:14px;padding:22px;border-radius:22px;border:2px solid var(--border);background:var(--surface);box-shadow:var(--shadow)}
+.pc .hd{display:flex;align-items:center;gap:12px}
+.pc .hd svg{width:40px;height:40px;flex-shrink:0}
+.pc h2{margin:0;font-size:24px;letter-spacing:-.02em}
+.pc .hd small{display:block;color:var(--text-dim);font-size:14px;font-weight:500}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:0 20px;border-radius:16px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:18px;font-weight:800;text-decoration:none;border:0;cursor:pointer}
+.big svg{width:22px;height:22px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:s}
+.steps li{position:relative;padding:2px 0 2px 36px;font-size:15.5px;line-height:1.45;min-height:26px}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--accent-tint);color:var(--accent);font-weight:800;font-size:14px;display:grid;place-items:center}
+.steps b{font-weight:700}
+.ghost{display:inline-flex;align-items:center;min-height:46px;padding:0 16px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.more{margin-top:18px;color:var(--text-dim);font-size:14.5px}
+.more a{color:var(--accent);font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.cards3 .big{font-size:16.5px;min-height:52px;padding:0 14px;text-align:center}
+.alt{display:flex;flex-wrap:wrap;gap:8px}
+.alt .ghost{min-height:42px;font-size:14.5px}
+.pc .note{margin:0;color:var(--text-dim);font-size:14px;line-height:1.45}
+@media(max-width:960px){.cards3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="ap">
+  <h1>Application de bureau</h1>
+  <p class="lead">Un vrai programme pour ton ordinateur, avec sa propre connexion à l'ENT (tu tapes ton mot de passe dans la vraie page de l'université, il n'est jamais gardé).</p>
+  <div class="cards3">
+    <section class="pc" id="windows" aria-labelledby="hW">
+      <div class="hd"><svg viewBox="0 0 24 24" fill="none" stroke="#0b7bc4" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM12.5 4.2L21 3v8.5h-8.5zM3 13h7.5v7L3 19zM12.5 13H21v8l-8.5-1.2z" fill="#0b7bc4" fill-opacity=".15"/></svg><div><h2 id="hW">Windows</h2><small>Windows 10 et 11</small></div></div>
+      <a class="big" href="https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Windows-setup.exe">Télécharger pour Windows</a>
+      <ol class="steps"><li>Ouvre le fichier téléchargé.</li><li>Si Windows avertit : <b>Informations complémentaires</b> puis <b>Exécuter quand même</b> (programme non signé).</li><li>Choisis le dossier : raccourci sur le bureau et dans le menu Démarrer.</li></ol>
+      <p class="note">Déjà installée ? Le même fichier la met à jour dans son dossier, sans rien te demander.</p>
+      <div class="alt"><a class="ghost" href="https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Windows.msi">Version .msi (administrateur)</a></div>
+    </section>
+    <section class="pc" id="linux" aria-labelledby="hL">
+      <div class="hd"><svg viewBox="0 0 24 24" fill="none" stroke="#e0a000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-2.5 0-3.5 2.2-3.5 4.5 0 1.6-.6 2.7-1.6 4.1C5.6 13.4 5 15.2 5 17c0 2.2 3 4 7 4s7-1.8 7-4c0-1.8-.6-3.6-1.9-5.4-1-1.4-1.6-2.5-1.6-4.1C15.5 5.2 14.5 3 12 3z" fill="#e0a000" fill-opacity=".15"/><path d="M10.5 8h.01M13.5 8h.01M11 10.5h2"/></svg><div><h2 id="hL">Linux</h2><small>Ubuntu, Debian, Fedora…</small></div></div>
+      <a class="big" href="https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Linux.deb">Télécharger le .deb</a>
+      <ol class="steps"><li>Ubuntu, Debian, Mint : ouvre le <b>.deb</b> (ou <code>sudo apt install ./EmploiDuTempsUCA-Linux.deb</code>).</li><li>L'application apparaît dans le menu et la recherche.</li><li>Pour mettre à jour : installe le nouveau fichier par-dessus.</li></ol>
+      <div class="alt"><a class="ghost" href="https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Linux.rpm">.rpm (Fedora)</a><a class="ghost" href="https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Linux.AppImage">.AppImage</a></div>
+    </section>
+    <section class="pc" id="macos" aria-labelledby="hM">
+      <div class="hd"><svg viewBox="0 0 24 24" fill="none" stroke="#8a8f98" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" fill="#8a8f98" fill-opacity=".15"/><path d="M8 20h8M12 16v4"/></svg><div><h2 id="hM">macOS</h2><small>Mac Intel et Apple Silicon</small></div></div>
+      <a class="big" href="https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-macOS.dmg">Télécharger pour Mac</a>
+      <ol class="steps"><li>Ouvre le <b>.dmg</b> et glisse l'application dans <b>Applications</b>.</li><li>Premier lancement : <b>clic droit</b> sur l'application, puis <b>Ouvrir</b> (programme non signé).</li><li>Pour mettre à jour : remplace l'application par la nouvelle.</li></ol>
+    </section>
+  </div>
+  <p class="note" style="margin-top:12px">Toutes les versions et leurs empreintes SHA-256 : <a href="https://github.com/kiricoucou/uca-extension/releases/latest">page de publication</a>.</p>
+
+  <p class="more">Sur téléphone : <a href="appli.html">appli Android et iPhone</a> · Dans le navigateur : <a href="extension/">extension</a> · <a href="aide.html">Aide</a></p>
+</main>
+<script src="site-nav.js" defer></script>
+</body>
+</html>

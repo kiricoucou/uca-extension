@@ -19,6 +19,12 @@
 
   // Clés de stockage appartenant strictement à une session (cours, notes, devoirs, etc.)
   const SESSION_KEYS = [
+    // emploi du temps de la classe et absences : propres à chaque compte, jamais mélangés
+    "uca_ade_url",
+    "uca_class_events",
+    "uca_class_sync",
+    "uca_my_groups",
+    "uca_absences_sync",
     "uca_events",
     "uca_last_sync",
     "uca_notes",
@@ -141,7 +147,8 @@
       const defaultId = "session_main";
       const code = randomCode(6);
       const currentData = await getStorage(SESSION_KEYS);
-      let mainEvents = Array.isArray(currentData.uca_events) && currentData.uca_events.length ? currentData.uca_events : generateSampleEvents(false);
+      // Rien n'est inventé : seulement le compte réel, avec les données déjà présentes (éventuellement aucune).
+      const mainEvents = Array.isArray(currentData.uca_events) ? currentData.uca_events : [];
 
       const mainSession = {
         id: defaultId,
@@ -150,40 +157,16 @@
         lastActiveAt: Date.now(),
         code: code,
         eventCount: mainEvents.length,
-        lastSync: currentData.uca_last_sync || new Date().toISOString()
+        lastSync: currentData.uca_last_sync || null
       };
 
-      // Session de démonstration d'un ami (Thomas) avec des cours différents
-      const friendId = "session_sim_thomas";
-      const friendEvents = generateSampleEvents(true);
-      const friendSession = {
-        id: friendId,
-        name: "Thomas (Ami L2 Info)",
-        createdAt: Date.now() - 3600000,
-        lastActiveAt: Date.now() - 1800000,
-        code: "THOM24",
-        eventCount: friendEvents.length,
-        lastSync: new Date().toISOString()
-      };
-
-      sessions = [mainSession, friendSession];
+      sessions = [mainSession];
       uca_active_session_id = defaultId;
-
-      currentData.uca_events = mainEvents;
-      if (!currentData.uca_last_sync) currentData.uca_last_sync = new Date().toISOString();
 
       await setStorage({
         [SESSIONS_META_KEY]: sessions,
         [ACTIVE_SESSION_KEY]: defaultId,
-        [SESSION_DATA_PREFIX + defaultId]: currentData,
-        [SESSION_DATA_PREFIX + friendId]: {
-          uca_events: friendEvents,
-          uca_last_sync: new Date().toISOString(),
-          uca_tasks: [
-            { id: "sim_task_1", title: "Projet agile SAE3.01 à rendre", subject: "SAE3.01", due: friendEvents[0].date, done: false }
-          ]
-        },
-        ...currentData
+        [SESSION_DATA_PREFIX + defaultId]: currentData
       });
     }
 

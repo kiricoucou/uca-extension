@@ -83,43 +83,24 @@ def main():
             check("l'autorisation de détection est mémorisée par l'extension", sw.evaluate("() => new Promise(r => chrome.storage.local.get('uca_site_detect', d => r(d.uca_site_detect === true)))") is True)
             check("le bouton de désactivation apparaît", pg.locator("#revokeWrap").is_visible())
 
-            # 5) refus de la mise à jour dans la fenêtre du site -> redirection vers le fichier de mise à jour du système
-            pg.click("#upd"); pg.wait_for_timeout(400)
-            check("la fenêtre du site demande communiquer / installer / modifier le dossier", pg.evaluate("() => document.getElementById('ask').open") and "modifier le dossier" in pg.locator("#ask").inner_text())
-            pg.click("#askNo"); pg.wait_for_timeout(500)
-            check("refus : message « Direction le fichier de mise à jour »", "Direction le fichier de mise à jour" in state(pg), state(pg)[:100])
+            # 5) le site ne demande jamais l'accès au dossier de l'extension : « Mettre à jour » mène au fichier signé du système
+            pg.click("#upd"); pg.wait_for_timeout(500)
+            check("aucune demande d'accès au dossier de l'extension", not pg.evaluate("() => document.getElementById('ask').open"))
+            check("message « Direction le fichier de mise à jour »", "Direction le fichier de mise à jour" in state(pg), state(pg)[:100])
             pg.wait_for_url("**/mise-a-jour.html*", timeout=6000)
-            check("refus : redirigé vers la page du pilote, onglet de son système", pg.url.endswith("mise-a-jour.html#windows") or "mise-a-jour.html#" in pg.url, pg.url)
+            check("redirigé vers la page du pilote, onglet de son système", pg.url.endswith("mise-a-jour.html#windows") or "mise-a-jour.html#" in pg.url, pg.url)
             pg.close()
 
             # 6) la détection mémorisée : à la réouverture, version lue sans nouvelle fenêtre
             pg = newpage()
             check("réouverture : détection automatique sans nouvelle question", pg.locator("#vLocal").inner_text() == local, pg.locator("#vLocal").inner_text())
 
-            # 7) refus à l'étape de l'extension -> redirection aussi
-            pg.click("#upd"); pg.wait_for_timeout(300); pg.click("#askYes"); pg.wait_for_timeout(900)
-            pg.keyboard.press("Escape"); pg.wait_for_timeout(800)
-            check("refus dans la fenêtre de l'extension : direction le fichier de mise à jour", "Direction le fichier de mise à jour" in state(pg), state(pg)[:100])
+            # 7) sécurité : le site n'écrit plus jamais dans le dossier de l'extension (plus de mise à jour directe depuis la page)
             pg.close()
-
-            # 8) autorisation complète : dossier simulé, paquet signé, rechargement
-            pg = newpage()
-            pg.route("https://raw.githubusercontent.com/**", lambda r: r.fulfill(status=200, headers={"access-control-allow-origin": "*"}, body=zip_bytes if r.request.url.split("?")[0].endswith(".zip") else sig_text))
-            pg.evaluate("""async () => {
-              const root = await navigator.storage.getDirectory();
-              try { await root.removeEntry('uca-ext', { recursive: true }); } catch (e) {}
-              const d = await root.getDirectoryHandle('uca-ext', { create: true });
-              const f = await d.getFileHandle('manifest.json', { create: true });
-              const w = await f.createWritable(); await w.write(JSON.stringify({ name: 'Emploi du temps UCA (non officiel)', version: '0.0.1', manifest_version: 3 })); await w.close();
-              window.showDirectoryPicker = async () => d;
-            }""")
-            pg.click("#upd"); pg.wait_for_timeout(300); pg.click("#askYes"); pg.wait_for_timeout(900)
-            pg.keyboard.press("Tab"); pg.keyboard.press("Enter")
-            pg.wait_for_function("() => document.getElementById('pb') || /Version .* installée|Échec|Direction/.test(document.getElementById('main').innerText)", timeout=20000)
-            pg.wait_for_timeout(2500)
-            txt = state(pg)
-            written = pg.evaluate("""async () => { const r = await navigator.storage.getDirectory(); const d = await r.getDirectoryHandle('uca-ext'); const m = JSON.parse(await (await (await d.getFileHandle('manifest.json')).getFile()).text()); let n = 0; for await (const _ of d.keys()) n++; return { v: m.version, n }; }""") if not pg.is_closed() else {}
-            check("mise à jour directe : les fichiers de la dernière version sont écrits dans le dossier", written.get("v") == local and written.get("n", 0) > 20, str(written) + " | " + txt[:120])
+            statut_src = (ROOT / "statut.html").read_text(encoding="utf-8")
+            check("la page ne demande plus de dossier (showDirectoryPicker) et n'écrit aucun fichier (createWritable)", "showDirectoryPicker" not in statut_src and "createWritable" not in statut_src)
+            check("canWrite est fixé à false : « Mettre à jour » mène toujours au fichier signé", "var canWrite = false" in statut_src)
+            check("le site efface son ancienne base de mise à jour (uca_selfupdate)", 'deleteDatabase("uca_selfupdate")' in statut_src)
             ctx.close()
     finally:
         server.terminate()

@@ -1,0 +1,148 @@
+name: Application de bureau (Windows, Linux, macOS)
+
+# Compile l'application de bureau (application-native/commun, Tauri) pour Windows, Linux et macOS, puis publie les
+# installateurs dans une Release GitHub publique « bureau-v<version> », sous des noms stables : le site renvoie vers
+# https://github.com/kiricoucou/uca-extension/releases/latest/download/<nom>.
+# Rien n'est signé : pas de certificat Windows ni Apple (voir application-native/macos/README.md).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "application-native/commun/**"
+      - ".github/workflows/application-bureau.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: application-bureau-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bureau:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            nom: windows
+            cible: ""
+          - os: ubuntu-22.04
+            nom: linux
+            cible: ""
+          - os: macos-latest
+            nom: macos
+            cible: "--target universal-apple-darwin"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Dépendances système (Linux)
+        if: matrix.nom == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl pkg-config libssl-dev file \
+            libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - name: Rust
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          if [ "${{ matrix.nom }}" = "macos" ]; then rustup target add aarch64-apple-darwin x86_64-apple-darwin; fi
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/cargo-tauri
+            ~/.cargo/registry
+            application-native/commun/src-tauri/target
+          key: bureau-${{ matrix.nom }}-${{ hashFiles('application-native/commun/src-tauri/Cargo.lock') }}
+
+      - name: Outil Tauri
+        shell: bash
+        run: command -v cargo-tauri || cargo install tauri-cli --version 2.13.0 --locked
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pages de l'application
+        shell: bash
+        working-directory: application-native/commun
+        run: python -I -X utf8 package_frontend.py
+
+      - name: Compilation
+        shell: bash
+        working-directory: application-native/commun/src-tauri
+        run: |
+          # le cache garde target/ : on retire les installateurs d'une version précédente avant de compiler
+          rm -rf target/release/bundle target/universal-apple-darwin/release/bundle
+          cargo tauri build ${{ matrix.cible }}
+
+      - name: Installateurs
+        uses: actions/upload-artifact@v4
+        with:
+          name: application-bureau-${{ matrix.nom }}
+          if-no-files-found: error
+          path: |
+            application-native/commun/src-tauri/target/release/bundle/nsis/*-setup.exe
+            application-native/commun/src-tauri/target/release/bundle/msi/*.msi
+            application-native/commun/src-tauri/target/release/bundle/deb/*.deb
+            application-native/commun/src-tauri/target/release/bundle/rpm/*.rpm
+            application-native/commun/src-tauri/target/release/bundle/appimage/*.AppImage
+            application-native/commun/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+
+  # Publication : seulement depuis main, une fois les trois systèmes compilés. Seul ce job peut écrire dans le dépôt.
+  publier:
+    needs: bureau
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: recus
+          pattern: application-bureau-*
+          merge-multiple: true
+
+      - name: Noms stables
+        id: noms
+        run: |
+          set -euo pipefail
+          V=$(python3 -c "import json; print(json.load(open('application-native/commun/src-tauri/tauri.conf.json'))['version'])")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          mkdir publie
+          one() { f=$(find recus -name "$1" | head -n 1); [ -n "$f" ] || { echo "manquant : $1"; exit 1; }; cp "$f" "publie/$2"; }
+          one "*_${V}_x64-setup.exe"   "EmploiDuTempsUCA-Windows-setup.exe"
+          one "*_${V}_x64_fr-FR.msi"   "EmploiDuTempsUCA-Windows.msi"
+          one "*_${V}_amd64.deb"       "EmploiDuTempsUCA-Linux.deb"
+          one "*-${V}-1.x86_64.rpm"    "EmploiDuTempsUCA-Linux.rpm"
+          one "*_${V}_amd64.AppImage"  "EmploiDuTempsUCA-Linux.AppImage"
+          one "*_${V}_universal.dmg"   "EmploiDuTempsUCA-macOS.dmg"
+          (cd publie && sha256sum * > SHA256SUMS.txt)
+          ls -la publie
+
+      - name: Release publique
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: bureau-v${{ steps.noms.outputs.version }}
+          name: Application de bureau ${{ steps.noms.outputs.version }}
+          make_latest: "true"
+          body: |
+            Application de bureau Emploi du temps UCA ${{ steps.noms.outputs.version }} (projet étudiant non officiel).
+            - Windows : EmploiDuTempsUCA-Windows-setup.exe (conseillé ; détecte une installation existante et la met à jour) ou .msi.
+            - Linux : .deb (Debian, Ubuntu), .rpm (Fedora), .AppImage (toutes distributions).
+            - macOS : .dmg (non signé : clic droit sur l'application puis « Ouvrir » au premier lancement).
+            Empreintes SHA-256 : SHA256SUMS.txt.
+          files: publie/*
+          fail_on_unmatched_files: true

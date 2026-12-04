@@ -8,6 +8,7 @@ Usage : python -I -X utf8 tests/pilote_maj.py
 """
 import http.server
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -130,11 +131,12 @@ def windows(site, base, tmp):
 
     # La nouvelle version (la vraie, déjà à jour) supprime les anciennes versions du pilote : à côté d'elle, et celle qui la remplace.
     publish(src)
+    own = re.search(rb"MYUCA_PILOT_VERSION=([\d.]+)", src).group(1)
     folder = tmp / "nettoyage"; folder.mkdir()
-    cur = folder / "maj-extension-v2.6.bat"; cur.write_bytes(src)
-    older = folder / "maj-extension-v2.5.bat"; older.write_bytes(src.replace(b"MYUCA_PILOT_VERSION=2.6", b"MYUCA_PILOT_VERSION=2.5"))
+    cur = folder / ("maj-extension-v" + own.decode() + ".bat"); cur.write_bytes(src)
+    older = folder / "maj-extension-v2.5.bat"; older.write_bytes(src.replace(b"MYUCA_PILOT_VERSION=" + own, b"MYUCA_PILOT_VERSION=2.5"))
     other = folder / "notes-perso.bat"; other.write_bytes(b"@echo off")
-    far = tmp / "ailleurs"; far.mkdir(); farold = far / "maj-extension.bat"; farold.write_bytes(src.replace(b"MYUCA_PILOT_VERSION=2.6", b"MYUCA_PILOT_VERSION=2.4"))
+    far = tmp / "ailleurs"; far.mkdir(); farold = far / "maj-extension.bat"; farold.write_bytes(src.replace(b"MYUCA_PILOT_VERSION=" + own, b"MYUCA_PILOT_VERSION=2.4"))
     r = run(cur, "/yes", nowhere, MYUCA_REPLACES=str(farold))
     check("Windows : la nouvelle version supprime les anciens pilotes (à côté, et celui qui l'a remplacée), jamais les autres fichiers", not older.exists() and not farold.exists() and cur.exists() and other.exists() and "Ancien pilote 2.5 supprime" in r.stdout, f"{r.stdout[-400:]!r} {[p.name for p in folder.iterdir()]}")
 

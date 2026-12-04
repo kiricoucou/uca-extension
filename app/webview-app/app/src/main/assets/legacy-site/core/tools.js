@@ -274,6 +274,7 @@ const REQUIRED_LINKS = [
   { label: "🏠 Accueil", hint: "Page d'accueil de l'application My UCA", url: "index.html" },
   { label: "❓ Aide", hint: "Guide d'aide et questions fréquentes", url: "aide.html" },
   { label: "📱 Installer l'app", hint: "Application Android et Progressive Web App", url: "app/install.html" },
+  { label: "🔄 Mettre à jour", hint: "Page de mise à jour de l'extension : mise à jour en un clic, pilotes pour Windows, macOS et Linux", url: "mise-a-jour.html" },
   { label: "📥 Importer mes données", hint: "Scanner un QR, coller un lien ou choisir un fichier", url: "app/import.html" },
   { label: "🔒 Politique de confidentialité", hint: "Protection des données et engagement respect de la vie privée", url: "confidentialite.html" }
 ];
@@ -281,6 +282,7 @@ function buildLinksPanel(panel) {
   panel.innerHTML = "";
   panel.appendChild(el("div", "fp-h", "Liens officiels & installation"));
   REQUIRED_LINKS.forEach((p) => {
+    if (p.url === "app/import.html" && window.UCA_APP && window.UCA_APP.simulation) return;   // simulation : jamais d'import
     const btn = el("button", "xp-phone", p.label); btn.type = "button"; btn.title = p.hint;
     btn.addEventListener("click", () => {
       // Ces pages ne sont pas dans le paquet de l'extension : elle ouvre le site publié.

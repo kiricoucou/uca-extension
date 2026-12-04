@@ -95,9 +95,9 @@ def tool_checks(ag, did):
     ag.on("popup", lambda p: opened.append(p.url))
     ag.locator("#linksBtn").click(); ag.wait_for_timeout(300)
     items = ag.locator("#linksPanel .xp-phone")
-    check(f"{did} : panneau Liens liste les 5 pages publiées", items.count() == 5, str(items.count()))
+    check(f"{did} : panneau Liens liste les 6 pages publiées", items.count() == 6, str(items.count()))
     labels = items.all_inner_texts()
-    for k in ("Accueil", "Aide", "Installer l'app", "Importer mes données", "confidentialité"):
+    for k in ("Accueil", "Aide", "Installer l'app", "Mettre à jour", "Importer mes données", "confidentialité"):
         check(f"{did} : panneau Liens → « {k} »", any(k in t for t in labels), str(labels))
     shot(ag, f"{did}-liens")
     items.first.click()

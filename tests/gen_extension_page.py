@@ -330,6 +330,9 @@ def main():
         j = str(ROOT / "tools" / "SignBundle.java")
         subprocess.run(["java", j, "sign-ext", str(OUT / ZIP), str(sigf), str(ks)], check=True, stdout=subprocess.DEVNULL)
         subprocess.run(["java", j, "verify-ext", str(OUT / ZIP), str(sigf), str(ks)], check=True, stdout=subprocess.DEVNULL)
+        ff = OUT / "uca-extension-firefox.zip"   # les pilotes et installateurs refusent tout paquet non signé
+        subprocess.run(["java", j, "sign-ext", str(ff), str(OUT / (ff.name + ".sig")), str(ks)], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(["java", j, "verify-ext", str(ff), str(OUT / (ff.name + ".sig")), str(ks)], check=True, stdout=subprocess.DEVNULL)
         # Intégrité : empreinte SHA-256 de chaque fichier des deux paquets, signée (core/integrity.js la lit pour repérer une extension
         # modifiée à la main, même si le numéro de version de manifest.json a été changé).
         import hashlib

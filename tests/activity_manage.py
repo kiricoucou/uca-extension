@@ -49,6 +49,11 @@ def seed_entries():
             mk("a4", "edt", "cancelled", "Cours annulé : TP1", 5)]
 
 
+# Les annonces sont injectées dans le journal d'activité au chargement (annonces.js) : on les marque « écartées »
+# pour que ce test ne compte que ses propres entrées, sans dépendre du moment où les annonces arrivent.
+ANN_DISMISS = ["ann|" + a["id"] for a in json.loads((ROOT / "annonces.json").read_text(encoding="utf-8")).get("annonces", [])]
+
+
 def main():
     r = subprocess.run(["node", "-e", NODE, (ROOT / "core" / "activity.js").as_posix()], capture_output=True, text=True, encoding="utf-8")
     o = json.loads(r.stdout or "{}")
@@ -64,7 +69,7 @@ def main():
         ctx, sw, base = launch(p, viewport={"width": 1400, "height": 900})
         try:
             for d in designs():
-                sw.evaluate("(a) => chrome.storage.local.set({ uca_activity: a, uca_activity_dismissed: [], uca_activity_seen: 0 })", seed_entries())
+                sw.evaluate("([a, dis]) => chrome.storage.local.set({ uca_activity: a, uca_activity_dismissed: dis, uca_activity_seen: 0 })", [seed_entries(), ANN_DISMISS])
                 pg = ctx.new_page(); errors = []
                 pg.on("pageerror", lambda e: errors.append(str(e)))
                 pg.goto(f"{base}/{d['folder']}/agenda.html"); pg.wait_for_timeout(1500)
@@ -79,7 +84,9 @@ def main():
                 pg.locator("#bellPanel .act-acts button.del").first.click(); pg.wait_for_timeout(300)
                 check(f"{d['id']} : supprimer une entrée", pg.locator("#bellPanel .act-item").count() == 3)
                 dism = sw.evaluate("chrome.storage.local.get('uca_activity_dismissed').then(d => d.uca_activity_dismissed || [])")
-                check(f"{d['id']} : l'entrée supprimée est mémorisée (ne reviendra pas)", len(dism) == 1, str(dism))
+                # dism contient les annonces pré-écartées (ANN_DISMISS) plus l'entrée que l'on vient de supprimer : une seule en plus.
+                added = [x for x in dism if x not in ANN_DISMISS]
+                check(f"{d['id']} : l'entrée supprimée est mémorisée (ne reviendra pas)", len(added) == 1, str(dism))
                 pg.locator("#bellPanel .act-head button", has_text="Tout supprimer sauf les gardées").click(); pg.wait_for_timeout(300)
                 left = sw.evaluate("chrome.storage.local.get('uca_activity').then(d => (d.uca_activity || []).map(e => [e.id, e.kept]))")
                 check(f"{d['id']} : tout supprimer garde la gardée (stockage)", len(left) == 1 and left[0][1] is True, str(left))

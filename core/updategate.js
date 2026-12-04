@@ -9,6 +9,58 @@
    changé à la main, fichiers différents de ceux publiés : la version réelle est celle du code, pas celle du manifeste) et un
    pilote de mise à jour FERMÉ avant la fin (le pilote écrit pilote-en-cours.json dans le dossier : s'il s'arrête sans avoir
    fini, la page demande « veux-tu vraiment mettre à jour ? » et relance le pilote si la réponse est oui). */
+/* Diagnostic à copier (Paramètres et écran de verrou) : version, navigateur, journal du dernier essai du pilote
+   (pilote-journal.txt, écrit par le pilote dans le dossier de l'extension) et journal de diagnostic de l'extension.
+   Aucun chemin, nom d'utilisateur ni adresse mél : tout passe par mask(). */
+(function () {
+  "use strict";
+  function mask(s) {
+    return String(s)
+      .replace(/(^|[^a-z])[a-z]:[\\/][^"'«»\r\n]*/gi, "$1<chemin>")
+      .replace(/\\\\[^"'«»\r\n]+/g, "<chemin>")
+      .replace(/(?:file:\/\/)?(^|[\s"'(=«])\/(?:home|Users|root|mnt|media|tmp|var|opt|run|srv|private|Volumes|[a-z]\/Users)\/[^"'»\r\n]*/gm, "$1<chemin>")
+      .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "<adresse>");
+  }
+  function journal() {
+    return fetch(chrome.runtime.getURL("pilote-journal.txt?t=" + Date.now()), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      // Firefox répond « ok » (vide) pour un fichier absent : on exige la première ligne attendue.
+      .then(function (t) { return /^pilote : /.test(t) ? t.trim().slice(0, 2000) : ""; })
+      .catch(function () { return ""; });
+  }
+  function stored() {
+    return new Promise(function (res) { chrome.storage.local.get(["uca_diag_log", "uca_scrape_issues", "uca_latest_version"], function (d) { res(d || {}); }); });
+  }
+  function text() {
+    return Promise.all([journal(), stored()]).then(function (r) {
+      var pilot = r[0], d = r[1], m = (chrome.runtime.getManifest && chrome.runtime.getManifest()) || {};
+      var out = ["Emploi du temps UCA " + (m.version || "") + " · " + navigator.userAgent.replace(/^Mozilla\/5\.0 /, "").slice(0, 90),
+        "dernière version connue : " + (d.uca_latest_version || "inconnue"), "", "Dernier essai du pilote :",
+        pilot ? mask(pilot) : "aucun journal dans le dossier de l'extension (le pilote n'a peut-être jamais trouvé ce dossier : voir dernier-essai.txt dans son dossier MyUCA).",
+        "", "Journal de l'extension :"];
+      var issues = d.uca_scrape_issues || {};
+      Object.keys(issues).forEach(function (k) { out.push(mask("problème en cours : " + k + " = " + issues[k].issue)); });
+      (d.uca_diag_log || []).forEach(function (l) { out.push(mask((new Date(l.at).toLocaleString("fr-FR") + "  " + l.event + "  " + (l.detail || "")).replace(/\s+$/, ""))); });
+      if (out[out.length - 1] === "Journal de l'extension :") out.push("aucun événement");
+      return out.join("\n");
+    });
+  }
+  function copy(button) {
+    var label = button.dataset.label || (button.dataset.label = button.textContent);
+    function say(t) { button.textContent = t; setTimeout(function () { button.textContent = label; }, 2200); }
+    function fallback(t) {
+      var ta = document.createElement("textarea"); ta.value = t; (button.parentNode || document.body).appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (e) { /* copie impossible */ }
+      ta.remove(); say(ok ? "Copié ✓" : "Copie impossible");
+    }
+    return text().then(function (t) {
+      if (!navigator.clipboard) return fallback(t);
+      return navigator.clipboard.writeText(t).then(function () { say("Copié ✓"); }, function () { fallback(t); });
+    });
+  }
+  window.UCA_DIAG = { mask: mask, text: text, copy: copy };
+})();
+
 (function () {
   "use strict";
   function ready(fn) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn); else fn(); }
@@ -222,7 +274,10 @@
       var again = el("button", "display:block;margin:10px auto 0;font:inherit;border:0;background:none;color:" + accent + ";text-decoration:underline;cursor:pointer;padding:8px;min-height:36px;", "Vérifier à nouveau");
       again.type = "button";
       again.addEventListener("click", function () { again.textContent = "Vérification…"; chrome.runtime.sendMessage({ type: "UCA_FORCE_UPDATE_CHECK" }); setTimeout(function () { again.textContent = "Vérifier à nouveau"; evaluate(); }, 3500); });
-      box.append(h, p, why, v, btn, status, cmdBox, how, link, again);
+      var diagBtn = el("button", "display:block;margin:4px auto 0;font:inherit;border:0;background:none;color:" + accent + ";text-decoration:underline;cursor:pointer;padding:8px;min-height:36px;", "Copier le diagnostic");
+      diagBtn.type = "button"; diagBtn.id = "ucaGateDiag";
+      diagBtn.addEventListener("click", function () { window.UCA_DIAG.copy(diagBtn); });
+      box.append(h, p, why, v, btn, status, cmdBox, how, link, again, diagBtn);
       g.appendChild(box);
       // Ni Échap ni Tab ne permettent de sortir de la fenêtre.
       g.addEventListener("keydown", function (e) {

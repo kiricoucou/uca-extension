@@ -82,7 +82,7 @@ fn main() {
                     // La fenêtre principale ne quitte jamais les pages de l'application : un lien vers un site
                     // externe s'ouvre dans le navigateur par défaut, et la page reste là où elle est.
                     let local = matches!(url.scheme(), "tauri" | "about" | "blob" | "data")
-                        || url.host_str().map(|h| h == "tauri.localhost" || h == "localhost" || h == "127.0.0.1").unwrap_or(false);
+                        || url.host_str().map(|h| h == "tauri.localhost" || (cfg!(debug_assertions) && (h == "localhost" || h == "127.0.0.1"))).unwrap_or(false);
                     if local {
                         return true;
                     }

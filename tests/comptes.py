@@ -37,12 +37,25 @@ def main():
         left = sw.evaluate("async () => (await chrome.cookies.getAll({ domain: 'ent.uca.fr' })).length")
         check("changer de compte : la session ENT du navigateur (compte principal) est gardée", left == 1, str(left))
         check("compte secondaire actif : reconnu comme secondaire", sw.evaluate("() => isSecondaryProfile()") is True)
-        sw.evaluate("() => { self.__ft = []; self.__fl = self.fullLogin; self.fullLogin = async (priv) => { self.__ft.push(!!priv); return 'FIN'; }; }")
-        sw.evaluate("() => handleSync('background')")
+        sw.evaluate("""() => {
+          self.__ft = []; self.__fl = self.fullLogin;
+          self.fullLogin = async (priv) => { self.__ft.push(!!priv); return 'FIN'; };
+          self.__cleared = 0; self.__realRemove = self.removeSessionCookies;
+          self.removeSessionCookies = async (scope) => { if (scope === 'full') self.__cleared++; };
+          self.__realSnap = self.snapshotSession; self.__realRestore = self.restoreSession; self.__realIncog = self.incognitoAllowed;
+          self.snapshotSession = async () => ({}); self.restoreSession = async () => {};
+        }""")
+        sw.evaluate("async () => { await handleSync('background').catch(() => {}); }")
         check("compte secondaire : la synchro automatique ne lit rien (ce serait le compte principal)", sw.evaluate("() => self.__ft.length") == 0)
-        sw.evaluate("() => handleSync('resync').catch(() => {})")
-        check("compte secondaire : « Synchroniser » passe par la fenêtre privée, jamais par la session du navigateur", sw.evaluate("() => self.__ft") == [True])
-        sw.evaluate("() => { self.fullLogin = self.__fl; }")
+        # navigation privée autorisée : connexion dans une fenêtre privée (session jetable)
+        sw.evaluate("() => { self.incognitoAllowed = async () => true; self.__ft = []; self.__cleared = 0; }")
+        sw.evaluate("async () => { await handleSync('resync').catch(() => {}); }")
+        check("compte secondaire, navigation privée autorisée : connexion en fenêtre privée", sw.evaluate("() => self.__ft") == [True])
+        # navigation privée refusée : session isolée (cookies du principal mis de côté puis remis), jamais la session du navigateur telle quelle
+        sw.evaluate("() => { self.incognitoAllowed = async () => false; self.__ft = []; self.__cleared = 0; }")
+        sw.evaluate("async () => { await handleSync('resync').catch(() => {}); }")
+        check("compte secondaire, navigation privée refusée : session isolée (cookies effacés), jamais la session du navigateur", sw.evaluate("() => self.__ft") == [False] and sw.evaluate("() => self.__cleared") >= 1, str(sw.evaluate("() => [self.__ft, self.__cleared]")))
+        sw.evaluate("() => { self.fullLogin = self.__fl; self.removeSessionCookies = self.__realRemove; self.snapshotSession = self.__realSnap; self.restoreSession = self.__realRestore; self.incognitoAllowed = self.__realIncog; }")
         err = sw.evaluate("async () => { try { await fullLogin(true); return 'sans erreur'; } catch (e) { return e.message; } }")
         check("fenêtre privée non autorisée : message clair", "navigation privée" in err, err)
         sw.evaluate("(e) => chrome.storage.local.set({ uca_events: e, uca_last_sync: 'B' })", ev("Cours B"))

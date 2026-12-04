@@ -17,3 +17,14 @@ images/
 application-native/commun/dist/
 application-native/commun/src-tauri/target/
 application-native/commun/src-tauri/gen/
+copie-dev.txt
+copie-dev.txt.sig
+pilote-journal.txt
+
+# Secrets : clés de signature, mots de passe de keystore (jamais dans le dépôt, où qu'ils soient)
+**/keystore/
+*.jks
+*.keystore
+*.pem
+keystore.properties
+.env

@@ -37,7 +37,11 @@ pub fn is_newer(latest: &str, current: &str) -> bool {
 pub fn is_trusted_download(raw: &str) -> bool {
     match url::Url::parse(raw) {
         Ok(u) if u.scheme() == "https" => {
-            matches!(u.host_str(), Some("kiricoucou.github.io") | Some("github.com") | Some("raw.githubusercontent.com") | Some("objects.githubusercontent.com"))
+            match u.host_str() {
+                Some("kiricoucou.github.io") => u.path().starts_with("/uca-extension/"),
+                Some("github.com") | Some("raw.githubusercontent.com") => u.path().starts_with("/kiricoucou/uca-extension/"),
+                _ => false,
+            }
         }
         _ => false,
     }

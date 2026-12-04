@@ -299,7 +299,7 @@ if (IS_IOS && $("linkBtn")) {
     chrome.runtime.sendMessage({ type: "UCA_FORCE_UPDATE_CHECK" });
     setTimeout(() => chrome.storage.local.get(KEYS, (d) => {
       b.disabled = false;
-      b.textContent = d.uca_store_build ? "Mises à jour gérées par le magasin" : d.uca_update_check_failed ? "Vérification impossible : réessayer" : d.uca_update_available ? "Nouvelle version " + d.uca_latest_version + " : voir Paramètres" : "À jour ✓ (v" + (d.uca_current_version || "?") + ")";
+      b.textContent = /beta/i.test(chrome.runtime.getManifest().version_name || "") ? "Beta : mises à jour désactivées" : d.uca_store_build ? "Mises à jour gérées par le magasin" : d.uca_update_check_failed ? "Vérification impossible : réessayer" : d.uca_update_available ? "Nouvelle version " + d.uca_latest_version + " : voir Paramètres" : "À jour ✓ (v" + (d.uca_current_version || "?") + ")";
       setTimeout(() => { b.textContent = LABEL; }, 4000);
     }), 2800);
   });

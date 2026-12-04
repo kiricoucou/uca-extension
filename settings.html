@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://kiricoucou.github.io https://odin.iut.uca.fr https://ent.uca.fr https://moodle.uca.fr https://mail.uca.fr; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Paramètres — Emploi du temps UCA</title>
 <link rel="icon" type="image/png" href="icons/icon32.png">
 <style>
@@ -82,6 +83,7 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
 
 .row.row-full{flex-direction:column;align-items:stretch;}
 .sessions-ctrl{display:flex;flex-direction:column;gap:12px;width:100%;margin-top:6px;}
+.sessions-logout{margin-top:10px;align-self:flex-start;}
 .sessions-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:4px;}
 .sessions-list{display:flex;flex-direction:column;gap:10px;width:100%;}
 .session-item{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:14px;background:var(--bg);border:1px solid var(--border);transition:border-color .15s,transform .1s;gap:12px;flex-wrap:wrap;}
@@ -97,6 +99,33 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
 }
 .session-sub{font-size:12px;color:var(--text-dim);}
 .session-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.tb-help{margin:0 0 12px;color:var(--text-dim);font-size:14px;}
+.tb-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:0 0 12px;}
+.tb-row select,.tb-row input[type=number]{height:38px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;padding:0 10px;max-width:100%;}
+.tb-radio{display:inline-flex;align-items:center;gap:6px;font-weight:600;}
+.tb-list{list-style:none;margin:0 0 14px;padding:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.tb-item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 12px;border-top:1px solid var(--border);}
+.tb-item:first-child{border-top:none;}
+.tb-item input,.tb-item select,.tb-add input{height:36px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;padding:0 8px;min-width:0;}
+.tb-ic{width:56px;text-align:center;font-size:17px;}
+.tb-lb{flex:1 1 160px;}
+.tb-desc{flex:1 1 100%;font-size:12.5px;color:var(--text-dim);padding-left:2px;}
+.tb-b{height:34px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-weight:600;cursor:pointer;}
+.tb-b:hover{border-color:var(--focus);}
+.tb-del{color:var(--danger,#b3261e);}
+.tb-h3{font-size:14px;margin:6px 0 8px;}
+.tb-add{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;}
+.tb-add input{flex:1 1 140px;}
+.tb-order{list-style:none;margin:0 0 16px;padding:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.tb-order li{display:flex;align-items:center;gap:10px;padding:7px 12px;border-top:1px solid var(--border);cursor:grab;background:var(--surface);}
+.tb-order li:first-child{border-top:none;}
+.tb-order-name{flex:1 1 auto;min-width:0;font-weight:600;overflow-wrap:anywhere;}
+.tb-grip{color:var(--text-dim);}
+.tb-order .tb-b:disabled{opacity:.35;cursor:default;}
+.tb-top{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin:0 0 10px;}
+.tb-b.tb-main{background:var(--focus);border-color:var(--focus);color:var(--on-focus);}
+.tb-savebar{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 12px;background:var(--surface);color:var(--text);border:2px solid var(--focus);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-weight:700;}
+.tb-savebar[hidden]{display:none;}
 </style>
 </head>
 <body>
@@ -127,6 +156,10 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
       </div>
     </div>
   </section>
+  <section id="barre">
+    <h2>Ma page principale : boutons et menu</h2>
+    <div class="row" style="display:block"><div id="toolbarEditor"></div></div>
+  </section>
   <div id="sections"></div>
   <section>
     <h2>Mises à jour</h2>
@@ -140,9 +173,9 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
   <section id="diagSection">
     <h2>Diagnostic</h2>
     <div class="row">
-      <div class="txt"><div class="lbl">Journal de diagnostic</div><div class="hint" id="diagState">Aucun événement.</div><div class="hint">Synchros réussies ou échouées et pages d'Odin non reconnues, avec l'heure et un code. Jamais de cours, de note ni d'identifiant. Reste sur cet appareil ; copie-le pour signaler un bug.</div></div>
+      <div class="txt"><div class="lbl">Journal de diagnostic</div><div class="hint" id="diagState">Aucun événement.</div><div class="hint">Synchros réussies ou échouées et pages d'Odin non reconnues, avec l'heure et un code. Jamais de cours, de note ni d'identifiant. Reste sur cet appareil ; copie-le pour signaler un bug. La copie ajoute la version, le navigateur et le dernier essai du pilote de mise à jour, sans chemin de dossier ni nom d'utilisateur.</div></div>
       <div class="foot-right">
-        <button type="button" class="upd-btn" id="diagCopyBtn">Copier</button>
+        <button type="button" class="upd-btn" id="diagCopyBtn">Copier le diagnostic</button>
         <button type="button" class="upd-btn" id="diagClearBtn">Vider</button>
       </div>
     </div>
@@ -154,6 +187,10 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
     </div>
     <ul id="profileList" class="profile-list" aria-label="Comptes"></ul>
     <div class="row">
+      <div class="txt"><div class="hint">Déconnecte ton compte UCA de cet appareil : tu choisis de garder ou de supprimer tes données.</div></div>
+      <div class="foot-right"><button type="button" class="upd-btn danger" id="profileLogoutBtn">Déconnexion</button></div>
+    </div>
+    <div class="row">
       <div class="txt"><label class="lbl" for="profileNewName">Ajouter un compte</label><div class="hint" id="profileMsg" role="status" aria-live="polite">Donne-lui un nom (par exemple : Moi, Camille).</div></div>
       <div class="foot-right">
         <input type="text" id="profileNewName" maxlength="40" placeholder="Nom du compte" autocomplete="off">
@@ -164,7 +201,7 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
   <section id="compteSection">
     <h2>Compte</h2>
     <div class="row">
-      <div class="txt"><div class="lbl">Se déconnecter</div><div class="hint">Ferme ta connexion à l'UCA (ENT, Odin, Moodle). Tu choisis ensuite de garder ou de supprimer tes données, et de redemander ou non la double authentification (A2F) à la prochaine connexion.</div></div>
+      <div class="txt"><div class="lbl">Déconnecter mon compte UCA</div><div class="hint">Ferme ta connexion à l'UCA (ENT, Odin, Moodle). Tu choisis ensuite de garder ou de supprimer tes données, et de redemander ou non la double authentification (A2F) à la prochaine connexion.</div></div>
       <div class="foot-right">
         <button type="button" class="upd-btn primary" id="logoutBtn">Se déconnecter…</button>
       </div>
@@ -201,6 +238,7 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
 <script src="core/settings.js"></script>
 <script src="core/status.js"></script>
 <script src="core/transfer.js"></script>
+<script src="core/toolbar.js"></script>
 <script src="core/sessions.js"></script>
 <script src="core/logout.js"></script>
 <script src="core/telemetry.js"></script>

@@ -189,11 +189,46 @@ async function fetchSignatureText() {
   if (!r.ok) throw new Error("Signature du paquet introuvable (HTTP " + r.status + ").");
   return await r.text();
 }
+/* Page « Statut » du site : état de l'installation, après accord de l'utilisateur (fenêtre du pont de contenu). Seulement des
+   oui / non, un numéro de version et la date de la dernière synchro : ni cours, ni note, ni identifiant, ni chemin. */
+async function installHealth() {
+  const d = await chrome.storage.local.get(["uca_integrity", "uca_pilot_ok", "uca_last_sync", "uca_session_expired"]);
+  let journal = "";
+  try { const r = await fetch(chrome.runtime.getURL("pilote-journal.txt"), { cache: "no-store" }); if (r.ok) journal = await r.text(); } catch (e) { /* pas de journal */ }
+  if (!/^pilote : /.test(journal)) journal = "";
+  let folder = !!journal;
+  if (!folder && typeof UCA_SELFUPDATE !== "undefined") { try { folder = await UCA_SELFUPDATE.hasFolder(); } catch (e) { /* Firefox */ } }
+  const wanted = chrome.runtime.getManifest().host_permissions || [];
+  const missing = [];
+  for (const origin of wanted) {
+    try { if (!(await chrome.permissions.contains({ origins: [origin] }))) missing.push(origin.replace(/^https?:\/\//, "").replace(/\/\*$/, "")); } catch (e) { /* API absente */ }
+  }
+  const i = d.uca_integrity || {};
+  const result = /^résultat : (.*)$/m.exec(journal);
+  const at = d.uca_last_sync ? new Date(d.uca_last_sync).getTime() : 0;
+  return {
+    integrity: i.tampered ? "modified" : i.skipped ? "skipped" : i.checked ? "ok" : "unchecked",
+    pilot: !!(d.uca_pilot_ok || journal),
+    pilotResult: result ? result[1].trim().slice(0, 40) : "",
+    folder,
+    lastSync: at || 0,
+    sessionExpired: !!d.uca_session_expired,
+    missing,
+  };
+}
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.type !== "UCA_HEALTH") return false;
+  if (!sender || sender.id !== chrome.runtime.id || !sender.tab) return false;
+  installHealth().then((health) => sendResponse({ ok: true, health })).catch(() => sendResponse({ ok: false }));
+  return true;
+});
+
 /* Page « Statut » du site : l'utilisateur a autorisé la mise à jour (fenêtre du pont de contenu) puis le site a écrit les
    fichiers dans le dossier de l'extension ; on recharge pour appliquer. Seul le pont de contenu de cette extension peut le demander. */
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (!msg || msg.type !== "UCA_RELOAD_EXTENSION") return false;
   if (!sender || sender.id !== chrome.runtime.id || !sender.tab) return false;
+  if (sessionSnapshotMem) return false;   // jamais pendant la connexion d'un autre compte
   chrome.runtime.reload();
   return false;
 });
@@ -213,7 +248,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return true;
 });
 
+const isBeta = () => /beta/i.test(chrome.runtime.getManifest().version_name || "");   // bêta locale : jamais de mise à jour automatique
 async function forceUpdate(latest) {
+  if (isBeta()) return;
+  if (sessionSnapshotMem) return;   // connexion d'un autre compte en cours : recharger perdrait la session principale mise de côté
   try {
     // Dossier déjà autorisé (mise à jour automatique) : on télécharge, on applique et on recharge sans rien demander.
     if (typeof UCA_SELFUPDATE !== "undefined" && UCA_SELFUPDATE.supported(false) && !(await isStoreBuild())) {
@@ -245,7 +283,8 @@ const LOCK_MESSAGE = "Mise à jour obligatoire : mets l'extension à jour pour l
    comment récupérer la nouvelle version au lieu d'un rechargement qui ne changerait rien. */
 const HELP_UPDATE_URL = "https://kiricoucou.github.io/uca-extension/extension/#maj";
 async function applyExtensionUpdate() {
-  if (await isStoreBuild()) return;
+  if (isBeta() || await isStoreBuild()) return;
+  if (sessionSnapshotMem) return;
   try {
     const disk = await (await fetch(chrome.runtime.getURL("manifest.json"), { cache: "no-store" })).json();
     const { uca_latest_version } = await chrome.storage.local.get("uca_latest_version");
@@ -521,6 +560,7 @@ async function trySilentResync() {
   }
 }
 
+let loginAbort = null;   // annule la connexion en attente (nouvelle demande de connexion : l'ancienne ne bloque plus)
 async function fullLogin(privateWindow) {
   broadcast({ type: "UCA_SYNC_PROGRESS", stage: "login-opening" });
   // Sans API windows (Firefox pour Android) : la connexion se fait dans un onglet normal.
@@ -548,6 +588,7 @@ async function fullLogin(privateWindow) {
     const closed = new Promise((_, reject) => {
       onRaceClosed = (id) => { if (id === surface.id) { const e = new Error("Fenêtre de connexion fermée."); e.cancelled = true; reject(e); } };
       removed.addListener(onRaceClosed);
+      loginAbort = () => { try { onRaceClosed(surface.id); } catch (e) { /* déjà fermée */ } };
     });
     try {
       await Promise.race([waitForUrlContains(tab.id, "odin.iut.uca.fr", LOGIN_WAIT_MS), closed]);
@@ -564,6 +605,7 @@ async function fullLogin(privateWindow) {
     throw e;
   } finally {
     removed.removeListener(onClosed);
+    loginAbort = null;
   }
 }
 
@@ -660,6 +702,7 @@ let classSyncInProgress = false;
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (!msg || msg.type !== "UCA_CLASS_CONNECT") return false;
   if (classSyncInProgress) return false;
+  if (updateLocked) { broadcast({ type: "UCA_CLASS_RESULT", ok: false, error: LOCK_MESSAGE }); return false; }
   classSyncInProgress = true;
   syncClassSchedule({ discover: true })
     .catch((err) => broadcast({ type: "UCA_CLASS_RESULT", ok: false, error: String((err && err.message) || err), cancelled: !!(err && err.cancelled) }))
@@ -1154,6 +1197,13 @@ async function syncMoodleInner() {
   const { uca_moodle, uca_releve_notes } = await chrome.storage.local.get(["uca_moodle", "uca_releve_notes"]);
   const { store, fresh, firstRun } = UCA_MOODLE.diff(uca_moodle, r.data, uca_releve_notes, Date.now(), { read: r.read, host: r.report && r.report.host, listed: r.listed });
   await chrome.storage.local.set({ uca_moodle: store });
+  if (r.issue !== "session") {
+    const { uca_session_expired } = await chrome.storage.local.get("uca_session_expired");
+    const host = (r.report && r.report.host) ? "https://" + r.report.host : moodleBases()[0];
+    if (uca_session_expired && await hasMoodleSession(host)) {
+      await chrome.storage.local.set({ uca_session_expired: false });
+    }
+  }
   await diag(r.issue ? "moodle-incomplet" : "moodle-ok", `${r.data.length} notes lues · ${fresh.length} à examiner${r.detail ? " · " + r.detail : ""}`);
   result.read = r.data.length; result.pending = UCA_MOODLE.list(store, "pending").length;
   if (firstRun) {
@@ -1258,8 +1308,30 @@ async function moodleLoginTabUpdated(tabId, info, tab) {
   await diag("moodle-connexion", "connecté : recherche des notes");
   // La fenêtre ouverte par ce bouton a fini son rôle : on la ferme pour laisser voir l'agenda (la session reste ouverte).
   if (uca_moodle_login.windowId !== undefined) { try { await chrome.tabs.remove(tabId); } catch (e) { /* déjà fermée */ } }
+  const { uca_session_expired } = await chrome.storage.local.get("uca_session_expired");
+  const moodleOk = await hasMoodleSession(uca_moodle_login.base);
+  if (uca_session_expired && (moodleOk || u.origin === uca_moodle_login.base)) {
+    await chrome.storage.local.set({ uca_session_expired: false });
+  }
+  if (updateLocked) return;
   manualSync = true;
   try { await syncMoodleQuietly(); } finally { manualSync = false; }
+  if ((uca_session_expired || moodleOk) && !(await isSecondaryProfile()) && !syncInProgress) {
+    // La connexion Moodle via CAS renouvelle la session : si l'EDT était en « Session expirée », on relance une synchro silencieuse.
+    if (uca_session_expired) {
+      syncInProgress = true;
+      manualSync = true;
+      try {
+        const text = await trySilentResync();
+        if (text && DATE_HEADER_RE.test(text)) await syncSucceeded(text, true);
+      } catch (e) {
+        await diag("moodle-resync-echec", String((e && e.message) || e).slice(0, 80));
+      } finally {
+        syncInProgress = false;
+        manualSync = false;
+      }
+    }
+  }
 }
 chrome.tabs.onUpdated.addListener((tabId, info, tab) => { moodleLoginTabUpdated(tabId, info, tab).catch(() => {}); });
 chrome.tabs.onRemoved.addListener(async (tabId) => {
@@ -1269,6 +1341,7 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== "UCA_MOODLE_SYNC") return;
+  if (updateLocked) { sendResponse({ ok: false, error: LOCK_MESSAGE }); return false; }
   manualSync = true;
   syncMoodleQuietly().then((res) => sendResponse(Object.assign({ ok: true }, res)), (e) => sendResponse({ ok: false, error: String((e && e.message) || e) })).finally(() => { manualSync = false; });
   return true;
@@ -1314,7 +1387,7 @@ async function handleSync(mode) {
     // Autre compte que le principal : jamais de lecture avec la session du navigateur (ce serait le compte principal).
     // Connexion à chaque fois dans une fenêtre privée, fermée juste après (la session privée disparaît avec elle).
     if (mode === "background") return;
-    try { text = await fullLogin(true); } catch (e) { if (e && e.maintenance) await recordScrapeIssue("edt", { issue: "maintenance" }); throw e; }
+    try { text = (await incognitoAllowed()) ? await fullLogin(true) : await withIsolatedSession(() => fullLogin(false)); } catch (e) { if (e && e.maintenance) await recordScrapeIssue("edt", { issue: "maintenance" }); throw e; }
     if (!text || !DATE_HEADER_RE.test(text)) {
       broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: "Aucun emploi du temps reconnu sur la page. L'ancien emploi du temps de ce compte est conservé.", retryAfterMs: SYNC_RETRY_COOLDOWN_MS });
       return;
@@ -1382,6 +1455,45 @@ async function getLogoutCookies(mode) {
   }
   return all;
 }
+/* ============ Deux sessions UCA en même temps (compte principal + ami) ============
+   Un autre compte ne doit jamais utiliser la session ENT du navigateur (ce serait celle du compte principal : le serveur ne verrait
+   qu'une seule personne). Deux moyens, du meilleur au repli :
+   1. une fenêtre privée (autre jar de cookies : le serveur voit un autre navigateur ; les deux sessions existent vraiment en même temps) ;
+   2. sans accès à la navigation privée : la session du compte principal est MISE DE CÔTÉ (mémoire du navigateur seulement, jamais écrite
+      sur le disque par l'extension), le compte ami se connecte dans une session vierge, puis ses cookies sont effacés et ceux du compte
+      principal remis en place. Le principal reste connecté ; l'ami n'est jamais mélangé avec lui. */
+let sessionSnapshotMem = null;
+async function incognitoAllowed() {
+  try { return typeof chrome.windows !== "undefined" && !!chrome.windows.create && !!(await chrome.extension.isAllowedIncognitoAccess()); } catch (e) { return false; }
+}
+async function snapshotSession() {
+  const cookies = await getLogoutCookies("full");
+  const snap = cookies.map((c) => ({ name: c.name, value: c.value, domain: c.domain, path: c.path, secure: c.secure, httpOnly: c.httpOnly, sameSite: c.sameSite, hostOnly: c.hostOnly, expirationDate: c.expirationDate, session: c.session }));
+  sessionSnapshotMem = snap;
+  try { if (chrome.storage.session) await chrome.storage.session.set({ uca_session_snapshot: snap }); } catch (e) { /* la copie en mémoire du service worker suffit */ }
+  return snap;
+}
+async function restoreSession(snap) {
+  await removeSessionCookies("full").catch(() => {});   // les cookies de l'ami ne restent jamais
+  for (const c of snap || []) {
+    const host = String(c.domain || "").replace(/^\./, "");
+    const details = { url: (c.secure ? "https://" : "http://") + host + c.path, name: c.name, value: c.value, path: c.path, secure: !!c.secure, httpOnly: !!c.httpOnly };
+    if (!c.hostOnly) details.domain = c.domain;
+    if (c.sameSite && c.sameSite !== "unspecified") details.sameSite = c.sameSite;
+    if (!c.session && c.expirationDate) details.expirationDate = c.expirationDate;
+    try { await chrome.cookies.set(details); } catch (e) { /* cookie refusé : la session principale devra être rouverte */ }
+  }
+  sessionSnapshotMem = null;
+  try { if (chrome.storage.session) await chrome.storage.session.remove("uca_session_snapshot"); } catch (e) { /* ignoré */ }
+}
+async function withIsolatedSession(fn) {
+  const snap = await snapshotSession();
+  try { await removeSessionCookies("full").catch(() => {}); return await fn(); }
+  finally { await restoreSession(snap); }
+}
+// Service worker arrêté en pleine connexion d'un ami : la session principale mise de côté est remise en place au redémarrage.
+(async () => { try { const d = chrome.storage.session && await chrome.storage.session.get("uca_session_snapshot"); if (d && d.uca_session_snapshot && !sessionSnapshotMem) await restoreSession(d.uca_session_snapshot); } catch (e) { /* ignoré */ } })();
+
 async function removeSessionCookies(mode) {
   const cookies = await getLogoutCookies(mode === "light" ? "light" : "full");
   for (const c of cookies) {
@@ -1429,7 +1541,9 @@ async function activateProfile(id, list, from) {
 /* Compte principal = le premier de la liste. Les autres ne se synchronisent que par fenêtre privée. */
 async function isSecondaryProfile() {
   const { list, active } = await profilesState();
-  return list.length > 1 && list[0].id !== active;
+  if (list.length > 1 && list[0].id !== active) return true;
+  const { uca_active_session_id } = await chrome.storage.local.get("uca_active_session_id");
+  return !!uca_active_session_id && uca_active_session_id !== "session_main";
 }
 async function profilesApi(msg) {
   const { list, active } = await profilesState();
@@ -1508,24 +1622,40 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   if (!msg || msg.type !== "UCA_SYNC_REQUEST") return false;
   if (!ALLOWED_SYNC_MODES.has(msg.mode)) return false;
   if (updateLocked) { broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: LOCK_MESSAGE }); return false; }
+  const fromPage = !!sender.tab;
+  const startSync = () => {
+    lastSyncRequestAt = Date.now();
+    syncInProgress = true;
+    handleSync(msg.mode)
+      .catch((err) => {
+        const cancelled = !!(err && err.cancelled);
+        broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: String((err && err.message) || err), cancelled, retryAfterMs: cancelled ? 0 : SYNC_RETRY_COOLDOWN_MS });
+      })
+      .finally(() => { syncInProgress = false; });
+  };
   if (syncInProgress) {
-    broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: "Synchronisation déjà en cours" });
+    // Une connexion explicite reprend la main sur une fenêtre de connexion restée en attente (fermée par erreur, oubliée) :
+    // l'ancienne est abandonnée, la nouvelle démarre. Sans cela, « Ouverture de la connexion… » restait bloqué.
+    if (msg.mode === "login" && typeof loginAbort === "function") {
+      broadcast({ type: "UCA_SYNC_PROGRESS", stage: "login-opening" });
+      loginAbort();
+      let waited = 0;
+      const wait = setInterval(() => {
+        waited += 200;
+        if (!syncInProgress) { clearInterval(wait); startSync(); }
+        else if (waited >= 4000) { clearInterval(wait); broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: "Une synchronisation est déjà en cours : ferme sa fenêtre de connexion puis réessaie." }); }
+      }, 200);
+      return false;
+    }
+    broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: "Une synchronisation est déjà en cours : patiente un instant ou ferme sa fenêtre de connexion." });
     return false;
   }
-  const fromPage = !!sender.tab;
   const now = Date.now();
   if (fromPage && now - lastSyncRequestAt < PAGE_SYNC_COOLDOWN_MS) {
     broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: "Patiente quelques secondes avant de resynchroniser" });
     return false;
   }
-  lastSyncRequestAt = now;
-  syncInProgress = true;
-  handleSync(msg.mode)
-    .catch((err) => {
-      const cancelled = !!(err && err.cancelled);
-      broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: String((err && err.message) || err), cancelled, retryAfterMs: cancelled ? 0 : SYNC_RETRY_COOLDOWN_MS });
-    })
-    .finally(() => { syncInProgress = false; });
+  startSync();
   return false;
 });
 

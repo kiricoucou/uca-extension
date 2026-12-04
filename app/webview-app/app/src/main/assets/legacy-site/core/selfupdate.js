@@ -171,6 +171,7 @@ async function fetchSignature() {
 /* Mise à jour complète. interactive = true : peut ouvrir la boîte « Sélectionner un dossier » et demander l'autorisation
    (à appeler depuis un clic). Renvoie la nouvelle version ; lève une erreur lisible sinon. */
 async function run({ interactive, onProgress, pick, getPackage, getSignature } = {}) {
+  if (root.chrome && chrome.runtime && chrome.runtime.getManifest && /beta/i.test(chrome.runtime.getManifest().version_name || "")) return null;
   if (!supported(!!interactive)) throw new Error("Ce navigateur ne permet pas la mise à jour automatique (Firefox) : suis les étapes manuelles.");
   const step = (t) => { if (onProgress) onProgress(0, 1, t); };
   let dir = await saved();

@@ -107,6 +107,8 @@ def main():
             )
             sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker")
             base = "chrome-extension://" + sw.url.split("/")[2]
+            # copie de développement : intégrité non verrouillée, pont actif sur localhost, et question « Odin / Moodle ? » déjà répondue (sinon elle bloque la synchro)
+            sw.evaluate("() => chrome.storage.local.set({ uca_dev: true, uca_dev_bridge: true, uca_usage: { v: 'both', at: 1 } })")
 
             # Préchauffe la pile réseau locale (cert/connexion) avant le vrai scénario : évite une
             # course observée au point au point une fois sur deux sans elle.

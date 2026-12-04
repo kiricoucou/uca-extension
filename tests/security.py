@@ -14,6 +14,7 @@
 Usage : python -I -X utf8 tests/security.py
 """
 import json
+import re
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -79,6 +80,12 @@ def static_hardening_check():
     import zipfile
     names = zipfile.ZipFile(ROOT / "ota-bundle.zip").namelist()
     check("paquet OTA publié : aucun fichier caché (.impeccable…)", not [n for n in names if any(seg.startswith(".") for seg in n.split("/"))])
+    # AndroidUCA est injecté dans toutes les frames de la WebView de l'agenda : aucune page de l'app ne doit autoriser un cadre tiers.
+    site = ROOT / "app/webview-app/app/src/main/assets/legacy-site"
+    pages = [p for p in site.glob("designs/*/*.html")] + [site / "choose.html"]
+    loose = [p.relative_to(site).as_posix() for p in pages for v in re.findall(r"frame-src ([^;\"]*)", p.read_text(encoding="utf-8")) if v.strip() != "'self'"]
+    check("app Android : aucune page n'autorise de cadre tiers (interface AndroidUCA)", not loose, str(loose))
+    check("app Android : vidéo d'annonce ouverte hors de l'app, sans cadre", "window.AndroidUCA" in (site / "core/annonces.js").read_text(encoding="utf-8"))
 
 
 def bridge_origin_check(p):

@@ -47,12 +47,18 @@ def iter_app_files():
         yield p
 
 
+def shipped(p):
+    """Fichiers cachés (.impeccable : chemins locaux, sessions) et notes .md : jamais dans l'application."""
+    rel = p.relative_to(ROOT).parts
+    return not any(x.startswith(".") for x in rel) and p.suffix.lower() != ".md"
+
+
 def wanted_files():
     out = []
     for d in DIRS:
-        out += [p for p in sorted((ROOT / d).rglob("*")) if p.is_file()]
+        out += [p for p in sorted((ROOT / d).rglob("*")) if p.is_file() and shipped(p)]
     out += [ROOT / f for f in FILES]
-    out += list(iter_app_files())
+    out += [p for p in iter_app_files() if shipped(p)]
     return out
 
 

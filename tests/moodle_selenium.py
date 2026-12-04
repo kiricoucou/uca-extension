@@ -101,6 +101,8 @@ def main():
         data["uca_settings"] = {"moodleNotes": True}
         data["uca_design"] = "studio"
         data["uca_moodle"] = {"sync": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 7 * 60)), "items": {i["id"]: i for i in ITEMS}}
+        data["uca_dev"] = True  # copie de développement : le contrôle d'intégrité ne verrouille pas (fichiers du dépôt modifiés non publiés)
+        data["uca_usage"] = {"v": "both", "at": 1}
         drv.set_script_timeout(20)
         drv.execute_async_script("const [d, done] = [arguments[0], arguments[arguments.length - 1]]; chrome.storage.local.set(d, () => done(true));", data)
 

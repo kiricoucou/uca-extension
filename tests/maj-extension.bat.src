@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 chcp 65001 >nul
 rem  Version du pilote : a monter a chaque changement de ce script (elle figure dans le nom du fichier telecharge).
-set "MYUCA_PILOT_VERSION=2.6"
+set "MYUCA_PILOT_VERSION=2.7"
 title Mise a jour de l'extension My UCA - pilote %MYUCA_PILOT_VERSION%
 rem ----------------------------------------------------------------------------------------------
 rem  Met a jour l'extension "My UCA" (Chrome, Edge, Brave, Vivaldi, Firefox) chargee en mode developpeur.
@@ -51,10 +51,10 @@ if defined MYUCA_UPDATED_TO if not defined MYUCA_SHOTDIR if not defined MYUCA_NO
 if defined MYUCA_NOPAUSE if not defined MYUCA_SHOTDIR goto :console
 set "MYUCA_GUI=1"
 if defined MYUCA_SHOTDIR if not defined MYUCA_HEADLESS goto :guihere
-start "" "%SystemRoot%\System32\conhost.exe" --headless powershell -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); Invoke-Expression $s.Substring($i)"
+start "" "%SystemRoot%\System32\conhost.exe" --headless powershell -NoProfile -STA -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); . ([scriptblock]::Create($s.Substring($i)))"
 exit /b 0
 :guihere
-powershell -NoProfile -STA -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); Invoke-Expression $s.Substring($i)"
+powershell -NoProfile -STA -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); . ([scriptblock]::Create($s.Substring($i)))"
 exit /b %ERRORLEVEL%
 
 :relaunch
@@ -69,7 +69,7 @@ echo   PILOTE DE MISE A JOUR My UCA - version %MYUCA_PILOT_VERSION%
 echo   Cette fenetre reste ouverte : elle montre ce que fait le pilote.
 echo ==============================================================
 echo Rechargement de la mise a jour...
-powershell -NoProfile -STA -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); Invoke-Expression $s.Substring($i)"
+powershell -NoProfile -STA -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); . ([scriptblock]::Create($s.Substring($i)))"
 set "RC=%ERRORLEVEL%"
 echo.
 if "%RC%"=="0" (echo Termine.) else if "%RC%"=="10" (echo Termine.) else if "%RC%"=="11" (echo Termine.) else if "%RC%"=="3" (echo Annule : rien n'a ete modifie.) else (echo Le pilote s'est arrete, code %RC%. Rien n'a ete casse : l'ancienne version est toujours en place.)
@@ -80,7 +80,7 @@ exit /b %RC%
 echo.
 echo Pilote de mise a jour My UCA, version %MYUCA_PILOT_VERSION%
 echo Recherche de l'extension My UCA...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); Invoke-Expression $s.Substring($i)"
+powershell -NoProfile -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); . ([scriptblock]::Create($s.Substring($i)))"
 set "RC=%ERRORLEVEL%"
 if "%RC%"=="0" goto :ok
 if "%RC%"=="10" goto :ok
@@ -342,12 +342,60 @@ function Test-PilotSignature([byte[]]$bytes, [string]$signature) {
     return $rsa.VerifyData([Text.Encoding]::ASCII.GetBytes('UCA-PILOT-V1:' + $hex), [Security.Cryptography.CryptoConfig]::MapNameToOID('SHA256'), [Convert]::FromBase64String($signature.Trim()))
   } catch { return $false }
 }
+function Test-PackageSignature([string]$zip, [string]$sigUrl) {
+  # Le ZIP n'est ouvert que s'il porte la signature du projet (UCA-EXT-PKG-V1:<sha256>), comme dans l'extension.
+  try {
+    $sf = [IO.Path]::GetTempFileName()
+    try { Invoke-WebRequest -Uri $sigUrl -OutFile $sf -UseBasicParsing -TimeoutSec 30; $sig = [IO.File]::ReadAllText($sf) } finally { Remove-Item -LiteralPath $sf -Force -ErrorAction SilentlyContinue }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $hex = -join ($sha.ComputeHash([IO.File]::ReadAllBytes($zip)) | ForEach-Object { $_.ToString('x2') })
+    $rsa = New-Object System.Security.Cryptography.RSACryptoServiceProvider
+    $rsa.FromXmlString('<RSAKeyValue><Modulus>onKu45jPQjfHM+Cd9QAjIvEnRkG3SJP1W88Ok0OLyWR7K7DlwVxBPxz1WhEeKrNWyVVf5blUe4+4iiU9gLVDo55T+k8oVp3x14sblS09oN7QE/dTKeGS3GfKF0oTYZAcAwlj6BQadjfyAhf98rimDdt8EdyCGzEO5+yyxVsCwIkBlzvbCPAZvzQWioIzY4hhuYGaYGNpqTnGWnb2BjGOWCsgEGJLFqWknSvkdHEmh+jZQBzGYGmXhetAeJHe4yAw5SaTsi92P9FwFJ46C1+ICnVI/7QnpBYp6pDJ93biCpOoiyICRTcnhTDKtV2gc3REw1paQAauM03nyHGo8b33UQ==</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>')
+    return $rsa.VerifyData([Text.Encoding]::ASCII.GetBytes('UCA-EXT-PKG-V1:' + $hex), [Security.Cryptography.CryptoConfig]::MapNameToOID('SHA256'), [Convert]::FromBase64String($sig.Trim()))
+  } catch { return $false }
+}
 function Test-InGit([string]$path) {
   $d = Split-Path $path -Parent
   while ($d) { if (Test-Path -LiteralPath (Join-Path $d '.git')) { return $true }; $d = Split-Path $d -Parent }
   return $false
 }
+# ---------------- journal du dernier essai (pour « Copier le diagnostic »)
+# Court, lisible, sans chemin ni nom d'utilisateur. Ecrit dans MyUCA\dernier-essai.txt, et copie dans le dossier de
+# l'extension (pilote-journal.txt) une fois ce dossier connu : l'extension ne peut lire que son propre dossier.
+$script:jr = @{ res = 'en cours'; step = 'démarrage'; err = ''; before = ''; after = ''; browser = '' }
+$script:jrFolder = $null
+function Hide-Private([string]$s) {
+  $s = $s -replace '(?i)(?<![a-z])[a-z]:[\\/][^"''»\r\n]*', '<chemin>'
+  $s = $s -replace '\\\\[^"''»\r\n]+', '<chemin>'
+  if ($env:USERNAME -and $env:USERNAME.Length -ge 3) { $s = $s -replace [regex]::Escape($env:USERNAME), '<utilisateur>' }
+  return $s
+}
+function Write-Journal([string]$step) {
+  if ($step) { $script:jr.step = $step }
+  try {
+    $j = $script:jr
+    $text = @(
+      ('pilote : ' + $env:MYUCA_PILOT_VERSION), ('date : ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')), 'système : Windows',
+      ('résultat : ' + $j.res), ('étape : ' + $j.step),
+      ('erreur : ' + $(if ($j.err) { Hide-Private (($j.err -replace '\s+', ' ').Trim()) } else { 'aucune' })),
+      ('version avant : ' + $(if ($j.before) { $j.before } else { 'inconnue' })),
+      ('version après : ' + $(if ($j.after) { $j.after } else { 'inchangée' })),
+      ('navigateur : ' + $(if ($j.browser) { Hide-Private $j.browser } else { 'non détecté' }))
+    ) -join "`r`n"
+    $dir = Join-Path $env:LOCALAPPDATA 'MyUCA'
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $utf8 = New-Object Text.UTF8Encoding $false
+    [IO.File]::WriteAllText((Join-Path $dir 'dernier-essai.txt'), $text + "`r`n", $utf8)
+    if ($script:jrFolder) { [IO.File]::WriteAllText((Join-Path $script:jrFolder 'pilote-journal.txt'), $text + "`r`n", $utf8) }
+  } catch {}
+}
+function End-Journal([string]$result, [string]$message) {
+  $script:jr.res = $result
+  if ($message) { $script:jr.err = $message }
+  Write-Journal ''
+}
 function Stop-Blocked([string]$reason) {
+  End-Journal 'échec (code 5)' ('outil bloqué : ' + $reason)
   Write-Host ("OUTIL BLOQUE : " + $reason)
   $script:downloadPage = $PILOT_PAGE
   Show-Result 'error' ("Cet outil (version " + $env:MYUCA_PILOT_VERSION + ") est bloqué") ($reason + "`r`n`r`nRien n'a été modifié sur ton ordinateur.`r`nDernière version : " + $PILOT_PAGE)
@@ -409,7 +457,7 @@ W 'interrompu'
     $w = $w.Replace('__FILE__', $script:hbFile.Replace("'", "''")).Replace('__PID__', [string]$PID).Replace('__VER__', $env:MYUCA_PILOT_VERSION)
     $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($w))
     $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    $script:hbWatcher = Start-Process -FilePath $ps -ArgumentList @('-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $enc) -WindowStyle Hidden -PassThru
+    $script:hbWatcher = Start-Process -FilePath $ps -ArgumentList @('-NoProfile', '-WindowStyle', 'Hidden', '-EncodedCommand', $enc) -WindowStyle Hidden -PassThru
     Write-Host "Suivi de la mise a jour active : cette fenetre doit rester ouverte jusqu'a la fin."
   } catch { $script:hbFile = $null }
 }
@@ -703,8 +751,9 @@ function Show-Confirm([string]$latest) {
 try {
   # Essai : seulement le bouton « Ouvrir la page des extensions », sans rien mettre a jour.
   if ($env:MYUCA_OPENTEST) { Write-Output ("ouverture " + $env:MYUCA_OPENTEST + " : " + (Open-ExtensionsPage $env:MYUCA_OPENTEST)); exit 0 }
-  if ($env:MYUCA_UNINSTALL -ne '1') { Show-Progress; Confirm-LatestPilot; Remove-OldPilots; Close-Progress }
+  if ($env:MYUCA_UNINSTALL -ne '1') { Write-Journal 'vérification de l''outil'; Show-Progress; Confirm-LatestPilot; Remove-OldPilots; Close-Progress }
   if ($env:MYUCA_UNINSTALL -eq '1') { Uninstall-Pilot; Show-Result 'info' 'Pilote désinstallé' "Le bouton de l'extension ne pourra plus ouvrir l'outil tant que tu ne le relances pas."; exit 0 }
+  Write-Journal 'recherche du dossier'
   $tmp = Join-Path $env:TEMP ('myuca-' + [guid]::NewGuid().ToString('N'))
   $pk = @{}
   function Get-Pkg([bool]$ff) {
@@ -712,9 +761,11 @@ try {
     if ($pk.ContainsKey($key)) { return $pk[$key] }
     if (-not (Test-Path $tmp)) { New-Item -ItemType Directory -Path $tmp | Out-Null }
     $url = if ($ff) { $env:MYUCA_URL_FF } else { $env:MYUCA_URL }
+    Write-Journal 'téléchargement'
     Write-Host ("Telechargement de la mise a jour (" + $(if ($ff) { 'Firefox' } else { 'Chrome / Edge / Brave' }) + ")...")
     $zip = Join-Path $tmp ($key + '.zip')
     Invoke-WebRequest -Uri ($url + '?t=' + [DateTime]::UtcNow.Ticks) -OutFile $zip -UseBasicParsing -TimeoutSec 60
+    if (-not (Test-PackageSignature $zip ($url + '.sig?t=' + [DateTime]::UtcNow.Ticks))) { throw "Paquet refuse : il n'a pas la signature du projet. Rien n'a ete modifie." }
     $x = Join-Path $tmp ('x' + $key)
     Expand-Archive -Path $zip -DestinationPath $x -Force
     $nm = Join-Path $x 'manifest.json'
@@ -728,7 +779,7 @@ try {
   if ($env:MYUCA_ARGDEST) {
     # dossier donné explicitement : pas de recherche ni de confirmation
     Add-Cand (Resolve-ExtDir $env:MYUCA_ARGDEST) 'dossier indiqué'
-    if ($cands.Count -eq 0) { Show-Result 'error' 'Extension introuvable' ("Pas d'extension My UCA à mettre à jour dans : " + $env:MYUCA_ARGDEST); exit 2 }
+    if ($cands.Count -eq 0) { Show-Result 'error' 'Extension introuvable' ("Pas d'extension My UCA à mettre à jour dans : " + $env:MYUCA_ARGDEST); End-Journal 'échec (code 2)' 'Extension introuvable dans le dossier indiqué'; exit 2 }
     $dest = $cands[0].Path
   } else {
     $mine = if ($env:MYUCA_ID) { Find-ById $env:MYUCA_ID } else { $null }
@@ -749,12 +800,12 @@ try {
     }
     if ($cands.Count -eq 0) {
       Write-Host "Je n'ai pas retrouve l'extension automatiquement."
-      if ($auto) { exit 2 }
+      if ($auto) { End-Journal 'échec (code 2)' 'Extension non retrouvée automatiquement'; exit 2 }
       if ($GUI) { [void][System.Windows.Forms.MessageBox]::Show("Je n'ai pas retrouvé l'extension toute seule. Choisis son dossier (celui affiché dans chrome://extensions, « Details »).", 'Mise a jour de My UCA') }
       $p = Pick-Folder
-      if (-not $p) { exit 3 }
+      if (-not $p) { End-Journal 'annulé' ''; exit 3 }
       Add-Cand $p 'dossier choisi'
-      if ($cands.Count -eq 0) { Show-Result 'error' 'Extension introuvable' "Ce dossier ne contient pas l'extension My UCA (pas de manifest.json)."; exit 2 }
+      if ($cands.Count -eq 0) { Show-Result 'error' 'Extension introuvable' "Ce dossier ne contient pas l'extension My UCA (pas de manifest.json)."; End-Journal 'échec (code 2)' 'Dossier choisi sans extension My UCA'; exit 2 }
       $dest = $cands[0].Path
     } elseif ($auto) {
       $dest = $cands[0].Path
@@ -764,8 +815,9 @@ try {
       Show-Progress
       $latest = [string](Get-Content (Join-Path (Get-Pkg $cands[0].Firefox) 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version
       Close-Progress
+      Write-Journal 'confirmation'
       $dest = Show-Confirm $latest
-      if (-not $dest) { exit 3 }
+      if (-not $dest) { End-Journal 'annulé' ''; exit 3 }
     }
   }
 
@@ -776,6 +828,9 @@ try {
   # memorise le dossier pour la prochaine fois
   if ($env:MYUCA_CFG) { New-Item -ItemType Directory -Force -Path (Split-Path $env:MYUCA_CFG -Parent) | Out-Null; Set-Content -LiteralPath $env:MYUCA_CFG -Value $dest -Encoding ASCII }
 
+  $script:jrFolder = $dest
+  $script:jr.browser = (@($cands | ForEach-Object { $_.Browsers }) | Select-Object -Unique) -join ', '
+  Write-Journal 'dossier trouvé'
   Start-Heartbeat $dest
   Show-Progress
   Install-Pilot
@@ -802,6 +857,8 @@ try {
     $new = (Get-Content (Join-Path $x 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json)
     $old = (Get-Content (Join-Path $t 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json)
     $names = Names-For $t $ff
+    $script:jr.before = [string]$old.version
+    $script:jr.browser = $names
     Write-Host ""
     Write-Host ("Dossier : " + $t + "  (" + $names + ")")
     Write-Host ("Version installee : " + $old.version + "   Derniere version : " + $new.version)
@@ -809,6 +866,7 @@ try {
       Write-Host "Deja a jour (utilise /force pour reinstaller quand meme)."
       [void]$script:results.Add(("Déjà à jour : version " + $old.version + "  (" + $names + ")`r`n" + $t))
     } else {
+      Write-Journal 'copie des fichiers'
       Save-Backup $x $t $old.version
       robocopy $x $t /E /XF 'maj-extension.bat' /NFL /NDL /NJH /NJS /NP | Out-Null
       if ($LASTEXITCODE -ge 8) { throw "copie impossible (robocopy $LASTEXITCODE) : ferme les fichiers ouverts puis reessaie" }
@@ -816,6 +874,7 @@ try {
       # On relit le disque : on n'annonce une reussite que si la version a vraiment change.
       $now = [string](Get-ExtInfo $t).version
       if ($now -ne [string]$new.version) { throw ("le dossier est reste en version " + $now + " au lieu de " + $new.version) }
+      $script:jr.after = [string]$new.version
       Write-Host ("OK : " + $old.version + " -> " + $new.version)
       [void]$script:results.Add(("Mise à jour : " + $old.version + "  ->  " + $new.version + "  (" + $names + ")`r`n" + $t))
       $script:changed = $true
@@ -825,6 +884,8 @@ try {
   }
   Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
   Stop-Heartbeat 'termine'
+  $script:jr.step = 'terminé'
+  End-Journal 'réussi' ''
   if ($env:MYUCA_VERSION -and $firstVersion -ne $env:MYUCA_VERSION) { Write-Host ("Remarque : la version attendue etait " + $env:MYUCA_VERSION + ", le dossier contient maintenant " + $firstVersion + ".") }
   if ($loadedDest) { Open-InBrowser $firstVersion }
   else {
@@ -858,6 +919,7 @@ try {
 } catch {
   Write-Host ("Erreur : " + $_.Exception.Message)
   Stop-Heartbeat 'erreur'
+  End-Journal 'échec (code 1)' $_.Exception.Message
   Show-Result 'error' 'La mise à jour a échoué' ($_.Exception.Message + "`r`n`r`nSi une copie de sécurité a été faite, elle est indiquée dans « Voir le détail ».")
   exit 1
 }

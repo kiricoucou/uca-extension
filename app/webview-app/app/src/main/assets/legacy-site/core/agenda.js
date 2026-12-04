@@ -31,7 +31,7 @@ function connectClass() {
   else chrome.runtime.sendMessage({ type: "UCA_CLASS_CONNECT" }, () => void chrome.runtime.lastError);
   if ($("filterPanel") && $("filterPanel").classList.contains("open")) TOOL_PANELS.filterPanel.build($("filterPanel"));
 }
-let simScope = "", simTarget = 10, chartScope = "overview";
+let simScope = "", simTarget = 10, chartScope = "overview", simPreset = "none", simCustomN = 2, simCustomCoeff = 1;
 let notesSeen = {};
 let activity = [], activitySeenAt = 0; // journal d'activité (cloche) : changements d'EDT, nouvelles notes, absences
 let edtChanges = new Map(); // eventKey -> changement (ajouté / déplacé / salle) ; annulés : fantômes
@@ -50,7 +50,7 @@ const VIEW_CONTAINERS = { list: "dayView", day: "dayView", "3day": "threeDayView
 const MOODLE_URL = "https://moodle.uca.fr/";
 const MAIL_URL = "https://mail.uca.fr/zimbra/";
 
-function pad(n) { return String(n).padStart(2, "0"); }
+function pad(n) { return String(Number(n) | 0).padStart(2, "0"); }   // toujours un nombre : la valeur finit dans du HTML
 function dateKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
 function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
 function addDays(d, n) { const r = new Date(d); r.setDate(r.getDate() + n); return r; }
@@ -785,9 +785,26 @@ function renderSessionFab(show) {
   b.setAttribute("aria-label", "Session expirée. Veuillez vous reconnecter.");
   b.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="14" width="20" height="14" rx="3" fill="#fff"/><path d="M10 14v-4a6 6 0 0 1 12 0v4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="20" r="2.4" fill="#d93025"/><rect x="15" y="21" width="2" height="4" rx="1" fill="#d93025"/></svg><span>Session expirée.<br>Veuillez vous reconnecter</span>';
   b.addEventListener("click", () => {
-    b.disabled = true; b.querySelector("span").textContent = "Ouverture de la connexion…";
+    const label = b.querySelector("span"), idle = "Session expirée.<br>Veuillez vous reconnecter";
+    let back = null;
+    const reset = (ms) => { clearTimeout(back); back = setTimeout(() => { b.disabled = false; label.innerHTML = idle; chrome.runtime.onMessage.removeListener(onMsg); }, ms); };
+    // Ce que fait vraiment l'extension (fenêtre de connexion ouverte, refus, synchronisation déjà en cours…) : plus de blocage muet.
+    function onMsg(m) {
+      if (!m) return;
+      if (m.type === "UCA_SYNC_PROGRESS") {
+        const t = T("stage_" + m.stage);
+        label.textContent = m.stage === "login-waiting" ? "Connecte-toi dans la fenêtre ouverte…" : (t || "Connexion en cours…");
+        reset(15 * 60 * 1000);
+      } else if (m.type === "UCA_SYNC_RESULT") {
+        if (m.ok) { clearTimeout(back); chrome.runtime.onMessage.removeListener(onMsg); return; }
+        label.textContent = m.cancelled ? "Connexion annulée. Réessaie." : String(m.error || "La connexion a échoué.").slice(0, 140);
+        b.disabled = false; reset(m.cancelled ? 4000 : 9000);
+      }
+    }
+    chrome.runtime.onMessage.addListener(onMsg);
+    b.disabled = true; label.textContent = "Ouverture de la connexion…";
     chrome.runtime.sendMessage({ type: "UCA_SYNC_REQUEST", mode: "login" });
-    setTimeout(() => { b.disabled = false; b.querySelector("span").innerHTML = "Session expirée.<br>Veuillez vous reconnecter"; }, 15000);
+    reset(20000);
   });
   document.body.appendChild(b);
 }
@@ -1117,7 +1134,7 @@ function renderAbsencesPanel() {
   set("apDeclarees", "declarees"); set("apJustifiees", "justifiees"); set("apNonJustifiees", "nonJustifiees");
   set("apMotifs", "avecMotifs"); set("apJourneesNJ", "journeesNonJustifiees");
   renderDeclarations();
-  $("absencesBtn").innerHTML = D.icon("chart") + '<span class="btn-label">Absences</span>' + (absences && absences.nonJustifiees ? ` (${absences.nonJustifiees})` : "");
+  $("absencesBtn").innerHTML = D.icon("chart") + '<span class="btn-label">Absences</span>' + (absences && Number(absences.nonJustifiees) > 0 ? ` (${Number(absences.nonJustifiees) | 0})` : "");
   renderAbsenceDot();
 }
 /* Pastille d'alerte sur le bouton Absences (réglage absenceAlert) : orange à un pas du seuil, rouge une fois atteint. */
@@ -1618,6 +1635,37 @@ function examsButtonBlock() {
   return box;
 }
 
+/* Compositions prédéfinies pour simuler : des évaluations FICTIVES (sans note) ajoutées à chaque matière dont la note n'est pas déjà fixée
+   par le jury. Rien n'est enregistré : c'est un calcul « et si… ». Chaque ligne = [intitulé, coefficient]. */
+const SIM_PRESETS = [
+  { id: "none", label: "Mon relevé tel quel (évaluations réelles à venir)", evals: [] },
+  { id: "ds1", label: "1 DS final par matière (coeff 2)", evals: [["DS final", 2]] },
+  { id: "ds1c3", label: "1 DS final par matière (coeff 3)", evals: [["DS final", 3]] },
+  { id: "exam", label: "Un examen final seul (coeff 4)", evals: [["Examen final", 4]] },
+  { id: "ctrl2", label: "2 contrôles (coeff 1 + coeff 2)", evals: [["Contrôle 1", 1], ["Contrôle 2", 2]] },
+  { id: "tpdsproj", label: "TP noté (1) + DS (2) + projet (2)", evals: [["TP noté", 1], ["DS", 2], ["Projet", 2]] },
+  { id: "qcm3", label: "3 QCM (coeff 0,5 chacun)", evals: [["QCM 1", 0.5], ["QCM 2", 0.5], ["QCM 3", 0.5]] },
+  { id: "sae", label: "SAÉ : livrable (1) + soutenance (2)", evals: [["Livrable", 1], ["Soutenance", 2]] },
+  { id: "oral-ecrit", label: "Oral (1) + écrit (2)", evals: [["Oral", 1], ["Écrit", 2]] },
+  { id: "rattrapage", label: "Rattrapage : 1 évaluation (coeff 3)", evals: [["Rattrapage", 3]] },
+  { id: "dernier", label: "Un dernier contrôle (coeff 1)", evals: [["Dernier contrôle", 1]] },
+  { id: "dm2", label: "2 devoirs maison (coeff 0,5 chacun)", evals: [["Devoir maison 1", 0.5], ["Devoir maison 2", 0.5]] },
+  { id: "semestre", label: "Semestre complet à refaire : 4 évaluations (1, 1, 2, 2)", evals: [["Éval 1", 1], ["Éval 2", 1], ["Éval 3", 2], ["Éval 4", 2]] },
+  { id: "pondere", label: "Une grosse évaluation (coeff 5)", evals: [["Grosse évaluation", 5]] },
+  { id: "custom", label: "Personnalisée (nombre et coefficient à choisir)", evals: null },
+];
+function simPresetEvals() {
+  const pr = SIM_PRESETS.find((x) => x.id === simPreset) || SIM_PRESETS[0];
+  if (pr.evals) return pr.evals;
+  const n = Math.max(1, Math.min(8, Math.round(simCustomN) || 1)), c = Math.max(0.5, Math.min(10, Number(simCustomCoeff) || 1));
+  return Array.from({ length: n }, (_, i) => ["Éval " + (i + 1), c]);
+}
+/* Relevé sur lequel simuler : le vrai, ou le vrai + les évaluations fictives de la composition choisie. */
+function simRel() {
+  const add = simPresetEvals();
+  if (!add.length || !releveNotes || !releveNotes.ue) return releveNotes;
+  return { ...releveNotes, ue: releveNotes.ue.map((ue) => (ue.note != null ? ue : { ...ue, matieres: (ue.matieres || []).map((m) => (m.note != null || !(m.coeff > 0) ? m : { ...m, evals: (m.evals || []).concat(add.map(([label, coeff], i) => ({ label: label + " (simulé)", key: "sim" + i, coeff, note: null, moy: null, maxi: null, mini: null }))) })) })) };
+}
 function simResultText(r, target, label) {
   const f = fmtNote, n = r.pending, ev = `${n} évaluation${n > 1 ? "s" : ""} à venir (coeff ${f(r.coeff)})`;
   const cur = r.current == null ? "" : ` Actuellement : ${f(r.current)} / 20.`;
@@ -1627,10 +1675,26 @@ function simResultText(r, target, label) {
   return `Il faut au moins ${f(r.needed)} / 20 de moyenne sur les ${ev} pour atteindre ${f(target)} en ${label}.${cur}`;
 }
 function simulatorBlock() {
-  const list = UCA_GRADES.scopes(releveNotes);
+  const list = UCA_GRADES.scopes(simRel());
   const box = npEl("div", "np-sim");
   box.appendChild(npEl("div", "fp-h", "Simulateur d'objectif"));
-  if (!list.length) { box.appendChild(npEl("div", "fp-empty", "Aucune évaluation à venir dans ton relevé : rien à simuler.")); return box; }
+  // Composition d'évaluations fictives : permet de simuler même quand plus rien n'est à venir dans le relevé.
+  const comp = npEl("select", "fp-search"); comp.id = "simPreset"; comp.setAttribute("aria-label", "Composition d'évaluations à simuler");
+  SIM_PRESETS.forEach((x) => { const o = npEl("option", "", x.label); o.value = x.id; comp.appendChild(o); });
+  comp.value = simPreset;
+  comp.addEventListener("change", () => { simPreset = comp.value; renderNotesPanel(); });
+  box.appendChild(comp);
+  if (simPreset === "custom") {
+    const cr = npEl("div", "np-sim-row"); cr.style.cssText = NP_ROW + "align-items:center;";
+    const nIn = npEl("input", "fp-search"); nIn.id = "simCustomN"; nIn.type = "number"; nIn.min = "1"; nIn.max = "8"; nIn.step = "1"; nIn.value = String(simCustomN); nIn.style.cssText = "width:70px;margin:0;display:inline-block;"; nIn.setAttribute("aria-label", "Nombre d'évaluations");
+    const cIn = npEl("input", "fp-search"); cIn.id = "simCustomCoeff"; cIn.type = "number"; cIn.min = "0.5"; cIn.max = "10"; cIn.step = "0.5"; cIn.value = String(simCustomCoeff); cIn.style.cssText = "width:70px;margin:0;display:inline-block;"; cIn.setAttribute("aria-label", "Coefficient de chaque évaluation");
+    const upd = () => { simCustomN = parseFloat(nIn.value) || 1; simCustomCoeff = parseFloat(cIn.value) || 1; renderNotesPanel(); };
+    nIn.addEventListener("change", upd); cIn.addEventListener("change", upd);
+    cr.append(npEl("label", "", "Évaluations"), nIn, npEl("label", "", "de coeff"), cIn);
+    box.appendChild(cr);
+  }
+  if (simPreset !== "none") box.appendChild(npEl("div", "fp-empty", "Simulation : évaluations fictives ajoutées à chaque matière sans note de jury. Rien n'est enregistré."));
+  if (!list.length) { box.appendChild(npEl("div", "fp-empty", "Aucune évaluation à venir dans ton relevé : choisis une composition ci-dessus pour simuler.")); return box; }
   if (!list.some((x) => x.id === simScope)) simScope = list[0].id;
   const sel = npEl("select", "fp-search"); sel.id = "simScope"; sel.setAttribute("aria-label", "Matière, UE ou moyenne à viser");
   list.forEach((x) => { const o = npEl("option", "", x.label); o.value = x.id; sel.appendChild(o); });
@@ -1646,7 +1710,7 @@ function simulatorBlock() {
     const t = Math.max(0, Math.min(20, parseFloat(String(inp.value).replace(",", "."))));
     if (Number.isNaN(t)) { out.textContent = "Entre un objectif entre 0 et 20."; return; }
     simTarget = t; simScope = sel.value;
-    out.textContent = simResultText(UCA_GRADES.simulate(releveNotes, simScope, t), t, (list.find((x) => x.id === simScope) || {}).label || "");
+    out.textContent = simResultText(UCA_GRADES.simulate(simRel(), simScope, t), t, (list.find((x) => x.id === simScope) || {}).label || "");
   };
   sel.addEventListener("change", update); inp.addEventListener("input", update);
   box.append(sel, row, out); update();
@@ -1658,7 +1722,7 @@ function simulatorBlock() {
 }
 /* Projection du semestre : moyenne générale selon la note obtenue sur tout le reste. */
 function projectionBlock() {
-  const rows = UCA_GRADES.projection(releveNotes, [6, 8, 10, 12, 14, 16, 18]);
+  const rows = UCA_GRADES.projection(simRel(), [6, 8, 10, 12, 14, 16, 18]);
   const node = npEl("div", "np-proj");
   if (!rows.length) return node;
   node.appendChild(npEl("div", "fp-h", "Projection du semestre"));
@@ -1677,7 +1741,7 @@ function prioritiesBlock(getTarget) {
   const node = npEl("div", "np-prio");
   const update = () => {
     node.textContent = "";
-    const list = UCA_GRADES.priorities(releveNotes, getTarget()).slice(0, 5);
+    const list = UCA_GRADES.priorities(simRel(), getTarget()).slice(0, 5);
     if (!list.length) return;
     node.appendChild(npEl("div", "fp-h", "Matières à prioriser"));
     const ol = npEl("ol", "np-prio-list"); ol.setAttribute("aria-label", "Matières classées par effet possible sur la moyenne générale");
@@ -1872,18 +1936,19 @@ async function openChartOverlay(from) {
 
   // Filtres : Semestre, Trimestre ou Année entière
   const filterWrap = npEl("div", "chart-filters"); filterWrap.id = "chartFilters";
-  filterWrap.style.cssText = "display:flex;align-items:center;gap:10px;flex-wrap:nowrap;";
+  const slim = window.innerWidth < 700;   // téléphone : les deux listes passent l'une sous l'autre au lieu de déborder
+  filterWrap.style.cssText = "display:flex;align-items:center;gap:10px;" + (slim ? "flex-wrap:wrap;width:100%;min-width:0;" : "flex-wrap:nowrap;");
   const selBaseStyle = "font:inherit;font-size:.88em;font-weight:700;border-radius:10px;border:1.5px solid var(--border,rgba(128,128,128,.4));background:transparent;color:inherit;cursor:pointer;outline:none;box-sizing:border-box;height:38px;line-height:1.2;";
 
   const selType = npEl("select", "np-chart-filter"); selType.id = "chartFilterType"; selType.setAttribute("aria-label", "Type de filtre");
-  selType.style.cssText = selBaseStyle + "min-width:145px;padding:6px 32px 6px 14px;";
+  selType.style.cssText = selBaseStyle + (slim ? "flex:1 1 145px;min-width:0;max-width:100%;" : "min-width:145px;") + "padding:6px 32px 6px 14px;";
   const optAnnee = npEl("option", "", "Année entière"); optAnnee.value = "annee";
   const optSem = npEl("option", "", "Par semestre"); optSem.value = "semestre";
   const optTrim = npEl("option", "", "Par trimestre"); optTrim.value = "trimestre";
   selType.append(optAnnee, optSem, optTrim);
 
   const selPeriod = npEl("select", "np-chart-filter"); selPeriod.id = "chartFilterPeriod"; selPeriod.setAttribute("aria-label", "Période");
-  selPeriod.style.cssText = selBaseStyle + "min-width:245px;padding:6px 36px 6px 14px;";
+  selPeriod.style.cssText = selBaseStyle + (slim ? "flex:1 1 245px;min-width:0;max-width:100%;" : "min-width:245px;") + "padding:6px 36px 6px 14px;";
 
   function populatePeriods() {
     selPeriod.innerHTML = "";
@@ -2455,7 +2520,7 @@ function applyNotesGeometry(panel, reset) {
   st.maxHeight = Math.max(220, vh - top - 12) + "px";
   if (g && g.w) { st.setProperty("width", clampN(g.w, 340, vw - 16) + "px", "important"); st.setProperty("max-width", "none", "important"); }
   st.height = g && g.h ? clampN(g.h, 200, Math.max(220, vh - top - 12)) + "px" : "";
-  const width = panel.getBoundingClientRect().width;
+  const width = panel.offsetWidth;   // pas getBoundingClientRect : une animation d'ouverture (échelle) la fausserait
   const wrapLeft = $("notesWrap") ? $("notesWrap").getBoundingClientRect().left : 16;
   st.left = clampN(g && Number.isFinite(g.x) ? g.x : wrapLeft, 8, Math.max(8, vw - width - 8)) + "px";
   panel._lastW = panel.offsetWidth; panel._lastH = panel.offsetHeight;
@@ -3035,6 +3100,15 @@ function moodleBlock() {
   // Extension, ou application Android assez récente pour lire Moodle. Pas l'app web : un navigateur isole les cookies de Moodle.
   const canSync = settings.moodleNotes && chrome.runtime && chrome.runtime.sendMessage && (!window.UCA_APP || moodleInApp());
   const changed = validated.filter((x) => x.change);
+  // Bêta : réglage « Notes Moodle » coupé, la fenêtre Notes propose de l'activer au lieu de ne rien montrer.
+  if (!settings.moodleNotes && !window.UCA_APP && chrome.runtime && chrome.runtime.sendMessage && !pending.length && !done.length) {
+    moodleSideData = { validated: [], trash: [], matieres: [] }; renderMoodleSide();
+    const off = npEl("div", "np-moodle"); off.style.cssText = "margin:8px 16px;max-width:100%;box-sizing:border-box;";
+    const on = npEl("button", "", "📚 Activer les notes Moodle"); on.type = "button"; on.id = "moodleEnableBtn"; on.style.cssText = mdlSolid(MDL_BLUE);
+    on.addEventListener("click", () => { on.disabled = true; settings = Object.assign({}, settings, { moodleNotes: true }); UCA_saveSettings({ moodleNotes: true }); renderNotesPanel(); });
+    off.append(on, npEl("div", "", "Notes Moodle est désactivé : active-le pour récupérer tes notes depuis Moodle."));
+    return off;
+  }
   if (!pending.length && !done.length && !canSync) { moodleSideData = { validated: [], trash: [], matieres: [] }; renderMoodleSide(); return null; }
   const box = npEl("div", "np-moodle"); box.style.cssText = "margin:8px 16px;max-width:100%;box-sizing:border-box;";
   const mIssue = !moodleProgressActive() && scrapeIssueNode("moodle"); if (mIssue) box.appendChild(mIssue);
@@ -3249,7 +3323,7 @@ function displayedDays() {
   wrap.append(btn, panel);
   before.before(wrap);
   const st = document.createElement("style");
-  st.textContent = "@media (min-width:821px){ #bellBtn{padding:0 9px;min-width:0;} #bellBtn .filter-count{margin-left:2px;} } @media (min-width:821px) and (max-width:1180px){ #filterBtn>:is(.ic,.gi),#exportBtn>:is(.ic,.gi),#designBtn>:is(.ic,.gi){display:none;} }";
+  st.textContent = "@media (min-width:821px){ #bellBtn{padding:0 9px;min-width:0;} #bellBtn .filter-count{margin-left:2px;} } @media (min-width:821px) and (max-width:1180px){ header:not([data-icons=\"on\"]) :is(#filterBtn,#exportBtn,#designBtn)>:is(.ic,.gi){display:none;} }";
   document.head.appendChild(st);
 })();
 /* Multi-sessions et connexion d'amis : sélecteur rapide de session (changement en 1 clic). */
@@ -3447,6 +3521,13 @@ async function buildSessionSwitcherPanel(panel) {
   };
   foot.appendChild(manageBtn);
 
+  const logoutBtn = document.createElement("button");
+  logoutBtn.type = "button"; logoutBtn.id = "sessionLogoutBtn"; logoutBtn.className = "ss-action-btn";
+  logoutBtn.style.cssText = "font-size:12px;font-weight:700;color:var(--danger,#e5534b);";
+  logoutBtn.textContent = "⏏ Déconnexion";
+  logoutBtn.onclick = (e) => { e.stopPropagation(); UCA_CORE.openSettings("#deconnexion"); };   // la fenêtre « garder / supprimer » s'ouvre dans les Paramètres
+  foot.appendChild(logoutBtn);
+
   box.appendChild(foot);
   panel.appendChild(box);
 }
@@ -3481,8 +3562,17 @@ function saveTasks(list) {
   tasks = list; renderTasksButton();
   chrome.storage.local.set({ uca_tasks: list }, () => { if ($("tasksPanel") && $("tasksPanel").classList.contains("open")) TOOL_PANELS.tasksPanel.build($("tasksPanel")); });
 }
+/* Cours Moodle de la matière d'un devoir (d'après les notes Moodle déjà lues : cours et adresse du serveur). Rien n'est deviné : sans correspondance, pas de lien. */
+function moodleLinkFor(task) {
+  const code = String((task && task.subject) || "").trim().toLowerCase();
+  if (!code || !moodleStore || !moodleStore.items) return "";
+  const it = Object.values(moodleStore.items).find((x) => x && x.courseId && /^[0-9]+$/.test(String(x.courseId)) && (String(x.matiere || "") + " " + String(x.course || "")).toLowerCase().includes(code));
+  if (!it) return "";
+  const host = /^https:\/\/moodle[0-9]{4}\.uca\.fr$/.test(String(it.host || "")) ? it.host : "";
+  return host ? host + "/course/view.php?id=" + it.courseId : "";
+}
 const TOOL_PANELS = {
-  tasksPanel: { wrap: "tasksWrap", build: (p) => UCA_TASKS.buildPanel(p, { events, tasks, save: saveTasks, openEvent: goToEvent, openTask: goToTask,
+  tasksPanel: { wrap: "tasksWrap", build: (p) => UCA_TASKS.buildPanel(p, { events, tasks, save: saveTasks, openEvent: goToEvent, openTask: goToTask, linkFor: moodleLinkFor,
     noteItems: events.filter((ev) => notes[eventKey(ev)]).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 40).map((ev) => ({ ev, text: String(notes[eventKey(ev)]) })) }) },
   bellPanel: { wrap: "bellWrap", build: (p) => buildBellPanel(p) },
   notesPanel: { wrap: "notesWrap", build: () => {} },
@@ -3935,13 +4025,14 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.uca_activity) { activity = UCA_ACTIVITY.sanitize(changes.uca_activity.newValue); renderBellButton(); }
   if (changes.uca_activity_seen) { activitySeenAt = Number(changes.uca_activity_seen.newValue) || 0; renderBellButton(); }
   if (changes.uca_absences) { absences = changes.uca_absences.newValue || null; renderAbsencesPanel(); }
+  if (changes.uca_session_expired) { renderSessionState(!!changes.uca_session_expired.newValue); }
 });
 // Barre du haut sur deux étages quelle que soit la police (Linux, texte agrandi) : elle n'est resserrée, palier par palier,
 // que si un étage déborde réellement. Avec les polices habituelles, aucun palier n'est appliqué et rien ne change.
 (function keepHeaderOnTwoRows() {
   const header = document.querySelector("header");
   if (!header || !header.querySelector(".hdr-break")) return;
-  const MAX = 5, on = (n) => { const l = []; for (let i = n; i <= MAX; i++) l.push(`header[data-fit="${i}"]`); return `:is(${l.join(",")})`; };
+  const MAX = 7, on = (n) => { const l = []; for (let i = n; i <= MAX; i++) l.push(`header[data-fit="${i}"]`); return `:is(${l.join(",")})`; };
   const st = document.createElement("style");
   st.textContent = `header.hdr-measure,header.hdr-measure *{transition:none!important;animation:none!important}
 @media (min-width:821px){
@@ -3953,16 +4044,23 @@ ${on(1)} .period-label{margin-left:0!important;min-width:0!important}
 ${on(2)} .today-ic ~ .today-txt,${on(2)} #linksBtn .li-txt,${on(2)} #zoomCtrl{display:none!important}
 ${on(1)} :is(#linksBtn,#tasksBtn,#bellBtn){min-height:30px!important;min-width:30px!important}
 ${on(3)} > button:not(.icon-btn),${on(3)} .absences-wrap > button,${on(3)} > a:not(.icon):not(.icon-btn),${on(3)} .view-tabs button{font-size:12.5px!important;padding-left:6px!important;padding-right:6px!important;letter-spacing:0!important}
-${on(3)} > a:not(.icon):not(.icon-btn) > svg,${on(3)} :is(#notesBtn,#absencesBtn,#filterBtn,#exportBtn,#settingsBtn) > :is(svg,.ic,.gi){display:none!important}
+${on(3)}:not([data-icons="on"]) > a:not(.icon):not(.icon-btn) > svg,${on(3)}:not([data-icons="on"]) :is(#notesBtn,#absencesBtn,#filterBtn,#exportBtn,#settingsBtn) > :is(svg,.ic,.gi){display:none!important}
+${on(3)}[data-icons="on"] :is(a:not(.icon-btn),button) > :is(svg,.ic,.gi){margin-right:3px!important}
 ${on(4)}{gap:4px!important;column-gap:4px!important}
 ${on(4)} > button:not(.icon-btn),${on(4)} .absences-wrap > button,${on(4)} > a:not(.icon):not(.icon-btn),${on(4)} .view-tabs button{font-size:11.5px!important;padding-left:4px!important;padding-right:4px!important}
 ${on(5)} .brand{display:none!important} ${on(5)} .period-label{font-size:12px!important}
+${on(6)}[data-icons="on"] :is(a[href*="moodle.uca.fr"],a[href*="mail.uca"],#filterBtn,#exportBtn,#settingsBtn,#designBtn):has(> :is(svg,img,.gi,.ic,.tb-ico)){font-size:0!important}
+${on(7)}[data-icons="on"] :is(#absencesBtn,#notesBtn,#tasksBtn,#syncBtn,.tb-custom):has(> :is(svg,img,.gi,.ic,.tb-ico)){font-size:0!important}
+${on(7)}[data-icons="on"] .view-tabs button{font-size:10.5px!important;padding-left:2px!important;padding-right:2px!important}
+${on(6)}[data-icons="on"] :is(a,button) > :is(svg,img,.gi,.ic,.tb-ico){width:16px!important;height:16px!important;font-size:15px!important;margin:0!important}
 }`;
   document.head.appendChild(st);
   [["todayBtn", "Aujourd'hui"], ["linksBtn", "Liens"]].forEach(([id, name]) => { const b = $(id); if (b && !b.getAttribute("aria-label")) b.setAttribute("aria-label", name); });
   const onRows = () => {
+    // Ordre affiché, pas ordre du HTML : des boutons déplacés (order) changent de ligne sans bouger dans la page.
     const rows = [[], []]; let row = 0;
-    for (const e of header.children) {
+    const shown = [...header.children].map((e, i) => ({ e, i, o: Number(getComputedStyle(e).order) || 0 })).sort((a, b) => a.o - b.o || a.i - b.i);
+    for (const { e } of shown) {
       if (e.classList.contains("hdr-break")) { row = 1; continue; }
       if (!e.offsetWidth || /absolute|fixed/.test(getComputedStyle(e).position)) continue;
       const r = e.getBoundingClientRect(); rows[row].push(r.top + r.height / 2);
@@ -3983,6 +4081,7 @@ ${on(5)} .brand{display:none!important} ${on(5)} .period-label{font-size:12px!im
   const watch = () => { sizes.disconnect(); sizes.observe(header); [...header.children].forEach((e) => sizes.observe(e)); };
   new MutationObserver(() => { watch(); later(); }).observe(header, { childList: true });
   window.addEventListener("resize", () => { fit(); later(); });
+  document.addEventListener("uca-header-changed", later);   // barre réorganisée (core/toolbar.js)
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
   watch(); fit();
 })();

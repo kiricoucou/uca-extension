@@ -187,8 +187,24 @@ function validate(snap) {
   for (const k of ["uca_absences", "uca_tasks", "uca_edt_changes", "uca_activity", "uca_notes_history"]) {
     const v = snap.data[k]; if (v !== undefined && v !== null && typeof v !== "object") throw bad();
   }
+  const okEvent = (ev) => !!ev && typeof ev === "object" && EVENT_INTS.every((k) => Number.isInteger(ev[k])) && (ev.date === undefined || /^\d{4}-\d{2}-\d{2}$/.test(ev.date));
+  // Absences : des compteurs, rien d'autre.
+  const abs = snap.data.uca_absences;
+  if (abs && Array.isArray(abs)) throw bad();
+  if (abs && typeof abs.nonJustifiees !== "undefined" && abs.nonJustifiees !== null && !Number.isFinite(abs.nonJustifiees)) throw bad();
+  // Changements d'emploi du temps : type connu, cours de la même forme qu'un cours importé.
+  if (Array.isArray(snap.data.uca_edt_changes)) {
+    for (const c of snap.data.uca_edt_changes) {
+      if (!c || typeof c !== "object" || !/^[a-z_]{1,20}$/.test(String(c.type || ""))) throw bad();
+      for (const k of ["ev", "old", "new", "before", "after"]) {
+        if (c[k] === undefined || c[k] === null) continue;
+        if (!okEvent(c[k])) throw bad();
+        for (const f of ["title", "teacher", "room", "raw"]) if (c[k][f]) c[k][f] = sanitizeStr(c[k][f], 300);
+      }
+    }
+  }
   for (const ev of snap.data.uca_events) {
-    if (!ev || !EVENT_INTS.every((k) => Number.isInteger(ev[k]))) throw bad();
+    if (!okEvent(ev)) throw bad();
     if (ev.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(ev.date)) throw bad();
     if (ev.title) ev.title = sanitizeStr(ev.title, 300);
     if (ev.teacher) ev.teacher = sanitizeStr(ev.teacher, 150);

@@ -11,6 +11,15 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.48.0 — app Android 1.4.43 : applications de bureau et sécurité renforcée
+
+- **Application de bureau (nouveau) :** Emploi du temps UCA existe maintenant en application installable pour **Windows** (`.exe` et `.msi`), **macOS** et **Linux** (`.deb`, `.rpm`, `.AppImage`). Tu te connectes à l'ENT dans une fenêtre dédiée, et ton agenda, tes notes et tes absences sont au même endroit, sans navigateur.
+- **Le site ne touche plus au dossier de l'extension :** la mise à jour passe désormais toujours par le fichier signé de ton système ; une page web ne peut plus écrire dans les fichiers de l'extension.
+- **Mises à jour vérifiées :** les pilotes et installateurs contrôlent la signature du paquet avant de l'ouvrir ; l'application Android n'installe un nouvel APK que s'il est signé par le projet et plus récent.
+- **Comptes supplémentaires mieux isolés :** si la navigation privée n'est pas autorisée, le compte secondaire se connecte dans une session isolée (ta session ENT principale est mise de côté puis remise en place), jamais avec la session du navigateur.
+- **Annonces dans l'application :** une vidéo d'annonce s'ouvre par un lien vers YouTube au lieu d'être intégrée, et le contenu des annonces est filtré (aucun script).
+- **Liens externes de l'application Android :** ils ne s'ouvrent que sur action volontaire et vers des adresses sûres (https, carte, navigation).
+
 ## 1.47.10 — app Android 1.4.42 : plusieurs comptes, connexion à un autre utilisateur corrigée
 
 - **Plusieurs comptes :** dans les paramètres de l'extension (section « Comptes »), on peut ajouter, renommer, changer et supprimer des comptes (8 au maximum). Chaque compte garde ses propres données, sans mélange.

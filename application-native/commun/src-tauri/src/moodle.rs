@@ -126,12 +126,12 @@ pub async fn request_moodle(app: AppHandle, state: tauri::State<'_, AppState>, m
         return Ok(());   // interrompue par une demande plus récente (connexion, déconnexion) : rien à annoncer
     }
     let mut payload = serde_json::Map::new();
-    payload.insert("type".into(), json!("UCA_MOODLE_RESULT"));
     if let serde_json::Value::Object(r) = result {
         for (k, v) in r {
             payload.insert(k, v);
         }
     }
+    payload.insert("type".into(), json!("UCA_MOODLE_RESULT"));   // après la fusion : la page lue ne choisit jamais le type du message
     worker::deliver(&app, serde_json::Value::Object(payload));
     Ok(())
 }
@@ -171,5 +171,7 @@ pub async fn request_moodle_login(app: AppHandle, state: tauri::State<'_, AppSta
 
 #[tauri::command]
 pub fn set_moodle_checkpoint(state: tauri::State<AppState>, json: String) {
-    *state.moodle_checkpoint.lock().unwrap() = json;
+    // Recopié tel quel dans un script exécuté sur Moodle : seulement du JSON valide, réécrit par serde (jamais du code).
+    let clean = if json.len() <= 2_000_000 { serde_json::from_str::<serde_json::Value>(&json).ok().map(|v| v.to_string()) } else { None };
+    *state.moodle_checkpoint.lock().unwrap() = clean.unwrap_or_default();
 }

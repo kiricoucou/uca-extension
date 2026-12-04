@@ -56,10 +56,19 @@ pub fn get_or_create(app: &AppHandle, visible: bool) -> tauri::Result<WebviewWin
     .title("Connexion UCA")
     .visible(visible)
     .inner_size(460.0, 780.0)
-    .on_navigation(|url| {
-        // La fenêtre de connexion ne charge que du web sécurisé (https) : jamais file://, ftp:, ni un schéma d'application.
-        matches!(url.scheme(), "https" | "about")
-    })
+    .on_navigation({
+        let app_for_nav = app.clone();
+        move |url| {
+        // La fenêtre de connexion n'a pas de barre d'adresse : elle n'affiche que l'université (et la fédération d'identité
+        // RENATER), en https. Un autre site s'ouvre dans le navigateur, où son adresse est visible.
+        if url.scheme() == "about" { return true; }
+        let host = url.host_str().unwrap_or("").to_ascii_lowercase();
+        let trusted = url.scheme() == "https" && ["uca.fr", "renater.fr"].iter().any(|d| host == *d || host.ends_with(&format!(".{d}")));
+        if !trusted && crate::session::is_allowed_external(url.as_str()) {
+            let _ = tauri_plugin_opener::OpenerExt::opener(&app_for_nav).open_url(url.to_string(), None::<&str>);
+        }
+        trusted
+    }})
     .on_page_load(move |_window, payload| {
         if matches!(payload.event(), PageLoadEvent::Finished) {
             let url_str = payload.url().to_string();

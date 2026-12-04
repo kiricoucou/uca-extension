@@ -77,6 +77,7 @@ def test_linux(tmp):
     home = tmp / "lhome"; (home / ".mozilla" / "firefox" / "abc.default").mkdir(parents=True)
     (home / ".mozilla" / "firefox" / "profiles.ini").write_text("[Install1]\nDefault=abc.default\n\n[Profile0]\nName=d\nIsRelative=1\nPath=abc.default\nDefault=1\n")
     bind = tmp / "lbin"; bind.mkdir()
+    (bind / "google-chrome").write_text('#!/bin/sh\necho "Google Chrome 130.0.0.0"\n'); (bind / "google-chrome").chmod(0o755)
     (bind / "firefox-developer-edition").write_text('#!/bin/sh\necho "Mozilla Firefox 130.0 Developer Edition"\n'); (bind / "firefox-developer-edition").chmod(0o755)
     env = dict(os.environ, HOME=home.as_posix(), PATH=bind.as_posix() + os.pathsep + os.environ["PATH"], UCA_YES="1", UCA_NO_OPEN="1", UCA_BASE_URL=URL + "/extension", UCA_DIR=(tmp / "lext").as_posix())
     r = subprocess.run([bash, (ROOT / "extension" / "install-linux.sh").as_posix()], env=env, capture_output=True, text=True, timeout=120)

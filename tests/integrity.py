@@ -13,6 +13,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import atexit  # noqa: E402
 from harness import ROOT, launch  # noqa: E402
 
 results = []
@@ -31,6 +32,12 @@ def gate(page):
 
 
 def main():
+    # copie de développement : le marqueur signé exempterait le contrôle que ce test vérifie ; on le met de côté le temps du test
+    marqueur = ROOT / "copie-dev.txt"
+    cote = ROOT / "copie-dev.txt.test"
+    if marqueur.exists():
+        marqueur.replace(cote)
+        atexit.register(lambda: cote.exists() and cote.replace(marqueur))
     version = json.loads(LIST)["version"]
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))["version"]
     check("integrity.json : même version que manifest.json (relancer tests/gen_extension_page.py sinon)", version == manifest, f"{version} / {manifest}")
@@ -42,6 +49,7 @@ def main():
         ctx, sw, base = launch(p, viewport={"width": 1100, "height": 800})
         try:
             time.sleep(1.5)
+            sw.evaluate("() => chrome.storage.local.remove('uca_dev')")   # ici le contrôle doit vraiment s'appliquer
             sw.evaluate("""([list, sig]) => {
               globalThis.__realFetch = globalThis.__realFetch || globalThis.fetch;
               globalThis.__serve = true;

@@ -238,6 +238,11 @@ function sessionsControl() {
     });
 
     wrap.appendChild(listEl);
+
+    const out = el("button", "upd-btn danger sessions-logout", "Déconnexion"); out.type = "button"; out.id = "sessionsLogoutBtn";
+    out.title = "Déconnecter mon compte UCA : garder ou supprimer mes données";
+    out.onclick = openLogout;
+    wrap.appendChild(out);
   }
 
   refresh();
@@ -335,7 +340,7 @@ document.addEventListener("click", (e) => { if (!e.target.closest("#wipeBtn") &&
    Même confirmation en deux clics que « Réinitialiser l'agenda », mais sans annulation possible. */
 let fullArmed = 0;
 const FULL_LABEL = "Tout supprimer et remettre à blanc";
-const FULL_KEEP = ["uca_store_build", "uca_update_available", "uca_current_version", "uca_latest_version", "uca_update_check_failed"];
+const FULL_KEEP = ["uca_integrity", "uca_store_build", "uca_update_available", "uca_current_version", "uca_latest_version", "uca_update_check_failed"];
 function setFullArmed(on) {
   clearTimeout(fullArmed);
   const b = $("fullWipeBtn");
@@ -413,9 +418,13 @@ $("profileNewName").addEventListener("keydown", (e) => { if (e.key === "Enter") 
 profileCall({ action: "list" }).then((r) => { if (r.ok) renderProfiles(r); });
 
 /* Se déconnecter : même fenêtre à questions partout (core/logout.js). « Tout supprimer » réutilise la remise à blanc ci-dessus. */
-$("logoutBtn").addEventListener("click", () => {
+function openLogout() {
   window.UCA_LOGOUT.open({ wipe: fullWipe, afterWipe: () => { location.href = chrome.runtime.getURL("choose.html?tab=1"); } });
-});
+}
+$("logoutBtn").addEventListener("click", openLogout);
+const listLogout = $("profileLogoutBtn"); if (listLogout) listLogout.addEventListener("click", openLogout);
+// « Déconnexion » dans le menu des comptes de l'agenda : la fenêtre s'ouvre à l'arrivée (une seule fois).
+if (location.hash === "#deconnexion") { history.replaceState(null, "", location.pathname + location.search); setTimeout(openLogout, 0); }
 
 let undoTimer = 0;
 function renderUndoBanner() {
@@ -484,6 +493,12 @@ async function checkStoreUpdate() {
   if (again) { b.disabled = false; b.textContent = CHECK_BTN_LABEL_STORE; }
 }
 function renderUpdate(d) {
+  if (chrome.runtime.getManifest && /beta/i.test(chrome.runtime.getManifest().version_name || "")) {
+    $("updState").textContent = `Beta ${chrome.runtime.getManifest().version} : mises à jour désactivées`;
+    $("checkUpdBtn").hidden = true; $("updErr").textContent = "";
+    const stale = $("updBlock"); if (stale) stale.remove();
+    return;
+  }
   if (d.uca_store_build) {
     // Paquet du magasin : mises à jour automatiques, rien à vérifier ni à appliquer ici.
     const stateText = (sideloaded) => { $("updState").textContent = `Installée : ${d.uca_current_version || "—"} · ` + (sideloaded ? "chargée à la main (pas de mise à jour automatique)" : "mises à jour automatiques par ton navigateur"); };
@@ -530,32 +545,15 @@ $("checkUpdBtn").addEventListener("click", () => {
 });
 chrome.runtime.sendMessage({ type: "UCA_FORCE_UPDATE_CHECK" });
 
-/* Journal de diagnostic (uca_diag_log, écrit par background.js) : copie en texte brut. */
-function diagText(log, issues) {
-  const head = `Emploi du temps UCA ${(chrome.runtime.getManifest && chrome.runtime.getManifest().version) || ""} · ${navigator.userAgent.replace(/^Mozilla\/5\.0 /, "").slice(0, 90)}`;
-  const lines = (log || []).map((l) => `${new Date(l.at).toLocaleString("fr-FR")}  ${l.event}  ${l.detail}`.trimEnd());
-  const iss = Object.keys(issues || {}).map((k) => `problème en cours : ${k} = ${issues[k].issue}`);
-  return [head, ...iss, ...lines].join("\n");
-}
+/* Journal de diagnostic (uca_diag_log, écrit par background.js) ; le texte copié est composé par UCA_DIAG (core/updategate.js). */
 function renderDiag() {
   chrome.storage.local.get(["uca_diag_log", "uca_scrape_issues"]).then(({ uca_diag_log: log, uca_scrape_issues: issues }) => {
     const n = (log || []).length, last = n ? log[n - 1] : null;
     $("diagState").textContent = n ? `${n} événement${n > 1 ? "s" : ""} · dernier : ${last.event} (${new Date(last.at).toLocaleString("fr-FR")})` : "Aucun événement.";
-    $("diagCopyBtn").disabled = !n && !Object.keys(issues || {}).length;
     $("diagClearBtn").disabled = !n;
   });
 }
-$("diagCopyBtn").addEventListener("click", () => {
-  chrome.storage.local.get(["uca_diag_log", "uca_scrape_issues"]).then((d) => {
-    const text = diagText(d.uca_diag_log, d.uca_scrape_issues), b = $("diagCopyBtn");
-    const done = () => { b.textContent = "Copié ✓"; setTimeout(() => { b.textContent = "Copier"; }, 1800); };
-    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done).catch(() => {
-      const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
-      try { document.execCommand("copy"); done(); } catch (e) { /* copie impossible : le journal reste lisible dans le stockage */ }
-      ta.remove();
-    });
-  });
-});
+$("diagCopyBtn").addEventListener("click", () => window.UCA_DIAG.copy($("diagCopyBtn")));
 $("diagClearBtn").addEventListener("click", () => chrome.storage.local.remove("uca_diag_log").then(renderDiag));
 chrome.storage.onChanged.addListener((c, area) => { if (area === "local" && (c.uca_diag_log || c.uca_scrape_issues)) renderDiag(); });
 renderDiag();

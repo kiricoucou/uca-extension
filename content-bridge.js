@@ -12,7 +12,6 @@
   else { try { chrome.storage.local.get(["uca_dev_bridge"], (d) => { if (d && d.uca_dev_bridge === true) init(); }); } catch (_) {} }
 
   function init() {
-  const ALLOWED_MODES = new Set(["resync", "login"]);
   // file:// a une origine "null" (pas utilisable comme targetOrigin) : même fenêtre de toute façon.
   const TARGET_ORIGIN = location.origin === "null" ? "*" : location.origin;
   const post = (msg) => window.postMessage(Object.assign({ source: "uca-extension" }, msg), TARGET_ORIGIN);
@@ -24,7 +23,7 @@
      - mise à jour : autoriser le site à écrire la nouvelle version dans le dossier de l'extension puis à la recharger.
        Valable 10 minutes, jamais mémorisée. Le dossier lui-même est choisi dans la boîte du navigateur. */
   const KEY_DETECT = "uca_site_detect";
-  let updateGrantUntil = 0, askBusy = false;
+  let askBusy = false, reloadAsked = false;
   const manifest = chrome.runtime.getManifest();
   const browserName = /Firefox\//.test(navigator.userAgent) ? "firefox" : "chrome";
   function askUser(title, text, okLabel, noLabel) {
@@ -71,11 +70,25 @@
     }
     post({ type: "UCA_STATUS_RESPONSE", reqId, granted, version: granted ? manifest.version : null, browser: granted ? browserName : null });
   }
+  /* État de l'installation : accord distinct de celui de la version (il en dit plus), mémorisé et retirable depuis la page. */
+  const KEY_HEALTH = "uca_site_health";
+  async function onHealthRequest(reqId) {
+    let granted = await new Promise((res) => { try { chrome.storage.local.get([KEY_HEALTH], (d) => res(!!(d && d[KEY_HEALTH] === true))); } catch (_) { res(false); } });
+    if (!granted) {
+      post({ type: "UCA_HEALTH_PENDING", reqId });
+      granted = await askUser("Autoriser le site à vérifier l'installation ?", "Le site kiricoucou.github.io pourra lire la version, le résultat du contrôle des fichiers, si le pilote et le dossier sont connus, la date de la dernière synchronisation et les autorisations manquantes. Ni cours, ni note, ni identifiant, ni chemin de dossier.", "Autoriser", "Refuser");
+      if (granted) { try { chrome.storage.local.set({ [KEY_HEALTH]: true }); } catch (_) {} }
+    }
+    if (!granted) { post({ type: "UCA_HEALTH_RESPONSE", reqId, granted: false }); return; }
+    chrome.runtime.sendMessage({ type: "UCA_HEALTH" }, (r) => {
+      const ok = !chrome.runtime.lastError && r && r.ok;
+      post({ type: "UCA_HEALTH_RESPONSE", reqId, granted: true, version: manifest.version, health: ok ? r.health : null });
+    });
+  }
   async function onUpdatePermission(reqId) {
-    post({ type: "UCA_UPDATE_PENDING", reqId });
-    const granted = await askUser("Autoriser le site à mettre à jour l'extension ?", "Le site va télécharger la dernière version officielle (signature vérifiée), l'écrire dans le dossier de l'extension que tu vas choisir, puis recharger l'extension. Tes données et réglages ne sont pas touchés.", "Autoriser la mise à jour", "Refuser");
-    updateGrantUntil = granted ? Date.now() + 10 * 60 * 1000 : 0;
-    post({ type: "UCA_UPDATE_PERMISSION_RESPONSE", reqId, granted });
+    // Écrire dans le dossier de l'extension depuis une page du site revient à faire confiance au code du site pour vérifier la
+    // signature du paquet : refusé. La mise à jour passe par l'extension elle-même ou par le pilote signé.
+    post({ type: "UCA_UPDATE_PERMISSION_RESPONSE", reqId, granted: false });
   }
 
   window.addEventListener("message", (ev) => {
@@ -83,16 +96,15 @@
     const data = ev.data;
     if (!data || data.source !== "uca-site") return;
     if (data.type === "UCA_STATUS_REQUEST") { onStatusRequest(data.reqId); return; }
-    if (data.type === "UCA_STATUS_REVOKE") { try { chrome.storage.local.remove(KEY_DETECT); } catch (_) {} updateGrantUntil = 0; post({ type: "UCA_STATUS_REVOKED", reqId: data.reqId }); return; }
+    if (data.type === "UCA_HEALTH_REQUEST") { onHealthRequest(data.reqId); return; }
+    if (data.type === "UCA_STATUS_REVOKE") { try { chrome.storage.local.remove([KEY_DETECT, KEY_HEALTH]); } catch (_) {} post({ type: "UCA_STATUS_REVOKED", reqId: data.reqId }); return; }
     if (data.type === "UCA_UPDATE_PERMISSION_REQUEST") { onUpdatePermission(data.reqId); return; }
-    if (data.type === "UCA_RELOAD_REQUEST") {
-      if (Date.now() < updateGrantUntil) { updateGrantUntil = 0; post({ type: "UCA_RELOAD_ACK", reqId: data.reqId, ok: true }); setTimeout(() => { try { chrome.runtime.sendMessage({ type: "UCA_RELOAD_EXTENSION" }); } catch (_) {} }, 400); }
-      else post({ type: "UCA_RELOAD_ACK", reqId: data.reqId, ok: false });
-      return;
-    }
+    if (data.type === "UCA_RELOAD_REQUEST") { post({ type: "UCA_RELOAD_ACK", reqId: data.reqId, ok: false }); return; }   // plus de mise à jour écrite par le site
     // Rechargement direct demandé par merci.html après exécution du script de mise à jour (maj-extension)
     if (data.type === "UCA_RELOAD_IF_NEWER") {
+      if (/beta/i.test(manifest.version_name || "")) return;
       const want = String(data.version || "");
+      if (!/^\d{1,4}(\.\d{1,5}){1,3}$/.test(want) || reloadAsked) { post({ type: "UCA_RELOAD_ACK", ok: false }); return; }
       const cmp = (a, b) => {
         const pa = String(a).split(".").map(n => parseInt(n, 10) || 0);
         const pb = String(b).split(".").map(n => parseInt(n, 10) || 0);
@@ -102,18 +114,23 @@
         }
         return 0;
       };
-      if (!want || cmp(manifest.version, want) < 0) {
-        post({ type: "UCA_RELOAD_ACK", ok: true, reloading: true });
-        setTimeout(() => {
-          try { chrome.runtime.sendMessage({ type: "UCA_RELOAD_EXTENSION" }); } catch (_) {}
-        }, 300);
+      if (cmp(manifest.version, want) < 0) {
+        reloadAsked = true;
+        askUser("Recharger l'extension ?", "La version " + want + " a été installée dans le dossier de l'extension. Recharger maintenant pour l'utiliser ?", "Recharger", "Plus tard").then((ok) => {
+          post({ type: "UCA_RELOAD_ACK", ok: true, reloading: ok });
+          if (ok) setTimeout(() => { try { chrome.runtime.sendMessage({ type: "UCA_RELOAD_EXTENSION" }); } catch (_) {} }, 300);
+        });
       } else {
         post({ type: "UCA_RELOAD_ACK", ok: true, reloading: false });
       }
       return;
     }
-    if (data.type === "UCA_SYNC_REQUEST" && ALLOWED_MODES.has(data.mode)) {
-      chrome.runtime.sendMessage({ type: "UCA_SYNC_REQUEST", mode: data.mode });
+    if (data.type === "UCA_SYNC_REQUEST" && data.mode === "resync") {
+      chrome.runtime.sendMessage({ type: "UCA_SYNC_REQUEST", mode: "resync" });
+    }
+    if (data.type === "UCA_SYNC_REQUEST" && data.mode === "login") {
+      askUser("Te connecter à ton compte UCA ?", "Le site va ouvrir la page de connexion de l'université. Ta connexion actuelle à l'ENT sera fermée.", "Me connecter", "Annuler")
+        .then((ok) => { if (ok) chrome.runtime.sendMessage({ type: "UCA_SYNC_REQUEST", mode: "login" }); });
     }
     if (data.type === "UCA_OPEN_AGENDA") chrome.runtime.sendMessage({ type: "UCA_OPEN_AGENDA", auto: data.auto === true });
   });

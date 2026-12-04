@@ -10,7 +10,7 @@
 #  Variables : UCA_YES=1 (reponses par defaut)  UCA_NO_OPEN=1 (n'ouvre rien)  UCA_BASE_URL=... (tests)
 # ----------------------------------------------------------------------------------------------------------------
 # Version de l'installateur : à monter à chaque changement de ce fichier (elle figure dans le nom du fichier téléchargé).
-INSTALLER_VERSION="1.0"
+INSTALLER_VERSION="1.1"
 set -u
 BASE_URL="${UCA_BASE_URL:-https://kiricoucou.github.io/uca-extension}"
 YES="${UCA_YES:-0}"; NO_OPEN="${UCA_NO_OPEN:-0}"
@@ -81,9 +81,30 @@ NEED_C=0; NEED_F=0
 for i in "${SEL[@]}"; do [ "${KINDS[$i]}" = "chromium" ] && NEED_C=1 || NEED_F=1; done
 
 # ---------------------------------------------------------------- 5) telechargement et fichiers
+pkg_signed() {   # pkg_signed fichier.zip fichier.sig -> 0 seulement si la signature du projet est valable
+  command -v openssl >/dev/null 2>&1 || return 2
+  local d; d="$(mktemp -d)" || return 1
+  cat > "$d/k.pem" <<'PEM'
+-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAonKu45jPQjfHM+Cd9QAj
+IvEnRkG3SJP1W88Ok0OLyWR7K7DlwVxBPxz1WhEeKrNWyVVf5blUe4+4iiU9gLVD
+o55T+k8oVp3x14sblS09oN7QE/dTKeGS3GfKF0oTYZAcAwlj6BQadjfyAhf98rim
+Ddt8EdyCGzEO5+yyxVsCwIkBlzvbCPAZvzQWioIzY4hhuYGaYGNpqTnGWnb2BjGO
+WCsgEGJLFqWknSvkdHEmh+jZQBzGYGmXhetAeJHe4yAw5SaTsi92P9FwFJ46C1+I
+CnVI/7QnpBYp6pDJ93biCpOoiyICRTcnhTDKtV2gc3REw1paQAauM03nyHGo8b33
+UQIDAQAB
+-----END PUBLIC KEY-----
+PEM
+  printf 'UCA-EXT-PKG-V1:%s' "$(openssl dgst -sha256 -r < "$1" | cut -d' ' -f1)" > "$d/m"
+  tr -d '\r\n' < "$2" | openssl base64 -d -A > "$d/s" 2>/dev/null
+  if openssl dgst -sha256 -verify "$d/k.pem" -signature "$d/s" "$d/m" >/dev/null 2>&1; then rm -rf "$d"; return 0; fi
+  rm -rf "$d"; return 1
+}
 dl_pkg() {   # dl_pkg nom.zip dossier p0 p1
   bar "$3" "Téléchargement $1"
   curl -fsSL $PROTO --retry 2 -o "$DLDIR/$1" "$BASE_URL/extension/$1?t=$(date +%s)" || { echo; warn "Téléchargement impossible ($1)."; return 1; }
+  curl -fsSL $PROTO --retry 2 -o "$DLDIR/$1.sig" "$BASE_URL/extension/$1.sig?t=$(date +%s)" || { echo; warn "Signature introuvable ($1)."; return 1; }
+  pkg_signed "$DLDIR/$1" "$DLDIR/$1.sig" || { echo; warn "Paquet refusé : il n'a pas la signature du projet ($1)."; return 1; }
   bar "$(( ($3 + $4) / 2 ))" "Décompression $1"
   local x="$TMP/x-${1%.zip}"; rm -rf "$x"; mkdir -p "$x"
   /usr/bin/unzip -q -o "$DLDIR/$1" -d "$x" || return 1

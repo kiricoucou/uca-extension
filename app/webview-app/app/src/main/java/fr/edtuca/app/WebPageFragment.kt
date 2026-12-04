@@ -98,7 +98,9 @@ class WebPageFragment : Fragment() {
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                 val target = request.url
                 // Une redirection (connexion par un autre service) reste dans la page ; un lien touché hors UCA part au navigateur.
-                if (target.scheme == "https" && (anySite || isUca(target) || request.isRedirect)) return false
+                // Redirection : seulement vers l'université ou la fédération d'identité (RENATER), jamais un site quelconque affiché dans l'app.
+                val trustedRedirect = request.isRedirect && (isUca(target) || (target.host ?: "").lowercase().let { it == "renater.fr" || it.endsWith(".renater.fr") })
+                if (target.scheme == "https" && (anySite || isUca(target) || trustedRedirect)) return false
                 if (request.hasGesture() && target.scheme in setOf("https", "mailto", "tel")) openInBrowser(v.context, target)
                 return true
             }

@@ -41,6 +41,16 @@
 .spin{display:inline-block;width:18px;height:18px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--accent);animation:sp .8s linear infinite;vertical-align:-3px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .tiny{font-size:13.5px;color:var(--text-dim);margin:16px 0 0}
+.hl{list-style:none;margin:0 0 14px;padding:0;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.hl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:12px 14px;border-top:1px solid var(--border);overflow-wrap:anywhere}
+.hl li:first-child{border-top:0}
+.hl .dot{width:14px;height:14px;margin-top:5px;border-radius:50%;background:#1f8a4c}
+.hl li.bad .dot{background:#c62f35}
+.hl b{display:block}
+.hl small{display:block;color:var(--text-dim);font-size:14px}
+.hl .fix{color:var(--text);font-weight:600}
+.hl .hl-tag{white-space:nowrap;font-size:12.5px;font-weight:800;padding:2px 10px;border-radius:999px;background:#d7f2e1;color:#0f5130}
+.hl li.bad .hl-tag{background:#fddcdd;color:#8a1b20}
 .tiny a,.tiny button{color:var(--accent);font:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
 dialog.ask{width:min(480px,calc(100vw - 32px));border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text);padding:24px;box-shadow:0 30px 70px -20px rgba(0,0,0,.55)}
 dialog.ask::backdrop{background:rgba(0,0,0,.55)}
@@ -70,6 +80,13 @@ dialog.ask .btns{justify-content:flex-end}
 
   <section class="panel-s" id="main" aria-live="polite"></section>
 
+  <section class="panel-s" aria-labelledby="hT">
+    <h2 id="hT">État de l'installation</h2>
+    <p>Une ligne par point : vert, c'est bon ; rouge, la ligne dit quoi faire.</p>
+    <div id="health" aria-live="polite"></div>
+    <div class="btns"><button type="button" class="btn-l" id="hGo">Vérifier l'installation</button></div>
+  </section>
+
   <p class="tiny" id="tinyRow"><span id="revokeWrap" hidden><button type="button" id="revoke">Désactiver la détection</button> · </span><a href="mise-a-jour.html">Pilote automatique (.bat, .command, .sh)</a> · <a href="nouveautes.html">Quoi de neuf</a></p>
 </main>
 
@@ -92,10 +109,12 @@ dialog.ask .btns{justify-content:flex-end}
   var $ = function (id) { return document.getElementById(id); };
   var ua = navigator.userAgent || "";
   var OS = /Windows/i.test(ua) ? "windows" : /Mac/i.test(ua) && !/iPhone|iPad/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) && !/Android/i.test(ua) ? "linux" : "windows";
-  var PILOT_VERSION = "2.6";   // écrit par tests/gen_extension_page.py d'après le pilote
+  var PILOT_VERSION = "2.7";   // écrit par tests/gen_extension_page.py d'après le pilote
   var SCRIPT = { windows: "maj-extension-v" + PILOT_VERSION + ".bat", mac: "maj-extension-v" + PILOT_VERSION + ".command", linux: "maj-extension-v" + PILOT_VERSION + ".sh" };
   var PILOT = "mise-a-jour.html#" + OS;
-  var canWrite = typeof window.showDirectoryPicker === "function" && !!window.UCA_SELFUPDATE && window.UCA_SELFUPDATE.supported(true);
+  // Mise à jour directe depuis le site retirée (sécurité) : le site ne garde plus aucun accès au dossier de l'extension.
+  var canWrite = false;
+  try { indexedDB.deleteDatabase("uca_selfupdate"); } catch (e) { /* rien à oublier */ }
   var FLAG = "uca_statut_detect_on", AFTER = "uca_statut_after_update";
   var st = { online: null, local: null, legacy: false, readySeen: false };
   var reqSeq = 0, waiters = {};
@@ -141,7 +160,7 @@ dialog.ask .btns{justify-content:flex-end}
 
   /* ---------- rendu ---------- */
   function steps(n) { Array.prototype.forEach.call($("steps").children, function (li) { var s = +li.dataset.s; li.className = s < n ? "ok" : s === n ? "on" : ""; }); }
-  function view(step, html) { steps(step); $("main").innerHTML = html; $("revokeWrap").hidden = !(load(FLAG) === "1"); }
+  function view(step, html) { steps(step); $("main").innerHTML = html; $("revokeWrap").hidden = !(load(FLAG) === "1" || load("uca_statut_health_on") === "1"); }
   function setLocal(v, d, good) { $("vLocal").textContent = v; $("dLocal").textContent = d; $("tLocal").classList.toggle("good", !!good); }
 
   function viewStart() {
@@ -200,7 +219,7 @@ dialog.ask .btns{justify-content:flex-end}
 
   /* ---------- mise à jour directe ---------- */
   function startUpdate() {
-    if (!canWrite) { toPilot("Ce navigateur ne permet pas la mise à jour directe (c'est le cas de Firefox)."); return; }
+    if (!canWrite) { toPilot("Par sécurité, le site ne modifie jamais le dossier de l'extension : la mise à jour passe par le fichier signé."); return; }
     var dlg = $("ask");
     $("askYes").onclick = function () { dlg.close(); permission(); };
     $("askNo").onclick = function () { dlg.close(); toPilot("Tu as refusé la mise à jour directe."); };
@@ -253,14 +272,62 @@ dialog.ask .btns{justify-content:flex-end}
     });
   }
 
+  /* ---------- état de l'installation ---------- */
+  var HEALTH_FLAG = "uca_statut_health_on";
+  var BROWSER = /Android|iPhone|iPad/i.test(ua) ? "" : /Firefox\//.test(ua) ? "Firefox" : /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Vivaldi/i.test(ua) ? "Vivaldi" : navigator.brave ? "Brave" : /Chrome\//.test(ua) ? "Chrome / Chromium" : "";
+  function row(id, title, ok, text, fix) {
+    return '<li data-id="' + id + '" class="' + (ok ? "good" : "bad") + '"><span class="dot" aria-hidden="true"></span><span><b>' + esc(title) + '</b><small>' + esc(text) + '</small>' + (ok ? "" : '<small class="fix">Quoi faire : ' + esc(fix) + '</small>') + '</span><span class="hl-tag">' + (ok ? "OK" : "À corriger") + '</span></li>';
+  }
+  function browserRow() {
+    return row("browser", "Navigateur", !!BROWSER, BROWSER ? BROWSER + (BROWSER === "Firefox" ? " : après une mise à jour, clique « Recharger » à la main." : " : pris en charge.") : "Ce navigateur ou cet appareil ne charge pas l'extension.", "ouvre cette page sur ordinateur, dans Chrome, Edge, Brave, Vivaldi ou Firefox.");
+  }
+  function healthRows(version, h) {
+    var out = [];
+    var upToDate = !st.online || cmp(version, st.online) >= 0;
+    out.push(row("version", "Version", upToDate, upToDate ? "Version " + version + " : à jour." : "Version " + version + ", la dernière est " + st.online + ".", "clique « Mettre à jour » plus haut, ou lance le fichier de mise à jour."));
+    var I = { ok: [true, "Les fichiers correspondent à la version publiée."], skipped: [true, "Contrôle non appliqué à cette copie (développement, bêta ou magasin)."], unchecked: [false, "Pas encore contrôlé."], modified: [false, "Des fichiers ne sont pas ceux publiés par le projet."] }[h.integrity] || [false, "Résultat inconnu."];
+    out.push(row("integrity", "Intégrité des fichiers", I[0], I[1], h.integrity === "unchecked" ? "ouvre l'agenda avec une connexion Internet, puis reviens ici." : "lance le fichier de mise à jour : il réinstalle la version officielle."));
+    out.push(row("pilot", "Pilote de mise à jour", h.pilot, h.pilot ? "Connu de l'extension" + (h.pilotResult ? " (dernier essai : " + h.pilotResult + ")." : ".") : "Aucune trace du pilote.", "télécharge le fichier de mise à jour et lance-le une fois : il s'installe."));
+    out.push(row("folder", "Dossier de l'extension", h.folder, h.folder ? "Dossier retrouvé par le pilote ou autorisé dans le navigateur." : "Aucun outil n'a encore retrouvé le dossier.", "lance le fichier de mise à jour et valide le dossier qu'il propose."));
+    out.push(browserRow());
+    var age = h.lastSync ? Math.floor((Date.now() - h.lastSync) / 86400000) : null;
+    var syncOk = !!h.lastSync && !h.sessionExpired && age < 7;
+    var syncText = !h.lastSync ? "Jamais synchronisé." : h.sessionExpired ? "Session Odin expirée." : "Dernière synchronisation : " + new Date(h.lastSync).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) + ".";
+    out.push(row("sync", "Dernière synchronisation", syncOk, syncText, h.sessionExpired ? "ouvre l'agenda et reconnecte-toi." : "ouvre l'agenda et clique « Synchroniser »."));
+    out.push(row("rights", "Autorisations", !h.missing.length, h.missing.length ? "Accès refusé à : " + h.missing.join(", ") + "." : "Tous les accès nécessaires sont accordés.", "page des extensions du navigateur, « Détails », puis autorise l'accès à ces sites."));
+    return out.join("");
+  }
+  function healthAll(reason, fix) {
+    var out = [["version", "Version"], ["integrity", "Intégrité des fichiers"], ["pilot", "Pilote de mise à jour"], ["folder", "Dossier de l'extension"]].map(function (r) { return row(r[0], r[1], false, reason, fix); });
+    out.push(browserRow());
+    out.push(row("sync", "Dernière synchronisation", false, reason, fix), row("rights", "Autorisations", false, reason, fix));
+    return out.join("");
+  }
+  function checkHealth() {
+    var box = $("health"), b = $("hGo");
+    b.disabled = true;
+    box.innerHTML = '<p><span class="spin" aria-hidden="true"></span> Vérification… Si une fenêtre s\'ouvre, c\'est ton extension qui te demande l\'accord.</p>';
+    ask("UCA_HEALTH_REQUEST", null, { quick: 2500 }).then(function (r) {
+      b.disabled = false; b.textContent = "Revérifier l'installation";
+      var html;
+      if (r && r.granted && r.health) { store(HEALTH_FLAG, "1"); $("revokeWrap").hidden = false; html = healthRows(r.version, r.health); }
+      else if (r && r.granted === false) { store(HEALTH_FLAG, null); box.innerHTML = '<p>Tu as refusé : rien n\'a été lu.</p>'; return; }
+      else if (st.readySeen) html = healthAll("Ton extension est trop ancienne pour répondre.", "mets-la à jour, puis revérifie.");
+      else html = healthAll("Extension non détectée.", "installe ou active l'extension dans ce navigateur.");
+      box.innerHTML = '<ul class="hl">' + html + '</ul>';
+    });
+  }
+  $("hGo").addEventListener("click", checkHealth);
+
   $("revoke").addEventListener("click", function () {
-    ask("UCA_STATUS_REVOKE").then(function () { store(FLAG, null); st.local = null; viewStart(); });
+    ask("UCA_STATUS_REVOKE").then(function () { store(FLAG, null); store(HEALTH_FLAG, null); st.local = null; $("health").innerHTML = ""; viewStart(); });
   });
 
   /* ---------- démarrage ---------- */
   readOnline().then(function () {
     st.justUpdated = load(AFTER); store(AFTER, null);
     if (load(FLAG) === "1") detect(); else viewStart();
+    if (load(HEALTH_FLAG) === "1") checkHealth();
   });
 })();
 </script>

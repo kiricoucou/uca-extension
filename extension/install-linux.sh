@@ -14,7 +14,7 @@
 #  Variables : UCA_DIR=<dossier>  UCA_BROWSERS=chrome|firefox|both  UCA_YES=1  UCA_NO_OPEN=1 (n'ouvre rien)
 # ----------------------------------------------------------------------------------------------------------------
 # Version de l'installateur : à monter à chaque changement de ce fichier (elle figure dans le nom du fichier téléchargé).
-INSTALLER_VERSION="2.0"
+INSTALLER_VERSION="2.1"
 set -u
 
 BASE_URL="${UCA_BASE_URL:-https://kiricoucou.github.io/uca-extension/extension}"   # UCA_BASE_URL : réservé aux tests locaux
@@ -63,12 +63,60 @@ ask_yes_no() {   # ask_yes_no "question" [défaut o|n]  -> 0 = oui
   case "${r:-$def}" in o|O|oui|OUI|y|Y|yes) return 0 ;; *) return 1 ;; esac
 }
 
-choose_dir() {   # choose_dir "titre" "défaut"  -> écrit le dossier choisi sur stdout
-  local title="$1" def="$2" out=""
+ask_recommended() {   # ask_recommended "question" "pourquoi" -> 0 = oui. Oui est recommandé : un « Non » déclenche une seconde question.
+  local q="$1" why="$2" r=""
+  [ "$YES" = "1" ] && return 0
+  case "$GUI" in
+    zenity) zenity --question --width=520 --title="Extension UCA" --ok-label="Oui (recommandé)" --cancel-label="Non" --text="$q" 2>/dev/null && return 0
+            zenity --question --width=520 --title="Extension UCA" --ok-label="Oui, c'est mieux (recommandé)" --cancel-label="Non, je le ferai moi-même" --text="Nous te recommandons de répondre Oui.
+
+$why
+
+$q" 2>/dev/null; return ;;
+    yad)    yad --question --width=520 --title="Extension UCA" --button="Non:1" --button="Oui (recommandé):0" --text="$q" 2>/dev/null && return 0
+            yad --question --width=520 --title="Extension UCA" --button="Non, je le ferai moi-même:1" --button="Oui, c'est mieux (recommandé):0" --text="Nous te recommandons de répondre Oui.
+
+$why
+
+$q" 2>/dev/null; return ;;
+    kdialog) kdialog --title "Extension UCA" --yes-label "Oui (recommandé)" --no-label "Non" --yesno "$q" 2>/dev/null && return 0
+             kdialog --title "Extension UCA" --yes-label "Oui, c'est mieux (recommandé)" --no-label "Non, je le ferai moi-même" --yesno "Nous te recommandons de répondre Oui. $why  $q" 2>/dev/null; return ;;
+  esac
+  read -r -p "$q [O/n] (Oui recommandé) " r || r=""
+  case "${r:-o}" in o|O|oui|OUI|y|Y|yes) return 0 ;; esac
+  say "Nous te recommandons de répondre Oui : $why"
+  read -r -p "$q [O/n] " r || r=""
+  case "${r:-o}" in o|O|oui|OUI|y|Y|yes) return 0 ;; *) return 1 ;; esac
+}
+bin_name() {   # nom lisible d'un navigateur d'après son chemin (Chromium plutôt que /usr/bin/chromium)
+  local i; for i in "${!DET_BIN[@]}"; do [ "${DET_BIN[$i]}" = "$1" ] && { printf '%s' "${DET_LABEL[$i]}"; return; }; done
+  basename "$1"
+}
+FOLDER_NOTICE="Veuillez choisir un dossier où télécharger l'extension, que ce soit pour Chrome ou pour Firefox."
+choose_dir() {   # choose_dir "titre" "défaut"  -> écrit le dossier choisi sur stdout (code 99 : l'utilisateur quitte l'installation)
+  local title="$1" def="$2" out="" rc n
   mkdir -p "$def" 2>/dev/null
   if [ "$YES" = "1" ]; then printf '%s' "$def"; return; fi
   case "$GUI" in
-    zenity) out="$(zenity --file-selection --directory --filename="$def/" --title="$title" 2>/dev/null)" ;;
+    zenity)
+      while :; do
+        [ -n "$PROG_FD" ] && prog 10 "$FOLDER_NOTICE" >&2
+        # la phrase s'affiche, puis (3 secondes plus tard ou au clic) l'explorateur de fichiers s'ouvre ; « Relancer la demande » la réaffiche
+        n="$(zenity --question --timeout=3 --width=540 --title="Extension UCA" --ok-label="Choisir le dossier maintenant" --cancel-label="Annuler" --extra-button="Relancer la demande" \
+             --text="$FOLDER_NOTICE
+
+L'explorateur de fichiers s'ouvre dans quelques secondes…" 2>/dev/null)"; rc=$?
+        if [ "$n" = "Relancer la demande" ]; then continue; fi
+        if [ "$rc" = 1 ]; then   # Annuler
+          if ask_yes_no "Voulez-vous vraiment quitter l'installation ?" n; then say "Installation annulée : rien n'a été modifié." >&2; return 99; fi
+          say "D'accord, l'installation continue. La page d'aide s'ouvre : $HELP_URL" >&2; help_page; continue
+        fi
+        out="$(zenity --file-selection --directory --filename="$def/" --title="$title" 2>/dev/null)"
+        [ -n "$out" ] && break
+        # aucun dossier choisi : on peut relancer la demande ou garder le dossier proposé
+        zenity --question --width=520 --title="Extension UCA" --ok-label="Relancer la demande" --cancel-label="Utiliser $def" --text="Aucun dossier choisi." 2>/dev/null && continue
+        break
+      done ;;
     yad)    out="$(yad --file --directory --filename="$def/" --title="$title" 2>/dev/null)" ;;
     kdialog) out="$(kdialog --getexistingdirectory "$def" --title "$title" 2>/dev/null)" ;;
     *) read -r -e -p "$title [$def] : " out || out="" ;;
@@ -101,26 +149,34 @@ detect_browsers() {
   local pair b bin fl d i real ts
   # commandes dans le PATH
   for pair in "google-chrome:chrome:Google Chrome" "google-chrome-stable:chrome:Google Chrome" "chromium:chromium:Chromium" "chromium-browser:chromium:Chromium" "brave-browser:brave:Brave" "brave:brave:Brave" \
-              "microsoft-edge:edge:Edge" "microsoft-edge-stable:edge:Edge" "vivaldi:vivaldi:Vivaldi" "vivaldi-stable:vivaldi:Vivaldi"; do
+              "microsoft-edge:edge:Edge" "microsoft-edge-stable:edge:Edge" "vivaldi:vivaldi:Vivaldi" "vivaldi-stable:vivaldi:Vivaldi" \
+              "opera:opera:Opera" "opera-stable:opera:Opera" "thorium-browser:thorium:Thorium" "ungoogled-chromium:ungoogled-chromium:Ungoogled Chromium" \
+              "yandex-browser:yandex:Yandex Browser" "yandex-browser-stable:yandex:Yandex Browser"; do
     b="${pair%%:*}"; command -v "$b" >/dev/null 2>&1 && { pair="${pair#*:}"; add_browser "${pair%%:*}" "${pair#*:}" chrome "$(command -v "$b")"; }
   done
-  for pair in "firefox:firefox:Firefox" "firefox-esr:firefox:Firefox ESR" "firefox-developer-edition:firefox:Firefox Developer Edition" "firefox-nightly:firefox:Firefox Nightly" "firefox-beta:firefox:Firefox Beta"; do
+  for pair in "firefox:firefox:Firefox" "firefox-esr:firefox-esr:Firefox ESR" "firefox-developer-edition:firefox-developer-edition:Firefox Developer Edition" "firefox-nightly:firefox-nightly:Firefox Nightly" "firefox-beta:firefox-beta:Firefox Beta" \
+              "librewolf:librewolf:LibreWolf" "waterfox:waterfox:Waterfox" "floorp:floorp:Floorp" "zen-browser:zen:Zen Browser" "mullvad-browser:mullvad:Mullvad Browser" \
+              "tor-browser:tor:Tor Browser" "torbrowser-launcher:tor:Tor Browser"; do
     b="${pair%%:*}"; command -v "$b" >/dev/null 2>&1 && { pair="${pair#*:}"; add_browser "${pair%%:*}" "${pair#*:}" firefox "$(command -v "$b")"; }
   done
   # Flatpak et snap
   for fl in "$HOME/.local/share/flatpak/exports/bin" /var/lib/flatpak/exports/bin /snap/bin; do
-    for pair in "com.google.Chrome:chrome:Google Chrome" "org.chromium.Chromium:chromium:Chromium" "chromium:chromium:Chromium" "com.brave.Browser:brave:Brave" "brave:brave:Brave" "com.microsoft.Edge:edge:Edge" "com.vivaldi.Vivaldi:vivaldi:Vivaldi"; do
+    for pair in "com.google.Chrome:chrome:Google Chrome" "org.chromium.Chromium:chromium:Chromium" "chromium:chromium:Chromium" "com.brave.Browser:brave:Brave" "brave:brave:Brave" "com.microsoft.Edge:edge:Edge" "com.vivaldi.Vivaldi:vivaldi:Vivaldi" \
+                "com.opera.Opera:opera:Opera" "com.github.Eloston.UngoogledChromium:ungoogled-chromium:Ungoogled Chromium" "com.yandex.Browser:yandex:Yandex Browser"; do
       [ -x "$fl/${pair%%:*}" ] && { bin="$fl/${pair%%:*}"; pair="${pair#*:}"; add_browser "${pair%%:*}" "${pair#*:}" chrome "$bin"; }
     done
-    for pair in "org.mozilla.firefox:firefox:Firefox" "firefox:firefox:Firefox"; do
+    for pair in "org.mozilla.firefox:firefox:Firefox" "firefox:firefox:Firefox" "io.gitlab.librewolf-community:librewolf:LibreWolf" "net.waterfox.waterfox:waterfox:Waterfox" \
+                "one.ablaze.floorp:floorp:Floorp" "app.zen_browser.zen:zen:Zen Browser" "net.mullvad.MullvadBrowser:mullvad:Mullvad Browser" "com.github.micahflee.torbrowser-launcher:tor:Tor Browser"; do
       [ -x "$fl/${pair%%:*}" ] && { bin="$fl/${pair%%:*}"; pair="${pair#*:}"; add_browser "${pair%%:*}" "${pair#*:}" firefox "$bin"; }
     done
   done
   # installations hors du PATH
-  for pair in "/opt/google/chrome/chrome:chrome:Google Chrome" "/opt/brave.com/brave/brave:brave:Brave" "/opt/microsoft/msedge/msedge:edge:Edge" "/opt/vivaldi/vivaldi:vivaldi:Vivaldi" "/usr/lib/chromium/chromium:chromium:Chromium"; do
+  for pair in "/opt/google/chrome/chrome:chrome:Google Chrome" "/opt/brave.com/brave/brave:brave:Brave" "/opt/microsoft/msedge/msedge:edge:Edge" "/opt/vivaldi/vivaldi:vivaldi:Vivaldi" "/usr/lib/chromium/chromium:chromium:Chromium" \
+              "/opt/opera/opera:opera:Opera" "/opt/thorium-browser/thorium-browser:thorium:Thorium" "/opt/yandex/browser/yandex-browser:yandex:Yandex Browser"; do
     [ -x "${pair%%:*}" ] && { bin="${pair%%:*}"; pair="${pair#*:}"; add_browser "${pair%%:*}" "${pair#*:}" chrome "$bin"; }
   done
-  for pair in "/usr/lib/firefox/firefox:firefox:Firefox" "/usr/lib/firefox-esr/firefox-esr:firefox:Firefox ESR" "/opt/firefox/firefox:firefox:Firefox" "/usr/lib64/firefox/firefox:firefox:Firefox"; do
+  for pair in "/usr/lib/firefox/firefox:firefox:Firefox" "/usr/lib/firefox-esr/firefox-esr:firefox:Firefox ESR" "/opt/firefox/firefox:firefox:Firefox" "/usr/lib64/firefox/firefox:firefox:Firefox" \
+              "/opt/librewolf/librewolf:librewolf:LibreWolf" "/opt/waterfox/waterfox:waterfox:Waterfox" "/opt/floorp/floorp:floorp:Floorp" "/opt/zen/zen:zen:Zen Browser"; do
     [ -x "${pair%%:*}" ] && { bin="${pair%%:*}"; pair="${pair#*:}"; add_browser "${pair%%:*}" "${pair#*:}" firefox "$bin"; }
   done
   # version et date de chacun
@@ -135,8 +191,8 @@ detect_browsers() {
   command -v xdg-settings >/dev/null 2>&1 && d="$(xdg-settings get default-web-browser 2>/dev/null)"
   [ -n "$d" ] || { command -v xdg-mime >/dev/null 2>&1 && d="$(xdg-mime query default x-scheme-handler/https 2>/dev/null)"; }
   case "$d" in
-    *firefox*) DEFAULT_FAMILY=firefox ;;
-    *chrome*|*chromium*|*brave*|*edge*|*vivaldi*) DEFAULT_FAMILY=chrome ;;
+    *firefox*|*librewolf*|*waterfox*|*floorp*|*zen*|*mullvad*|*torbrowser*) DEFAULT_FAMILY=firefox ;;
+    *chrome*|*chromium*|*brave*|*edge*|*vivaldi*|*opera*|*thorium*|*yandex*) DEFAULT_FAMILY=chrome ;;
   esac
   return 0
 }
@@ -146,11 +202,22 @@ DEEP_DONE=0; DEEP_ADDED=0
 id_from_text() {   # id_from_text "texte" -> id|Nom|famille   (reconnaît le navigateur d'après un nom ou un chemin)
   local s; s="$(printf '%s' "$1" | tr 'A-Z' 'a-z')"
   case "$s" in
+    *librewolf*) echo "librewolf|LibreWolf|firefox" ;;
+    *waterfox*) echo "waterfox|Waterfox|firefox" ;;
+    *floorp*) echo "floorp|Floorp|firefox" ;;
+    *zen-browser*|*zen_browser*|*"zen browser"*) echo "zen|Zen Browser|firefox" ;;
+    *mullvad*) echo "mullvad|Mullvad Browser|firefox" ;;
+    *torbrowser*|*tor-browser*|*"tor browser"*) echo "tor|Tor Browser|firefox" ;;
     *firefox-esr*|*firefox_esr*) echo "firefox-esr|Firefox ESR|firefox" ;;
     *firefox*developer*|*firefox-developer*) echo "firefox-developer-edition|Firefox Developer Edition|firefox" ;;
     *firefox*nightly*) echo "firefox-nightly|Firefox Nightly|firefox" ;;
     *firefox*) echo "firefox|Firefox|firefox" ;;
     *brave*) echo "brave|Brave|chrome" ;;
+    *opera*gx*) echo "opera-gx|Opera GX|chrome" ;;
+    *opera*) echo "opera|Opera|chrome" ;;
+    *thorium*) echo "thorium|Thorium|chrome" ;;
+    *yandex*) echo "yandex|Yandex Browser|chrome" ;;
+    *ungoogled*) echo "ungoogled-chromium|Ungoogled Chromium|chrome" ;;
     *msedge*|*microsoft-edge*|*microsoft\ edge*|*com.microsoft.edge*) echo "edge|Edge|chrome" ;;
     *vivaldi*) echo "vivaldi|Vivaldi|chrome" ;;
     *chromium*) echo "chromium|Chromium|chrome" ;;
@@ -209,14 +276,24 @@ det_line() {   # det_line indice -> « Firefox version 121.0 qui date du 14 déc
   printf '%s' "$s"
 }
 # Les logos sont importés depuis le site du projet (un petit PNG par navigateur) pour la fenêtre de choix ; sans eux, la fenêtre s'affiche quand même.
+valid_png() {   # vrai seulement pour un vrai PNG (signature + taille) : un logo mal importé (page d'erreur, fichier vide) est écarté
+  [ -s "$1" ] && [ "$(head -c 8 "$1" 2>/dev/null | od -An -tx1 | tr -d ' \n')" = "89504e470d0a1a0a" ] && [ "$(wc -c < "$1" 2>/dev/null)" -gt 200 ]
+}
 fetch_logos() {
   [ -n "$LOGO_DIR" ] || { LOGO_DIR="$(mktemp -d 2>/dev/null)" || { LOGO_DIR=""; return 1; }; }
   local i id
   for i in "${!DET_ID[@]}"; do
     id="${DET_ID[$i]}"
-    [ -s "$LOGO_DIR/$id.png" ] || fetch "$BASE_URL/logos/$id.png" "$LOGO_DIR/$id.png" >/dev/null 2>&1 || rm -f "$LOGO_DIR/$id.png"
+    valid_png "$LOGO_DIR/$id.png" && continue
+    fetch "$BASE_URL/logos/$id.png" "$LOGO_DIR/$id.png" >/dev/null 2>&1
+    valid_png "$LOGO_DIR/$id.png" || rm -f "$LOGO_DIR/$id.png"
   done
+  # image transparente d'un pixel : affichée à la place d'un logo manquant ou mal importé (donc rien du tout)
+  [ -s "$LOGO_DIR/vide.png" ] || printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' | base64 -d > "$LOGO_DIR/vide.png" 2>/dev/null
   return 0
+}
+logo_for() {   # logo_for id -> chemin du logo valide, sinon de l'image transparente
+  if valid_png "$LOGO_DIR/$1.png"; then printf '%s' "$LOGO_DIR/$1.png"; else printf '%s' "$LOGO_DIR/vide.png"; fi
 }
 help_page() { command -v xdg-open >/dev/null 2>&1 && [ "$NO_OPEN" != "1" ] && xdg-open "$HELP_URL" >/dev/null 2>&1 & return 0; }
 
@@ -227,6 +304,84 @@ rerun_detection() {   # détection plus profonde ; la sélection se reconstruit 
   if [ "${#DET_ID[@]}" -gt "$before" ]; then local i; for ((i = before; i < ${#DET_ID[@]}; i++)); do say "Nous avons détecté le navigateur : $(det_line "$i")"; done
   else say "Aucun navigateur de plus n'a été trouvé."; fi
 }
+gtk_ok() { [ -z "${UCA_NO_GTK:-}" ] && command -v python3 >/dev/null 2>&1 && python3 -c 'import gi; gi.require_version("Gtk","3.0"); from gi.repository import Gtk, GdkPixbuf' >/dev/null 2>&1; }
+write_gtk_helper() {
+  cat > "$LOGO_DIR/choix.py" <<'PYEOF'
+import sys
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, GdkPixbuf
+text, rerun = sys.argv[1], sys.argv[2]
+rows = [a.split("\t") for a in sys.argv[3:]]
+win = Gtk.Dialog(title="Extension UCA")
+win.set_default_size(740, 150 + 56 * len(rows)); win.set_position(Gtk.WindowPosition.CENTER)
+box = win.get_content_area(); box.set_spacing(10)
+lab = Gtk.Label(label=text); lab.set_xalign(0); lab.set_line_wrap(True)
+for m in ("top", "start", "end"): getattr(lab, "set_margin_" + m)(14)
+box.pack_start(lab, False, False, 0)
+store = Gtk.ListStore(bool, GdkPixbuf.Pixbuf, str, str)
+for rid, label, logo in rows:
+    try: pb = GdkPixbuf.Pixbuf.new_from_file_at_size(logo, 36, 36)
+    except Exception: pb = None
+    store.append([True, pb, label, rid])
+tree = Gtk.TreeView(model=store); tree.set_headers_visible(False)
+sel = tree.get_selection(); sel.set_mode(Gtk.SelectionMode.MULTIPLE)
+# La sélection est la vérité : cliquer une ligne la sélectionne (Ctrl + clic pour en choisir plusieurs) et la case à cocher la reflète ;
+# cliquer la case coche ou décoche directement, sans Ctrl.
+def sync(*a):
+    for row in store: row[0] = sel.path_is_selected(row.path)
+def toggled(cell, path):
+    p = Gtk.TreePath.new_from_string(path)
+    sel.unselect_path(p) if sel.path_is_selected(p) else sel.select_path(p)
+sel.connect("changed", sync)
+tog = Gtk.CellRendererToggle(); tog.connect("toggled", toggled)
+tree.append_column(Gtk.TreeViewColumn("", tog, active=0))
+pix = Gtk.CellRendererPixbuf(); pix.set_padding(8, 6)
+tree.append_column(Gtk.TreeViewColumn("", pix, pixbuf=1))
+txt = Gtk.CellRendererText(); txt.set_padding(8, 10)
+tree.append_column(Gtk.TreeViewColumn("", txt, text=2))
+sel.select_all()
+scroll = Gtk.ScrolledWindow(); scroll.set_vexpand(True); scroll.set_margin_start(14); scroll.set_margin_end(14); scroll.add(tree)
+box.pack_start(scroll, True, True, 0)
+win.add_button("Annuler", 1); win.add_button(rerun, 2); win.add_button("Valider", 3); win.set_default_response(3)
+win.show_all()
+import os
+if os.environ.get("UCA_GTK_TEST"):   # essais automatiques : « toggle:1,2 » coche/décoche ces lignes comme un clic sur la case, puis valide
+    from gi.repository import GLib
+    def auto():
+        for k in os.environ["UCA_GTK_TEST"].replace("toggle:", "").split(","):
+            if k.strip().isdigit(): toggled(None, k.strip())
+        win.response(3); return False
+    GLib.idle_add(auto)
+r = win.run()
+ids = [store[p][3] for p in sel.get_selected_rows()[1]]
+if r == 3:
+    print(" ".join(ids)); sys.exit(0)
+if r == 2:
+    print(rerun)
+sys.exit(1)
+PYEOF
+}
+gui_browser_choice() {   # gui_browser_choice "texte" -> GR (sortie), GRC (code) ; GR = « Relancer la détection » si ce bouton est cliqué
+  local text="$1" i n="${#DET_ID[@]}" out="" rows=() yargs=() zargs=()
+  fetch_logos
+  GR=""; GRC=0
+  if command -v yad >/dev/null 2>&1; then
+    for i in "${!DET_ID[@]}"; do yargs+=(TRUE "$(logo_for "${DET_ID[$i]}")" "${DET_ID[$i]}" "$(det_line "$i")"); done
+    out="$(yad --title="Extension UCA" --width=740 --height=$((220 + 56 * n)) --text="$text" --list --checklist --column=:CHK --column=:IMG --column=id --column=Navigateur \
+           --hide-column=3 --print-column=3 --separator=' ' --button="Annuler:1" --button="$RERUN_LABEL:2" --button="Valider:0" "${yargs[@]}" 2>/dev/null)"; GRC=$?
+    [ "$GRC" = 2 ] && { GR="$RERUN_LABEL"; GRC=1; return; }
+    GR="$(printf '%s' "$out" | tr '|' ' ' | xargs)"; return
+  fi
+  if gtk_ok && write_gtk_helper 2>/dev/null; then
+    for i in "${!DET_ID[@]}"; do rows+=("$(printf '%s\t%s\t%s' "${DET_ID[$i]}" "$(det_line "$i")" "$(logo_for "${DET_ID[$i]}")")"); done
+    GR="$(python3 "$LOGO_DIR/choix.py" "$text" "$RERUN_LABEL" "${rows[@]}" 2>/dev/null)"; GRC=$?; return
+  fi
+  # zenity seul ne sait pas mêler cases à cocher et images : cases à cocher (le choix compte plus que le logo)
+  for i in "${!DET_ID[@]}"; do zargs+=(TRUE "${DET_ID[$i]}" "$(det_line "$i")"); done
+  GR="$(zenity --list --checklist --separator=' ' --width=720 --height=$((230 + 52 * n)) --title="Extension UCA" --ok-label="Valider" --cancel-label="Annuler" --extra-button="$RERUN_LABEL" \
+        --text="$text" --column="" --column="id" --column="Navigateur" --hide-column=2 --print-column=2 "${zargs[@]}" 2>/dev/null)"; GRC=$?
+}
 # Plusieurs navigateurs : liste à cocher (logos importés), plusieurs choix possibles. Annuler -> « vraiment quitter ? » : oui = on s'arrête,
 # non = la page d'aide s'ouvre et la question est reposée. Écrit les identifiants choisis sur stdout (séparés par des espaces).
 pick_browsers() {
@@ -235,16 +390,11 @@ pick_browsers() {
   while :; do
     r=""; rc=0
     case "$GUI" in
-      zenity)
-        fetch_logos
-        local args=(--list --imagelist --multiple --separator=' ' --width=720 --height=$((220 + 52 * n)) --title="Extension UCA" --ok-label="Valider" --cancel-label="Annuler"
-                    --extra-button="$RERUN_LABEL" --text="$q
-Ton navigateur n'apparaît pas ? Clique « $RERUN_LABEL » : la recherche sera plus profonde." --column="" --column="id" --column="Navigateur" --hide-column=2 --print-column=2)
-        for i in "${!DET_ID[@]}"; do
-          local logo="$LOGO_DIR/${DET_ID[$i]}.png"; [ -s "$logo" ] || logo="web-browser"
-          args+=("$logo" "${DET_ID[$i]}" "$(det_line "$i")")
-        done
-        r="$(zenity "${args[@]}" 2>/dev/null)"; rc=$?
+      zenity|yad)
+        gui_browser_choice "$q
+Ton navigateur n'apparaît pas ? Clique « $RERUN_LABEL » : la recherche sera plus profonde.
+Tu peux cocher la case de chaque navigateur, ou garder Ctrl enfoncé pour en sélectionner plusieurs."
+        r="$GR"; rc=$GRC
         if [ "$r" = "$RERUN_LABEL" ]; then rerun_detection >&2; n="${#DET_ID[@]}"; continue; fi ;;
       kdialog)
         local kargs=(--title "Extension UCA" --separate-output --checklist "$q")
@@ -327,11 +477,32 @@ unzip_to() {   # unzip_to fichier.zip dossier
 }
 json_version() { sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$1" | head -n1; }
 
+pkg_signed() {   # pkg_signed fichier.zip fichier.sig -> 0 seulement si la signature du projet est valable
+  command -v openssl >/dev/null 2>&1 || return 2
+  local d; d="$(mktemp -d)" || return 1
+  cat > "$d/k.pem" <<'PEM'
+-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAonKu45jPQjfHM+Cd9QAj
+IvEnRkG3SJP1W88Ok0OLyWR7K7DlwVxBPxz1WhEeKrNWyVVf5blUe4+4iiU9gLVD
+o55T+k8oVp3x14sblS09oN7QE/dTKeGS3GfKF0oTYZAcAwlj6BQadjfyAhf98rim
+Ddt8EdyCGzEO5+yyxVsCwIkBlzvbCPAZvzQWioIzY4hhuYGaYGNpqTnGWnb2BjGO
+WCsgEGJLFqWknSvkdHEmh+jZQBzGYGmXhetAeJHe4yAw5SaTsi92P9FwFJ46C1+I
+CnVI/7QnpBYp6pDJ93biCpOoiyICRTcnhTDKtV2gc3REw1paQAauM03nyHGo8b33
+UQIDAQAB
+-----END PUBLIC KEY-----
+PEM
+  printf 'UCA-EXT-PKG-V1:%s' "$(openssl dgst -sha256 -r < "$1" | cut -d' ' -f1)" > "$d/m"
+  tr -d '\r\n' < "$2" | openssl base64 -d -A > "$d/s" 2>/dev/null
+  if openssl dgst -sha256 -verify "$d/k.pem" -signature "$d/s" "$d/m" >/dev/null 2>&1; then rm -rf "$d"; return 0; fi
+  rm -rf "$d"; return 1
+}
 download_package() {   # download_package nom.zip dossier_destination  -> installe/maj, affiche la version
   local zip="$1" dest="$2" old="" new=""
   [ -z "$TMP" ] && TMP="$(mktemp -d)"
   say "Téléchargement de la dernière version ($zip)..."
   fetch "$BASE_URL/$zip?t=$(date +%s)" "$TMP/$zip" || { warn "Téléchargement impossible (connexion ? $BASE_URL/$zip)."; return 1; }
+  fetch "$BASE_URL/$zip.sig?t=$(date +%s)" "$TMP/$zip.sig" || { warn "Signature du paquet introuvable ($zip)."; return 1; }
+  pkg_signed "$TMP/$zip" "$TMP/$zip.sig"; case $? in 0) ;; 2) warn "openssl manque pour vérifier la signature du paquet (installe le paquet openssl)."; return 1 ;; *) warn "Paquet refusé : il n'a pas la signature du projet ($zip)."; return 1 ;; esac
   local x="$TMP/x-${zip%.zip}"; rm -rf "$x"
   unzip_to "$TMP/$zip" "$x" || return 1
   [ -f "$x/manifest.json" ] || { warn "Paquet invalide : pas de manifest.json."; return 1; }
@@ -351,6 +522,7 @@ open_url() {   # open_url binaire url [url2...]  (la page de remerciement s'ouvr
   nohup "$1" "${@:2}" >/dev/null 2>&1 &
 }
 THANKS_URL="${BASE_URL%/extension}/merci.html?open=1"
+thanks_url() { printf '%s' "${BASE_URL%/extension}/merci.html?v=${INSTALLED_VERSION:-}&open=1"; }   # la page affiche la version installée
 
 # Barre de progression : fenêtre zenity si disponible, sinon barre dans le terminal.
 PROG_FD=""
@@ -374,6 +546,7 @@ prog_end() { [ -n "$PROG_FD" ] && { exec 3>&-; PROG_FD=""; }; }
 
 # Ferme les navigateurs choisis : demande d'abord à l'utilisateur de les fermer, puis kill de ceux qui restent.
 close_browsers() {   # close_browsers motif_pgrep ...
+  [ -n "${UCA_NO_CLOSE:-}" ] && return 0   # essais seulement : ne ferme rien
   local p running=0
   for p in "$@"; do pgrep -u "$(id -u)" -x "$p" >/dev/null 2>&1 && running=1; done
   [ "$running" = 0 ] && return 0
@@ -401,10 +574,97 @@ chrome_ext_id() {   # chrome_ext_id /chemin/absolu  -> identifiant que Chrome / 
   else return 1; fi
   printf '%s' "$h" | tr '0-9a-f' 'a-p'
 }
+# ---------------------------------------------------------------- mode développeur (sans droits d'administrateur) et tutoriel pas à pas
+# Sans le mode développeur, « Charger l'extension non empaquetée » n'existe pas. Le navigateur étant FERMÉ, on inscrit le réglage
+# « mode développeur » dans le fichier Preferences de chaque profil (un simple réglage de l'utilisateur, rien d'autre n'est touché :
+# une copie du fichier est gardée à côté). Si le navigateur le refuse (certains le remettent à zéro) ou si c'est impossible (navigateur
+# resté ouvert, pas de python3), le tutoriel pas à pas demande de faire à la main les étapes 8, 9 et 10.
+DEV_DONE=""; DEV_DONE_N=0; DEV_SKIP=""
+dev_roots() {   # dev_roots identifiant -> dossiers de profils possibles du navigateur
+  case "$1" in
+    chrome) printf '%s\n' "$HOME/.config/google-chrome" "$HOME/.var/app/com.google.Chrome/config/google-chrome" ;;
+    chromium|ungoogled-chromium) printf '%s\n' "$HOME/.config/chromium" "$HOME/snap/chromium/common/chromium" "$HOME/.var/app/org.chromium.Chromium/config/chromium" ;;
+    brave) printf '%s\n' "$HOME/.config/BraveSoftware/Brave-Browser" "$HOME/.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser" ;;
+    edge) printf '%s\n' "$HOME/.config/microsoft-edge" "$HOME/.var/app/com.microsoft.Edge/config/microsoft-edge" ;;
+    vivaldi) printf '%s\n' "$HOME/.config/vivaldi" "$HOME/.var/app/com.vivaldi.Vivaldi/config/vivaldi" ;;
+    opera|opera-gx) printf '%s\n' "$HOME/.config/opera" "$HOME/.var/app/com.opera.Opera/config/opera" ;;
+    thorium) printf '%s\n' "$HOME/.config/thorium" ;;
+    yandex) printf '%s\n' "$HOME/.config/yandex-browser" ;;
+  esac
+}
+dev_procs() {   # dev_procs identifiant -> noms de processus du navigateur
+  case "$1" in
+    chrome) echo "chrome google-chrome" ;; chromium|ungoogled-chromium) echo "chromium chromium-browser" ;; brave) echo "brave brave-browser" ;;
+    edge) echo "msedge microsoft-edge" ;; vivaldi) echo "vivaldi-bin vivaldi" ;; opera|opera-gx) echo "opera" ;; thorium) echo "thorium-browser thorium" ;; yandex) echo "yandex_browser yandex-browser" ;;
+  esac
+}
+enable_dev_mode_for() {   # enable_dev_mode_for identifiant "Nom"
+  local id="$1" name="$2" root prof f q running=0 n=0
+  for q in $(dev_procs "$id"); do pgrep -u "$(id -u)" -x "$q" >/dev/null 2>&1 && running=1; done
+  if [ "$running" = 1 ]; then DEV_SKIP="${DEV_SKIP:+$DEV_SKIP, }$name (encore ouvert)"; return 1; fi
+  if [ -n "${UCA_NO_PYTHON:-}" ] || ! command -v python3 >/dev/null 2>&1; then DEV_SKIP="${DEV_SKIP:+$DEV_SKIP, }$name (python3 absent)"; return 1; fi
+  while IFS= read -r root; do
+    [ -d "$root" ] || continue
+    for prof in "$root" "$root"/Default "$root"/Profile\ *; do
+      f="$prof/Preferences"; [ -f "$f" ] || continue
+      [ -f "$f.uca-avant-mode-developpeur" ] || cp -p "$f" "$f.uca-avant-mode-developpeur" 2>/dev/null
+      if python3 - "$f" <<'PYDEV' 2>/dev/null
+import json, os, sys
+f = sys.argv[1]
+with open(f, encoding="utf-8") as h:
+    d = json.load(h)
+ui = d.setdefault("extensions", {}).setdefault("ui", {})
+if ui.get("developer_mode") is not True:
+    ui["developer_mode"] = True
+    tmp = f + ".uca-tmp"
+    with open(tmp, "w", encoding="utf-8") as h:
+        json.dump(d, h, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, f)
+PYDEV
+      then n=$((n + 1)); DEV_DONE_N=$((DEV_DONE_N + 1)); fi
+    done
+  done < <(dev_roots "$id")
+  if [ "$n" -gt 0 ]; then DEV_DONE="${DEV_DONE:+$DEV_DONE, }$name ($n profil$([ "$n" -gt 1 ] && echo s))"; return 0; fi
+  DEV_SKIP="${DEV_SKIP:+$DEV_SKIP, }$name (aucun profil trouvé)"; return 1
+}
+ext_page_for() {   # adresse de la page des extensions selon le navigateur
+  case "$(basename "${1:-}")" in
+    *edge*) echo "edge://extensions" ;; *brave*) echo "brave://extensions" ;; *vivaldi*) echo "vivaldi://extensions" ;; *opera*) echo "opera://extensions" ;; *) echo "chrome://extensions" ;;
+  esac
+}
+manual_steps() {   # manual_steps dossier navigateur -> tutoriel pas à pas (mêmes numéros que le tutoriel en images du site)
+  local dir="$1" bin="$2" page pages="${3:-}" intro head
+  page="$(ext_page_for "$bin")"; [ -n "$pages" ] || pages="$page"
+  if [ "$DEV_DONE_N" -gt 0 ]; then
+    head="J'ai demandé le mode développeur pour toi dans : $DEV_DONE. Au prochain démarrage, vérifie à l'étape 10 que l'interrupteur est bien activé : certains navigateurs le remettent à zéro, et dans ce cas il faut l'activer à la main."
+  else
+    head="Je n'ai pas pu activer le mode développeur moi-même (${DEV_SKIP:-aucun navigateur concerné} ; ça ne demande aucun droit d'administrateur, mais le navigateur doit être fermé). J'ai donc besoin que tu fasses à la main les étapes 8, 9 et 10, puis les suivantes."
+  fi
+  intro="$head
+
+  Étape 8  : lis cette dernière étape (c'est elle). Le dossier de l'extension est :  $dir
+  Étape 9  : ouvre la page des extensions : tape  $pages  dans la barre d'adresse.
+  Étape 10 : active le « Mode développeur » (interrupteur en haut à droite de la page).
+  Étape 11 : clique sur « Charger l'extension non empaquetée » (en haut à gauche, il apparaît avec le mode développeur).
+  Étape 12 : choisis le dossier installé :  $dir   (le chemin est copié : Ctrl+L puis Ctrl+V dans la fenêtre).
+  Étape 13 : connecte-toi à Odin depuis la page de l'extension.
+
+Le dossier doit rester en place : ne le supprime pas et ne le déplace pas."
+  step "Mode développeur et chargement de l'extension : étapes à suivre"
+  printf '%s\n' "$intro"
+  [ "$YES" = "1" ] && return 0
+  case "$GUI" in
+    zenity) zenity --info --width=640 --title="Extension UCA" --ok-label="J'ai compris" --text="$intro" 2>/dev/null ;;
+    yad)    yad --info --width=640 --title="Extension UCA" --button="J'ai compris:0" --text="$intro" 2>/dev/null ;;
+    kdialog) kdialog --title "Extension UCA" --msgbox "$intro" 2>/dev/null ;;
+  esac
+  return 0
+}
+
 install_chrome() {
   step "Chrome / Chromium / Brave / Edge"
   say "Le dossier choisi sera celui que le navigateur lit : ne le supprime pas et ne le déplace pas ensuite."
-  local dir; dir="$(choose_dir "Dossier d'installation de l'extension" "${UCA_DIR:-$DEFAULT_DIR/extension_uca_chrome}")"
+  local dir; dir="$(choose_dir "Dossier d'installation de l'extension" "${UCA_DIR:-$DEFAULT_DIR/extension_uca_chrome}")"; [ $? = 99 ] && { prog_end; exit 0; }
   download_package "$ZIP_CHROME" "$dir" || return 1
   RESULT_PATHS="${RESULT_PATHS:-}$dir
 "
@@ -415,19 +675,30 @@ install_chrome() {
     [ -z "$bin" ] && command -v "$b" >/dev/null 2>&1 && { bin="$b"; break; }
   done
   say ""
-  say "Dernière étape (obligatoire, c'est une règle de Chrome : une extension hors magasin se charge à la main, une seule fois) :"
-  say "  1. Active « Mode développeur » en haut à droite de la page chrome://extensions"
-  say "  2. Clique « Charger l'extension non empaquetée » et choisis :  $dir"
-  copy_clip "$dir" && say "  (le chemin est déjà dans ton presse-papiers : colle-le dans la fenêtre avec Ctrl+L)"
-  if [ -n "$bin" ] && ask_yes_no "Ouvrir $bin sur chrome://extensions (et la page de remerciement) maintenant ?" o; then open_url "$bin" "chrome://extensions" "$THANKS_URL"; fi
+  say "Dernière étape (obligatoire, c'est une règle des navigateurs : une extension hors magasin se charge à la main, une seule fois, avec le mode développeur) :"
+  DEV_DONE=""; DEV_DONE_N=0; DEV_SKIP=""
+  local sid sname j
+  for sid in ${SELECTED_IDS:-chrome chromium brave edge vivaldi opera}; do
+    for j in "${!DET_ID[@]}"; do
+      [ "${DET_ID[$j]}" = "$sid" ] && [ "${DET_FAMILY[$j]}" = chrome ] && enable_dev_mode_for "$sid" "${DET_LABEL[$j]}"
+    done
+  done
+  [ -z "$DEV_DONE$DEV_SKIP" ] && DEV_SKIP="aucun navigateur détecté"
+  copy_clip "$dir" && say "(le chemin est déjà dans ton presse-papiers : colle-le dans la fenêtre avec Ctrl+L)"
+  local pages="" k2 j2
+  for k2 in ${SELECTED_IDS:-}; do for j2 in "${!DET_ID[@]}"; do
+    [ "${DET_ID[$j2]}" = "$k2" ] && [ "${DET_FAMILY[$j2]}" = chrome ] && pages="${pages:+$pages  ou  }$(ext_page_for "${DET_BIN[$j2]}") (${DET_LABEL[$j2]})"
+  done; done
+  manual_steps "$dir" "$bin" "$pages"
+  if [ -n "$bin" ] && ask_recommended "Ouvrir $(bin_name "$bin") sur $(ext_page_for "$bin") (et la page de remerciement) maintenant ?" "Sans cette étape, l'extension n'est pas chargée dans ton navigateur : tu ne verrais ni le calendrier ni le bouton pour te connecter."; then open_url "$bin" "$(ext_page_for "$bin")" "$(thanks_url)"; fi
   if command -v xdg-open >/dev/null 2>&1 && [ "$NO_OPEN" != "1" ] && ask_yes_no "Ouvrir le dossier dans ton explorateur de fichiers ?" n; then xdg-open "$dir" >/dev/null 2>&1 & fi
   say "Mises à jour : relance ce script, ou clique « Recharger » dans chrome://extensions après avoir remplacé le dossier."
   # Fin : ouvre la page de l'extension (le calendrier des cours, avec le bouton pour te connecter à Odin) quand elle est chargée.
   local real id; real="$(cd "$dir" 2>/dev/null && pwd -P)"; id="$(chrome_ext_id "$real" 2>/dev/null)"
   if [ -n "$bin" ] && [ -n "$id" ] && [ "$YES" != "1" ]; then
     say ""
-    if ask_yes_no "Extension chargée dans $bin ? J'ouvre sa page pour te connecter (l'icône puzzle > épingle pour la garder visible)." o; then
-      open_url "$bin" "chrome-extension://$id/designs/studio/agenda.html" "$THANKS_URL"
+    if ask_recommended "Extension chargée dans $(bin_name "$bin") ? J'ouvre sa page pour te connecter (l'icône puzzle > épingle pour la garder visible)." "La page de l'extension est celle où tu te connectes à Odin : sans elle, rien ne s'affiche."; then
+      open_url "$bin" "chrome-extension://$id/designs/studio/agenda.html" "$(thanks_url)"
       say "Calendrier des cours ouvert : clique « Importer » pour te connecter à Odin (le bouton « Design » change de design en un clic). Si rien ne s'ouvre, l'extension n'est pas encore chargée."
     fi
   elif [ -n "$id" ]; then
@@ -505,7 +776,7 @@ install_firefox() {
   ask_yes_no "Installer l'extension sur Firefox (profil : $(basename "$profile")) ?" o || { say "Firefox : ignoré à ta demande."; return 0; }
 
   local dir; if [ -n "${UCA_DIR:-}" ]; then dir="$UCA_DIR/firefox"; else dir="$DEFAULT_DIR/extension_uca_firefox"; fi
-  [ "$YES" != "1" ] && dir="$(choose_dir "Dossier de l'extension Firefox" "$dir")"
+  if [ "$YES" != "1" ]; then dir="$(choose_dir "Dossier de l'extension Firefox" "$dir")"; [ $? = 99 ] && { prog_end; exit 0; }; fi
   download_package "$ZIP_FIREFOX" "$dir" || return 1
   RESULT_PATHS="${RESULT_PATHS:-}$dir
 "
@@ -534,15 +805,15 @@ install_firefox() {
     say "Installé : $profile/extensions/$GECKO_ID.xpi"
     say "Ouvre Firefox : l'extension est active (menu Extensions). Mise à jour : relance ce script."
     say "L'icône « Emploi du temps UCA » est épinglée dans la barre d'outils et listée dans le menu Extensions (puzzle) de Firefox."
-    if ask_yes_no "Lancer Firefox maintenant ? La page de l'extension s'ouvre toute seule au premier démarrage pour te connecter." o; then
-      open_url "$bin" "$THANKS_URL"
+    if ask_recommended "Lancer Firefox maintenant ? La page de l'extension s'ouvre toute seule au premier démarrage pour te connecter." "Au premier démarrage, Firefox active l'extension et ouvre la page pour te connecter."; then
+      open_url "$bin" "$(thanks_url)"
     fi
   else
     say ""
     say "Chargement temporaire : dans Firefox, page about:debugging#/runtime/this-firefox"
     say "  -> « Charger un module complémentaire temporaire… » -> choisis le fichier :  $dir/manifest.json"
     copy_clip "$dir/manifest.json" && say "  (chemin copié dans le presse-papiers : Ctrl+L dans la fenêtre pour le coller)"
-    ask_yes_no "Ouvrir about:debugging maintenant ? Une fois chargée, la page de l'extension s'ouvre pour te connecter." o && open_url "$bin" "about:debugging#/runtime/this-firefox" "$THANKS_URL"
+    ask_recommended "Ouvrir about:debugging maintenant ? Une fois chargée, la page de l'extension s'ouvre pour te connecter." "C'est la seule façon de charger l'extension dans Firefox standard : sans elle, elle ne sera pas active." && open_url "$bin" "about:debugging#/runtime/this-firefox" "$(thanks_url)"
   fi
   return 0
 }

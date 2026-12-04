@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "extension" / "install-linux.sh"
 def find_bash():
     """Git Bash de préférence sous Windows (le « bash » du PATH peut être WSL, qui ne comprend pas les chemins Windows)."""
-    for c in (r"C:\Program Files\Gitinash.exe", r"C:\Program Files (x86)\Gitinash.exe"):
+    for c in ("C:/Program Files/Git/bin/bash.exe", "C:/Program Files (x86)/Git/bin/bash.exe"):
         if os.path.exists(c):
             return c
     return shutil.which("bash")

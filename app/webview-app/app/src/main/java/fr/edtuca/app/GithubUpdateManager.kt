@@ -226,11 +226,35 @@ object GithubUpdateManager {
         }
     }
 
+    /**
+     * Un APK n'est proposé à l'installation que s'il est bien cette application (même nom de paquet), signé par le même
+     * certificat et plus récent que la version installée : un fichier remplacé par une autre application est refusé.
+     */
+    @Suppress("DEPRECATION")
+    fun apkIsTrusted(context: Context, apk: File): Boolean {
+        return try {
+            val pm = context.packageManager
+            val flags = if (Build.VERSION.SDK_INT >= 28) android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES else android.content.pm.PackageManager.GET_SIGNATURES
+            val info = pm.getPackageArchiveInfo(apk.absolutePath, flags) ?: return false
+            if (info.packageName != context.packageName) return false
+            val mine = pm.getPackageInfo(context.packageName, flags)
+            fun certs(p: android.content.pm.PackageInfo): Set<String> {
+                val sigs = if (Build.VERSION.SDK_INT >= 28) p.signingInfo?.apkContentsSigners?.toList().orEmpty() else p.signatures?.toList().orEmpty()
+                return sigs.map { java.security.MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).joinToString("") { b -> "%02x".format(b) } }.toSet()
+            }
+            val theirs = certs(info); val ours = certs(mine)
+            val newer = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode > mine.longVersionCode else info.versionCode > mine.versionCode
+            theirs.isNotEmpty() && theirs == ours && newer
+        } catch (_: Exception) { false }
+    }
+
+    /** Dossier privé de l'application : aucune autre application ne peut y remplacer l'APK. */
+    private fun apkDir(context: Context): File = File(context.cacheDir, "apk").apply { mkdirs() }
+
     /** APK déjà téléchargé en entier (le fichier n'a son nom définitif qu'une fois complet) : permet de relancer l'installation sans retélécharger. */
     fun pendingApk(context: Context): File? {
-        val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.cacheDir
-        val f = File(dir, "MyUCA-latest.apk")
-        return if (f.isFile && f.length() > 0) f else null
+        val f = File(apkDir(context), "MyUCA-latest.apk")
+        return if (f.isFile && f.length() > 0 && apkIsTrusted(context, f)) f else null
     }
 
     /**
@@ -252,8 +276,9 @@ object GithubUpdateManager {
     ) {
         executor.execute {
             try {
-                val targetDir = activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-                    ?: activity.cacheDir
+                val targetDir = apkDir(activity)
+                // Ancien emplacement (stockage partagé) : plus jamais utilisé, l'ancien fichier est supprimé.
+                activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)?.let { File(it, "MyUCA-latest.apk").delete() }
                 val apkFile = File(targetDir, "MyUCA-latest.apk")
                 val partFile = File(targetDir, "MyUCA-latest.apk.part")   // renommé en .apk seulement quand le téléchargement est complet
                 if (apkFile.exists()) apkFile.delete()
@@ -293,6 +318,11 @@ object GithubUpdateManager {
                     mainHandler.post { onError("Impossible d'enregistrer l'APK téléchargé.") }
                     return@execute
                 }
+                if (!apkIsTrusted(activity, apkFile)) {
+                    apkFile.delete()
+                    mainHandler.post { onError("APK refusé : ce n'est pas une version plus récente de cette application, signée par le projet.") }
+                    return@execute
+                }
                 mainHandler.post {
                     onProgress(100)
                     installApk(activity, apkFile)
@@ -307,6 +337,7 @@ object GithubUpdateManager {
     }
 
     fun installApk(activity: Activity, apkFile: File) {
+        if (!apkIsTrusted(activity, apkFile)) { apkFile.delete(); return }
         try {
             val uri = FileProvider.getUriForFile(
                 activity,

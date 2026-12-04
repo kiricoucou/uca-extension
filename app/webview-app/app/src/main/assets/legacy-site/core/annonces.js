@@ -201,7 +201,7 @@
           text = ann.contenu.sous_titre || "";
           if (!text && ann.contenu.corps_html) {
             const tmp = document.createElement("div");
-            tmp.innerHTML = ann.contenu.corps_html;
+            tmp.appendChild(safeHtml(ann.contenu.corps_html));
             text = (tmp.textContent || tmp.innerText || "").trim().slice(0, 180);
           }
         }
@@ -458,11 +458,38 @@
     document.head.appendChild(style);
   }
 
+  /* HTML d'une annonce : seules quelques balises de texte sont gardées (aucun attribut, sauf les liens https). */
+  function safeHtml(html) {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = String(html || "");
+    const KEEP = new Set(["P", "STRONG", "EM", "B", "I", "U", "BR", "UL", "OL", "LI", "H3", "H4", "SPAN", "CODE", "SMALL", "A"]);
+    const walk = (node) => {
+      Array.from(node.childNodes).forEach((n) => {
+        if (n.nodeType === 3) return;
+        if (n.nodeType !== 1 || !KEEP.has(n.tagName)) {
+          if (n.nodeType === 1 && !["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "TEMPLATE", "META", "LINK", "FORM", "IMG", "SVG", "MATH"].includes(n.tagName)) {
+            walk(n); n.replaceWith(...Array.from(n.childNodes));
+          } else n.remove();
+          return;
+        }
+        const href = n.tagName === "A" ? n.getAttribute("href") : null;
+        Array.from(n.attributes).forEach((a) => n.removeAttribute(a.name));
+        if (href && /^https:\/\//i.test(href)) { n.setAttribute("href", href); n.setAttribute("target", "_blank"); n.setAttribute("rel", "noopener noreferrer"); }
+        walk(n);
+      });
+    };
+    walk(tpl.content);
+    return tpl.content;
+  }
+  const httpsOnly = (u) => (/^https:\/\//i.test(String(u || "")) ? String(u) : "");
+
   // Exécute une action déclenchée par un bouton.
   async function executeAction(action, ann) {
     if (!action) return;
     const type = action.type_action || "fermer";
-    const target = action.cible || "";
+    const raw = action.cible || "";
+    // Liens et mises à jour : https uniquement (jamais file:, javascript:, ni un protocole qui lancerait une application).
+    const target = (type === "navigation" || type === "copier") ? raw : httpsOnly(raw);
 
     if (type === "lien" && target) {
       if (typeof window !== "undefined" && window.__TAURI__) {
@@ -503,8 +530,8 @@
         location.href = location.pathname.includes("/app/") ? "nouveautes.html" : "../nouveautes.html";
       } else if (target === "agenda") {
         if (typeof window.showTab === "function") window.showTab(0);
-      } else {
-        location.href = target;
+      } else if (/^[\w./-]+\.html(#[\w-]*)?$/.test(target) && !/\.\./.test(target)) {
+        location.href = target;   // page du même site seulement
       }
     } else if (type === "application" && target) {
       location.href = target;
@@ -637,6 +664,20 @@
         video.autoplay = !!m.autoplay;
         mediaWrap.appendChild(video);
         card.appendChild(mediaWrap);
+      } else if (m.type === "youtube" && m.url && window.AndroidUCA) {
+        // App Android : aucun cadre tiers, il recevrait l'interface native AndroidUCA (injectée dans toutes les frames).
+        // La vidéo s'ouvre hors de l'application.
+        const url = String(m.url).replace(/\/embed\/([\w-]+).*$/, "/watch?v=$1");
+        if (/^https:\/\//i.test(url)) {
+          const link = document.createElement("a");
+          link.className = "uca-ann-video-link";
+          link.href = url;
+          link.rel = "noopener noreferrer";
+          link.textContent = "▶ Voir la vidéo sur YouTube";
+          link.style.cssText = "display:block;padding:18px;text-align:center;font-weight:700;color:inherit;";
+          mediaWrap.appendChild(link);
+          card.appendChild(mediaWrap);
+        }
       } else if (m.type === "youtube" && m.url) {
         const iframe = document.createElement("iframe");
         iframe.src = m.url;
@@ -688,7 +729,7 @@
     if (ann.contenu && ann.contenu.corps_html) {
       const body = document.createElement("div");
       body.className = "uca-ann-body";
-      body.innerHTML = ann.contenu.corps_html;
+      body.appendChild(safeHtml(ann.contenu.corps_html));
       content.appendChild(body);
     }
 

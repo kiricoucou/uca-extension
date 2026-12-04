@@ -16,6 +16,11 @@ function parseDue(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || "");
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime() : null;
 }
+/* Lien d'un devoir (Moodle, dépôt, application…) : seulement http(s), jamais un autre schéma (javascript:, data:…). */
+function safeUrl(u) {
+  if (typeof u !== "string" || !u.trim() || u.length > 500) return "";
+  try { const x = new URL(u.trim()); return x.protocol === "https:" || x.protocol === "http:" ? x.href : ""; } catch (e) { return ""; }
+}
 function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
 /* Garde seulement ce qui a la bonne forme (données venues d'un lien de partage ou d'un ancien état). */
@@ -27,6 +32,7 @@ function sanitize(list) {
     subject: typeof t.subject === "string" ? t.subject.slice(0, 60) : "",
     due: parseDue(t.due) !== null ? t.due : "",
     done: !!t.done,
+    url: safeUrl(t.url),
     created: Number(t.created) || Date.now(),
   }));
 }
@@ -83,6 +89,11 @@ const STYLE = `
 .uca-tasks .tk-tag{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:9px;border:1px solid var(--border);margin-right:6px;}
 .uca-tasks .tk-done .tk-name{text-decoration:line-through;color:var(--text-dim);font-weight:500;}
 .uca-tasks li input[type=checkbox]{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--accent);}
+.uca-tasks .tk-linkbtn{margin-top:4px;border:1px solid var(--border);background:var(--surface);color:var(--accent);font:inherit;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;cursor:pointer;}
+.uca-tasks .tk-linkbtn:hover{border-color:var(--accent);}
+.uca-tasks .tk-linkform{display:flex;gap:6px;margin-top:5px;}
+.uca-tasks .tk-linkform input{flex:1;min-width:0;height:32px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;padding:0 8px;}
+.uca-tasks .tk-linkform button{height:32px;border:none;border-radius:8px;background:var(--accent);color:var(--on-accent,#fff);font:inherit;font-size:13px;font-weight:600;padding:0 12px;cursor:pointer;}
 .uca-tasks .tk-del{flex:none;width:32px;height:32px;border:none;background:none;color:var(--text-dim);font-size:18px;cursor:pointer;border-radius:8px;}
 .uca-tasks .tk-del:hover{color:var(--danger,#b3261e);}
 .uca-tasks li.tk-click{cursor:pointer;}
@@ -122,13 +133,14 @@ function buildPanel(panel, ctx) {
   subj.appendChild(Object.assign(el("option", "", "Sans matière"), { value: "" }));
   subjects.forEach((s) => subj.appendChild(Object.assign(el("option", "", s), { value: s })));
   const date = el("input", "tk-date"); date.type = "date"; date.setAttribute("aria-label", "Date de rendu");
+  const link = el("input", "tk-title"); link.type = "url"; link.maxLength = 500; link.placeholder = "Lien du devoir (Moodle, dépôt…) : facultatif"; link.setAttribute("aria-label", "Lien du devoir (facultatif)");
   const add = el("button", "tk-add", "Ajouter"); add.type = "submit";
-  form.append(title, subj, date, add);
+  form.append(title, subj, date, link, add);
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const t = title.value.trim();
     if (!t) { title.focus(); return; }
-    ctx.save(sanitize(tasks.concat({ id: newId(), title: t, subject: subj.value, due: date.value, done: false, created: Date.now() })));
+    ctx.save(sanitize(tasks.concat({ id: newId(), title: t, subject: subj.value, due: date.value, url: link.value, done: false, created: Date.now() })));
   });
   panel.appendChild(form);
   panel.appendChild(el("p", "tk-note", "Les devoirs ajoutés à la main restent en local sur cet appareil : ils ne sont pas synchronisés avec les autres appareils connectés à ton compte."));
@@ -164,8 +176,29 @@ function buildPanel(panel, ctx) {
       meta.appendChild(el("span", "tk-due " + info.level, info.text));
       if (it.dueMs !== null) meta.appendChild(document.createTextNode(" · " + dateLabel(it.dueMs)));
       main.appendChild(meta);
+      // « Voir le lien » : où se trouve le devoir (cours Moodle, dépôt, application). Lien saisi, sinon le cours Moodle de la matière s'il est connu.
+      const known = it.t.url || (ctx.linkFor ? safeUrl(ctx.linkFor(it.t)) : "");
+      if (known) {
+        const open = el("button", "tk-linkbtn", it.t.url ? "🔗 Voir le lien" : "🔗 Voir sur Moodle"); open.type = "button";
+        open.title = known; open.setAttribute("aria-label", "Voir le lien du devoir : " + it.t.title);
+        open.addEventListener("click", (e) => { e.stopPropagation(); window.open(known, "_blank", "noopener"); });
+        main.appendChild(open);
+      }
+      const addLink = el("button", "tk-linkbtn", it.t.url ? "✏️ Changer le lien" : "＋ Ajouter un lien"); addLink.type = "button";
+      addLink.style.marginLeft = known ? "6px" : "0";
+      addLink.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (main.querySelector(".tk-linkform")) return;
+        const f = el("form", "tk-linkform"), inp = el("input"); inp.type = "url"; inp.maxLength = 500; inp.placeholder = "https://…"; inp.value = it.t.url || ""; inp.setAttribute("aria-label", "Lien du devoir");
+        const ok = el("button", "", "Enregistrer"); ok.type = "submit";
+        f.append(inp, ok);
+        f.addEventListener("click", (ev) => ev.stopPropagation());
+        f.addEventListener("submit", (ev) => { ev.preventDefault(); ctx.save(tasks.map((x) => (x.id === it.t.id ? Object.assign({}, x, { url: safeUrl(inp.value) }) : x))); });
+        main.appendChild(f); inp.focus();
+      });
+      main.appendChild(addLink);
       li.appendChild(main);
-      if (it.dueMs !== null) makeClickable(li, (e) => { if (!e.target.closest("input,button")) ctx.openTask && ctx.openTask(it.t); }, "Voir ce jour dans l'agenda");
+      if (it.dueMs !== null) makeClickable(li, (e) => { if (!e.target.closest("input,button,form")) ctx.openTask && ctx.openTask(it.t); }, "Voir ce jour dans l'agenda");
       const del = el("button", "tk-del", "×"); del.type = "button"; del.setAttribute("aria-label", "Supprimer : " + it.t.title); del.title = "Supprimer";
       del.addEventListener("click", () => ctx.save(tasks.filter((x) => x.id !== it.t.id)));
       li.appendChild(del);
@@ -211,5 +244,5 @@ function buildPanel(panel, ctx) {
   }
 }
 
-root.UCA_TASKS = { KEY, sanitize, dueInfo, examsFrom, sortTasks, openCount, parseDue, buildPanel };
+root.UCA_TASKS = { KEY, safeUrl, sanitize, dueInfo, examsFrom, sortTasks, openCount, parseDue, buildPanel };
 })(self);

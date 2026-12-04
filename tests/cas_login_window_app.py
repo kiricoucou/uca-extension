@@ -103,7 +103,7 @@ def main():
                     viewport={"width": 390, "height": 844},
                 )
                 sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker")
-                sw.evaluate("() => chrome.storage.local.set({ uca_dev_bridge: true })")   # le pont n'est actif sur localhost que pour les tests
+                sw.evaluate("() => chrome.storage.local.set({ uca_dev: true, uca_dev_bridge: true, uca_usage: { v: 'both', at: 1 } })")   # pont + intégrité non verrouillée + question « Odin / Moodle ? » déjà répondue
 
                 warm = ctx.new_page()
                 for host in ("https://odin.iut.uca.fr/warmup", "https://ent.uca.fr/warmup"):
@@ -115,6 +115,8 @@ def main():
 
                 base = f"http://127.0.0.1:{app_port}/"
                 data = seed(); data["uca_design"] = "anime"
+                # Le site (mode app) lit SON propre stockage : la question « Odin / Moodle ? » doit y être déjà répondue, sinon elle bloque la synchro.
+                data["uca_usage"] = {"v": "both", "at": 1}; data["uca_dev"] = True
 
                 page = ctx.new_page()
                 page.on("pageerror", lambda e: print("PAGEERROR", e))

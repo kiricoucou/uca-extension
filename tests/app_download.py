@@ -68,7 +68,7 @@ def main():
             check("Linux : bon installateur", pg.locator("#res a[href='extension/install-linux.sh']").count() == 1)
             with pg.expect_download() as dl:
                 pg.click("#res a[href='extension/install-linux.sh']")
-            check("le clic télécharge l'installateur Linux sous le nom avec la version (install-linux-v2.0.sh)", dl.value.suggested_filename == "install-linux-v2.0.sh", dl.value.suggested_filename)
+            check("le clic télécharge l'installateur Linux sous le nom avec la version (install-linux-v2.1.sh)", dl.value.suggested_filename == "install-linux-v2.1.sh", dl.value.suggested_filename)
             # ZIP : fenêtre de progression
             pg.click("#zipGo"); pg.wait_for_timeout(700)
             mid = pg.evaluate("() => [document.getElementById('dlDlg').open, parseInt(document.getElementById('dlBar').getAttribute('aria-valuenow'), 10), document.getElementById('dlPct').textContent]")

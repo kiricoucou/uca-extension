@@ -8,7 +8,7 @@ Usage : python -I -X utf8 tests/sync_app_site.py          copie ce qui a changé
         python -I -X utf8 tests/sync_app_site.py --check  ne copie rien, échoue s'il reste des écarts (CI)
 Ensuite : recompiler l'APK (gradlew assembleRelease) et/ou tests/build_ota.py pour la mise à jour automatique.
 """
-import shutil
+import re
 import sys
 from pathlib import Path
 
@@ -25,6 +25,15 @@ def candidates():
             yield src
 
 
+def app_bytes(src):
+    """Contenu à embarquer. Les pages n'autorisent aucun cadre tiers dans l'app : l'interface native AndroidUCA est injectée
+    dans toutes les frames de la WebView, un cadre YouTube pourrait donc l'appeler (loadBackup…)."""
+    data = src.read_bytes()
+    if src.suffix == ".html":
+        data = re.sub(rb"frame-src [^;\"]*", b"frame-src 'self'", data)
+    return data
+
+
 def main():
     check = "--check" in sys.argv
     changed = []
@@ -37,10 +46,11 @@ def main():
             if not rel.startswith("core/"):
                 continue   # pages des designs : seulement celles déjà dans l'app
             # nouveau fichier du core : sans lui l'agenda de l'app serait cassé (les pages le chargent)
-        if not dst.exists() or src.read_bytes() != dst.read_bytes():
+        data = app_bytes(src)
+        if not dst.exists() or data != dst.read_bytes():
             changed.append(rel)
             if not check:
-                shutil.copyfile(src, dst)
+                dst.write_bytes(data)
     for rel in changed:
         print(("ÉCART  " if check else "copié  ") + rel)
     print(f"{len(changed)} fichier(s) {'en écart' if check else 'synchronisé(s)'}.")

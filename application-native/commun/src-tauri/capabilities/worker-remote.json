@@ -1,16 +1,15 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "identifier": "worker-remote",
-  "description": "Autorise le worker à appeler scrape_result depuis les domaines de l'université",
-  "windows": ["worker"],
+  "description": "Autorise la fenêtre de connexion à rendre le résultat d'une lecture, seulement depuis Odin, le CAS et Moodle",
+  "windows": [
+    "worker"
+  ],
   "remote": {
     "urls": [
-      "https://*.uca.fr",
-      "https://*.uca.fr/*",
-      "https://*.*.uca.fr",
-      "https://*.*.uca.fr/*",
-      "https://*.*.*.uca.fr",
-      "https://*.*.*.uca.fr/*"
+      "https://odin.iut.uca.fr/*",
+      "https://ent.uca.fr/*",
+      "https://moodle*.uca.fr/*"
     ]
   },
   "permissions": [

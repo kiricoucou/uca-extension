@@ -67,7 +67,10 @@ class MailFragment : Fragment() {
                 if (request.url.scheme == "https" && (host == UcaSync.MAIL_HOST || host == "ent.uca.fr")) {
                     return false
                 }
-                try { startActivity(Intent(Intent.ACTION_VIEW, request.url)) } catch (_: Exception) { }
+                // Seulement un lien touché, et seulement https / mailto / tel : jamais un lien qui lancerait une autre application.
+                if (request.hasGesture() && request.url.scheme in setOf("https", "mailto", "tel")) {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, request.url)) } catch (_: Exception) { }
+                }
                 return true
             }
 

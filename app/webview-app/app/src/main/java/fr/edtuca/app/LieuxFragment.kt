@@ -100,6 +100,8 @@ class LieuxFragment : Fragment() {
             .build()
 
         mapWebView?.settings?.javaScriptEnabled = true
+        mapWebView?.settings?.allowFileAccess = false
+        mapWebView?.settings?.allowContentAccess = false
         mapWebView?.settings?.domStorageEnabled = true
         mapWebView?.settings?.loadWithOverviewMode = true
         mapWebView?.settings?.useWideViewPort = true
@@ -118,7 +120,9 @@ class LieuxFragment : Fragment() {
             // Un lien cliqué dans la carte (Google Maps, Waze, OpenStreetMap) s'ouvre dans l'application du téléphone.
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (!request.isForMainFrame || request.url.host == "appassets.androidplatform.net") return false
-                try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, request.url)) } catch (_: Exception) { }
+                if (request.hasGesture() && request.url.scheme in setOf("https", "geo", "google.navigation")) {
+                    try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, request.url)) } catch (_: Exception) { }
+                }
                 return true
             }
         }

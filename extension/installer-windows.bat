@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 chcp 65001 >nul
 rem  Version de l'installateur : a monter a chaque changement de ce fichier (elle figure dans le nom du fichier telecharge).
-set "UCA_INSTALLER_VERSION=1.0"
+set "UCA_INSTALLER_VERSION=1.1"
 title Installateur My UCA - version %UCA_INSTALLER_VERSION%
 rem ----------------------------------------------------------------------------------------------
 rem  Installateur graphique de l'extension My UCA pour Windows (Chrome, Edge, Brave, Vivaldi, Firefox).
@@ -15,7 +15,7 @@ rem  - Tes donnees (Odin, notes...) ne sont jamais touchees : elles vivent dans 
 rem ----------------------------------------------------------------------------------------------
 set "SELFBAT=%~f0"
 if not defined MYUCA_URL set "MYUCA_URL=https://kiricoucou.github.io/uca-extension"
-powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "$s=[IO.File]::ReadAllText($env:SELFBAT,[Text.Encoding]::UTF8); $i=$s.IndexOf([string][char]10+'#PS-START'); Invoke-Expression $s.Substring($i)"
+powershell -NoProfile -WindowStyle Hidden -Command "$s=[IO.File]::ReadAllText($env:SELFBAT,[Text.Encoding]::UTF8); $i=$s.IndexOf([string][char]10+'#PS-START'); . ([scriptblock]::Create($s.Substring($i)))"
 exit /b %ERRORLEVEL%
 
 #PS-START
@@ -224,6 +224,18 @@ function Get-File($url, $dest, $from, $to) {
   } finally { $out.Close(); $in.Close(); $resp.Close() }
   Prog $to $null
 }
+function Test-PackageSignature([string]$zip, [string]$sigUrl) {
+  # Le ZIP n'est ouvert que s'il porte la signature du projet (UCA-EXT-PKG-V1:<sha256>), comme dans l'extension.
+  try {
+    $sf = [IO.Path]::GetTempFileName()
+    try { Invoke-WebRequest -Uri $sigUrl -OutFile $sf -UseBasicParsing -TimeoutSec 30; $sig = [IO.File]::ReadAllText($sf) } finally { Remove-Item -LiteralPath $sf -Force -ErrorAction SilentlyContinue }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $hex = -join ($sha.ComputeHash([IO.File]::ReadAllBytes($zip)) | ForEach-Object { $_.ToString('x2') })
+    $rsa = New-Object System.Security.Cryptography.RSACryptoServiceProvider
+    $rsa.FromXmlString('<RSAKeyValue><Modulus>onKu45jPQjfHM+Cd9QAjIvEnRkG3SJP1W88Ok0OLyWR7K7DlwVxBPxz1WhEeKrNWyVVf5blUe4+4iiU9gLVDo55T+k8oVp3x14sblS09oN7QE/dTKeGS3GfKF0oTYZAcAwlj6BQadjfyAhf98rimDdt8EdyCGzEO5+yyxVsCwIkBlzvbCPAZvzQWioIzY4hhuYGaYGNpqTnGWnb2BjGOWCsgEGJLFqWknSvkdHEmh+jZQBzGYGmXhetAeJHe4yAw5SaTsi92P9FwFJ46C1+ICnVI/7QnpBYp6pDJ93biCpOoiyICRTcnhTDKtV2gc3REw1paQAauM03nyHGo8b33UQ==</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>')
+    return $rsa.VerifyData([Text.Encoding]::ASCII.GetBytes('UCA-EXT-PKG-V1:' + $hex), [Security.Cryptography.CryptoConfig]::MapNameToOID('SHA256'), [Convert]::FromBase64String($sig.Trim()))
+  } catch { return $false }
+}
 function Expand-Pkg($zip, $dest) {
   $tmp = Join-Path $env:TEMP ('myuca-' + [guid]::NewGuid().ToString('N'))
   Expand-Archive -Path $zip -DestinationPath $tmp -Force
@@ -279,8 +291,8 @@ function Run-Install {
     $dirC = Join-Path $instDir 'extension_uca_chrome'; $dirF = Join-Path $instDir 'extension_uca_firefox'
     # un dossier par navigateur : extension_uca_chrome, extension_uca_edge, extension_uca_brave, extension_uca_vivaldi, extension_uca_firefox
     $dirOf = { param($b) if ($b.id -eq 'chrome') { $dirC } elseif ($b.id -eq 'firefox') { $dirF } else { Join-Path $instDir ('extension_uca_' + $b.id) } }
-    if ($needChromium) { Prog 8 'Telechargement (Chrome, Edge, Brave...)'; Say 'Telechargement du paquet Chrome / Edge / Brave...'; Get-File "$Base/extension/uca-extension-chrome.zip?t=$stamp" $zc 8 40; Prog 42 'Installation des fichiers'; foreach ($cb in @($sel | Where-Object { $_.kind -eq 'chromium' })) { $dd = & $dirOf $cb; Expand-Pkg $zc $dd; Say ($cb.name + ' : fichiers installes dans ' + $dd) } }
-    if ($needFirefox)  { Prog 44 'Telechargement (Firefox)'; Say 'Telechargement du paquet Firefox...'; Get-File "$Base/extension/uca-extension-firefox.zip?t=$stamp" $zf 44 70; Prog 72 'Installation des fichiers'; Expand-Pkg $zf $dirF; Say ('Fichiers installes dans ' + $dirF) }
+    if ($needChromium) { Prog 8 'Telechargement (Chrome, Edge, Brave...)'; Say 'Telechargement du paquet Chrome / Edge / Brave...'; Get-File "$Base/extension/uca-extension-chrome.zip?t=$stamp" $zc 8 40; if (-not (Test-PackageSignature $zc "$Base/extension/uca-extension-chrome.zip.sig?t=$stamp")) { throw "Paquet refuse : il n'a pas la signature du projet." }; Prog 42 'Installation des fichiers'; foreach ($cb in @($sel | Where-Object { $_.kind -eq 'chromium' })) { $dd = & $dirOf $cb; Expand-Pkg $zc $dd; Say ($cb.name + ' : fichiers installes dans ' + $dd) } }
+    if ($needFirefox)  { Prog 44 'Telechargement (Firefox)'; Say 'Telechargement du paquet Firefox...'; Get-File "$Base/extension/uca-extension-firefox.zip?t=$stamp" $zf 44 70; if (-not (Test-PackageSignature $zf "$Base/extension/uca-extension-firefox.zip.sig?t=$stamp")) { throw "Paquet refuse : il n'a pas la signature du projet." }; Prog 72 'Installation des fichiers'; Expand-Pkg $zf $dirF; Say ('Fichiers installes dans ' + $dirF) }
     # dossier memorise pour maj-extension.bat
     if ($needChromium) { $cfg = $(if ($env:MYUCA_CFGDIR) { $env:MYUCA_CFGDIR } else { Join-Path $env:LOCALAPPDATA 'MyUCA' }); New-Item -ItemType Directory -Path $cfg -Force | Out-Null; Set-Content -Path (Join-Path $cfg 'dossier-extension.txt') -Value (& $dirOf (@($sel | Where-Object { $_.kind -eq 'chromium' })[0])) -Encoding ASCII }
 

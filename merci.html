@@ -100,6 +100,8 @@
   });
   ba.addEventListener('click', function () { window.postMessage({ source: 'uca-site', type: 'UCA_OPEN_AGENDA' }, targetOrigin); });
   document.getElementById('nVer').textContent = wantVer || '—';
+  // Sans numéro dans l'adresse (ancien installateur, lien direct) : on affiche la dernière version publiée plutôt qu'un tiret.
+  if (!wantVer) fetch('https://raw.githubusercontent.com/kiricoucou/uca-extension/main/manifest.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) { if (m && /^[0-9.]+$/.test(m.version || '')) document.getElementById('nVer').textContent = m.version; }).catch(function () {});
   function show(id, n, el) { if (typeof n === 'number' && n > 0) { document.getElementById(el).textContent = n.toLocaleString('fr-FR'); document.getElementById(id).hidden = false; } }
   fetch('stats.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (s) {
     show('stUsers', s.users, 'nUsers'); show('stLive', s.online, 'nLive');

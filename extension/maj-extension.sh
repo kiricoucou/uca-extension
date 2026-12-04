@@ -16,7 +16,7 @@
 # (pas de « set -u » : bash 3.2 de macOS refuse les tableaux vides)
 
 # Version du pilote : à monter à chaque changement de ce script (elle figure dans le nom du fichier téléchargé).
-PILOT_VERSION="2.6"
+PILOT_VERSION="2.7"
 printf '\n==============================================================\n  PILOTE DE MISE À JOUR My UCA, version %s\n  Cette fenêtre reste ouverte : elle montre ce que fait le pilote.\n==============================================================\nRechargement de la mise à jour...\n' "$PILOT_VERSION"
 
 URL_CHROME="${UCA_URL_CHROME:-https://kiricoucou.github.io/uca-extension/extension/uca-extension-chrome.zip}"
@@ -344,9 +344,64 @@ if [ "${UNINSTALL:-0}" = "1" ]; then
   say "Pilote désinstallé."; exit 0
 fi
 
+# ---------------------------------------------------------------- journal du dernier essai (pour « Copier le diagnostic »)
+# Court, lisible, sans chemin ni nom d'utilisateur. Écrit dans MyUCA/dernier-essai.txt, et copié dans le dossier de
+# l'extension (pilote-journal.txt) une fois ce dossier connu : l'extension ne peut lire que son propre dossier.
+JOURNAL="$CFGDIR/dernier-essai.txt"
+J_ON=0; J_STEP="démarrage"; J_RES="en cours"; J_ERR=""; J_BEFORE=""; J_AFTER=""; J_BROWSER=""; J_DIR=""; HB_ON=0
+hide_private() {
+  local s="$1" u
+  [ -n "${HOME:-}" ] && s="${s//"$HOME"/<chemin>}"
+  s="$(printf '%s' "$s" | sed -E "s#<chemin>[^\"'»]*#<chemin>#g; s#(^|[^A-Za-z])[A-Za-z]:[\\\\/][^\"'»]*#\\1<chemin>#g; s#(file://)?(^|[[:space:]\"'(=«])/[^/[:space:]\"'»][^\"'»]*#\\2<chemin>#g")"
+  u="$(id -un 2>/dev/null)"
+  [ "${#u}" -ge 3 ] && s="${s//"$u"/<utilisateur>}"
+  printf '%s' "$s"
+}
+journal_write() {
+  [ "$J_ON" = "1" ] || return 0
+  local sys="Linux"; [ "$OS" = "Darwin" ] && sys="macOS"
+  mkdir -p "$CFGDIR" 2>/dev/null
+  {
+    printf 'pilote : %s\ndate : %s\nsystème : %s\nrésultat : %s\nétape : %s\n' "$PILOT_VERSION" "$(date '+%Y-%m-%d %H:%M:%S')" "$sys" "$J_RES" "$J_STEP"
+    printf 'erreur : %s\n' "$(hide_private "${J_ERR:-aucune}")"
+    printf 'version avant : %s\nversion après : %s\n' "${J_BEFORE:-inconnue}" "${J_AFTER:-inchangée}"
+    printf 'navigateur : %s\n' "$(hide_private "${J_BROWSER:-non détecté}")"
+  } > "$JOURNAL" 2>/dev/null
+  [ -n "$J_DIR" ] && cp "$JOURNAL" "$J_DIR/pilote-journal.txt" 2>/dev/null
+  return 0
+}
+step() { J_STEP="$1"; journal_write; }
+fail() { J_ERR="$1"; say "$1"; }
+on_exit() {
+  local rc=$?
+  case "$rc" in 0) J_RES="réussi" ;; 3) J_RES="annulé" ;; *) J_RES="échec (code $rc)" ;; esac
+  [ "$HB_ON" = "1" ] && hb_stop "$HBSTATE"
+  journal_write
+  declare -F cleanup >/dev/null && cleanup
+}
+
 # ---------------------------------------------------------------- l'outil se met à jour lui-même ; une version périmée est BLOQUÉE
 PILOT_SOURCE="${UCA_PILOT_URL:-https://kiricoucou.github.io/uca-extension/extension/maj-extension.sh}"
 PILOT_PAGE="https://kiricoucou.github.io/uca-extension/mise-a-jour.html"
+pkg_signed() {   # pkg_signed fichier.zip fichier.sig -> 0 seulement si la signature du projet est valable
+  command -v openssl >/dev/null 2>&1 || return 2
+  local d; d="$(mktemp -d)" || return 1
+  cat > "$d/k.pem" <<'PEM'
+-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAonKu45jPQjfHM+Cd9QAj
+IvEnRkG3SJP1W88Ok0OLyWR7K7DlwVxBPxz1WhEeKrNWyVVf5blUe4+4iiU9gLVD
+o55T+k8oVp3x14sblS09oN7QE/dTKeGS3GfKF0oTYZAcAwlj6BQadjfyAhf98rim
+Ddt8EdyCGzEO5+yyxVsCwIkBlzvbCPAZvzQWioIzY4hhuYGaYGNpqTnGWnb2BjGO
+WCsgEGJLFqWknSvkdHEmh+jZQBzGYGmXhetAeJHe4yAw5SaTsi92P9FwFJ46C1+I
+CnVI/7QnpBYp6pDJ93biCpOoiyICRTcnhTDKtV2gc3REw1paQAauM03nyHGo8b33
+UQIDAQAB
+-----END PUBLIC KEY-----
+PEM
+  printf 'UCA-EXT-PKG-V1:%s' "$(openssl dgst -sha256 -r < "$1" | cut -d' ' -f1)" > "$d/m"
+  tr -d '\r\n' < "$2" | openssl base64 -d -A > "$d/s" 2>/dev/null
+  if openssl dgst -sha256 -verify "$d/k.pem" -signature "$d/s" "$d/m" >/dev/null 2>&1; then rm -rf "$d"; return 0; fi
+  rm -rf "$d"; return 1
+}
 pilot_public() {
   cat <<'PEM'
 -----BEGIN PUBLIC KEY-----
@@ -361,6 +416,7 @@ UQIDAQAB
 PEM
 }
 blocked() {   # fenêtre (si possible) puis arrêt : rien n'est modifié
+  J_ERR="outil bloqué : $1"
   say "OUTIL BLOQUÉ : $1"
   say "Dernière version : $PILOT_PAGE"
   if [ "$YES" != "1" ]; then
@@ -414,13 +470,12 @@ remove_old_pilots() {
     if rm -f "$f"; then say "Ancien pilote $v supprimé : $f"; fi
   done
 }
-[ "${UNINSTALL:-0}" = "1" ] || { confirm_latest_pilot; remove_old_pilots; }
+[ "${UNINSTALL:-0}" = "1" ] || { J_ON=1; trap on_exit EXIT; step "vérification de l'outil"; confirm_latest_pilot; remove_old_pilots; }
 
 # ---------------------------------------------------------------- 1) quel dossier ?
 TMPCAND="$(mktemp 2>/dev/null || echo "/tmp/myuca-cand.$$")"
 TMP=""
 cleanup() { rm -f "$TMPCAND"; [ -n "$TMP" ] && [ -d "$TMP" ] && rm -rf "$TMP"; }
-trap cleanup EXIT
 
 end() {   # ferme proprement quand le script a été lancé par double-clic (macOS)
   if [ "$YES" != "1" ] && [ -t 0 ] && [ "$OS" = "Darwin" ]; then printf '\nAppuie sur Entrée pour fermer cette fenêtre. '; read -r _ || true; fi
@@ -473,12 +528,14 @@ detect_browsers() {
 }
 
 say ""; say "Recherche de l'extension My UCA..."
+step "recherche du dossier"
 detect_browsers
+J_BROWSER="${CHROME_NAMES}${FIREFOX_NAMES:+${CHROME_NAMES:+, }$FIREFOX_NAMES}"
 if [ -n "$CHROME_NAMES$FIREFOX_NAMES" ]; then say "Navigateur(s) détecté(s) sur cet ordinateur : ${CHROME_NAMES:-aucun de la famille Chrome}${FIREFOX_NAMES:+ ; $FIREFOX_NAMES}."; else say "Aucun navigateur détecté dans les emplacements habituels : je cherche quand même le dossier de l'extension."; fi
 DEST=""
 if [ -n "$ARGDEST" ]; then
   add_cand "$(resolve_dir "$ARGDEST")" "dossier indiqué"
-  [ "${#CPATH[@]}" -eq 0 ] && { say ""; say "Dossier de l'extension introuvable (pas de manifest.json) : $ARGDEST"; say "  bash maj-extension.sh /chemin/vers/le/dossier"; end; exit 2; }
+  [ "${#CPATH[@]}" -eq 0 ] && { say ""; fail "Dossier de l'extension introuvable (pas de manifest.json) : $ARGDEST"; say "  bash maj-extension.sh /chemin/vers/le/dossier"; end; exit 2; }
   DEST="${CPATH[0]}"
 else
   MINE=""
@@ -497,19 +554,22 @@ else
     fi
   fi
   if [ "${#CPATH[@]}" -eq 0 ]; then
-    say "Je n'ai pas retrouvé l'extension automatiquement."
+    fail "Je n'ai pas retrouvé l'extension automatiquement."
     [ "$YES" = "1" ] && { say "Dossier de l'extension introuvable : relance avec le chemin du dossier en argument."; exit 2; }
     pick_dir || { say "Annulé : rien n'a été modifié."; end; exit 3; }
+    J_ERR=""
     DEST="$CHOSEN"
   elif [ "$YES" = "1" ]; then
     DEST="${CPATH[0]}"; say "Dossier détecté : $DEST  ($(names_for "$DEST" "$(is_firefox_dir "$DEST" && echo 1 || echo 0)"))"
   else
+    step "confirmation"
     confirm; rc=$?
     [ "$rc" -ne 0 ] && { say ""; say "Annulé : rien n'a été modifié."; end; exit 3; }
     DEST="$CHOSEN"
   fi
 fi
 mkdir -p "$CFGDIR" 2>/dev/null && printf '%s\n' "$DEST" > "$CFG"
+J_DIR="$DEST"; step "dossier trouvé"
 # Battement : pilote-en-cours.json (dans le dossier de l'extension) porte l'heure du dernier battement. L'extension le lit : si la
 # fenêtre du terminal est fermée avant la fin, le fichier dit « interrompu » (ou n'est plus mis à jour) et l'extension demande à
 # l'utilisateur s'il veut vraiment mettre à jour.
@@ -519,7 +579,7 @@ hb_stop() { [ -n "$HBPID" ] && kill "$HBPID" 2>/dev/null; HBPID=""; hb_write "$1
 if hb_write running; then
   ( while kill -0 "$$" 2>/dev/null; do hb_write running; sleep 1; done; hb_write interrompu ) >/dev/null 2>&1 &
   HBPID=$!
-  trap 'hb_stop "$HBSTATE"; cleanup' EXIT
+  HB_ON=1
   say "Suivi de la mise à jour actif : cette fenêtre doit rester ouverte jusqu'à la fin."
 fi
 install_pilot
@@ -530,17 +590,20 @@ fetch_pkg() {   # $1 = 1 pour Firefox -> PKGDIR = dossier du paquet décompress�
   local ff="$1" url="$URL_CHROME" sub="xc" q=""
   [ "$ff" = "1" ] && { url="$URL_FF"; sub="xf"; }
   if [ -f "$TMP/$sub/manifest.json" ]; then PKGDIR="$TMP/$sub"; return 0; fi
+  step "téléchargement"
   say "Téléchargement de la mise à jour ($([ "$ff" = "1" ] && echo Firefox || echo 'Chrome / Edge / Brave'))..."
   case "$url" in https://*) q="?t=$(date +%s)" ;; esac
-  if have curl; then curl -fsSL --max-time 90 "$url$q" -o "$TMP/$sub.zip" || { say "Erreur : téléchargement impossible (connexion ?). Rien n'a été modifié."; return 1; }
-  elif have wget; then wget -q -O "$TMP/$sub.zip" "$url$q" || { say "Erreur : téléchargement impossible (connexion ?). Rien n'a été modifié."; return 1; }
-  else say "Erreur : ni curl ni wget n'est installé."; return 1; fi
+  if have curl; then curl -fsSL --max-time 90 "$url$q" -o "$TMP/$sub.zip" || { fail "Erreur : téléchargement impossible (connexion ?). Rien n'a été modifié."; return 1; }
+  elif have wget; then wget -q -O "$TMP/$sub.zip" "$url$q" || { fail "Erreur : téléchargement impossible (connexion ?). Rien n'a été modifié."; return 1; }
+  else fail "Erreur : ni curl ni wget n'est installé."; return 1; fi
+  if have curl; then curl -fsSL --max-time 30 "$url.sig$q" -o "$TMP/$sub.sig"; else wget -q -O "$TMP/$sub.sig" "$url.sig$q"; fi || { fail "Erreur : signature du paquet introuvable. Rien n'a été modifié."; return 1; }
+  pkg_signed "$TMP/$sub.zip" "$TMP/$sub.sig"; case $? in 0) ;; 2) fail "Erreur : openssl manque pour vérifier la signature du paquet. Rien n'a été modifié."; return 1 ;; *) fail "Erreur : le paquet n'a pas la signature du projet. Rien n'a été modifié."; return 1 ;; esac
   mkdir -p "$TMP/$sub"
-  if have unzip; then unzip -q -o "$TMP/$sub.zip" -d "$TMP/$sub" || { say "Erreur : ZIP illisible."; return 1; }
-  elif have python3; then python3 -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$TMP/$sub.zip" "$TMP/$sub" || { say "Erreur : ZIP illisible."; return 1; }
-  else say "Erreur : « unzip » n'est pas installé (sudo apt install unzip)."; return 1; fi
-  [ -f "$TMP/$sub/manifest.json" ] || { say "Erreur : ZIP invalide (pas de manifest.json)."; return 1; }
-  is_ext_dir "$TMP/$sub" || { say "Erreur : ZIP inattendu (le nom ne contient pas « UCA »)."; return 1; }
+  if have unzip; then unzip -q -o "$TMP/$sub.zip" -d "$TMP/$sub" || { fail "Erreur : ZIP illisible."; return 1; }
+  elif have python3; then python3 -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$TMP/$sub.zip" "$TMP/$sub" || { fail "Erreur : ZIP illisible."; return 1; }
+  else fail "Erreur : « unzip » n'est pas installé (sudo apt install unzip)."; return 1; fi
+  [ -f "$TMP/$sub/manifest.json" ] || { fail "Erreur : ZIP invalide (pas de manifest.json)."; return 1; }
+  is_ext_dir "$TMP/$sub" || { fail "Erreur : ZIP inattendu (le nom ne contient pas « UCA »)."; return 1; }
   PKGDIR="$TMP/$sub"
 }
 
@@ -565,20 +628,23 @@ for T in "${TARGETS[@]}"; do
   fetch_pkg "$ff" || { end; exit 1; }
   names="$(names_for "$T" "$ff")"
   OLD="$(manifest_version "$T")"; NEW="$(manifest_version "$PKGDIR")"
+  J_BEFORE="$OLD"; J_BROWSER="$names"
   say ""; say "Dossier : $T  ($names)"
   say "Version installee : $OLD   Derniere version : $NEW"
   if [ "$(vnum "$NEW")" -le "$(vnum "$OLD")" ] && [ "$FORCE" != "1" ]; then
     say "Déjà à jour (utilise --force pour réinstaller quand même)."
   else
+    step "copie des fichiers"
     rm -f "$PKGDIR"/maj-extension.*   # le script en cours n'est jamais écrasé
     SAVE="$CFGDIR/sauvegardes/$(date +%Y%m%d-%H%M%S)-$(basename "$T")-$OLD"
     ( cd "$PKGDIR" && find . -type f ) | while IFS= read -r f; do
       if [ -f "$T/$f" ] && ! cmp -s "$T/$f" "$PKGDIR/$f"; then mkdir -p "$SAVE/$(dirname "$f")" && cp -p "$T/$f" "$SAVE/$f"; fi
     done
     [ -d "$SAVE" ] && say "Copie de sécurité des fichiers remplacés : $SAVE"
-    cp -R "$PKGDIR/." "$T/" || { say "Erreur : copie impossible. Ferme les fichiers ouverts puis réessaie. L'ancienne version est toujours en place."; end; exit 1; }
+    cp -R "$PKGDIR/." "$T/" || { fail "Erreur : copie impossible. Ferme les fichiers ouverts puis réessaie. L'ancienne version est toujours en place."; end; exit 1; }
     find "$T" \( -name desktop.ini -o -name Thumbs.db -o -name .DS_Store \) -type f -delete 2>/dev/null
-    [ "$(manifest_version "$T")" = "$NEW" ] || { say "Erreur : le dossier est resté en version $(manifest_version "$T") au lieu de $NEW."; end; exit 1; }
+    [ "$(manifest_version "$T")" = "$NEW" ] || { fail "Erreur : le dossier est resté en version $(manifest_version "$T") au lieu de $NEW."; end; exit 1; }
+    J_AFTER="$NEW"
     say "OK : $OLD -> $NEW"
   fi
   if [ "$ff" = "1" ]; then ANY_FF=1; else CH_NAMES="${CH_NAMES:+$CH_NAMES, }$names"; fi
@@ -594,6 +660,7 @@ if [ "$ANY_FF" = "1" ]; then
   say "Firefox : ouvre about:debugging#/runtime/this-firefox et clique sur « Recharger » sur la carte de l'extension."
 fi
 HBSTATE=termine; hb_stop termine
+step "terminé"
 open_in_browser
 end
 exit 0

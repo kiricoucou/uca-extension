@@ -97,7 +97,7 @@ function notifications() {
   Object.entries(data.uca_notes_seen || {}).forEach(([k, v]) => {
     if (!v || !v.at || Date.now() - v.at > keepMs) return;
     const label = String(k).split(/[|:]/).map((x) => x.trim()).filter(Boolean).slice(-2).join(" · ");
-    out.push({ id: "note:" + k + ":" + v.note, type: "note", title: "Nouvelle note" + (label ? " : " + label : ""), text: v.note != null ? String(v.note) : "", at: v.at });
+    out.push({ id: "note:" + k + ":" + v.note, type: "note", title: "Nouvelle note" + (label ? " : " + label : ""), text: v.note != null ? String(v.note).replace(/(\d)\.(\d)/g, "$1,$2") : "", at: v.at });   // 10.5 -> 10,5 (écriture française)
   });
   // Annonces et actualités officielles diffusées depuis GitHub.
   (data.uca_annonces || []).forEach((a) => {

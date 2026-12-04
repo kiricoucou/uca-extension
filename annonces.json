@@ -83,9 +83,9 @@
       },
       "contenu": {
         "badge": "Personnalisation",
-        "titre": "5 designs uniques pour votre emploi du temps",
-        "sous_titre": "Anime, Carnet, Lumen, Professionnel ou Studio.",
-        "corps_html": "<p>Saviez-vous que vous pouvez changer le thème visuel de l'emploi du temps à tout moment ? Rendez-vous dans les paramètres pour choisir le design qui vous correspond le mieux.</p>",
+        "titre": "6 designs pour ton emploi du temps",
+        "sous_titre": "Animé, Carnet, Lumen, Professionnel, Quai ou Studio.",
+        "corps_html": "<p>Tu peux changer l'apparence de ton emploi du temps à tout moment : touche le bouton « Design » de l'agenda et choisis celui qui te plaît le plus.</p>",
         "media": {
           "type": "icon",
           "valeur": "🎨"

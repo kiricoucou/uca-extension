@@ -111,7 +111,7 @@ def main():
             pg.click("#syncBtn"); pg.wait_for_timeout(1200)
             check("Synchroniser mène à la page « Synchroniser » (extension, APK, application de bureau, import, simulation)", pg.url.endswith("app/synchroniser.html") and all(k in pg.inner_text("main") for k in ("extension", "Android", "Windows", "simulation")), pg.url)
             links = pg.eval_on_selector_all("a.opt", "els => els.map(a => a.getAttribute('href'))")
-            check("liens : extension, APK, application de bureau, import", links == ["../extension/", "../telecharger/", "../appli.html", "import.html"], str(links))
+            check("liens : extension, APK, application de bureau, import", links == ["../extension/", "../telecharger/", "../bureau.html", "import.html"], str(links))
             check("« Créer une simulation » ouvre l'assistant, et prévient que les données actuelles sont mises de côté", pg.get_attribute("#createBtn", "href") == "simulation.html" and pg.locator("#stashWarn:not(.hidden)").count() == 1)
             pg.goto(base + "app/simulation.html"); pg.wait_for_timeout(500)
             pg.click("#next1"); pg.click("#go"); pg.wait_for_url("**/choose.html?tab=1", timeout=20000); pg.wait_for_timeout(1000)

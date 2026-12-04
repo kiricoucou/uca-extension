@@ -138,8 +138,8 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
   .bottom-nav button.active { background: color-mix(in srgb, var(--accent2) 16%, transparent); }
   .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; align-items: start; }
   .grid2 > div > :first-child { margin-top: 4px; }
-  .btn { width: auto; min-width: 220px; margin-right: 10px; }
-  .btn + .btn { margin-top: 0; }
+  .btn { width: auto; min-width: 220px; margin-right: 10px; margin-top: 10px; }   /* même marge partout : alignés en ligne, espacés quand ils passent à la ligne */
+  .btn + .btn { margin-top: 10px; }
   .card .btn { margin-top: 10px; }
   .lieu-map { height: 520px; }
   .sheet { max-width: 480px; left: 50%; right: auto; bottom: auto; top: 50%; transform: translate(-50%, -50%); border-radius: 18px; border: 1px solid var(--border); width: 100%; }

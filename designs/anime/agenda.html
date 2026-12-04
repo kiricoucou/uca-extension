@@ -48,14 +48,14 @@ main{flex:1;position:relative;overflow:hidden;}
 .view{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .2s ease;}
 .view.active{opacity:1;pointer-events:auto;}
 #monthView{padding:16px;overflow:auto;}
-.month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:100%;}
+.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;height:100%;}
 .weekday-head{text-align:center;font-size:12px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.04em;padding-bottom:4px;}
 .month-cell{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 6px 8px;display:flex;flex-direction:column;gap:4px;min-height:90px;}
 .month-cell.other-month{opacity:.4;}
 .month-cell.today{border-color:var(--accent);background:var(--accent-light);box-shadow:0 0 0 2px var(--accent);}
 .month-daynum{font-size:12.5px;font-weight:700;color:var(--text-dim);}
 .month-cell.today .month-daynum{color:var(--accent);}
-.month-pill{font-size:10.5px;padding:2px 6px;border-radius:6px;color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;}
+.month-pill{flex-shrink:0;font-size:10.5px;padding:2px 6px;border-radius:6px;color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;}
 .grid-view{flex:1;display:flex;flex-direction:column;overflow:hidden;}
 .grid-headrow{display:flex;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0;}
 .grid-timegutter-head{width:52px;flex-shrink:0;}

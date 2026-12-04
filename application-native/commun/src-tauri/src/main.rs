@@ -52,16 +52,23 @@ fn main() {
         .setup(|app| {
             let handle = app.handle().clone();
             let backup_json = backup::load_backup(handle.clone());
+            // Gardée telle quelle, en texte : core/env.js attend une chaîne JSON (comme UcaBridge.loadBackup sur Android)
+            // et la lit lui-même ; un objet déjà décodé y serait refusé et la garde ne serait jamais restaurée.
             let backup_literal = match backup_json {
-                Some(s) => format!("JSON.parse({})", serde_json::to_string(&s).unwrap()),
+                Some(s) => serde_json::to_string(&s).unwrap(),
                 None => "null".to_string(),
             };
-            let init_script = format!("window.__ucaBackupCache = {backup_literal};\n{BRIDGE_JS}");
+            // Injecté dans tous les cadres (l'agenda s'affiche dans un cadre de app/shell.html), mais seulement dans les pages
+            // de l'application elle-même : un cadre d'une autre origine ne reçoit ni le pont ni la garde des données.
+            // Origine des pages de l'app : http(s)://tauri.localhost (Windows), tauri://localhost (Linux, macOS).
+            let init_script = format!(
+                "if (/^(https?:\\/\\/tauri\\.localhost|tauri:\\/\\/localhost)$/.test(window.location.origin)) {{\nwindow.__ucaBackupCache = {backup_literal};\n{BRIDGE_JS}\n}}"
+            );
 
             // Fenêtre créée ici (et pas déclarée dans tauri.conf.json) : c'est le seul moyen d'y
             // ajouter le script d'initialisation (le pont window.AndroidUCA) avant que la page
-            // ne s'exécute, pour les deux cadres (la page principale ET l'iframe de l'agenda —
-            // WebView2 injecte un initialization_script dans toutes les frames, par défaut).
+            // ne s'exécute, pour les deux cadres (la page principale ET l'iframe de l'agenda).
+            // initialization_script seul ne vise que la page principale sous Linux et macOS : d'où « for_all_frames ».
             let handle_for_links = handle.clone();
             let handle_for_nav = handle.clone();
             let handle_for_dl = handle.clone();
@@ -70,7 +77,7 @@ fn main() {
                 .inner_size(1280.0, 860.0)
                 .min_inner_size(760.0, 560.0)
                 .visible(true)
-                .initialization_script(init_script.as_str())
+                .initialization_script_for_all_frames(init_script.as_str())
                 .on_new_window(move |url, _| {
                     // Lien externe (target="_blank", window.open) : navigateur par défaut, jamais une nouvelle fenêtre.
                     if session::is_allowed_external(url.as_str()) {

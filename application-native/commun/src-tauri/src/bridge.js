@@ -22,7 +22,26 @@
   }
 
   if (window.AndroidUCA) return;   // déjà injecté (une autre frame, ou un rechargement)
-  const invoke = (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
+  // Dans l'iframe de l'agenda (app/shell.html), un appel IPC lancé par le cadre n'obtient jamais de réponse : on passe
+  // par le pont de la page principale (même origine ; inaccessible, donc ignoré, si le cadre venait d'ailleurs).
+  const topInvoke = () => {
+    try {
+      if (window.top !== window && window.top.__TAURI__ && window.top.__TAURI__.core) return window.top.__TAURI__.core.invoke;
+    } catch (_) { /* cadre d'une autre origine : pas d'accès */ }
+    return null;
+  };
+  // Les résultats (synchro, Moodle, déconnexion) reviennent au cadre qui a fait la demande : c'est lui qui attend la
+  // réponse (bouton Synchroniser grisé, recherche Moodle en cours). Voir window.__ucaDeliver plus bas.
+  const rememberRequester = (cmd) => {
+    if (!/^request_/.test(cmd)) return;
+    try { window.top.__ucaReplyTo = window; } catch (_) { /* autre origine */ }
+  };
+  const invoke = (cmd, args) => {
+    rememberRequester(cmd);
+    return (topInvoke() || window.__TAURI__.core.invoke)(cmd, args);
+  };
+  // Poste un message depuis CE cadre : core/env.js n'accepte que les messages dont la source est sa propre fenêtre.
+  window.__ucaPost = (msg) => { window.postMessage(msg, "*"); };
 
   window.AndroidUCA = {
     // ---- Garde des données (UserBackup.kt côté Android) ----
@@ -30,7 +49,7 @@
     // window.__ucaBackupCache est injecté par Rust AVANT ce script (valeur lue sur disque de façon
     // synchrone à l'ouverture de la fenêtre) : pas d'appel asynchrone possible ici, core/env.js
     // lit la garde des données tout de suite, à l'exécution de son tout premier script.
-    loadBackup: () => window.__ucaBackupCache || null,
+    loadBackup: () => (typeof window.__ucaBackupCache === "string" ? window.__ucaBackupCache : null),
 
     // ---- Emploi du temps / notes / absences (UcaSync.kt côté Android) ----
     requestSync: (mode) => { invoke("request_sync", { mode: mode || "resync" }).catch((e) => {
@@ -68,19 +87,18 @@
 
   // Résultats envoyés par le Rust (synchro Odin, notes Moodle...) : toujours un
   // window.postMessage({ source: "uca-extension", ... }), jamais une donnée exécutée.
-  // Transmis à la fenêtre courante ET à ses iframes (ex: agendaFrame dans app/shell.html).
+  // Le Rust l'appelle dans la page principale ; le message est posté par le cadre qui a fait la dernière demande
+  // (l'agenda dans app/shell.html, par exemple), une seule fois, pour qu'il ne soit pas traité deux fois.
   window.__ucaDeliver = (payload) => {
     try {
       const msg = Object.assign({ source: "uca-extension" }, payload);
-      try { window.postMessage(msg, "*"); } catch (_) {}
+      let target = window;
       try {
-        const frames = document.querySelectorAll("iframe");
-        for (let i = 0; i < frames.length; i++) {
-          try {
-            if (frames[i].contentWindow) frames[i].contentWindow.postMessage(msg, "*");
-          } catch (_) {}
-        }
-      } catch (_) {}
+        const w = window.__ucaReplyTo;
+        const attached = w && w !== window && Array.prototype.some.call(document.querySelectorAll("iframe"), (f) => f.contentWindow === w);
+        if (attached && typeof w.__ucaPost === "function") target = w;
+      } catch (_) { target = window; }
+      try { target.__ucaPost(msg); } catch (_) { window.postMessage(msg, "*"); }
     } catch (e) {}
   };
 })();

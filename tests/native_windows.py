@@ -73,15 +73,20 @@ def main():
     proc = subprocess.Popen([str(EXE)], env=env)
     try:
         with sync_playwright() as p:
-            br = None
-            for _ in range(60):
+            # Branché trop tôt, le protocole de débogage ne montre que la page vide de départ et ne voit jamais arriver la
+            # page de l'app : on se rebranche jusqu'à la voir.
+            br, pg = None, None
+            end = time.time() + 40
+            while time.time() < end and not pg:
                 try:
-                    br = p.chromium.connect_over_cdp(f"http://127.0.0.1:{PORT}"); break
+                    br = p.chromium.connect_over_cdp(f"http://127.0.0.1:{PORT}")
                 except Exception:
-                    time.sleep(0.5)
+                    br = None; time.sleep(0.5); continue
+                pg = wait_main(br, timeout=4)
+                if not pg:
+                    br.close()
             if not br:
                 check("l'application démarre et expose son port de test", False); return
-            pg = wait_main(br)
             check("la fenêtre principale s'ouvre", pg is not None)
             if not pg:
                 return

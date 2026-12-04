@@ -61,6 +61,25 @@ async fn search(app: &AppHandle, _manual: bool, gen: u64) -> serde_json::Value {
             continue;
         }
 
+        // Domaine introuvable (ex. moodle2027 avant son ouverture) : le chargement « réussit » sur la page d'erreur du
+        // moteur, à la même adresse. On vérifie que la page est vraiment Moodle avant d'y déposer le code de lecture,
+        // sinon la recherche attendrait jusqu'à 10 minutes à 0 %. Une page d'erreur ne répond pas (pas de pont).
+        let probe_js = r#"
+(function(){
+  try {
+    var fn = (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke)
+      || (window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke);
+    var moodle = (typeof M !== 'undefined' && M && M.cfg && M.cfg.wwwroot) || (document.body && /^page-/.test(document.body.id || ''));
+    if (fn) { fn('scrape_result', { value: moodle ? 'moodle' : 'autre' }).catch(function(){}); }
+  } catch(e) {}
+})();
+"#;
+        let probe = worker::eval_and_wait(app, &win, probe_js, Duration::from_secs(8)).await;
+        if probe.as_deref() != Some("moodle") {
+            crate::state::dlog(&format!("moodle : {host} n'est pas une page Moodle ({probe:?}), année suivante"));
+            continue;
+        }
+
         // Page Moodle atteinte : on y dépose le code de lecture (checkpoint compris), puis on
         // attend qu'il ait terminé (window.__ucaMoodleJob.result), en suivant sa progression.
         let resume = if checkpoint.is_empty() { "null".to_string() } else { checkpoint.clone() };

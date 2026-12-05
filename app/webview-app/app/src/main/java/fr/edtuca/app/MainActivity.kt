@@ -191,7 +191,11 @@ class MainActivity : AppCompatActivity() {
      * Interroge GitHub pour détecter si une nouvelle version a été pushée sur main.
      */
     fun checkGithubUpdate(onChecked: ((Boolean) -> Unit)? = null) {
-        GithubUpdateManager.checkForUpdate(this) { updateInfo ->
+        // Version de TEST (.qa) seulement : « adb shell am start -n fr.edtuca.app.qa/fr.edtuca.app.MainActivity --es uca_pretend_apk 1.4.37:27 »
+        // affiche l'écran de mise à jour avec le vrai version.json, comme sur un téléphone resté en 1.4.37. Ignoré par la vraie app.
+        val pretend = intent?.getStringExtra("uca_pretend_apk")?.split(":")?.takeIf { packageName.endsWith(".qa") && it.size == 2 }
+            ?.let { (n, c) -> c.toIntOrNull()?.let { n to it } }
+        GithubUpdateManager.checkForUpdate(this, pretend) { updateInfo ->
             if (updateInfo != null && updateInfo.isUpdateAvailable) {
                 showBlockingUpdateScreen(updateInfo)
                 onChecked?.invoke(true)
@@ -199,6 +203,15 @@ class MainActivity : AppCompatActivity() {
                 onChecked?.invoke(false)
             }
         }
+    }
+
+    /** « 2026-12-04T08:10:00Z » -> « 4 décembre 2026 » ; une date déjà lisible (ex. « 25/10/2026 ») est gardée telle quelle. */
+    private fun readableDate(raw: String): String {
+        val m = Regex("^(\\d{4})-(\\d{2})-(\\d{2})").find(raw) ?: return raw
+        val mois = listOf("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre")
+        val (y, mo, d) = m.destructured
+        val idx = mo.toInt() - 1
+        return if (idx in 0..11) "${d.toInt()} ${mois[idx]} $y" else raw
     }
 
     /**
@@ -211,8 +224,11 @@ class MainActivity : AppCompatActivity() {
         updateBlockerOverlay.visibility = View.VISIBLE
 
         txtVersionsComparison.text = "Version installée : v${updateInfo.currentVersion} ➔ Nouvelle : v${updateInfo.latestVersion}"
-        txtCommitDetails.text = "Branche : ${updateInfo.branch} · Commit : ${updateInfo.commitSha}"
-        txtPublishedDate.text = "Publication GitHub : ${updateInfo.publishedAt}"
+        // « Commit : main » ne dit rien à personne : la ligne n'apparaît que si version.json donne un vrai commit.
+        val realCommit = updateInfo.commitSha.matches(Regex("[0-9a-f]{7}"))
+        txtCommitDetails.text = "Commit ${updateInfo.commitSha}"
+        txtCommitDetails.visibility = if (realCommit) View.VISIBLE else View.GONE
+        txtPublishedDate.text = "Publiée le ${readableDate(updateInfo.publishedAt)}"
         txtChangelog.text = formatChangelog(updateInfo.changelog)
         showSessionBanner(false)   // d'abord la mise à jour, ensuite la reconnexion
 
@@ -221,11 +237,11 @@ class MainActivity : AppCompatActivity() {
 
         if (updateInfo.isOtaUpdateAvailable && !updateInfo.isNativeApkRequired) {
             // Mode OTA Ultra-Rapide (2 secondes, pas de réinstallation APK)
-            txtUpdateBadge.text = "⚡ MISE À JOUR RAPIDE (OTA - 2 SEC)"
+            txtUpdateBadge.text = "MISE À JOUR RAPIDE"
             txtUpdateBadge.setTextColor(getColor(R.color.accent))
             txtUpdateBadge.setBackgroundResource(R.drawable.bg_card)
-            txtUpdateSubtitle.text = "Nouveau push détecté sur main. L'application va se synchroniser à chaud en 2 secondes directement depuis GitHub, sans réinstaller l'APK."
-            btnForceUpdate.text = "⚡ Mettre à jour en 2 secondes (OTA)"
+            txtUpdateSubtitle.text = "Une mise à jour rapide est disponible : elle s'installe en quelques secondes, sans rien réinstaller."
+            btnForceUpdate.text = "Mettre à jour"
 
             btnForceUpdate.setOnClickListener {
                 layoutDownloadProgress.visibility = View.VISIBLE
@@ -260,11 +276,11 @@ class MainActivity : AppCompatActivity() {
             }
         } else {
             // Mode APK Complet (uniquement si le code natif Android ou le Manifeste a évolué)
-            txtUpdateBadge.text = "📦 MISE À JOUR NATIVE OBLIGATOIRE"
+            txtUpdateBadge.text = "MISE À JOUR OBLIGATOIRE"
             txtUpdateBadge.setTextColor(getColor(R.color.danger))
             txtUpdateBadge.setBackgroundResource(R.drawable.bg_btn_logout)
-            txtUpdateSubtitle.text = "Le socle natif Android a évolué (nouvelle version système ou permissions). L'installation du nouvel APK est nécessaire."
-            btnForceUpdate.text = "📦 Télécharger et installer l'APK"
+            txtUpdateSubtitle.text = "Une nouvelle version de l'application est disponible. Installe-la pour continuer : ton emploi du temps, tes notes et tes réglages sont gardés."
+            btnForceUpdate.text = "Télécharger et installer"
 
             apkInstallPending = false
             btnForceUpdate.setOnClickListener {

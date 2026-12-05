@@ -56,7 +56,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Nouvelle version détectée sur GitHub"
+            android:text="Nouvelle version disponible"
             android:textColor="@color/text"
             android:textStyle="bold"
             android:textSize="20sp"

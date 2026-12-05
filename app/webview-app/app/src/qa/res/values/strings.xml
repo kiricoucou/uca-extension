@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Version de TEST (fr.edtuca.app.qa, jamais publiée) : un nom distinct sur l'écran d'accueil,
+     pour ne pas la confondre avec la vraie application « My UCA » installée à côté. -->
+<resources>
+    <string name="app_name">My UCA (test)</string>
+</resources>

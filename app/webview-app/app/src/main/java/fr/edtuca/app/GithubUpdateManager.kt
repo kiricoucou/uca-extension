@@ -70,9 +70,12 @@ object GithubUpdateManager {
     /**
      * Vérifie en arrière-plan sur GitHub (branche main) si une nouvelle version existe.
      */
-    fun checkForUpdate(context: Context, callback: (UpdateInfo?) -> Unit) {
+    fun checkForUpdate(context: Context, callback: (UpdateInfo?) -> Unit) = checkForUpdate(context, null, callback)
+
+    /** [pretend] (version de TEST .qa uniquement, voir MainActivity) : se faire passer pour un APK plus ancien, avec le vrai version.json. */
+    fun checkForUpdate(context: Context, pretend: Pair<String, Int>?, callback: (UpdateInfo?) -> Unit) {
         val appContext = context.applicationContext
-        val (localVersionName, localVersionCode) = try {
+        val (localVersionName, localVersionCode) = if (pretend != null && appContext.packageName.endsWith(".qa")) pretend else try {
             val pkg = appContext.packageManager.getPackageInfo(appContext.packageName, 0)
             val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 pkg.longVersionCode.toInt()
@@ -108,7 +111,11 @@ object GithubUpdateManager {
                     val body = conn.inputStream.bufferedReader().use { it.readText() }
                     val json = JSONObject(body)
 
-                    val remoteVersion = json.optString("version", localVersionName)
+                    // Version annoncée : celle des pages (bundle_version) quand elle est plus récente que l'APK, car l'APK
+                    // installé reçoit ensuite ces pages (OTA) : la personne voit le même numéro que dans les nouveautés.
+                    val apkVersion = json.optString("version", localVersionName)
+                    val bundleVersion = json.optString("bundle_version", apkVersion)
+                    val remoteVersion = if (compareSemver(bundleVersion, apkVersion) > 0) bundleVersion else apkVersion
                     val remoteVersionCodeRaw = json.optInt("version_code", localVersionCode)
                     // version.json n'est pas signé : un code absurde (ex. 9999) bloquerait l'app pour tous. Écart borné, sinon ignoré.
                     val remoteVersionCode = if (remoteVersionCodeRaw in 0..(localVersionCode + 50)) remoteVersionCodeRaw else localVersionCode

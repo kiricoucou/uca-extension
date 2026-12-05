@@ -11,6 +11,15 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.48.2 — app Android 1.4.45 : vue Mois propre, mise à jour Android plus claire, application de bureau 1.1.2
+
+- **Pourquoi cette version :** dans la vue Mois, le petit texte « +2 autres » d'une journée chargée pouvait passer à la ligne et déborder de la case ; et l'écran de mise à jour de l'application Android affichait des informations techniques (« Commit : main », date brute).
+- **Vue Mois (les 6 designs) :** « +N autres » reste sur une ligne dans sa case, coupé proprement si la colonne est étroite.
+- **Application Android :** l'écran « Mise à jour obligatoire » annonce la bonne version, la date de publication lisible (« Publiée le 4 décembre 2026 ») et dit clairement que tes données sont gardées.
+- **Application de bureau 1.1.2 :** mise à jour obligatoire comme l'extension, premier démarrage qui mène directement à l'application ; « Plus tard » sur l'accueil est retenu aux démarrages suivants.
+- **Droits d'auteur :** © 2026 kiricoucou, mention ajoutée dans l'application et sur le site.
+- **Mise à jour :** obligatoire, comme d'habitude ; tes données sont gardées.
+
 ## 1.48.1 — app Android 1.4.44 : application de bureau 1.1.1, synchro et Moodle réparés
 
 - **Pourquoi cette version :** dans l'application de bureau 1.1.0, l'agenda ne parlait pas au moteur de l'application. « Synchroniser » restait grisé, la recherche des notes Moodle ne se terminait jamais et la copie de tes données n'était pas remise en place au démarrage. Cette version corrige tout ça et aligne l'extension, le site et l'application Android.

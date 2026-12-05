@@ -19,9 +19,22 @@
     "Sécurité : le site ne modifie plus le dossier de l'extension ; pilotes et installateurs vérifient la signature du paquet.",
     "Application Android : un nouvel APK n'est installé que s'il est signé par le projet et plus récent."
   ],
-  "ota_version": "1.4.44",
+  "ota_version": "1.4.45",
   "ota_base_version_code": 32,
   "history": [
+    {
+      "version": "1.48.2",
+      "app": "1.4.45",
+      "title": "vue Mois propre, mise à jour Android plus claire, application de bureau 1.1.2",
+      "items": [
+        "Pourquoi cette version : dans la vue Mois, le petit texte « +2 autres » d'une journée chargée pouvait passer à la ligne et déborder de la case ; et l'écran de mise à jour de…",
+        "Vue Mois (les 6 designs) : « +N autres » reste sur une ligne dans sa case, coupé proprement si la colonne est étroite.",
+        "Application Android : l'écran « Mise à jour obligatoire » annonce la bonne version, la date de publication lisible (« Publiée le 4 décembre 2026 ») et dit clairement que tes données sont…",
+        "Application de bureau 1.1.2 : mise à jour obligatoire comme l'extension, premier démarrage qui mène directement à l'application ; « Plus tard » sur l'accueil est retenu aux démarrages…",
+        "Droits d'auteur : © 2026 kiricoucou, mention ajoutée dans l'application et sur le site.",
+        "Mise à jour : obligatoire, comme d'habitude ; tes données sont gardées."
+      ]
+    },
     {
       "version": "1.48.1",
       "app": "1.4.44",
@@ -108,19 +121,6 @@
         "ENT, Odin et sites extérieurs (application Android) : ouverts dans un navigateur intégré ; pour les autres sites, une question « application ou Chrome ».",
         "Garde des données (application Android) : une copie de tes données est gardée par l'application et remise en place si le stockage de la page est vide ou illisible.",
         "Notes Moodle : « Me connecter à Moodle » s'ouvre dans une fenêtre par-dessus, comme « Synchroniser » ; une recherche incomplète propose « Détail » (cours lus, en échec) et « Ignorer » ;…"
-      ]
-    },
-    {
-      "version": "1.47.5",
-      "app": "1.4.36",
-      "title": "commentaires sur les notes et graphique en grand",
-      "items": [
-        "Commentaires sur les notes : dans le détail d'une note, écris un commentaire personnel. Il reste sur ton appareil (et dans tes sauvegardes ou partages, quand tu les lances). Une icône…",
-        "Détail d'une note : boutons « Retour » et fermer, titre sur une ligne sur ordinateur et bien présenté sur téléphone. Sur Android, le bouton retour ferme la fenêtre au lieu de quitter…",
-        "Graphique en grand : un clic sur le graphique des moyennes l'ouvre en plein écran, avec la date et la moyenne de chaque point, la plus haute, la plus basse, l'actuelle et les mêmes…",
-        "UE cliquables : un appui sur une UE t'amène à sa ligne dans le tableau, désignée par une flèche.",
-        "Coefficients Moodle : boutons − et +, décimales acceptées, et tes coefficients fréquents à un appui (réglables dans les Paramètres).",
-        "Devoirs et Notes côte à côte : sur ordinateur, les deux fenêtres restent ouvertes sans se recouvrir."
       ]
     }
   ]

@@ -36,7 +36,14 @@ chrome.runtime.onMessage.addListener((msg) => {
 
 $("loginBtn").addEventListener("click", login);
 $("tipBtn").addEventListener("click", showTip);
-$("skipBtn").addEventListener("click", () => { try { sessionStorage.setItem("uca_import_skip", "1"); } catch (e) { /* stockage indisponible */ } location.replace("index.html?go=1"); });
+$("skipBtn").addEventListener("click", () => {
+  try {
+    sessionStorage.setItem("uca_import_skip", "1");
+    // Application de bureau : « Plus tard » vaut aussi pour les prochains démarrages (sinon l'accueil revenait à chaque ouverture).
+    if (window.AndroidUCA && window.AndroidUCA.desktop) localStorage.setItem("uca_desk_skip_welcome", "1");
+  } catch (e) { /* stockage indisponible */ }
+  location.replace("index.html?go=1");
+});
 showTip();
 // Mise à jour obligatoire dès l'accueil (avant toute connexion), puis toutes les 15 minutes (app/desklock.js).
 if (window.UCA_DESK_CHECK) { window.UCA_DESK_CHECK(); setInterval(window.UCA_DESK_CHECK, 15 * 60 * 1000); }

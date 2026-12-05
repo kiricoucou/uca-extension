@@ -32,7 +32,7 @@
         "badge": "Projet Étudiant",
         "titre": "Bienvenue sur Emploi du temps UCA",
         "sous_titre": "Synchronisation instantanée, notes Moodle, devoirs et suivi des cours.",
-        "corps_html": "<p>Cette application et extension non-officielle est conçue pour simplifier la vie universitaire des étudiants de l'<strong>Université Clermont Auvergne</strong>.</p><p>Merci à la communauté et à tous les étudiants qui partagent leurs retours et contribuent à faire évoluer le projet au quotidien !</p>",
+        "corps_html": "<p>Cette application et extension non officielle est conçue pour simplifier la vie universitaire des étudiants de l'<strong>Université Clermont Auvergne</strong>.</p><p>Merci à la communauté et à tous les étudiants qui partagent leurs retours et contribuent à faire évoluer le projet au quotidien !</p>",
         "media": {
           "type": "image",
           "url": "https://kiricoucou.github.io/uca-extension/app/icons/icon-512.png",

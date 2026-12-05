@@ -679,7 +679,7 @@ function applyDesign(id) { document.documentElement.dataset.design = id; }
   const designs = await fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json()).catch(() => []);
   await load();
   // Premier lancement sans données : écran d'import, comme l'agenda (core/agenda.js) le fait déjà.
-  if (!(data.uca_events || []).length && !sessionStorage.getItem("uca_import_skip")) { location.replace(DESKTOP ? "bienvenue.html" : "import.html"); return; }
+  if (!(data.uca_events || []).length && !sessionStorage.getItem("uca_import_skip") && !(DESKTOP && localStorage.getItem("uca_desk_skip_welcome"))) { location.replace(DESKTOP ? "bienvenue.html" : "import.html"); return; }
   const d = designs.find((x) => x.id === data.uca_design);
   if (d) designFolder = d.folder;
   applyDesign(d ? d.id : "anime");

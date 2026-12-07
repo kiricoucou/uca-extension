@@ -16,7 +16,7 @@
 # (pas de « set -u » : bash 3.2 de macOS refuse les tableaux vides)
 
 # Version du pilote : à monter à chaque changement de ce script (elle figure dans le nom du fichier téléchargé).
-PILOT_VERSION="2.7"
+PILOT_VERSION="2.8"
 printf '\n==============================================================\n  PILOTE DE MISE À JOUR My UCA, version %s\n  Cette fenêtre reste ouverte : elle montre ce que fait le pilote.\n==============================================================\nRechargement de la mise à jour...\n' "$PILOT_VERSION"
 
 URL_CHROME="${UCA_URL_CHROME:-https://kiricoucou.github.io/uca-extension/extension/uca-extension-chrome.zip}"
@@ -607,6 +607,42 @@ fetch_pkg() {   # $1 = 1 pour Firefox -> PKGDIR = dossier du paquet décompress�
   PKGDIR="$TMP/$sub"
 }
 
+# Mise à jour d'un dossier ($PKGDIR vers $T, sauvegarde dans $SAVE) : tout sauf manifest.json, vérification fichier par
+# fichier avec le paquet signé, puis manifest.json en dernier. Au moindre écart, l'ancienne version est remise.
+pkg_sums() {   # pkg_sums paquet dossier : sommes, lues dans « dossier », de tous les fichiers du paquet
+  (cd "$1" && find . -type f -print0) | (cd "$2" && xargs -0 cksum 2>&1) | LC_ALL=C sort
+}
+update_folder() {
+  local f bad="" added=() man="$PKGDIR.manifest"
+  while IFS= read -r f; do
+    if [ ! -e "$T/$f" ]; then added+=("$f")
+    elif [ -f "$T/$f" ] && ! cmp -s "$T/$f" "$PKGDIR/$f"; then mkdir -p "$SAVE/$(dirname "$f")" && cp -p "$T/$f" "$SAVE/$f" || { fail "Erreur : sauvegarde impossible. Rien n'a été modifié."; return 1; }
+    fi
+  done < <(cd "$PKGDIR" && find . -type f)
+  [ -d "$SAVE" ] && say "Copie de sécurité des fichiers remplacés : $SAVE"
+  # Tout sauf manifest.json (mis de côté le temps de la copie), puis une seule comparaison pour tout le paquet.
+  mv "$PKGDIR/manifest.json" "$man" || { fail "Erreur : paquet illisible. Rien n'a été modifié."; return 1; }
+  if ! cp -Rf "$PKGDIR/." "$T/"; then bad="copie refusée"
+  elif [ "$(pkg_sums "$PKGDIR" "$PKGDIR")" != "$(pkg_sums "$PKGDIR" "$T")" ]; then
+    bad="$(diff <(pkg_sums "$PKGDIR" "$PKGDIR") <(pkg_sums "$PKGDIR" "$T") | sed -n 's/^< [0-9]* [0-9]* \.\///p' | head -n1)"; bad="${bad:-contenu différent}"
+  fi
+  mv "$man" "$PKGDIR/manifest.json"
+  if [ -z "$bad" ]; then
+    cp -f "$PKGDIR/manifest.json" "$T/manifest.json.nouveau" && mv -f "$T/manifest.json.nouveau" "$T/manifest.json" && cmp -s "$PKGDIR/manifest.json" "$T/manifest.json" && return 0
+    bad="manifest.json"
+  fi
+  rm -f "$T/manifest.json.nouveau"
+  for f in "${added[@]}"; do [ -f "$T/$f" ] && rm -f "$T/$f"; done
+  local back=1
+  if [ -d "$SAVE" ]; then
+    while IFS= read -r f; do [ "$f" = "./manifest.json" ] || cp -pf "$SAVE/$f" "$T/$f" || back=0; done < <(cd "$SAVE" && find . -type f)
+    [ -f "$SAVE/manifest.json" ] && { cp -pf "$SAVE/manifest.json" "$T/manifest.json" || back=0; }
+  fi
+  if [ "$back" = "1" ]; then fail "Erreur : fichier mal copié ($bad). L'ancienne version a été remise en place."
+  else fail "Erreur : fichier mal copié ($bad). Retour arrière incomplet : les anciens fichiers sont dans $SAVE"; fi
+  return 1
+}
+
 # cibles : le dossier choisi + les dossiers des autres navigateurs rangés à côté (extension_uca_chrome / _edge / _firefox...)
 TARGETS=("$DEST")
 if [ -z "$ARGDEST" ] && [ -z "$BROWSER" ]; then
@@ -637,11 +673,7 @@ for T in "${TARGETS[@]}"; do
     step "copie des fichiers"
     rm -f "$PKGDIR"/maj-extension.*   # le script en cours n'est jamais écrasé
     SAVE="$CFGDIR/sauvegardes/$(date +%Y%m%d-%H%M%S)-$(basename "$T")-$OLD"
-    ( cd "$PKGDIR" && find . -type f ) | while IFS= read -r f; do
-      if [ -f "$T/$f" ] && ! cmp -s "$T/$f" "$PKGDIR/$f"; then mkdir -p "$SAVE/$(dirname "$f")" && cp -p "$T/$f" "$SAVE/$f"; fi
-    done
-    [ -d "$SAVE" ] && say "Copie de sécurité des fichiers remplacés : $SAVE"
-    cp -R "$PKGDIR/." "$T/" || { fail "Erreur : copie impossible. Ferme les fichiers ouverts puis réessaie. L'ancienne version est toujours en place."; end; exit 1; }
+    update_folder || { end; exit 1; }
     find "$T" \( -name desktop.ini -o -name Thumbs.db -o -name .DS_Store \) -type f -delete 2>/dev/null
     [ "$(manifest_version "$T")" = "$NEW" ] || { fail "Erreur : le dossier est resté en version $(manifest_version "$T") au lieu de $NEW."; end; exit 1; }
     J_AFTER="$NEW"

@@ -106,43 +106,6 @@ function pastNotes(notes) {
   Object.values(out).forEach((l) => l.sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)));
   return out;
 }
-const fold = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-async function openNotebook(subject) {
-  const data = await chrome.storage.local.get([NOTEBOOK, "uca_notes", "uca_events"]);
-  const pages = Object.assign({}, data[NOTEBOOK]), past = pastNotes(data.uca_notes);
-  const names = [...new Set([...(data.uca_events || []).map((e) => e.title), ...Object.keys(pages), ...Object.keys(past), ...(subject ? [subject] : [])])].filter(Boolean).sort((a, b) => a.localeCompare(b, "fr"));
-  const d = dialog("uxNotebook", "Mon cahier de cours");
-  const head = el("div", "ux-head"), close = el("button", "", "✕ Fermer"); close.type = "button"; head.append(el("h2", "", "Mon cahier de cours"), close);
-  const search = el("input"); search.type = "search"; search.id = "uxSearch"; search.placeholder = "Chercher dans les matières et les notes…"; search.setAttribute("aria-label", "Chercher dans le cahier");
-  const cols = el("div", "ux-cols"), list = el("div", "ux-list"), page = el("div");
-  cols.append(list, page); d.box.append(head, search, cols);
-  let current = subject || names.find((n) => pages[n] || past[n]) || names[0] || "", timer = null;
-  const save = () => { clearTimeout(timer); timer = null; chrome.storage.local.set({ [NOTEBOOK]: pages }); };
-  d.onClose = () => { if (timer) save(); };
-  close.addEventListener("click", () => d.close());
-  const showPage = () => {
-    page.innerHTML = "";
-    if (!current) { page.textContent = "Aucune matière pour l'instant : synchronise ton emploi du temps."; return; }
-    const area = el("textarea"); area.id = "uxPage"; area.value = pages[current] || ""; area.placeholder = "Ce que tu veux retenir pour cette matière…"; area.setAttribute("aria-label", "Page de la matière " + current);
-    area.addEventListener("input", () => { if (area.value.trim()) pages[current] = area.value; else delete pages[current]; clearTimeout(timer); timer = setTimeout(save, 400); });
-    page.append(el("strong", "", current), area);
-    (past[current] || []).forEach((n) => page.appendChild(el("div", "ux-past", "Séance du " + n.date.split("-").reverse().join("/") + " à " + n.time + "\n" + n.text)));
-  };
-  const showList = () => {
-    list.innerHTML = "";
-    const q = fold(search.value.trim());
-    const found = names.filter((n) => !q || fold(n + " " + (pages[n] || "") + " " + (past[n] || []).map((p) => p.text).join(" ")).includes(q));
-    found.forEach((n) => {
-      const b = el("button", "", (pages[n] || past[n] ? "📝 " : "") + n); b.type = "button"; b.setAttribute("aria-pressed", String(n === current));
-      b.addEventListener("click", () => { if (timer) save(); current = n; showList(); showPage(); });
-      list.appendChild(b);
-    });
-    if (!found.length) list.appendChild(el("div", "", "Rien trouvé."));
-  };
-  search.addEventListener("input", showList);
-  showList(); showPage(); search.focus();
-}
-
 /* ============================= Visite guidée ============================= */
 function visible(sel) { return [...document.querySelectorAll(sel)].find((n) => n.offsetParent !== null && n.getBoundingClientRect().width > 0) || null; }
 function cursorSvg() {
@@ -381,5 +344,6 @@ if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.onChanged)
 }
 if (typeof document !== "undefined" && document.getElementById("detailOverlay")) setTimeout(() => welcome().catch(() => {}), 1200);
 
-root.UCA_EXTRAS = { NOTEBOOK, NEWS, pastNotes, openNotebook, startTour, showNews, welcome };
+// openNotebook est ajouté par core/cahier.js
+root.UCA_EXTRAS = { NOTEBOOK, NEWS, dialog, pastNotes, startTour, showNews, welcome };
 })(window);

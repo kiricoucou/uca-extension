@@ -617,6 +617,7 @@ async function onAction(act, el) {
   }
   else if (act === "wipeData") {
     await chrome.storage.local.clear();
+    try { indexedDB.deleteDatabase("uca_cahier"); } catch (e) { /* ignoré */ }   // images du cahier
     ["uca_profile_photo", "uca_notif_read", "uca_notif_dismissed", "uca_notif_saved", "uca_maps_consent", "uca_install_seen"].forEach((k) => localStorage.removeItem(k));
     location.replace("index.html?go=1");
   }

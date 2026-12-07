@@ -14,7 +14,7 @@
 #  Variables : UCA_DIR=<dossier>  UCA_BROWSERS=chrome|firefox|both  UCA_YES=1  UCA_NO_OPEN=1 (n'ouvre rien)
 # ----------------------------------------------------------------------------------------------------------------
 # Version de l'installateur : à monter à chaque changement de ce fichier (elle figure dans le nom du fichier téléchargé).
-INSTALLER_VERSION="2.1"
+INSTALLER_VERSION="2.2"
 set -u
 
 BASE_URL="${UCA_BASE_URL:-https://kiricoucou.github.io/uca-extension/extension}"   # UCA_BASE_URL : réservé aux tests locaux
@@ -477,6 +477,22 @@ unzip_to() {   # unzip_to fichier.zip dossier
 }
 json_version() { sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$1" | head -n1; }
 
+pkg_sums() {   # pkg_sums paquet dossier : sommes, lues dans « dossier », de tous les fichiers du paquet
+  (cd "$1" && find . -type f -print0) | (cd "$2" && xargs -0 cksum 2>&1) | LC_ALL=C sort
+}
+safe_copy() {   # safe_copy paquet_décompressé dossier : manifest.json en dernier ; un échec remet ce qui était là
+  local src="$1" dst="$2" old="" ok=1 man="$1.manifest"
+  if [ -f "$dst/manifest.json" ]; then old="$(mktemp -d)" && cp -R "$dst/." "$old/" || return 1; fi
+  mv "$src/manifest.json" "$man" || return 1
+  cp -R "$src/." "$dst/" || ok=0
+  # Une seule comparaison pour tout le paquet (les fichiers en plus dans le dossier ne comptent pas).
+  [ "$ok" = "1" ] && [ "$(pkg_sums "$src" "$src")" != "$(pkg_sums "$src" "$dst")" ] && ok=0
+  [ "$ok" = "1" ] && { cp -f "$man" "$dst/manifest.json" || ok=0; }
+  mv "$man" "$src/manifest.json"
+  [ "$ok" = "0" ] && [ -n "$old" ] && cp -R "$old/." "$dst/" 2>/dev/null
+  [ -n "$old" ] && rm -rf "$old"
+  [ "$ok" = "1" ]
+}
 pkg_signed() {   # pkg_signed fichier.zip fichier.sig -> 0 seulement si la signature du projet est valable
   command -v openssl >/dev/null 2>&1 || return 2
   local d; d="$(mktemp -d)" || return 1
@@ -510,7 +526,7 @@ download_package() {   # download_package nom.zip dossier_destination  -> instal
   [ -f "$dest/manifest.json" ] && old="$(json_version "$dest/manifest.json")"
   new="$(json_version "$x/manifest.json")"
   mkdir -p "$dest" || { warn "Impossible de créer $dest"; return 1; }
-  cp -a "$x/." "$dest/" || { warn "Copie impossible vers $dest"; return 1; }
+  safe_copy "$x" "$dest" || { warn "Copie impossible vers $dest (rien n'a été remplacé)"; return 1; }
   find "$dest" \( -name desktop.ini -o -name Thumbs.db -o -name .DS_Store \) -type f -delete 2>/dev/null   # Chrome refuse ces fichiers dans un dossier d'extension
   if [ -n "$old" ] && [ "$old" != "$new" ]; then say "OK : $old -> $new dans $dest"; else say "OK : version $new dans $dest"; fi
   INSTALLED_VERSION="$new"

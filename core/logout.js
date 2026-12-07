@@ -48,6 +48,7 @@
     }
     try { await chrome.storage.local.set({ uca_session_expired: true }); } catch (e) { /* stockage indisponible */ }
     if (wipe && hooks && typeof hooks.wipe === "function") { await hooks.wipe(); out.wiped = true; }
+    if (wipe) { try { root.indexedDB.deleteDatabase("uca_cahier"); } catch (e) { /* stockage indisponible */ } }   // images du cahier
     return out;
   }
 

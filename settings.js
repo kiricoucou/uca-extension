@@ -375,6 +375,7 @@ async function fullWipe() {
   try { if (chrome.storage.session && chrome.storage.session.clear) await chrome.storage.session.clear(); } catch (e) { /* absent selon le navigateur */ }
   try { Object.keys(localStorage).filter((k) => k.indexOf("uca_") === 0 && k !== "uca_store").forEach((k) => localStorage.removeItem(k)); } catch (e) { /* stockage indisponible */ }
   try { sessionStorage.clear(); } catch (e) { /* ignoré */ }
+  try { indexedDB.deleteDatabase("uca_cahier"); } catch (e) { /* ignoré */ }   // images du cahier
   try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } } catch (e) { /* ignoré */ }
   try { if (chrome.alarms && chrome.alarms.clearAll) await chrome.alarms.clearAll(); } catch (e) { /* ignoré */ }
 }

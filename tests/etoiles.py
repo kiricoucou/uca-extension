@@ -4,6 +4,7 @@ points manquants d'une UE — dans les 6 designs. Données inventées.
 Usage : python -I -X utf8 tests/etoiles.py
 """
 import datetime as dt
+import os
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -51,13 +52,16 @@ def main():
             did = design["id"]
             page = ctx.new_page(); errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.clock.set_fixed_time(day)
+            page.clock.install(time=day)
             page.goto(f"{base}/{design['folder']}/agenda.html"); page.wait_for_timeout(1500)
             page.evaluate("() => document.getElementById('ucaAnnoncesRoot')?.remove()")
             if page.locator("#weekView").count():
                 page.evaluate("() => document.querySelector('#viewTabs [data-view=\"week\"]')?.click()"); page.wait_for_timeout(300)
+            check(f"{did} : grille : pas de barre en plus de la ligne « maintenant »", page.locator(".view.active .course-progress").count() == 0)
+            page.evaluate("() => document.querySelector('#viewTabs [data-view=\\\"list\\\"]')?.click()"); page.wait_for_timeout(300)
             prog = page.evaluate("() => { const b = document.querySelector('.view.active .course-progress'); return b ? b.getAttribute('aria-valuenow') : null; }")
-            check(f"{did} : cours en cours avec sa barre d'avancement à 50 %", prog == "50", str(prog))
+            check(f"{did} : liste : cours en cours avec sa barre d'avancement à 50 %", prog == "50", str(prog))
+            page.evaluate("() => document.querySelector('#viewTabs [data-view=\\\"week\\\"]')?.click()"); page.wait_for_timeout(200)
             info = page.locator("#syncInfo").inner_text()
             check(f"{did} : prochain trou affiché", "Prochain trou : 3 h à 11 h 00" in info, info)
             page.locator("#notesBtn").click(); page.wait_for_timeout(600)
@@ -70,6 +74,11 @@ def main():
             page.locator("#justifDays").select_option("3"); page.wait_for_timeout(300)
             left = page.locator("#absencesPanel .aj-left").all_inner_texts()
             check(f"{did} : justificatif : « Encore 2 jours »", left == ["Encore 2 jours"], str(left))
+            gaps = page.evaluate("""() => { const p = document.getElementById('absencesPanel'), x = p.getBoundingClientRect().left;
+              return ['.ap-justif label', '.ah-head', '.ah-empty', '.aj-row'].map((s) => Math.round(p.querySelector(s).getBoundingClientRect().left - x)); }""")
+            check(f"{did} : délai et historique des absences : marge à gauche (pas collés au bord)", min(gaps) >= 14, str(gaps))
+            if os.environ.get("UCA_SHOTS"):
+                page.locator("#absencesPanel").screenshot(path=str(Path(os.environ["UCA_SHOTS"]) / f"absences-{did}.png"))
             page.keyboard.press("Escape"); page.wait_for_timeout(200)
             page.evaluate("() => UCA_EXTRAS.openNotebook('R1.01 Algorithmique')"); page.wait_for_timeout(400)
             past = page.locator("#uxNotebook .ux-past").all_inner_texts()
@@ -83,14 +92,47 @@ def main():
             check(f"{did} : cahier : page enregistrée à la fermeture", saved == "Révision : complexité " + did, str(saved))
             page.evaluate("() => UCA_EXTRAS.startTour()")
             titles = []
-            for _ in range(5):
+            while page.locator("#uxTip").count() > 0 and len(titles) < 35:
                 titles.append(page.locator("#uxTip h2").inner_text())
                 box = page.locator("#uxTip").bounding_box()
                 if box["x"] < 0 or box["y"] < 0 or box["x"] + box["width"] > 1400 or box["y"] + box["height"] > 900:
                     titles.append("HORS ÉCRAN")
-                page.locator("#uxTip .ux-main").click(); page.wait_for_timeout(150)
-            check(f"{did} : visite guidée en 5 étapes, toujours à l'écran", len(titles) == 5 and page.locator("#uxTip").count() == 0, str(titles))
+                page.locator("#uxTip .ux-main").click(); page.wait_for_timeout(120)
+            check(f"{did} : visite guidée complète, toujours à l'écran", len(titles) >= 15 and "HORS ÉCRAN" not in titles and page.locator("#uxTip").count() == 0, str(titles))
             check(f"{did} : aucune erreur JavaScript", not errors, "; ".join(errors[:2]))
+            page.close()
+        # bouton du cahier : rangé dans le menu Devoirs avec une marge, et plaçable sur la 2e ligne ou dans le menu ☰
+        for design in designs():
+            did = design["id"]
+            url = f"{base}/{design['folder']}/agenda.html"
+            sw.evaluate("() => chrome.storage.local.remove('uca_toolbar')")
+            page = ctx.new_page(); page.goto(url); page.wait_for_timeout(1300)
+            page.evaluate("() => document.getElementById('ucaAnnoncesRoot')?.remove()")
+            check(f"{did} : bouton cahier absent de la barre tant qu'on ne le demande pas", page.locator("header [data-tb-id='notebook']").count() == 0)
+            page.locator("#tasksBtn").click(); page.wait_for_timeout(400)
+            gap = page.evaluate("() => { const p = document.getElementById('tasksPanel').getBoundingClientRect(), b = document.getElementById('tkNotebook').getBoundingClientRect(); return [Math.round(b.left - p.left), Math.round(b.top - p.top)]; }")
+            check(f"{did} : panneau Devoirs : bouton cahier décollé des bords", gap[0] >= 12 and gap[1] >= 8, str(gap))
+            sw.evaluate("() => chrome.storage.local.set({ uca_toolbar: { burger: false, rows_places: { notebook: 'bar' } } })")
+            page.reload(); page.wait_for_timeout(1300)
+            page.evaluate("() => document.getElementById('ucaAnnoncesRoot')?.remove()")
+            btn = page.locator("header [data-tb-id='notebook']")
+            ok = btn.count() == 1 and btn.is_visible()
+            second = ok and btn.bounding_box()["y"] > page.locator("#todayBtn").bounding_box()["y"] + 20
+            check(f"{did} : « Mon cahier de cours » sur la 2e ligne", ok and second, str(ok and btn.bounding_box()))
+            if ok:
+                btn.click(); page.wait_for_timeout(500)
+            check(f"{did} : le bouton ouvre le cahier", page.locator("#uxNotebook").count() == 1)
+            if os.environ.get("UCA_SHOTS"):
+                page.keyboard.press("Escape"); page.screenshot(path=str(Path(os.environ["UCA_SHOTS"]) / f"barre-{did}.png"))
+            sw.evaluate("() => chrome.storage.local.set({ uca_toolbar: { burger: true } })")
+            page.reload(); page.wait_for_timeout(1300)
+            page.evaluate("() => document.getElementById('ucaAnnoncesRoot')?.remove()")
+            page.locator(".tb-burger").click(); page.wait_for_timeout(300)
+            item = page.locator("#tbMenu li[data-menu-id='notebook'] button")
+            if item.count():
+                item.click(); page.wait_for_timeout(500)
+            check(f"{did} : « Mon cahier de cours » dans le menu ☰, et il s'ouvre", page.locator("#uxNotebook").count() == 1)
+            sw.evaluate("() => chrome.storage.local.remove('uca_toolbar')")
             page.close()
         # première ouverture / mise à jour
         page = ctx.new_page(); url = f"{base}/{designs()[0]['folder']}/agenda.html"

@@ -128,7 +128,7 @@ function buildPanel(panel, ctx) {
 
   if (root.UCA_EXTRAS) {
     const book = el("button", "tk-book", "📓 Mon cahier de cours"); book.type = "button"; book.id = "tkNotebook";
-    book.style.cssText = "font:inherit;font-weight:700;margin-bottom:10px;padding:7px 12px;border-radius:8px;border:1px solid var(--border,#bbb);background:transparent;color:inherit;cursor:pointer;";
+    book.style.cssText = "font:inherit;font-weight:700;display:block;margin:10px 16px 2px;padding:8px 14px;border-radius:8px;border:1px solid var(--border,#bbb);background:transparent;color:inherit;cursor:pointer;";
     book.addEventListener("click", () => root.UCA_EXTRAS.openNotebook());
     panel.appendChild(book);
   }

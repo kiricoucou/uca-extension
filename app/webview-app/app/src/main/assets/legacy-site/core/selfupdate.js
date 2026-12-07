@@ -107,6 +107,26 @@ async function readZip(buf) {
   return out;
 }
 
+/* Contenu actuel d'un fichier du dossier (null s'il n'existe pas), pour pouvoir le remettre. */
+async function readExisting(root_, path) {
+  try {
+    const parts = path.split("/"), file = parts.pop();
+    let dir = root_;
+    for (const part of parts) dir = await dir.getDirectoryHandle(part);
+    return new Uint8Array(await (await (await dir.getFileHandle(file)).getFile()).arrayBuffer());
+  } catch (e) { return null; }
+}
+/* Retour arrière : les fichiers remplacés reprennent leur contenu, les fichiers ajoutés sont retirés. Vrai si tout est revenu. */
+async function restore(root_, undo) {
+  let ok = true;
+  for (const u of undo.slice().reverse()) {
+    try {
+      if (u.old) await writeFile(root_, u.path, u.old);
+      else { const parts = u.path.split("/"), file = parts.pop(); let dir = root_; for (const part of parts) dir = await dir.getDirectoryHandle(part); await dir.removeEntry(file); }
+    } catch (e) { ok = false; }
+  }
+  return ok;
+}
 async function writeFile(root_, path, data) {
   const parts = path.split("/"), file = parts.pop();
   let dir = root_;
@@ -135,11 +155,18 @@ async function applyZip(dir, buf, onProgress) {
   if (installed && cmpVer(newM.version, installed) < 0) throw new Error("Paquet refusé : version plus ancienne que celle installée (" + newM.version + " < " + installed + ").");
   const rest = entries.filter((e) => e !== mf);
   let done = 0;
-  for (const e of rest) {
-    await writeFile(dir, e.path, await e.read());
-    done++; if (onProgress) onProgress(done, rest.length + 1, e.path);
+  const undo = [];
+  const put = async (path, data) => { undo.push({ path, old: await readExisting(dir, path) }); await writeFile(dir, path, data); };
+  try {
+    for (const e of rest) {
+      await put(e.path, await e.read());
+      done++; if (onProgress) onProgress(done, rest.length + 1, e.path);
+    }
+    await put("manifest.json", await mf.read());
+  } catch (e) {
+    const back = await restore(dir, undo);
+    throw new Error("Mise à jour interrompue (" + String((e && e.message) || e) + "). " + (back ? "L'ancienne version a été remise en place." : "Relance la mise à jour : le dossier est incomplet."));
   }
-  await writeFile(dir, "manifest.json", await mf.read());
   if (onProgress) onProgress(rest.length + 1, rest.length + 1, "manifest.json");
   return newM.version;
 }

@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 chcp 65001 >nul
 rem  Version du pilote : a monter a chaque changement de ce script (elle figure dans le nom du fichier telecharge).
-set "MYUCA_PILOT_VERSION=2.7"
+set "MYUCA_PILOT_VERSION=2.8"
 title Mise a jour de l'extension My UCA - pilote %MYUCA_PILOT_VERSION%
 rem ----------------------------------------------------------------------------------------------
 rem  Met a jour l'extension "My UCA" (Chrome, Edge, Brave, Vivaldi, Firefox) chargee en mode developpeur.
@@ -507,6 +507,56 @@ function Save-Backup([string]$source, [string]$target, [string]$version) {
     [void]$script:backups.Add($dir)
     Write-Host ("Copie de securite des " + $count + " fichiers remplaces : " + $dir)
     Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -Skip 5 | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+    return $dir
+  }
+}
+function Test-SameFile([string]$a, [string]$b) {
+  return (Test-Path -LiteralPath $b -PathType Leaf) -and ((Get-FileHash -LiteralPath $a).Hash -eq (Get-FileHash -LiteralPath $b).Hash)
+}
+# Remet les fichiers sauvegardes (manifest.json en dernier) et retire ceux qui venaient d'etre ajoutes. Vrai si tout est revenu.
+function Restore-Folder([string]$backup, [string]$target, [string[]]$added) {
+  $ok = $true
+  Remove-Item -LiteralPath (Join-Path $target 'manifest.json.nouveau') -Force -ErrorAction SilentlyContinue
+  foreach ($rel in $added) {
+    $p = Join-Path $target $rel
+    if (Test-Path -LiteralPath $p -PathType Leaf) { try { Remove-Item -LiteralPath $p -Force -ErrorAction Stop } catch { $ok = $false } }
+  }
+  if ($backup -and (Test-Path -LiteralPath $backup)) {
+    $base = (Get-Item -LiteralPath $backup).FullName.TrimEnd('\')
+    $files = @(Get-ChildItem -LiteralPath $base -Recurse -File -Force | Sort-Object { if ($_.FullName -ieq (Join-Path $base 'manifest.json')) { 1 } else { 0 } })
+    foreach ($f in $files) {
+      $dest = Join-Path $target $f.FullName.Substring($base.Length + 1)
+      try { Copy-Item -LiteralPath $f.FullName -Destination $dest -Force -ErrorAction Stop; if (-not (Test-SameFile $f.FullName $dest)) { $ok = $false } } catch { $ok = $false }
+    }
+  }
+  return $ok
+}
+# Mise a jour d'un dossier : tout sauf manifest.json, verification fichier par fichier avec le paquet signe, puis manifest.json
+# en dernier. Au moindre ecart, l'ancienne version est remise : jamais un numero neuf sur du code ancien.
+function Update-Folder([string]$source, [string]$target, [string]$version) {
+  $base = (Get-Item -LiteralPath $source).FullName.TrimEnd('\')
+  $rels = @(Get-ChildItem -LiteralPath $base -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($base.Length + 1) } | Where-Object { $_ -ne 'maj-extension.bat' })
+  $added = @($rels | Where-Object { -not (Test-Path -LiteralPath (Join-Path $target $_)) })
+  $backup = Save-Backup $base $target $version
+  $manifest = Join-Path $base 'manifest.json'
+  try {
+    # Copie fichier par fichier : robocopy sautait un fichier abime de meme taille et de meme date, et reessayait sans fin
+    # un fichier verrouille.
+    foreach ($rel in $rels) {
+      if ($rel -eq 'manifest.json') { continue }
+      $from = Join-Path $base $rel; $to = Join-Path $target $rel
+      New-Item -ItemType Directory -Force -Path (Split-Path $to -Parent) | Out-Null
+      try { Copy-Item -LiteralPath $from -Destination $to -Force } catch { throw ("copie impossible : " + $rel + " (ferme les fichiers ouverts puis reessaie)") }
+      if (-not (Test-SameFile $from $to)) { throw ("fichier mal copie : " + $rel) }
+    }
+    $dest = Join-Path $target 'manifest.json'
+    Copy-Item -LiteralPath $manifest -Destination ($dest + '.nouveau') -Force
+    Move-Item -LiteralPath ($dest + '.nouveau') -Destination $dest -Force
+    if (-not (Test-SameFile $manifest $dest)) { throw 'manifest.json mal copie' }
+  } catch {
+    $why = $_.Exception.Message
+    if (Restore-Folder $backup $target $added) { throw ($why + ". L'ancienne version a ete remise en place.") }
+    throw ($why + ". Retour arriere incomplet : les anciens fichiers sont dans " + $backup)
   }
 }
 
@@ -867,9 +917,7 @@ try {
       [void]$script:results.Add(("Déjà à jour : version " + $old.version + "  (" + $names + ")`r`n" + $t))
     } else {
       Write-Journal 'copie des fichiers'
-      Save-Backup $x $t $old.version
-      robocopy $x $t /E /XF 'maj-extension.bat' /NFL /NDL /NJH /NJS /NP | Out-Null
-      if ($LASTEXITCODE -ge 8) { throw "copie impossible (robocopy $LASTEXITCODE) : ferme les fichiers ouverts puis reessaie" }
+      Update-Folder $x $t $old.version
       Get-ChildItem -Path $t -Recurse -Force -Include 'desktop.ini','Thumbs.db','.DS_Store' -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Attributes = 'Normal'; Remove-Item $_.FullName -Force } catch {} }
       # On relit le disque : on n'annonce une reussite que si la version a vraiment change.
       $now = [string](Get-ExtInfo $t).version

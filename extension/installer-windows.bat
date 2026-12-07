@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 chcp 65001 >nul
 rem  Version de l'installateur : a monter a chaque changement de ce fichier (elle figure dans le nom du fichier telecharge).
-set "UCA_INSTALLER_VERSION=1.1"
+set "UCA_INSTALLER_VERSION=1.2"
 title Installateur My UCA - version %UCA_INSTALLER_VERSION%
 rem ----------------------------------------------------------------------------------------------
 rem  Installateur graphique de l'extension My UCA pour Windows (Chrome, Edge, Brave, Vivaldi, Firefox).
@@ -243,7 +243,23 @@ function Expand-Pkg($zip, $dest) {
   if (-not (Test-Path $m)) { throw 'ZIP invalide : pas de manifest.json' }
   if ((Get-Content $m -Raw -Encoding UTF8 | ConvertFrom-Json).name -notmatch 'UCA') { throw 'ZIP inattendu (nom sans UCA)' }
   New-Item -ItemType Directory -Path $dest -Force | Out-Null
-  Copy-Item -Path (Join-Path $tmp '*') -Destination $dest -Recurse -Force
+  # Dossier deja installe : copie de cote pour la remettre si l'installation s'arrete en route. manifest.json passe en dernier.
+  $old = $null
+  if (Test-Path -LiteralPath (Join-Path $dest 'manifest.json')) { $old = $tmp + '-avant'; Copy-Item -LiteralPath $dest -Destination $old -Recurse -Force }
+  try {
+    Get-ChildItem -LiteralPath $tmp -Force | Where-Object { $_.Name -ne 'manifest.json' } | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $dest -Recurse -Force }
+    $base = (Get-Item -LiteralPath $tmp).FullName.TrimEnd('\')
+    foreach ($f in (Get-ChildItem -LiteralPath $base -Recurse -File -Force)) {
+      $rel = $f.FullName.Substring($base.Length + 1)
+      if ($rel -eq 'manifest.json') { continue }
+      $copy = Join-Path $dest $rel
+      if (-not (Test-Path -LiteralPath $copy -PathType Leaf) -or (Get-FileHash -LiteralPath $copy).Hash -ne (Get-FileHash -LiteralPath $f.FullName).Hash) { throw ('Fichier mal copie : ' + $rel) }
+    }
+    Copy-Item -LiteralPath $m -Destination (Join-Path $dest 'manifest.json') -Force
+  } catch {
+    if ($old) { Copy-Item -Path (Join-Path $old '*') -Destination $dest -Recurse -Force -ErrorAction SilentlyContinue }
+    throw
+  } finally { if ($old) { Remove-Item -LiteralPath $old -Recurse -Force -ErrorAction SilentlyContinue } }
   # Chrome refuse un dossier d'extension qui contient desktop.ini (ajoute par Windows) : on les retire
   Get-ChildItem -Path $dest -Recurse -Force -Include 'desktop.ini','Thumbs.db','.DS_Store' -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Attributes = 'Normal'; Remove-Item $_.FullName -Force } catch {} }
   Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue

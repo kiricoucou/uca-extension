@@ -10,7 +10,7 @@
 #  Variables : UCA_YES=1 (reponses par defaut)  UCA_NO_OPEN=1 (n'ouvre rien)  UCA_BASE_URL=... (tests)
 # ----------------------------------------------------------------------------------------------------------------
 # Version de l'installateur : à monter à chaque changement de ce fichier (elle figure dans le nom du fichier téléchargé).
-INSTALLER_VERSION="1.1"
+INSTALLER_VERSION="1.2"
 set -u
 BASE_URL="${UCA_BASE_URL:-https://kiricoucou.github.io/uca-extension}"
 YES="${UCA_YES:-0}"; NO_OPEN="${UCA_NO_OPEN:-0}"
@@ -100,6 +100,22 @@ PEM
   if openssl dgst -sha256 -verify "$d/k.pem" -signature "$d/s" "$d/m" >/dev/null 2>&1; then rm -rf "$d"; return 0; fi
   rm -rf "$d"; return 1
 }
+pkg_sums() {   # pkg_sums paquet dossier : sommes, lues dans « dossier », de tous les fichiers du paquet
+  (cd "$1" && find . -type f -print0) | (cd "$2" && xargs -0 cksum 2>&1) | LC_ALL=C sort
+}
+safe_copy() {   # safe_copy paquet_décompressé dossier : manifest.json en dernier ; un échec remet ce qui était là
+  local src="$1" dst="$2" old="" ok=1 man="$1.manifest"
+  if [ -f "$dst/manifest.json" ]; then old="$(mktemp -d)" && cp -R "$dst/." "$old/" || return 1; fi
+  mv "$src/manifest.json" "$man" || return 1
+  cp -R "$src/." "$dst/" || ok=0
+  # Une seule comparaison pour tout le paquet (les fichiers en plus dans le dossier ne comptent pas).
+  [ "$ok" = "1" ] && [ "$(pkg_sums "$src" "$src")" != "$(pkg_sums "$src" "$dst")" ] && ok=0
+  [ "$ok" = "1" ] && { cp -f "$man" "$dst/manifest.json" || ok=0; }
+  mv "$man" "$src/manifest.json"
+  [ "$ok" = "0" ] && [ -n "$old" ] && cp -R "$old/." "$dst/" 2>/dev/null
+  [ -n "$old" ] && rm -rf "$old"
+  [ "$ok" = "1" ]
+}
 dl_pkg() {   # dl_pkg nom.zip dossier p0 p1
   bar "$3" "Téléchargement $1"
   curl -fsSL $PROTO --retry 2 -o "$DLDIR/$1" "$BASE_URL/extension/$1?t=$(date +%s)" || { echo; warn "Téléchargement impossible ($1)."; return 1; }
@@ -109,7 +125,7 @@ dl_pkg() {   # dl_pkg nom.zip dossier p0 p1
   local x="$TMP/x-${1%.zip}"; rm -rf "$x"; mkdir -p "$x"
   /usr/bin/unzip -q -o "$DLDIR/$1" -d "$x" || return 1
   [ -f "$x/manifest.json" ] && grep -q 'UCA' "$x/manifest.json" || { warn "Paquet invalide."; return 1; }
-  mkdir -p "$2" && cp -R "$x/." "$2/" || return 1
+  mkdir -p "$2" && safe_copy "$x" "$2" || { warn "Copie impossible (rien n'a été remplacé)."; return 1; }
   find "$2" \( -name desktop.ini -o -name Thumbs.db -o -name .DS_Store \) -type f -delete 2>/dev/null   # Chrome refuse ces fichiers dans un dossier d'extension
   bar "$4" "Installé dans $2"
 }

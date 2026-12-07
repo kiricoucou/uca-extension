@@ -20,6 +20,7 @@ const ACTIONS = [
   { id: "links", sel: "#linksWrap", btn: "#linksBtn", label: "Liens", icon: "🔗", desc: "Pages publiées : accueil, aide, installation, mise à jour" },
   { id: "notes", sel: "#notesWrap", btn: "#notesBtn", label: "Notes", icon: "🎓", desc: "Relevé de notes, moyennes par UE, simulateur d'objectif" },
   { id: "tasks", sel: "#tasksWrap", btn: "#tasksBtn", label: "Devoirs", icon: "📝", desc: "Devoirs et examens à venir, avec le lien de chaque devoir" },
+  { id: "notebook", run: () => window.UCA_EXTRAS && window.UCA_EXTRAS.openNotebook(), label: "Mon cahier de cours", icon: "📓", desc: "Une page de notes par matière, avec recherche" },
   { id: "moodle", sel: "header > a[href*='moodle.uca.fr']:not(.tb-custom)", btn: "header > a[href*='moodle.uca.fr']:not(.tb-custom)", label: "Moodle", icon: "📚", desc: "Ouvrir Moodle dans un nouvel onglet", url: "https://moodle.uca.fr/", ext: true },
   { id: "mail", sel: "header > a[href*='zimbra']:not(.tb-custom), header > a[href*='mail.uca']:not(.tb-custom)", btn: "header > a[href*='zimbra']:not(.tb-custom), header > a[href*='mail.uca']:not(.tb-custom)", label: "Mail", icon: "✉️", desc: "Messagerie UCA (Zimbra)", url: "https://mail.uca.fr/zimbra/", ext: true },
   { id: "filters", sel: "#filterWrap", btn: "#filterBtn", label: "Filtres", icon: "🔎", desc: "Filtrer les cours par type, matière, enseignant ou salle" },
@@ -149,7 +150,7 @@ function placeOf(cfg, a) {
   const burger = !!cfg.burger, table = burger ? cfg.burger_places : cfg.rows_places;
   if (table && table[a.id]) return table[a.id];
   if (burger) return BURGER_KEEP.includes(a.id) || a.fixed && a.id === "today" ? "bar" : "menu";
-  return a.url && !a.sel ? "off" : "bar";
+  return (a.url || a.run) && !a.sel ? "off" : "bar";   // lien ou action sans bouton d'origine : seulement si on le demande
 }
 
 /* ================================ Application dans l'agenda ================================ */
@@ -231,6 +232,7 @@ function setLabel(el, a) {
 function invoke(a) {
   const own = a.btn ? qs(a.btn) : null;
   if (own) { setTimeout(() => own.click(), 0); return; }
+  if (a.run) { setTimeout(a.run, 0); return; }
   if (a.url) { const u = a.custom || a.ext ? a.url : (a.url.startsWith("http") ? a.url : null); const href = u || (window.UCA_APP ? chrome.runtime.getURL(a.url) : SITE_ROOT + a.url); window.open(href, "_blank", "noopener"); return; }
   const el = qs(a.btn);
   if (el) setTimeout(() => el.click(), 0);   // après le clic sur l'entrée : le clic « à l'extérieur » ne referme pas aussitôt le panneau ouvert
@@ -382,6 +384,7 @@ function apply() {
     let place = placeOf(cfg, a);
     const el = a.sel ? qs(a.sel) : null;
     if (a.sel && !el) { const tb = burger ? cfg.burger_places : cfg.rows_places; place = (tb && tb[a.id]) || (burger ? "menu" : "off"); }   // pas de bouton dans ce design : simple lien, seulement si on le demande
+    if (a.run && !desktop()) return;   // téléphone : l'action est déjà dans le menu de l'agenda
     if (!desktop() && !a.url) place = "bar";   // téléphone : la barre d'origine et son menu sont inchangés
     if (a.sel && !el && !a.url) return;   // bouton absent de cette page ou de ce design (sans lien de remplacement)
     known.add(a.id);
@@ -401,6 +404,14 @@ function apply() {
     }
     // simple lien (ou bouton ajouté) : dans la barre il devient un bouton, dans le menu une ligne
     if (place === "menu" && burger) menuItems.push(a);
+    else if (place === "bar" && a.run) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "tb-custom"; b.title = a.desc || a.label; b.dataset.tbId = a.id;
+      const i = document.createElement("span"); i.className = "tb-ico"; i.textContent = a.icon; i.setAttribute("aria-hidden", "true"); i.style.marginRight = "6px";
+      const t = document.createElement("span"); t.textContent = a.label; b.append(i, t); b.style.order = String(n += 2);
+      i.hidden = cfg.icons === false;
+      b.addEventListener("click", () => setTimeout(a.run, 0));
+      hdr.appendChild(b);
+    }
     else if (place === "bar") {
       const link = document.createElement("a"); link.className = "hdr-link tb-custom"; link.target = "_blank"; link.rel = "noopener noreferrer";
       link.href = a.custom || a.ext ? a.url : (window.UCA_APP ? chrome.runtime.getURL(a.url) : SITE_ROOT + a.url); link.title = a.desc || a.label;

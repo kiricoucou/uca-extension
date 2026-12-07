@@ -892,6 +892,112 @@ if ($("startTutorialBtn")) {
   });
 }
 
+if ($("verrouEnableCb") && window.UCA_VERROU) {
+  const V = window.UCA_VERROU;
+  let vState = V.sanitize(null);
+  const saveV = (next) => new Promise((res) => chrome.storage.local.set({ [V.KEY]: next }, () => { vState = next; res(); }));
+  const paintV = () => {
+    $("verrouEnableCb").checked = vState.enabled;
+    $("verrouLogoutSyncCb").checked = vState.logoutAfterSync;
+    $("verrouLocksWrap").hidden = !vState.enabled;
+    if (!vState.enabled) $("verrouSetupRow").hidden = true;
+    document.querySelectorAll(".verrou-lock-cb").forEach((cb) => { cb.checked = !!vState.locks[cb.dataset.lock]; });
+  };
+  const wipeAll = () => chrome.storage.local.clear().then(() => location.reload());
+  chrome.storage.local.get(V.KEY, (d) => { vState = V.sanitize(d && d[V.KEY]); paintV(); });
+
+  $("verrouEnableCb").addEventListener("change", () => {
+    const want = $("verrouEnableCb").checked;
+    if (want) {
+      $("verrouEnableCb").checked = false;
+      $("verrouSetupRow").hidden = false;
+      $("verrouNewCode").value = "";
+      $("verrouMsg").textContent = "";
+      $("verrouNewCode").focus();
+      return;
+    }
+    // Désactiver demande le code !
+    $("verrouEnableCb").checked = true;
+    V.promptCodeModal({
+      title: "🔓 Désactiver le verrou",
+      subtitle: "Saisis ton code actuel pour désactiver le verrou.",
+      confirmLabel: "Désactiver",
+      onSuccess: async () => {
+        await saveV(Object.assign({}, vState, { enabled: false, hash: "", salt: "" }));
+        V.setUnlockedSession(false);
+        paintV();
+        flashSaved();
+      },
+      onWipe: wipeAll,
+    });
+  });
+
+  $("verrouSaveCodeBtn").addEventListener("click", async () => {
+    const code = $("verrouNewCode").value;
+    if (!code || code.length < 4) { $("verrouMsg").textContent = "Au moins 4 caractères."; return; }
+    const { hash, salt } = await V.hashCode(code);
+    await saveV(Object.assign({}, vState, { enabled: true, hash, salt }));
+    $("verrouNewCode").value = "";
+    $("verrouSetupRow").hidden = true;
+    paintV();
+    flashSaved();
+  });
+
+  $("verrouLogoutSyncCb").addEventListener("change", async () => {
+    const want = $("verrouLogoutSyncCb").checked;
+    if (!want && vState.enabled) {
+      $("verrouLogoutSyncCb").checked = true;
+      V.promptCodeModal({
+        title: "🔓 Modifier la sécurité",
+        subtitle: "Saisis ton code pour désactiver la déconnexion automatique après synchro.",
+        confirmLabel: "Confirmer",
+        onSuccess: async () => {
+          await saveV(Object.assign({}, vState, { logoutAfterSync: false }));
+          paintV();
+          flashSaved();
+        },
+        onWipe: wipeAll,
+      });
+      return;
+    }
+    await saveV(Object.assign({}, vState, { logoutAfterSync: want }));
+    paintV();
+    flashSaved();
+  });
+
+  document.querySelectorAll(".verrou-lock-cb").forEach((cb) => {
+    cb.addEventListener("change", async () => {
+      const k = cb.dataset.lock, want = cb.checked, perm = cb.dataset.perm;
+      if (want && perm && typeof chrome !== "undefined" && chrome.permissions && chrome.permissions.request) {
+        try {
+          const ok = await chrome.permissions.request({ origins: [perm] });
+          if (!ok) { cb.checked = false; return; }
+        } catch (_) { /* contexte web sans permissions API : on garde l'état local */ }
+      }
+      if (!want && vState.enabled) {
+        cb.checked = true;
+        V.promptCodeModal({
+          title: "🔓 Déverrouiller cette option",
+          subtitle: "Saisis ton code pour retirer ce verrou.",
+          confirmLabel: "Confirmer",
+          onSuccess: async () => {
+            const locks = Object.assign({}, vState.locks, { [k]: false });
+            await saveV(Object.assign({}, vState, { locks }));
+            paintV();
+            flashSaved();
+          },
+          onWipe: wipeAll,
+        });
+        return;
+      }
+      const locks = Object.assign({}, vState.locks, { [k]: want });
+      await saveV(Object.assign({}, vState, { locks }));
+      paintV();
+      flashSaved();
+    });
+  });
+}
+
 if ($("backupExportBtn")) {
   const paintBackupState = () => {
     chrome.storage.local.get(["uca_last_backup", "uca_backup_epoch"], (d) => {

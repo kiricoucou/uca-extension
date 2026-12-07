@@ -8,6 +8,7 @@ if (typeof UCA_ADE === "undefined" && typeof importScripts === "function") impor
 if (typeof UCA_ACTIVITY === "undefined" && typeof importScripts === "function") importScripts("core/activity.js");
 if (typeof UCA_EDTDIFF === "undefined" && typeof importScripts === "function") importScripts("core/edtdiff.js");
 if (typeof UCA_ABSTRACK === "undefined" && typeof importScripts === "function") importScripts("core/absence-track.js");
+if (typeof UCA_VERROU === "undefined" && typeof importScripts === "function") { try { importScripts("core/verrou.js"); } catch (e) {} }
 if (typeof UCA_TELEMETRY === "undefined" && typeof importScripts === "function") { try { importScripts("core/telemetry.js"); } catch (e) {} }
 if (typeof UCA_SELFUPDATE === "undefined" && typeof importScripts === "function") { try { importScripts("core/selfupdate.js"); } catch (e) { /* Firefox : absent */ } }
 // Contrôle d'intégrité (core/integrity.js) : s'il manque, c'est qu'un fichier de l'extension a été retiré (voir integrityCheck).
@@ -540,6 +541,7 @@ async function trySilentResync() {
   chrome.tabs.onRemoved.addListener(onRemoved);
   try {
     tab = await chrome.tabs.create({ url: EDT_URL, active: false });
+    if (tab && tab.id != null) verrouExemptTabs.add(tab.id);
     await waitForComplete(tab.id, 30000);
     const fresh = await chrome.tabs.get(tab.id);
     const url = fresh.url || "";
@@ -575,6 +577,7 @@ async function fullLogin(privateWindow) {
   let surface, tab;
   if (useWindow) { surface = await chrome.windows.create({ url: CAS_URL, type: "popup", width: 480, height: 700, incognito: !!privateWindow }); tab = surface.tabs[0]; }
   else { tab = await chrome.tabs.create({ url: CAS_URL, active: true }); surface = { id: tab.id }; }
+  if (tab && tab.id != null) verrouExemptTabs.add(tab.id);
   const removed = useWindow ? chrome.windows.onRemoved : chrome.tabs.onRemoved;
   let closedByUser = false;
   const onClosed = (id) => { if (id === surface.id) closedByUser = true; };
@@ -648,6 +651,7 @@ async function adeDiscover() {
   let surface, tab;
   if (useWindow) { surface = await chrome.windows.create({ url: ADE_CAS_URL, type: "popup", width: 480, height: 700 }); tab = surface.tabs[0]; }
   else { tab = await chrome.tabs.create({ url: ADE_CAS_URL, active: true }); surface = { id: tab.id }; }
+  if (tab && tab.id != null) verrouExemptTabs.add(tab.id);
   const removed = useWindow ? chrome.windows.onRemoved : chrome.tabs.onRemoved;
   let closedByUser = false;
   const onClosed = (id) => { if (id === surface.id) closedByUser = true; };
@@ -781,6 +785,7 @@ async function scrapeOdinPage(url, isReady, extra) {
   const t0 = Date.now();
   try {
     tab = await chrome.tabs.create({ url, active: false });
+    if (tab && tab.id != null) verrouExemptTabs.add(tab.id);
     await waitForComplete(tab.id, 20000);
     const fresh = await chrome.tabs.get(tab.id);
     if (hostOf(fresh.url || "") === "ent.uca.fr") { await chrome.tabs.remove(tab.id); return { text: "", issue: "session" }; }
@@ -1230,6 +1235,7 @@ async function scrapeMoodleViaTab(base) {
       try { return await runMoodleInTab(usable.id, base); } catch (e) { /* onglet inutilisable : on en ouvre un propre */ }
     }
     tab = await chrome.tabs.create({ url: base + "/grade/report/overview/index.php", active: false }); mine = true;
+    if (tab && tab.id != null) verrouExemptTabs.add(tab.id);
     await waitForComplete(tab.id, 25000);
     await markTabBusy(tab.id);
     const fresh = await chrome.tabs.get(tab.id);
@@ -1407,6 +1413,7 @@ async function openMoodleLogin(base) {
     login.tabId = surface.tabs[0].id;
     login.windowId = surface.id;
   } else login.tabId = (await chrome.tabs.create({ url, active: true })).id;
+  if (login.tabId != null) verrouExemptTabs.add(login.tabId);
   await chrome.storage.local.set({ uca_moodle_login: login });
   await diag("moodle-connexion", useWindow ? "fenêtre de connexion ouverte" : "onglet de connexion ouvert");
 }
@@ -1494,6 +1501,17 @@ async function syncSucceeded(text, silent) {
 /* mode "background" (synchro automatique) : uniquement la reconnexion silencieuse,
    jamais la fenêtre CAS. Session expirée : trySilentResync met uca_session_expired. */
 async function handleSync(mode) {
+  try {
+    return await handleSyncCore(mode);
+  } finally {
+    try {
+      const d = await chrome.storage.local.get("uca_verrou");
+      const v = d && d.uca_verrou;
+      if (v && v.logoutAfterSync) await removeSessionCookies("full").catch(() => {});
+    } catch (_) {}
+  }
+}
+async function handleSyncCore(mode) {
   manualSync = mode !== "background";
   let text = null;
   if (await isSecondaryProfile()) {
@@ -2032,3 +2050,50 @@ async function notifyNewGrades(list) {
     priority: 1,
   });
 }
+
+/* ============ Verrou par code (sites Mail / Moodle / ENT-Odin) ============ */
+const verrouExemptTabs = new Set();
+const verrouUnlockedTabs = new Set();
+let verrouCached = { enabled: false, locks: {} };
+const refreshVerrouCache = () => {
+  chrome.storage.local.get("uca_verrou", (d) => {
+    verrouCached = typeof UCA_VERROU !== "undefined" ? UCA_VERROU.sanitize(d && d.uca_verrou) : { enabled: false, locks: {} };
+  });
+};
+refreshVerrouCache();
+chrome.storage.onChanged.addListener((c, area) => {
+  if (area === "local" && c.uca_verrou) {
+    verrouCached = typeof UCA_VERROU !== "undefined" ? UCA_VERROU.sanitize(c.uca_verrou.newValue) : { enabled: false, locks: {} };
+    if (!verrouCached.enabled) verrouUnlockedTabs.clear();
+  }
+});
+chrome.tabs.onRemoved.addListener((tabId) => { verrouExemptTabs.delete(tabId); verrouUnlockedTabs.delete(tabId); });
+function lockedSiteForUrl(rawUrl, v) {
+  if (!v || !v.enabled || !rawUrl) return false;
+  let host = "";
+  try { host = new URL(rawUrl).hostname.toLowerCase(); } catch (_) { return false; }
+  if (!host) return false;
+  if (v.locks.ent && (host === "ent.uca.fr" || host === "odin.iut.uca.fr")) return true;
+  if (v.locks.mail && host === "mail.uca.fr") return true;
+  if (v.locks.moodle && /^moodle\d*\.uca\.fr$/.test(host)) return true;
+  return false;
+}
+chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
+  if (!verrouCached.enabled || (!verrouCached.locks.ent && !verrouCached.locks.mail && !verrouCached.locks.moodle)) return;
+  if (info.status !== "loading" && info.status !== "complete") return;
+  if (!tab || tab.incognito || verrouExemptTabs.has(tabId) || verrouUnlockedTabs.has(tabId)) return;
+  if (!lockedSiteForUrl(tab.url, verrouCached)) return;
+  chrome.scripting.executeScript({ target: { tabId }, files: ["core/verrou-site.js"] }).catch(() => {});
+});
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.type !== "UCA_VERROU_UNLOCK_SITE") return false;
+  (async () => {
+    const d = await chrome.storage.local.get("uca_verrou");
+    const st = typeof UCA_VERROU !== "undefined" ? UCA_VERROU.sanitize(d && d.uca_verrou) : null;
+    if (!st || !st.enabled) { sendResponse({ ok: true }); return; }
+    const ok = await UCA_VERROU.verifyCode(msg.code, st);
+    if (ok && sender.tab && sender.tab.id != null) verrouUnlockedTabs.add(sender.tab.id);
+    sendResponse({ ok, error: ok ? "" : "Code incorrect." });
+  })();
+  return true;
+});

@@ -280,6 +280,63 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
       </div>
     </div>
   </section>
+  <section id="securiteSection">
+    <h2>Sécurité</h2>
+    <div class="row">
+      <div class="txt">
+        <div class="lbl">Verrou par code (PBKDF2)</div>
+        <div class="hint">Protège certaines parties de l'agenda ou des sites UCA par un code (jamais enregistré en clair). Décoché par défaut.</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="verrouEnableCb" aria-label="Activer le verrou par code"><span></span></label>
+    </div>
+    <div id="verrouSetupRow" class="row" hidden>
+      <div class="txt">
+        <label class="lbl" for="verrouNewCode">Choisir un code (4 caractères minimum)</label>
+        <div class="hint" id="verrouMsg" role="status" aria-live="polite"></div>
+      </div>
+      <div class="code-ctl">
+        <input type="password" id="verrouNewCode" minlength="4" maxlength="40" placeholder="Code" autocomplete="off" style="text-transform:none;letter-spacing:normal;">
+        <button type="button" class="upd-btn primary" id="verrouSaveCodeBtn">Activer</button>
+      </div>
+    </div>
+    <div id="verrouLocksWrap" hidden>
+      <div class="row">
+        <div class="txt">
+          <div class="lbl">Éléments verrouillés dans l'agenda</div>
+          <div class="hint">Ouvrir un élément coché demandera le code de sécurité.</div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;">
+            <label><input type="checkbox" class="verrou-lock-cb" data-lock="notes"> Notes</label>
+            <label><input type="checkbox" class="verrou-lock-cb" data-lock="absences"> Absences</label>
+            <label><input type="checkbox" class="verrou-lock-cb" data-lock="tasks"> Devoirs / Cahier</label>
+            <label><input type="checkbox" class="verrou-lock-cb" data-lock="links"> Liens</label>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="txt">
+          <div class="lbl">Sites web bloqués (« Accès bloqué par le propriétaire »)</div>
+          <div class="hint">Script injecté uniquement quand le verrou est actif. Mail et Moodle demandent une autorisation de site facultative. Les onglets de synchro ouverts par l'extension sont exemptés.</div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;">
+            <label><input type="checkbox" class="verrou-lock-cb" data-lock="ent"> ENT / Odin</label>
+            <label><input type="checkbox" class="verrou-lock-cb" data-lock="mail" data-perm="https://mail.uca.fr/*"> Mail (autorisation facultative)</label>
+            <label><input type="checkbox" class="verrou-lock-cb" data-lock="moodle" data-perm="https://*.uca.fr/*"> Moodle (autorisation facultative)</label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="txt">
+        <div class="lbl">Me déconnecter de l'ENT après chaque synchro</div>
+        <div class="hint">Ferme la session ENT/Odin dès la fin de chaque synchronisation (décoché par défaut).</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="verrouLogoutSyncCb" aria-label="Me déconnecter de l'ENT après chaque synchro"><span></span></label>
+    </div>
+    <div class="row">
+      <div class="txt">
+        <div class="hint">⚠️ <strong>Limite :</strong> quelqu'un qui a accès à l'ordinateur peut désactiver l'extension dans le navigateur ou utiliser un autre navigateur.</div>
+      </div>
+    </div>
+  </section>
   <section>
     <h2>Données</h2>
     <div class="row">
@@ -315,6 +372,7 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
 <script src="core/selfupdate.js"></script>
 <script src="core/env.js"></script>
 <script src="core/settings.js"></script>
+<script src="core/verrou.js"></script>
 <script src="core/status.js"></script>
 <script src="core/transfer.js"></script>
 <script src="core/toolbar.js"></script>

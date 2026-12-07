@@ -48,6 +48,48 @@ async function verifyCode(code, state) {
   return diff === 0;
 }
 
+/* Site verrouillé ? Rend la clé du verrou (ent, mail, moodle) ou "" ; seulement http(s). */
+function lockedSiteHost(rawUrl, v) {
+  if (!v || !v.enabled || !rawUrl) return "";
+  let u;
+  try { u = new URL(rawUrl); } catch (_) { return ""; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return "";
+  const host = u.hostname.toLowerCase();
+  if (v.locks.ent && (host === "ent.uca.fr" || host === "odin.iut.uca.fr")) return "ent";
+  if (v.locks.mail && host === "mail.uca.fr") return "mail";
+  if (v.locks.moodle && /^moodle\d*\.uca\.fr$/.test(host)) return "moodle";
+  return "";
+}
+
+/* Limite des essais : après MAX_FREE mauvais codes, attente de 30 s, doublée à chaque nouvel échec (15 min au plus).
+   Compteur rangé dans chrome.storage.local : il survit au rechargement de la page et au redémarrage du service worker. */
+const FAILS = "uca_verrou_fails";
+const MIN_CODE = 6;
+const MAX_FREE = 5;
+function waitAfter(n) { return n < MAX_FREE ? 0 : Math.min(30000 * Math.pow(2, n - MAX_FREE), 15 * 60000); }
+function storeGet(keys) { return new Promise((res) => chrome.storage.local.get(keys, (d) => res(d || {}))); }
+function waitText(ms) {
+  const s = Math.ceil(ms / 1000);
+  return "Trop d'essais. Réessaie dans " + (s < 60 ? s + " s" : Math.ceil(s / 60) + " min") + ".";
+}
+async function checkCode(code) {
+  const d = await storeGet([KEY, FAILS]);
+  const st = sanitize(d[KEY]);
+  if (!st.enabled) return { ok: true };
+  const f = d[FAILS] && typeof d[FAILS] === "object" ? d[FAILS] : {};
+  const n = Number(f.n) || 0, until = Number(f.until) || 0, now = Date.now();
+  if (until > now) return { ok: false, wait: until - now, error: waitText(until - now) };
+  if (await verifyCode(code, st)) {
+    if (n) await chrome.storage.local.remove(FAILS);
+    return { ok: true };
+  }
+  const next = n + 1, wait = waitAfter(next);
+  await chrome.storage.local.set({ [FAILS]: { n: next, until: wait ? now + wait : 0 } });
+  if (wait) return { ok: false, wait, error: waitText(wait) };
+  const left = MAX_FREE - next;
+  return { ok: false, error: "Code incorrect." + (left <= 2 ? ` (${left} essai${left > 1 ? "s" : ""} avant une attente)` : "") };
+}
+
 function isUnlockedSession() {
   try { return !!sessionStorage.getItem(UNLOCKED_SS); } catch (_) { return false; }
 }
@@ -111,9 +153,10 @@ function promptCodeModal({ title, subtitle, confirmLabel, onSuccess, onWipe }) {
   document.addEventListener("keydown", onKey, true);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const fresh = await new Promise((res) => chrome.storage.local.get(KEY, (d) => res(sanitize(d && d[KEY]))));
-    const okCode = await verifyCode(inp.value, fresh);
-    if (!okCode) { err.textContent = "Code incorrect."; inp.select(); return; }
+    ok.disabled = true;
+    const r = await checkCode(inp.value);
+    ok.disabled = false;
+    if (!r.ok) { err.textContent = r.error || "Code incorrect."; inp.select(); return; }
     close();
     if (onSuccess) onSuccess();
   });
@@ -132,9 +175,9 @@ async function wipeAllFromLock() {
 
 function lockKindForTarget(target) {
   if (!target || !target.closest) return null;
-  if (target.closest("#notesBtn, #notesAvg")) return "notes";
+  if (target.closest("#notesBtn, #notesAvg, #ucaMobileTabs [data-mtab='notes']")) return "notes";
   if (target.closest("#absencesBtn")) return "absences";
-  if (target.closest("#tasksBtn, [data-tb-id='notebook'], #tkNotebook, #openNotebookBtn")) return "tasks";
+  if (target.closest("#tasksBtn, [data-tb-id='notebook'], #tkNotebook, #openNotebookBtn, #ucaMobileTabs [data-mtab='tasks'], #ucaMobileTabs [data-mtab='cahier']")) return "tasks";
   if (target.closest("#linksBtn")) return "links";
   const mi = target.closest("#mobileMenu .mi, #tbMenu li button");
   if (mi) {
@@ -184,5 +227,5 @@ if (typeof document !== "undefined") {
   else initAgendaGuard();
 }
 
-root.UCA_VERROU = { KEY, DEFAULT_LOCKS, sanitize, hashCode, verifyCode, isUnlockedSession, setUnlockedSession, promptCodeModal, applyLockBadges };
+root.UCA_VERROU = { KEY, FAILS, MIN_CODE, DEFAULT_LOCKS, sanitize, hashCode, verifyCode, checkCode, lockedSiteHost, isUnlockedSession, setUnlockedSession, promptCodeModal, applyLockBadges };
 })(typeof self !== "undefined" ? self : window);

@@ -215,6 +215,78 @@ function goToTask(t) {
 /* ============================= Notes personnelles ============================= */
 function saveNotes() { chrome.storage.local.set({ uca_notes: notes }); }
 
+let roomWakeLock = null;
+async function acquireScreenWake() {
+  try {
+    if (window.AndroidUCA && window.AndroidUCA.setKeepScreenOn) window.AndroidUCA.setKeepScreenOn(true);
+  } catch (_) {}
+  try {
+    if (navigator.wakeLock && navigator.wakeLock.request && !roomWakeLock) {
+      roomWakeLock = await navigator.wakeLock.request("screen");
+      if (roomWakeLock && roomWakeLock.addEventListener) {
+        roomWakeLock.addEventListener("release", () => { roomWakeLock = null; });
+      }
+    }
+  } catch (_) {}
+}
+function releaseScreenWake() {
+  try {
+    if (window.AndroidUCA && window.AndroidUCA.setKeepScreenOn) window.AndroidUCA.setKeepScreenOn(false);
+  } catch (_) {}
+  try {
+    if (roomWakeLock && roomWakeLock.release) roomWakeLock.release().catch(() => {});
+  } catch (_) {}
+  roomWakeLock = null;
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && $("roomBigOverlay")) acquireScreenWake();
+});
+function closeRoomBig() {
+  const ov = $("roomBigOverlay");
+  if (ov) ov.remove();
+  releaseScreenWake();
+}
+function openRoomBig(ev) {
+  if (!ev || !ev.room) return;
+  closeRoomBig();
+  const ov = document.createElement("div");
+  ov.id = "roomBigOverlay";
+  ov.className = "modal-overlay open";
+  ov.setAttribute("role", "dialog");
+  ov.setAttribute("aria-modal", "true");
+  ov.setAttribute("aria-labelledby", "roomBigValue");
+  ov.style.cssText = "position:fixed;inset:0;z-index:2147483200;display:flex;align-items:center;justify-content:center;background:var(--bg,#121418);color:var(--text,#f2f3f5);padding:24px;text-align:center;";
+  const box = document.createElement("div");
+  box.style.cssText = "width:100%;max-width:640px;display:flex;flex-direction:column;align-items:center;gap:14px;";
+  const kicker = document.createElement("div");
+  kicker.textContent = "Salle du cours";
+  kicker.style.cssText = "font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim,#888);";
+  const val = document.createElement("div");
+  val.id = "roomBigValue";
+  val.textContent = ev.room;
+  val.style.cssText = "font-size:clamp(42px,13vw,108px);font-weight:900;line-height:1.08;word-break:break-word;color:var(--accent,#0b57d0);";
+  const meta = document.createElement("div");
+  meta.id = "roomBigMeta";
+  meta.textContent = `${ev.title || ""} · ${pad(ev.startH)}:${pad(ev.startM)} – ${pad(ev.endH)}:${pad(ev.endM)}`;
+  meta.style.cssText = "font-size:16px;font-weight:600;max-width:92vw;";
+  const wake = document.createElement("div");
+  wake.id = "roomWakeStatus";
+  wake.textContent = "🔆 Écran gardé allumé";
+  wake.style.cssText = "font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--border,#444);color:var(--text-dim,#9aa0ab);";
+  const close = document.createElement("button");
+  close.type = "button";
+  close.id = "roomBigClose";
+  close.textContent = "✕ Fermer";
+  close.style.cssText = "margin-top:8px;min-height:46px;padding:10px 24px;border-radius:12px;border:0;background:var(--accent,#0b57d0);color:var(--on-accent,#fff);font:700 15px inherit;cursor:pointer;";
+  close.addEventListener("click", closeRoomBig);
+  ov.addEventListener("click", (e) => { if (e.target === ov) closeRoomBig(); });
+  box.append(kicker, val, meta, wake, close);
+  ov.appendChild(box);
+  document.body.appendChild(ov);
+  acquireScreenWake();
+  close.focus();
+}
+
 function openDetail(ev) {
   pendingEventKey = eventKey(ev);
   const noteVal = notes[pendingEventKey] || "";
@@ -226,7 +298,7 @@ function openDetail(ev) {
     <p>${D.icon("calendar")}<strong>Date :</strong> ${ev.day}/${pad(ev.month + 1)}/${ev.year}</p>
     ${examCoeff != null ? `<p><strong>Coefficient :</strong> ${escapeHtml(String(examCoeff).replace(".", ","))}</p>` : ""}
     ${ev.teacher ? `<p>${D.icon("user")}<strong>Enseignant :</strong> ${escapeHtml(ev.teacher)}</p>` : ""}
-    ${ev.room ? `<p>${D.icon("pin")}<strong>Salle :</strong> ${escapeHtml(ev.room)}</p>` : ""}
+    ${ev.room ? `<p id="detailRoomRow">${D.icon("pin")}<strong>Salle :</strong> ${escapeHtml(ev.room)} <button type="button" id="openRoomBigBtn" style="margin-left:8px;font:inherit;font-size:12px;font-weight:700;padding:3px 9px;border-radius:8px;border:1px solid var(--border,#bbb);background:transparent;color:inherit;cursor:pointer;">🔍 En grand</button></p>` : ""}
     ${ev.raw ? `<p style="margin-bottom:4px;"><strong>${escapeHtml(T("rawData"))}</strong></p>
     <pre style="white-space:pre-wrap;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:11.5px;font-family:'Cascadia Code',Consolas,monospace;color:var(--text-dim);margin:0 0 4px;">${escapeHtml(ev.raw)}</pre>` : ""}
     <div class="subject-color" id="subjectColor"></div>
@@ -234,6 +306,7 @@ function openDetail(ev) {
     <textarea id="noteArea" placeholder="Ex: réviser le chapitre 3 avant ce cours..."></textarea>
   `;
   $("noteArea").value = noteVal;
+  if ($("openRoomBigBtn")) $("openRoomBigBtn").addEventListener("click", () => { closeDetailAndSaveNote(); openRoomBig(ev); });
   const book = document.createElement("button"); book.type = "button"; book.id = "openNotebookBtn"; book.textContent = "📓 Cahier de ce cours";
   book.style.cssText = "font:inherit;font-weight:700;margin-top:8px;padding:7px 12px;border-radius:8px;border:1px solid var(--border,#bbb);background:transparent;color:inherit;cursor:pointer;";
   book.addEventListener("click", () => { closeDetailAndSaveNote(); UCA_EXTRAS.openNotebook(ev.title); });
@@ -563,12 +636,16 @@ function renderMobileDay() {
     card.style.flexShrink = "0";
     card.style.minHeight = "fit-content";
     const teacherHtml = `<div class="m-meta">${D.icon("user")}<span>${escapeHtml(ev.teacher || "Enseignant non précisé")}</span></div>`;
-    const roomHtml = `<div class="m-meta">${D.icon("pin")}<span>${escapeHtml(ev.room || "Salle à définir")}</span></div>`;
+    const roomHtml = ev.room
+      ? `<div class="m-meta">${D.icon("pin")}<button type="button" class="m-room-btn" title="Afficher la salle en grand" style="border:0;background:transparent;color:inherit;font:inherit;padding:0;text-align:left;text-decoration:underline dotted;cursor:pointer;">${escapeHtml(ev.room)}</button></div>`
+      : `<div class="m-meta">${D.icon("pin")}<span>Salle à définir</span></div>`;
     card.innerHTML = `<div class="m-time"><b>${pad(ev.startH)}:${pad(ev.startM)}</b><span>${pad(ev.endH)}:${pad(ev.endM)}</span></div>
       <div class="m-body">${state === "current" ? `<span class="m-badge">${escapeHtml(T("current"))}</span>` : ""}<div class="m-title">${changeBadgeHtml(ev)}${escapeHtml(ev.title)}</div>
       ${teacherHtml}
       ${roomHtml}</div>
       ${notes[eventKey(ev)] ? D.noteBadge("day") : ""}`;
+    const roomBtn = card.querySelector(".m-room-btn");
+    if (roomBtn) roomBtn.addEventListener("click", (e) => { e.stopPropagation(); openRoomBig(ev); });
     card.addEventListener("click", () => openDetail(ev));
     list.appendChild(card);
     addCourseProgress(card, ev);
@@ -1422,7 +1499,7 @@ function closeOnOutsideClick(panelId, wrapId) {
     const p = $(panelId);
     if (panelId === "notesPanel" && pressStartedInNotes) return;
     if (!p.classList.contains("open") || !document.contains(e.target)) return;
-    if (p.contains(e.target) || $(wrapId).contains(e.target) || e.target.closest("#mobileMenu")) return;
+    if (p.contains(e.target) || $(wrapId).contains(e.target) || e.target.closest("#mobileMenu, #ucaMobileTabs")) return;
     // Le détail d'une note (fenêtre par-dessus le panneau) fait partie du panneau : sa croix ou un clic à côté ne ferme que lui.
     if (e.target.closest && e.target.closest("#gradeDetailOverlay")) return;
     if (panelId === "notesPanel" && e.target.closest && e.target.closest("#moodleSide, .mdl-pop")) return;
@@ -1531,6 +1608,7 @@ function closeGradeDetail() {
   return true;
 }
 window.ucaHandleBack = () => {                             // bouton « retour » d'Android : ferme la fenêtre du dessus
+  if ($("roomBigOverlay")) { closeRoomBig(); return true; }
   if (closeGradeDetail()) return true;
   if ($("chartOverlay")) { closeChartOverlay(); return true; }
   const search = document.querySelector(".mdl-pop .mdl-search");   // menu des matières d'une note Moodle
@@ -4516,4 +4594,165 @@ ${on(6)}[data-icons="on"] :is(a,button) > :is(svg,img,.gi,.ic,.tb-ico){width:16p
   watch(); fit();
 })();
 UCA_TOOLS.load(() => { renderFilterButton(); loadFromStorage(); });
+
+/* ============================= Lot F : téléphone (4 onglets Agenda, tirer pour synchro) ============================= */
+(function initMobileTabsAndPull() {
+  if (/[?&]apercu=1/.test(location.search)) return;
+  const st = document.createElement("style");
+  st.textContent = `#ucaMobileTabs{display:none}
+#ucaPullIndicator{position:fixed;top:-54px;left:50%;transform:translateX(-50%);z-index:2147483100;padding:8px 16px;border-radius:999px;background:var(--surface,#fff);color:var(--text,#16181d);border:1px solid var(--border,#ccc);box-shadow:0 4px 16px rgba(0,0,0,.18);font:700 13px/1.2 system-ui,sans-serif;transition:top .15s,opacity .15s;opacity:0;pointer-events:none;white-space:nowrap}
+@media (max-width:820px){
+  body.uca-has-mtabs main{padding-bottom:68px!important}
+  body.uca-has-mtabs header .view-tabs{bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
+  body.uca-has-mtabs .tool-panel.as-sheet,body.uca-has-mtabs .notes-panel.as-sheet{bottom:calc(56px + env(safe-area-inset-bottom,0px))!important;max-height:calc(100dvh - 104px)!important}
+  body.uca-has-mtabs .ux-back{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}
+  body.uca-has-mtabs .ux-back .ux-box{max-height:calc(100dvh - 84px)!important}
+  #ucaMobileTabs{display:block;position:fixed;left:0;right:0;bottom:0;z-index:2147483001;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));height:calc(56px + env(safe-area-inset-bottom,0px));box-sizing:border-box;background:var(--surface,#fff);border-top:1px solid var(--border,#ddd);box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+  #ucaMobileTabs .uca-mtabs-row{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;height:100%}
+  #ucaMobileTabs .uca-mtab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-radius:10px;background:transparent;color:var(--text,#16181d);font:600 11.5px/1.1 system-ui,sans-serif;padding:4px 2px;cursor:pointer;min-width:0}
+  #ucaMobileTabs .uca-mtab span.ic{font-size:16px;line-height:1}
+  #ucaMobileTabs .uca-mtab.active{background:var(--accent,#0b57d0);color:var(--on-accent,#fff);font-weight:700}
+}`;
+  document.head.appendChild(st);
+
+  const nav = document.createElement("nav");
+  nav.id = "ucaMobileTabs";
+  nav.setAttribute("aria-label", "Navigation Agenda");
+  const list = document.createElement("div");
+  list.className = "uca-mtabs-row";
+  list.setAttribute("role", "tablist");
+  list.setAttribute("aria-label", "Onglets Agenda");
+  const tabs = [
+    ["agenda", "📅", "Agenda"],
+    ["notes", "🎓", "Notes"],
+    ["tasks", "📝", "Devoirs"],
+    ["cahier", "📓", "Cahier"],
+  ];
+  tabs.forEach(([id, ic, label]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "uca-mtab" + (id === "agenda" ? " active" : "");
+    b.dataset.mtab = id;
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", id === "agenda" ? "true" : "false");
+    b.innerHTML = `<span class="ic" aria-hidden="true">${ic}</span><span>${label}</span>`;
+    list.appendChild(b);
+  });
+  nav.appendChild(list);
+  document.body.appendChild(nav);
+  document.body.classList.add("uca-has-mtabs");
+
+  const closeNotebookIfOpen = () => {
+    const nb = $("uxNotebook");
+    if (!nb) return;
+    const cls = nb.querySelector(".ux-head button:last-child");
+    if (cls) cls.click();
+    else nb.remove();
+  };
+
+  const syncMobileTabs = () => {
+    let active = "agenda";
+    if ($("uxNotebook")) active = "cahier";
+    else if ($("notesPanel") && $("notesPanel").classList.contains("open")) active = "notes";
+    else if ($("tasksPanel") && $("tasksPanel").classList.contains("open")) active = "tasks";
+    nav.querySelectorAll(".uca-mtab").forEach((b) => {
+      const on = b.dataset.mtab === active;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  };
+
+  nav.addEventListener("click", (e) => {
+    const btn = e.target.closest(".uca-mtab");
+    if (!btn) return;
+    e.stopPropagation();
+    const id = btn.dataset.mtab;
+    clearCalArrow();
+    if (id === "agenda") {
+      closeNotebookIfOpen();
+      closeAllSheets();
+    } else if (id === "notes") {
+      closeNotebookIfOpen();
+      if ($("notesPanel") && !$("notesPanel").classList.contains("open")) openToolPanel("notesPanel", true);
+    } else if (id === "tasks") {
+      closeNotebookIfOpen();
+      if ($("tasksPanel") && !$("tasksPanel").classList.contains("open")) openToolPanel("tasksPanel", true);
+    } else if (id === "cahier") {
+      closeAllSheets();
+      if (!$("uxNotebook") && window.UCA_EXTRAS && UCA_EXTRAS.openNotebook) UCA_EXTRAS.openNotebook();
+    }
+    setTimeout(syncMobileTabs, 20);
+  });
+
+  ["notesPanel", "tasksPanel"].forEach((id) => {
+    const p = $(id);
+    if (p) new MutationObserver(syncMobileTabs).observe(p, { attributes: true, attributeFilter: ["class"] });
+  });
+  new MutationObserver(syncMobileTabs).observe(document.body, { childList: true });
+  syncMobileTabs();
+
+  // Tirer vers le bas pour synchroniser (téléphone, hors démo / simulation)
+  if ((window.UCA_APP && (window.UCA_APP.demo || window.UCA_APP.simulation)) || /[?&]demo=1/.test(location.search)) return;
+  const pill = document.createElement("div");
+  pill.id = "ucaPullIndicator";
+  pill.setAttribute("role", "status");
+  pill.textContent = "↓ Tirer pour synchroniser";
+  document.body.appendChild(pill);
+
+  let pullStart = null;
+  let pullReady = false;
+  const atTop = (target) => {
+    if ((document.scrollingElement && document.scrollingElement.scrollTop > 2) || window.scrollY > 2) return false;
+    for (let n = target; n && n !== document.body && n.nodeType === 1; n = n.parentElement) {
+      if (n.scrollTop > 2) return false;
+    }
+    return true;
+  };
+  const anyOverlayOpen = () => !!(
+    ($("notesPanel") && $("notesPanel").classList.contains("open")) ||
+    ($("tasksPanel") && $("tasksPanel").classList.contains("open")) ||
+    ($("absencesPanel") && $("absencesPanel").classList.contains("open")) ||
+    ($("detailOverlay") && $("detailOverlay").classList.contains("open")) ||
+    ($("mobileMenu") && $("mobileMenu").classList.contains("open")) ||
+    $("uxNotebook") || $("roomBigOverlay") || $("verrouOverlay")
+  );
+  const resetPill = () => { pill.style.top = "-54px"; pill.style.opacity = "0"; pullStart = null; pullReady = false; };
+
+  document.addEventListener("touchstart", (e) => {
+    if (!isMobileUI() || e.touches.length !== 1 || anyOverlayOpen()) { pullStart = null; return; }
+    if (!atTop(e.target)) { pullStart = null; return; }
+    pullStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    pullReady = false;
+  }, { passive: true });
+
+  document.addEventListener("touchmove", (e) => {
+    if (!pullStart || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - pullStart.x;
+    const dy = e.touches[0].clientY - pullStart.y;
+    if (dy <= 14 || dy <= Math.abs(dx) * 1.4) {
+      if (dy < -10) resetPill();
+      return;
+    }
+    pullReady = dy >= 72;
+    pill.textContent = pullReady ? "🔄 Relâcher pour synchroniser" : "↓ Tirer pour synchroniser";
+    pill.style.top = Math.min(20, Math.round(-36 + dy * 0.65)) + "px";
+    pill.style.opacity = "1";
+  }, { passive: true });
+
+  document.addEventListener("touchend", () => {
+    if (!pullStart) return;
+    const doPullSync = pullReady;
+    if (doPullSync) {
+      pill.textContent = "🔄 Synchronisation…";
+      pill.style.top = "16px";
+      pill.style.opacity = "1";
+      pullStart = null; pullReady = false;
+      triggerSync();
+      setTimeout(resetPill, 900);
+    } else {
+      resetPill();
+    }
+  }, { passive: true });
+  document.addEventListener("touchcancel", resetPill, { passive: true });
+})();
 })();

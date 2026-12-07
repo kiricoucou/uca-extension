@@ -89,6 +89,12 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
 
     override fun onMoodleCheckpoint(json: String) { UcaMoodle.checkpoint = json }
 
+    override fun onKeepScreenOn(keep: Boolean) {
+        val win = activity?.window ?: return
+        if (keep) win.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else win.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
     override fun handleMoodleLogin() {
         if (!isAdded) return
         val url = UcaMoodle.loginUrl()
@@ -410,6 +416,7 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
     }
 
     override fun onDestroyView() {
+        activity?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         UcaMoodle.detach()
         webView.destroy()
         super.onDestroyView()

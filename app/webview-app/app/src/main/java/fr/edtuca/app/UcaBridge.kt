@@ -17,12 +17,18 @@ interface UcaSyncRequestListener {
     fun handleMoodleLogin()
     fun onMoodlePending(count: Int)
     fun onMoodleCheckpoint(json: String)
+    fun onKeepScreenOn(keep: Boolean)
 }
 
 class UcaBridge(private val host: Activity, private val listener: UcaSyncRequestListener) {
     @JavascriptInterface
     fun requestSync(mode: String) {
         host.runOnUiThread { listener.handleSyncRequest(mode) }
+    }
+
+    @JavascriptInterface
+    fun setKeepScreenOn(keep: Boolean) {
+        host.runOnUiThread { listener.onKeepScreenOn(keep) }
     }
 
     /** Le filtre « Emploi du temps personnel » est décoché sans données de classe : la page demande à les récupérer. */

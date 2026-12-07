@@ -10,6 +10,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -219,6 +220,30 @@ def main():
         check("synchro automatique sans session Moodle : rien n'est ouvert (« session »)", gate["silentNoCookie"] == ["session", 0], str(gate))
         check("recherche lancée à la main sans cookie : on essaie quand même (proposera de se connecter)", gate["manualNoCookie"] == [True, 1], str(gate))
         check("synchro automatique avec session Moodle (cookie MoodleSession) : la lecture se fait", gate["silentWithCookie"] == [True, 1], str(gate))
+
+        # --- onglet de lecture : fenêtre « Ne touche pas à cette page » + notification quand on l'ouvre
+        tab = ctx.new_page()
+        tab.set_content("<title>Erreur | U.C.A</title><button onclick=\"window.__clicked=1\">Lien Moodle</button>")
+        tab.evaluate("(" + sw.evaluate("() => moodleBusyOverlay.toString()") + ")()")
+        tab.mouse.click(15, 15)
+        tab.keyboard.press("Tab"); tab.keyboard.press("Enter")
+        st = tab.evaluate("() => ({ title: document.title, text: document.getElementById('uca-busy').shadowRoot.textContent, clicked: !!window.__clicked })")
+        check("onglet de lecture : titre « Ne pas fermer » et fenêtre « Ne touche pas à cette page »", "Ne pas fermer" in st["title"] and "Ne touche pas à cette page" in st["text"], str(st))
+        check("onglet de lecture : la page en dessous ne réagit ni au clic ni au clavier", not st["clicked"], str(st))
+        logged = tab.evaluate("""() => { const r = document.getElementById('uca-busy').shadowRoot, u = window.__ucaBusy;
+          u.progress({ done: 0, total: 3, label: 'Algorithmique' }); u.course({ name: 'Algorithmique', status: 'lu', notes: 3 }, { done: 1, total: 3 });
+          u.progress({ done: 1, total: 3, label: '<img src=x>' }); u.course({ name: '<img src=x>', status: 'échec', reason: 'erreur 503' }, { done: 2, total: 3 });
+          u.progress({ done: 2, total: 3, label: 'Réseaux et protocoles de communication' });
+          const b = r.querySelector('progress');
+          return { bar: [b.value, b.max], count: r.querySelector('.count').textContent, lines: [...r.querySelectorAll('li')].map((l) => l.textContent), img: !!r.querySelector('img') }; }""")
+        check("onglet de lecture : barre de progression à jour", logged["bar"] == [2, 3] and "2 / 3 cours lus (67 %)" == logged["count"], str(logged))
+        check("onglet de lecture : journal des cours (lu, échec, en cours), noms jamais interprétés", logged["lines"] == ["✓ Algorithmique — 3 notes", "✗ <img src=x> — erreur 503", "⏳ Lecture : Réseaux et protocoles de communication"] and not logged["img"], str(logged))
+        tab.screenshot(path=str(Path(tempfile.gettempdir()) / "uca-moodle-busy.png"))
+        tab.close()
+        notes = sw.evaluate("""() => { const real = self.notify, got = []; self.notify = (id, o) => got.push([id, o.title]);
+          moodleBusyTabId = 42; moodleBusyTabActivated({ tabId: 7 }); moodleBusyTabActivated({ tabId: 42 }); moodleBusyDone(); moodleBusyTabActivated({ tabId: 42 });
+          self.notify = real; return got; }""")
+        check("ouvrir l'onglet de lecture : une notification ; aucun autre onglet, ni après la fin", notes == [["uca_busy_tab", "Ne touche pas à cette page !"]], str(notes))
 
         # --- « Me connecter à Moodle » : la recherche reprend toute seule une fois connecté
         sw.evaluate("() => { self.__synced = 0; self.__realSync = self.syncMoodleQuietly; self.syncMoodleQuietly = async () => { self.__synced++; return { read: 0, pending: 0 }; }; return chrome.storage.local.set({ uca_moodle_login: { tabId: 77, base: 'https://moodle2026.uca.fr', at: Date.now() } }); }")

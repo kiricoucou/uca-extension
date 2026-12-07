@@ -6,7 +6,7 @@
 
    Permet à un étudiant :
    - D'avoir plusieurs sessions/comptes (ex: compte principal, ami, second cursus)
-   - De se connecter par code (génération de code de session ou import par code de partage)
+   - (Aucun code de partage : les sessions restent sur cet appareil, rien n'est envoyé)
    - De jongler instantanément entre les sessions depuis l'agenda ou les réglages
    - De modifier, renommer et supprimer des sessions en toute sécurité
 */
@@ -25,6 +25,7 @@
     "uca_class_sync",
     "uca_my_groups",
     "uca_absences_sync",
+    "uca_absence_track",
     "uca_events",
     "uca_last_sync",
     "uca_notes",
@@ -43,20 +44,6 @@
     "uca_scales",
     "uca_filters"
   ];
-
-  const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-
-  function randomCode(len = 6) {
-    if (typeof crypto !== "undefined" && crypto.getRandomValues) {
-      const r = crypto.getRandomValues(new Uint8Array(len));
-      return Array.from(r, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
-    }
-    let s = "";
-    for (let i = 0; i < len; i++) {
-      s += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
-    }
-    return s;
-  }
 
   function getStorage(keys) {
     return new Promise((resolve) => {
@@ -145,7 +132,6 @@
 
     if (!sessions.length) {
       const defaultId = "session_main";
-      const code = randomCode(6);
       const currentData = await getStorage(SESSION_KEYS);
       // Rien n'est inventé : seulement le compte réel, avec les données déjà présentes (éventuellement aucune).
       const mainEvents = Array.isArray(currentData.uca_events) ? currentData.uca_events : [];
@@ -155,7 +141,6 @@
         name: "Mon compte principal",
         createdAt: Date.now(),
         lastActiveAt: Date.now(),
-        code: code,
         eventCount: mainEvents.length,
         lastSync: currentData.uca_last_sync || null
       };
@@ -248,6 +233,7 @@
         uca_releve_notes_sync: null,
         uca_moodle: null,
         uca_absences: null,
+        uca_absence_track: null,
         uca_tasks: [],
         uca_notes: {},
         uca_grade_notes: {},
@@ -290,7 +276,6 @@
     await saveActiveSnapshot();
 
     const newId = "session_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6);
-    const code = randomCode(6);
     const count = initialData && Array.isArray(initialData.uca_events) ? initialData.uca_events.length : 0;
 
     const safeName = cleanSessionName(name, "Ami / 2e compte");
@@ -299,7 +284,6 @@
       name: safeName,
       createdAt: Date.now(),
       lastActiveAt: Date.now(),
-      code: code,
       eventCount: count,
       lastSync: (initialData && initialData.uca_last_sync) || null
     };
@@ -362,60 +346,6 @@
     return true;
   }
 
-  // Connexion / Import via code de partage d'un ami
-  async function connectWithCode(rawCode, customName = "") {
-    if (!rawCode) throw new Error("Veuillez saisir un code de session.");
-    const code = String(rawCode).toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (!/^[A-Z0-9]{4,16}$/.test(code)) {
-      throw new Error("Format de code invalide (4 à 16 caractères alphanumériques).");
-    }
-
-    // Nom de session convivial et nettoyé
-    const sessionName = cleanSessionName(customName, `Ami (${code})`);
-
-    // Crée une session dédiée associée à ce code
-    const newSession = await createSession(sessionName, {
-      uca_events: [],
-      uca_notes: {},
-      uca_grade_notes: {},
-      uca_tasks: []
-    });
-
-    return newSession;
-  }
-
-  // Injecte ou bascule sur la session de démonstration d'un ami
-  async function seedSimulationData() {
-    const friendId = "session_sim_thomas";
-    const friendEvents = generateSampleEvents(true);
-    const { sessions } = await ensureInitialized();
-    const existing = sessions.find((s) => s.id === friendId);
-    if (!existing) {
-      const friendSession = {
-        id: friendId,
-        name: "Thomas (Ami L2 Info)",
-        createdAt: Date.now() - 3600000,
-        lastActiveAt: Date.now() - 1800000,
-        code: "THOM24",
-        eventCount: friendEvents.length,
-        lastSync: new Date().toISOString()
-      };
-      const nextSessions = [...sessions, friendSession];
-      await setStorage({
-        [SESSIONS_META_KEY]: nextSessions,
-        [SESSION_DATA_PREFIX + friendId]: {
-          uca_events: friendEvents,
-          uca_last_sync: new Date().toISOString(),
-          uca_tasks: [
-            { id: "sim_task_1", title: "Projet agile SAE3.01 à rendre", subject: "SAE3.01", due: friendEvents[0].date, done: false }
-          ]
-        }
-      });
-    }
-    await switchSession(friendId);
-    return true;
-  }
-
   // Expose l'API globale
   root.UCA_SESSIONS = {
     getAll: getSessions,
@@ -427,10 +357,7 @@
     createSession,
     renameSession,
     deleteSession,
-    connectWithCode,
     saveActiveSnapshot,
-    randomCode,
-    seedSimulationData,
     generateSampleEvents,
   };
 

@@ -69,6 +69,48 @@ function safeUrl(u) {
   try { const x = new URL(s, SITE_ROOT); return x.protocol === "https:" || x.protocol === "http:" ? x.href : ""; } catch (e) { return ""; }
 }
 
+/* Contrôles internes d'un lien ajouté par l'utilisateur (hors ligne, rien n'est envoyé) : refuse ce qui ressemble à une arnaque,
+   avertit pour ce qui est douteux. Renvoie { level: "ok" | "warn" | "block", reasons: [texte…] }. */
+const LC_SHORTENERS = /^(bit\.ly|tinyurl\.com|t\.co|goo\.gl|is\.gd|cutt\.ly|rb\.gy|ow\.ly|shorturl\.at|buff\.ly|tiny\.cc|lnkd\.in|s\.id|v\.gd|t\.ly|rebrand\.ly|bl\.ink|qr\.net|urlz\.fr|zpr\.io)$/;
+const LC_BAD_TLD = /\.(zip|mov|tk|ml|ga|cf|gq|top|xyz|click|work|loan|icu|rest|cyou|cfd|sbs|buzz|monster|quest|support|country|stream|download|racing|win|bid|men|date|review|party|science|trade|accountant|webcam)$/;
+const LC_TWO_LEVEL = /\.(co|com|org|net|gov|gouv|ac|edu|asso)\.[a-z]{2}$/;
+const LC_TRUSTED = ["uca.fr", "univ-cotedazur.fr", "github.com", "github.io", "wikipedia.org", "google.com", "youtube.com", "microsoft.com", "office.com", "notion.so", "discord.com", "gouv.fr", "service-public.fr", "crous-nice.fr", "lemonde.fr"];
+const LC_BRANDS = { uca: ["uca.fr", "univ-cotedazur.fr"], cotedazur: ["univ-cotedazur.fr"], paypal: ["paypal.com", "paypal.fr"], google: ["google.com", "google.fr", "googleapis.com"], microsoft: ["microsoft.com", "office.com", "live.com"], apple: ["apple.com"], icloud: ["apple.com", "icloud.com"],
+  amazon: ["amazon.com", "amazon.fr"], netflix: ["netflix.com"], instagram: ["instagram.com"], facebook: ["facebook.com"], whatsapp: ["whatsapp.com"], discord: ["discord.com", "discord.gg"], steam: ["steampowered.com", "steamcommunity.com"],
+  ameli: ["ameli.fr"], impots: ["impots.gouv.fr"], caf: ["caf.fr"], crous: ["crous-nice.fr", "etudiant.gouv.fr", "lescrous.fr"], lydia: ["lydia-app.com"], revolut: ["revolut.com"], binance: ["binance.com"], coinbase: ["coinbase.com"],
+  boursorama: ["boursorama.com"], bnp: ["bnpparibas.com", "bnpparibas.net"], creditagricole: ["credit-agricole.fr"], societegenerale: ["societegenerale.fr"], laposte: ["laposte.fr"], colissimo: ["colissimo.fr"], chronopost: ["chronopost.fr"] };
+const LC_WORDS = /(login|log-in|signin|sign-in|verify|verif|secure|security|account|compte|update|confirm|wallet|airdrop|claim|giveaway|gift|prize|bonus|free|gratuit|crypto|invest|password|motdepasse|bank|paiement|payment|urgent|suspend|unlock)/;
+function registrable(host) { const l = host.split("."); return LC_TWO_LEVEL.test(host) ? l.slice(-3).join(".") : l.slice(-2).join("."); }
+function linkCheck(u) {
+  const reasons = [], warn = [];
+  let x;
+  try { x = new URL(String(u || "").trim()); } catch (e) { return { level: "block", reasons: ["Ce lien n'est pas une adresse valide."] }; }
+  const raw = String(u || "").trim(), host = x.hostname.toLowerCase().replace(/\.$/, "");
+  if (x.protocol !== "https:") reasons.push(x.protocol === "http:" ? "Le lien n'est pas chiffré (http) : utilise une adresse en https://." : "Seuls les liens https:// sont acceptés.");
+  if (x.username || x.password) reasons.push("L'adresse contient un identifiant avant « @ » : c'est un procédé classique pour cacher le vrai site.");
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || /^\[.*\]$/.test(host) || /^(0x[0-9a-f]+|\d{8,10})$/i.test(host)) reasons.push("L'adresse est une suite de chiffres (adresse IP) et non un nom de site.");
+  if (host === "localhost" || /\.(local|internal|lan)$/.test(host)) reasons.push("Adresse locale : elle ne marcherait que chez toi.");
+  if (host.split(".").some((l) => l.startsWith("xn--")) || /[^\x00-\x7f]/.test(x.hostname) || /[^\x00-\x7f]/.test(raw.split("/")[2] || "")) reasons.push("Le nom du site contient des caractères déguisés (lettres d'un autre alphabet) : technique de faux site.");
+  if (LC_SHORTENERS.test(host)) reasons.push("Lien raccourci : impossible de savoir où il mène. Colle l'adresse complète du site.");
+  if (!host.includes(".")) reasons.push("Nom de site incomplet.");
+  const dom = registrable(host), trusted = LC_TRUSTED.some((d) => dom === d || host === d || host.endsWith("." + d));
+  if (!trusted) {
+    if (LC_BAD_TLD.test(host)) warn.push("Cette fin d'adresse (« ." + host.split(".").pop() + " ») est très utilisée pour des sites frauduleux.");
+    // Imite une marque connue : le nom de la marque (ou une version avec des chiffres à la place des lettres) dans un site qui n'est pas le sien.
+    const flat = host.replace(/[^a-z0-9]/g, "").replace(/0/g, "o").replace(/1/g, "l").replace(/3/g, "e").replace(/5/g, "s").replace(/4/g, "a").replace(/rn/g, "m").replace(/vv/g, "w");
+    Object.keys(LC_BRANDS).forEach((b) => { if (flat.includes(b) && !LC_BRANDS[b].some((d) => dom === d || host.endsWith("." + d))) reasons.push("Le nom « " + b + " » apparaît dans l'adresse, mais ce n'est pas le site officiel (" + LC_BRANDS[b][0] + ").");});
+    if (LC_WORDS.test(host)) warn.push("L'adresse contient un mot souvent utilisé par les arnaques (connexion, vérification, gain, cadeau…).");
+    if (host.split(".").length > 4) warn.push("Trop de sous-domaines : l'adresse est faite pour ressembler à un autre site.");
+    if ((host.match(/-/g) || []).length >= 3) warn.push("Beaucoup de tirets dans le nom du site.");
+    if (/(^|[?&])(url|redirect|redir|next|goto|return|continue|link|dest|target)=https?(:|%3a)/i.test(x.search)) warn.push("Le lien renvoie vers un autre site caché dans ses paramètres.");
+    if (/%(00|0a|0d|20)/i.test(x.pathname) || /\.(exe|msi|apk|bat|cmd|scr|jar|vbs|ps1|dmg|pkg)$/i.test(x.pathname)) warn.push("Le lien télécharge un fichier exécutable.");
+  }
+  if (x.port && x.port !== "443") warn.push("Le lien utilise un port inhabituel (" + x.port + ").");
+  if (LC_WORDS.test(x.pathname.toLowerCase()) && /(password|motdepasse|login|signin|verify|wallet|airdrop|claim)/.test(x.pathname.toLowerCase()) && !trusted) warn.push("Le chemin de la page parle de mot de passe / connexion / gain.");
+  if (/[‪-‮⁦-⁩​-‏]/.test(raw)) reasons.push("Le lien contient des caractères invisibles.");
+  return { level: reasons.length ? "block" : warn.length ? "warn" : "ok", reasons: reasons.concat(warn) };
+}
+
 /* État par défaut et nettoyage d'un réglage lu du stockage (données venues d'une sauvegarde ou d'un lien : on ne garde que la bonne forme). */
 function sanitize(cfg) {
   const c = cfg && typeof cfg === "object" ? cfg : {};
@@ -83,7 +125,7 @@ function sanitize(cfg) {
   const custom = (Array.isArray(c.custom) ? c.custom : []).slice(0, 30).map((x, i) => ({
     id: /^c-[a-z0-9]{1,12}$/.test(String(x && x.id)) ? x.id : "c-" + Date.now().toString(36) + i,
     label: cleanText(x && x.label, 40), icon: cleanText(x && x.icon, 6) || "⭐", desc: cleanText(x && x.desc, 160), url: safeUrl(x && x.url),
-  })).filter((x) => x.label && x.url);
+  })).filter((x) => x.label && x.url && linkCheck(x.url).level !== "block");
   const order = (Array.isArray(c.order) ? c.order : []).filter((k) => typeof k === "string" && /^[a-z0-9-]{1,40}$/.test(k)).slice(0, 80);
   return {
     burger: !!c.burger,
@@ -421,6 +463,7 @@ html.tb-editing header #tbBurger{outline:2px dashed var(--accent,#0b57d0);outlin
 html.tb-editing header #tbBurger.tb-drop-menu{outline-style:solid;outline-width:4px;}
 .tb-live{position:fixed;right:16px;bottom:16px;z-index:2147483000;width:min(360px,calc(100vw - 32px));box-sizing:border-box;background:var(--surface,#fff);color:var(--text,#111);border:2px solid var(--accent,#0b57d0);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.35);padding:12px 14px;font:13.5px/1.4 system-ui,sans-serif;}
 .tb-live{max-height:calc(100vh - 32px);overflow-y:auto;}
+html.tb-live-left .tb-live{right:auto;left:16px;}
 .tb-live h2{margin:0 0 4px;font-size:14.5px;}
 .tb-live > .tb-acts{position:sticky;bottom:-12px;margin:0 -14px -12px;padding:8px 14px 12px;background:var(--surface,#fff);}
 .tb-live .tb-sec{margin:0 0 8px;}
@@ -551,9 +594,33 @@ function liveEvents() {
   window.addEventListener("pointercancel", end, true);
 }
 
+/* Panneau « Édition en direct » : on peut le déplacer où l'on veut en glissant son titre ; la place est retenue. */
+const LIVE_POS_KEY = "uca_tb_livepos";
+let livePos = null;
+try { const v = JSON.parse(localStorage.getItem(LIVE_POS_KEY) || "null"); if (v && Number.isFinite(v.x) && Number.isFinite(v.y)) livePos = v; } catch (e) {}
+function applyLivePos() {
+  if (!panelEl) return;
+  if (!livePos) { ["left", "top", "right", "bottom"].forEach((k) => { panelEl.style[k] = ""; }); return; }
+  const w = panelEl.offsetWidth || 360, h = Math.min(panelEl.offsetHeight || 300, window.innerHeight);
+  const x = Math.max(0, Math.min(window.innerWidth - Math.min(w, window.innerWidth), livePos.x)), y = Math.max(0, Math.min(window.innerHeight - 60, livePos.y));
+  panelEl.style.left = x + "px"; panelEl.style.top = y + "px"; panelEl.style.right = "auto"; panelEl.style.bottom = "auto";
+  panelEl.style.maxHeight = Math.max(200, window.innerHeight - y - 12) + "px";
+}
+function startPanelMove(e) {
+  if (e.button !== undefined && e.button !== 0) return;
+  e.preventDefault();
+  const r = panelEl.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+  const move = (ev) => { livePos = { x: ev.clientX - dx, y: ev.clientY - dy }; applyLivePos(); };
+  const end = () => {
+    window.removeEventListener("pointermove", move, true); window.removeEventListener("pointerup", end, true); window.removeEventListener("pointercancel", end, true);
+    try { if (livePos) localStorage.setItem(LIVE_POS_KEY, JSON.stringify(livePos)); } catch (er) {}
+  };
+  window.addEventListener("pointermove", move, true); window.addEventListener("pointerup", end, true); window.addEventListener("pointercancel", end, true);
+}
+
 function leave(message) {
   mode = null; draft = null; drag = null; closePop(); writeUrl();
-  document.documentElement.classList.remove("tb-editing");
+  document.documentElement.classList.remove("tb-editing", "tb-live-left");
   panelEl.textContent = "";
   const t = el("h2", "", message); t.setAttribute("role", "status");
   const acts = el("div", "tb-acts"), back = el("button", "", "⚙️ Retour aux paramètres"), close = el("button", "tb-main", "Fermer");
@@ -569,7 +636,16 @@ function renderPanel() {
   const bottom = header() ? Math.max(0, header().getBoundingClientRect().bottom) : 0;
   panelEl.style.maxHeight = Math.max(260, window.innerHeight - bottom - 28) + "px";
   document.documentElement.classList.toggle("tb-editing", mode === "edition" && desktop());
-  panelEl.appendChild(el("h2", "", mode === "edition" ? "✏️ Édition en direct : pas encore enregistré" : "👁 Aperçu : pas encore enregistré"));
+  // Style menu ☰ : le menu s'ouvre en haut à droite et recouvrirait ce panneau, qui passe donc à gauche.
+  document.documentElement.classList.toggle("tb-live-left", !!cfgNow.burger && desktop());
+  const livTitle = el("h2", "", "");
+  livTitle.textContent = (mode === "edition" ? "✏️ Édition en direct : pas encore enregistré" : "👁 Aperçu : pas encore enregistré");
+  livTitle.title = "Glisse ici pour déplacer ce panneau où tu veux (double-clic : le remettre à sa place)";
+  livTitle.style.cssText = "cursor:move;touch-action:none;user-select:none;";
+  livTitle.addEventListener("pointerdown", startPanelMove);
+  livTitle.addEventListener("dblclick", () => { livePos = null; try { localStorage.removeItem(LIVE_POS_KEY); } catch (e) {} applyLivePos(); });
+  panelEl.appendChild(livTitle);
+  applyLivePos();
   panelEl.appendChild(el("p", "", !desktop() ? "Sur petit écran, la barre du téléphone ne change pas. Élargis la fenêtre pour voir le résultat." :
     mode === "edition" ? "Glisse un bouton pour le déplacer" + (cfgNow.burger ? ", ou sur le ☰ pour le ranger dans le menu (ouvre le ☰ pour changer l'ordre : flèches ou glisser)" : "") + ". Double-clique dessus pour le renommer, changer son logo ou le placer ailleurs." : "Voici le résultat possible. Rien n'est enregistré tant que tu ne cliques pas sur « Enregistrer »."));
   if (mode === "edition" && desktop()) {
@@ -753,15 +829,27 @@ function buildEditor(box) {
       const fu = el("input"); fu.type = "url"; fu.placeholder = "Lien (https://…)"; fu.required = true; fu.maxLength = 500; fu.setAttribute("aria-label", "Lien du nouveau bouton");
       const fb = el("button", "tb-b", "Ajouter"); fb.type = "submit";
       f.append(fi, fl, fd, fu, fb);
+      let warned = "";
+      const verdict = el("p", "tb-help"); verdict.id = "tbLinkVerdict"; verdict.setAttribute("role", "alert"); verdict.hidden = true;
+      const showCheck = (chk) => {
+        verdict.hidden = chk.level === "ok"; verdict.textContent = "";
+        const t = el("strong", "", chk.level === "block" ? "⛔ Lien refusé, il ressemble à une arnaque :" : "⚠ Lien douteux, vérifie-le bien :"); verdict.appendChild(t);
+        const ul2 = el("ul"); chk.reasons.forEach((r) => ul2.appendChild(el("li", "", r))); verdict.appendChild(ul2);
+        if (chk.level === "warn") verdict.appendChild(el("span", "", "Si tu es sûr de toi, clique sur « Ajouter quand même »."));
+      };
+      fu.addEventListener("input", () => { warned = ""; fb.textContent = "Ajouter"; fu.setCustomValidity(""); verdict.hidden = true; });
       f.addEventListener("submit", (e) => {
         e.preventDefault();
         const url = safeUrl(fu.value);
         if (!url) { fu.setCustomValidity("Lien http(s) uniquement"); fu.reportValidity(); return; }
+        const chk = linkCheck(url);
+        if (chk.level === "block") { fu.setCustomValidity("Lien refusé : " + chk.reasons[0]); fu.reportValidity(); showCheck(chk); return; }
+        if (chk.level === "warn" && warned !== url) { warned = url; showCheck(chk); fb.textContent = "Ajouter quand même"; return; }
         fu.setCustomValidity("");
         cfg.custom = (cfg.custom || []).concat({ id: "c-" + Date.now().toString(36), label: fl.value, icon: fi.value || "⭐", desc: fd.value, url });
         cfg = sanitize(cfg); commit(); render();
       });
-      box.appendChild(f);
+      box.appendChild(f); box.appendChild(verdict);
       const reset = el("button", "tb-b", "Tout remettre par défaut"); reset.type = "button";
       reset.addEventListener("click", () => { cfg = sanitize({}); commit(); render(); });
       box.appendChild(reset);
@@ -774,7 +862,7 @@ if (typeof document !== "undefined" && document.getElementById) {   // page Rég
   const startEditor = () => { const box = document.getElementById("toolbarEditor"); if (box && window.chrome && chrome.storage) buildEditor(box); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startEditor); else startEditor();
 }
-root.UCA_TOOLBAR = { KEY, ACTIONS, PRESETS, sanitize, allActions, placeOf, safeUrl, buildEditor, apply: () => { apply(); }, _cfg: () => cfgNow };
+root.UCA_TOOLBAR = { KEY, ACTIONS, PRESETS, sanitize, allActions, placeOf, safeUrl, linkCheck, buildEditor, apply: () => { apply(); }, _cfg: () => cfgNow };
 if (typeof document !== "undefined" && document.getElementById && document.getElementById("periodLabel") && document.querySelector("header")) {   // seulement dans l'agenda
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 }

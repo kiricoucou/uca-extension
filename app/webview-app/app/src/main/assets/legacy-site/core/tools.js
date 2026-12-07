@@ -136,6 +136,7 @@ function localStamp(ev, h, m) { return `${ev.year}${pad(ev.month + 1)}${pad(ev.d
 function hash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0; return h.toString(36); }
 
 function buildIcs(evs, { alarmMinutes, eventKey, tasks }) {
+  const alarmList = (Array.isArray(alarmMinutes) ? alarmMinutes : [alarmMinutes]).filter((m) => m > 0);   // un ou plusieurs rappels par cours
   const now = new Date();
   const stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//EDT UCA (non officiel)//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
@@ -146,7 +147,7 @@ function buildIcs(evs, { alarmMinutes, eventKey, tasks }) {
       `SUMMARY:${icsEscape(ev.title)}`);
     if (ev.room) lines.push(`LOCATION:${icsEscape(ev.room)}`);
     if (ev.teacher) lines.push(`DESCRIPTION:${icsEscape("Enseignant : " + ev.teacher)}`);
-    if (alarmMinutes) lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsEscape(ev.title)}`, `TRIGGER:-PT${alarmMinutes}M`, "END:VALARM");
+    alarmList.forEach((m) => lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsEscape(ev.title)}`, `TRIGGER:-PT${m}M`, "END:VALARM"));
     lines.push("END:VEVENT");
   });
   // Devoirs à rendre : événements « journée entière » avec rappel la veille à 18 h (6 h avant minuit).
@@ -158,7 +159,7 @@ function buildIcs(evs, { alarmMinutes, eventKey, tasks }) {
     lines.push("BEGIN:VEVENT", `UID:${hash("task|" + t.id)}-${t.due}@edt-uca`, `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${m[1]}${m[2]}${m[3]}`, `DTEND;VALUE=DATE:${nextStamp}`, `SUMMARY:${icsEscape("Devoir : " + t.title)}`);
     if (t.subject) lines.push(`DESCRIPTION:${icsEscape("Matière : " + t.subject)}`);
-    if (alarmMinutes) lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsEscape("Devoir : " + t.title)}`, "TRIGGER:-PT6H", "END:VALARM");
+    if (alarmList.length) lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsEscape("Devoir : " + t.title)}`, "TRIGGER:-PT6H", "END:VALARM");
     lines.push("END:VEVENT");
   });
   lines.push("END:VCALENDAR");
@@ -188,7 +189,9 @@ function buildExportPanel(panel, opts) {
   panel.appendChild(group);
   const mkCheck = (label, checked) => { const row = el("label", "fp-item"); const cb = el("input"); cb.type = "checkbox"; cb.checked = checked; row.append(cb, el("span", "", label)); panel.appendChild(row); return cb; };
   const useFilters = mkCheck("Appliquer mes filtres", activeCount() > 0);
-  const alarm = mkCheck(`Ajouter un rappel ${opts.reminderMinutes} min avant chaque cours`, true);
+  const leads = Array.isArray(opts.reminderLeads) && opts.reminderLeads.length ? opts.reminderLeads : [opts.reminderMinutes];
+  const leadText = leads.map((m) => m >= 1440 && m % 1440 === 0 ? m / 1440 + " j" : m >= 60 && m % 60 === 0 ? m / 60 + " h" : m + " min").join(", ");
+  const alarm = mkCheck(`Ajouter ${leads.length > 1 ? "des rappels (" + leadText + ")" : "un rappel " + leadText} avant chaque cours`, true);
   const openTasks = (opts.tasks || []).filter((t) => !t.done && t.due);
   const withTasks = openTasks.length ? mkCheck(`Ajouter mes devoirs à rendre (${openTasks.length})`, true) : null;
   const btn = el("button", "xp-go", "Télécharger le fichier .ics"); btn.type = "button";
@@ -203,7 +206,7 @@ function buildExportPanel(panel, opts) {
     evs.sort((a, b) => a.date.localeCompare(b.date) || (a.startH * 60 + a.startM) - (b.startH * 60 + b.startM));
     const tk = withTasks && withTasks.checked ? openTasks : [];
     if (!evs.length && !tk.length) { info.textContent = "Aucun cours dans cette période."; return; }
-    download("emploi-du-temps-uca.ics", buildIcs(evs, { alarmMinutes: alarm.checked ? opts.reminderMinutes : 0, eventKey: opts.eventKey, tasks: tk }));
+    download("emploi-du-temps-uca.ics", buildIcs(evs, { alarmMinutes: alarm.checked ? leads : 0, eventKey: opts.eventKey, tasks: tk }));
     info.textContent = `${evs.length} cours${tk.length ? ` et ${tk.length} devoir${tk.length > 1 ? "s" : ""}` : ""} exportés. Ouvre le fichier pour l'ajouter à ton agenda. Il reflète ta dernière synchro : réexporte-le après une synchro.`;
   });
   panel.append(btn, info);

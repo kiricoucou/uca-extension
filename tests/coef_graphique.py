@@ -118,6 +118,13 @@ def main():
                 hits.nth(idx).hover(); page.wait_for_timeout(250)
                 det = txt("#chartPointDetail")
                 check(f"{did} : survol d'un point : date, synchro, moyenne et notes apparues", f"Point {idx + 1} sur {len(avgs)}" in det and "à " in det and "11,2 / 20" in det and "synchronisation" in det and "DS 2" in det and page.locator("#chartTip").is_visible(), det)
+                tip = txt("#chartTip")
+                days = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+                check(f"{did} : infobulle et détail avec le jour de la semaine", tip.startswith(days) and any(d in det for d in days), tip)
+                badge = page.evaluate("() => { const b = document.querySelector('#chartTip .ue-badge'); return b ? [b.textContent, b.className] : null; }")
+                ok, total = map(int, badge[0].split(" ")[0].split("/")) if badge else (0, 0)
+                tone = "green" if ok >= total else "orange" if ok * 2 >= total else "red"
+                check(f"{did} : nombre d'UE validées coloré selon le total", bool(badge) and badge[1] == "ue-badge ue-" + tone, str(badge))
                 if shots:
                     page.screenshot(path=str(Path(shots) / f"{did}-graphique.png"))
                 page.locator("#chartOverlayClose").click(); page.wait_for_timeout(300)

@@ -262,6 +262,14 @@ function ueHistory(releve, notesSeen, label, now) {
   return out;
 }
 
+/* Nombre d'UE validées (moyenne ≥ 10) à un instant t : seules les évaluations déjà vues à cette date comptent (comme la courbe).
+   Renvoie { ok, ko, total }. */
+function ueCountAt(releve, notesSeen, t) {
+  const seen = notesSeen || {};
+  return ueValidation({ ue: ((releve && releve.ue) || []).map((ue) => ({ label: ue.label, coeff: ue.coeff, note: null, matieres: (ue.matieres || []).map((m) => ({ label: m.label, coeff: m.coeff, note: null,
+    evals: (m.evals || []).map((e) => { const rec = seen[m.label + "|" + (e.key || e.label)]; return rec && rec.at > t ? Object.assign({}, e, { note: null }) : e; }) })) })) });
+}
+
 /* Séries du graphique d'une matière : une barre par évaluation notée (note, moyenne de la classe). */
 function matiereSeries(releve, label) {
   for (const ue of (releve && releve.ue) || []) {
@@ -343,5 +351,5 @@ function competences(releve) {
   return { years, items };
 }
 
-root.UCA_GRADES = { ueHistory, reconstructHistory, competences, maxOf, scaleKey, applyScales, weightedAvg, matiereNote, ueNote, ueValidation, generalAvg, pendingEvals, scopes, simulate, projection, priorities, nextHistory, markSeen, mergeHistory, mergeSeen, matiereSeries, gradedMatieres };
+root.UCA_GRADES = { ueCountAt, ueHistory, reconstructHistory, competences, maxOf, scaleKey, applyScales, weightedAvg, matiereNote, ueNote, ueValidation, generalAvg, pendingEvals, scopes, simulate, projection, priorities, nextHistory, markSeen, mergeHistory, mergeSeen, matiereSeries, gradedMatieres };
 })(self);

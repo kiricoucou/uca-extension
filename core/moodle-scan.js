@@ -52,6 +52,7 @@ async function run(env) {
   const startedAt = now();
   let delay = DELAY_MIN, done = 0, total = 0, label = "";
   const progress = () => { if (env.onProgress) env.onProgress({ done, total, label }); };   // une fois par cours
+  const told = (entry) => { if (env.onCourse) env.onCourse(entry, { done, total }); };   // résultat du cours (journal à l'écran)
 
   /* Une page, jusqu'à 3 essais. -> { value } | { session } | { fail, kind: "server"|"network"|"structure"|"denied", attempts } */
   async function load(path, validate) {
@@ -123,14 +124,14 @@ async function run(env) {
     const saved = resume[course.id];
     if (saved) {
       Object.assign(entry, { status: "lu", notes: saved.grades.length, ignored: saved.ignored, resumed: true });
-      keep(course, saved); done++; continue;
+      keep(course, saved); done++; told(entry); continue;
     }
     const path = "/course/user.php?mode=grade&id=" + course.id + (userId ? "&user=" + userId : "");
     const page = await load(path, (html) => {
       const r = M.parseReport(html, course.id);
       return r.ok ? { ok: true, value: r } : r.reason === "session" ? { session: true } : { reason: r.reason };
     });
-    if (page.session) { session = true; entry.reason = "connexion à Moodle perdue"; continue; }
+    if (page.session) { session = true; entry.reason = "connexion à Moodle perdue"; told(entry); continue; }
     done++;
     entry.attempts = page.attempts;
     if (page.fail) {
@@ -148,6 +149,7 @@ async function run(env) {
         if (env.onCheckpoint) env.onCheckpoint(checkpoint);
       }
     }
+    told(entry);
     if (done < total && !stopped) await sleep(delay);
   }
 

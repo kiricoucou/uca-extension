@@ -40,8 +40,8 @@
   --toast-text:#ffffff;
   --note-red:#e0221b;
   --note-avg:#1f9d45;
-  --note-new:#e07b00;
-  --note-recent:#b8860b;
+  --note-new:#e8590c;
+  --note-recent:#9a7d00;
   --glass:rgba(255,255,255,.62);
   --glass-strong:rgba(255,255,255,.78);
   --glass-edge:rgba(255,255,255,.65);
@@ -69,7 +69,7 @@
     --danger:#ff6961;--danger-solid:#ff453a;--danger-bright:#ff453a;--danger-bg:rgba(255,69,58,.2);
     --success:#30d158;--success-bg:rgba(48,209,88,.2);--success-solid:#30d158;--warn-bg:#5c3d00;
     --live:#ff453a;--toast-bg:rgba(99,99,102,.7);--toast-text:#ffffff;
-    --note-red:#ff6961;--note-avg:#30d158;--note-new:#ff9f0a;--note-recent:#ffd60a;
+    --note-red:#ff6961;--note-avg:#30d158;--note-new:#ff6a00;--note-recent:#ffe94d;
     --glass:rgba(30,30,32,.55);--glass-strong:rgba(34,34,36,.78);--glass-edge:rgba(255,255,255,.14);--glass-line:rgba(255,255,255,.2);--glass-shadow:0 8px 32px rgba(0,0,0,.5);
     --fill:rgba(120,120,128,.24);--fill-hover:rgba(120,120,128,.36);--seg-on:#636366;--scrim:rgba(0,0,0,.5);
     --shadow:0 1px 3px rgba(0,0,0,.5);--shadow-lg:0 10px 40px rgba(0,0,0,.6);
@@ -83,7 +83,7 @@
   --danger:#ff6961;--danger-solid:#ff453a;--danger-bright:#ff453a;--danger-bg:rgba(255,69,58,.2);
   --success:#30d158;--success-bg:rgba(48,209,88,.2);--success-solid:#30d158;--warn-bg:#5c3d00;
   --live:#ff453a;--toast-bg:rgba(99,99,102,.7);--toast-text:#ffffff;
-  --note-red:#ff6961;--note-avg:#30d158;--note-new:#ff9f0a;--note-recent:#ffd60a;
+  --note-red:#ff6961;--note-avg:#30d158;--note-new:#ff6a00;--note-recent:#ffe94d;
   --glass:rgba(30,30,32,.55);--glass-strong:rgba(34,34,36,.78);--glass-edge:rgba(255,255,255,.14);--glass-line:rgba(255,255,255,.2);--glass-shadow:0 8px 32px rgba(0,0,0,.5);
   --fill:rgba(120,120,128,.24);--fill-hover:rgba(120,120,128,.36);--seg-on:#636366;--scrim:rgba(0,0,0,.5);
   --shadow:0 1px 3px rgba(0,0,0,.5);--shadow-lg:0 10px 40px rgba(0,0,0,.6);
@@ -596,15 +596,15 @@ html.uca-app #toast-wrap{bottom:calc(12px + env(safe-area-inset-bottom));}
 html.uca-app .absences-panel.as-sheet{padding-bottom:calc(24px + env(safe-area-inset-bottom));}
 html.uca-app .footer-link{display:none;}
 /* ---------- Notes récentes ---------- */
-.notes-table td.note.note-new{color:#ff8c1a!important;font-weight:800;}
-.notes-table td.note.note-recent{color:#ffd23f!important;font-weight:800;}
+.notes-table td.note.note-new{color:#ff6a00!important;font-weight:800;}
+.notes-table td.note.note-recent{color:#ffe94d!important;font-weight:800;}
 .notes-panel .ap-link{color:#8ab4f8;}
 .np-foot{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding-right:14px;}
 .notes-legend{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#a8acb0;white-space:nowrap;margin:8px 0 4px 14px;}
 .lg-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-left:6px;}
 .lg-dot:first-child{margin-left:0;}
-.lg-new{background:#ff8c1a;}
-.lg-recent{background:#ffd23f;}
+.lg-new{background:#ff6a00;}
+.lg-recent{background:#ffe94d;}
 /* ---------- Téléphone : vue jour en cartes, semaine compacte, mois en points ---------- */
 .day-note{position:absolute;bottom:0;right:0;}
 @media (max-width:820px){
@@ -1367,6 +1367,7 @@ html.uca-app header .view-tabs{bottom:max(14px,env(safe-area-inset-bottom));}
 <script src="../../core/tasks.js"></script>
 <script src="../../core/activity.js"></script>
 <script src="../../core/edtdiff.js"></script>
+<script src="../../core/absence-track.js"></script>
 <script src="../../core/shareimage.js"></script>
 <script src="../../vendor/qrcode.js"></script>
 <script src="../../core/transfer.js"></script>

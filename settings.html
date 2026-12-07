@@ -37,6 +37,23 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
 .code-ctl{display:flex;gap:8px;align-items:center;flex-shrink:0;}
 .code-ctl input{font:inherit;font-family:"Cascadia Mono",Consolas,monospace;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:7px 10px;width:130px;}
 .code-ctl input:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+.dp-open{min-height:40px;padding:0 16px;border:1px solid var(--border);border-radius:10px;background:var(--accent,#0b57d0);color:#fff;font:inherit;font-weight:700;cursor:pointer;}
+.dp-overlay{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}
+.dp-box{background:var(--bg,#fff);color:var(--text,#111);width:min(1180px,100%);max-height:100%;overflow:auto;border-radius:16px;padding:16px;box-sizing:border-box;}
+.dp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;}.dp-head h2{margin:0;}
+.dp-close{min-height:38px;padding:0 14px;border:1px solid var(--border);border-radius:10px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;}
+.dp-note{margin:6px 0 12px;opacity:.85;}
+.dp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;}
+.dp-card{border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;}
+.dp-card h3{margin:0;font-size:1.05em;}.dp-desc{margin:0;opacity:.85;font-size:.9em;}
+.dp-main{width:100%;aspect-ratio:16/10;object-fit:contain;background:rgba(127,127,127,.15);border-radius:10px;}
+.dp-cap{font-size:.8em;opacity:.8;}
+.dp-thumbs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;}
+.dp-thumb{flex:none;width:64px;height:44px;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:none;cursor:pointer;}
+.dp-thumb.on{border-color:var(--accent,#0b57d0);}.dp-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.dp-flags{display:flex;flex-wrap:wrap;gap:6px;min-height:1.4em;}.dp-flag{font-size:.75em;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--accent,#0b57d0);color:#fff;}
+.dp-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;}.dp-acts button{min-height:38px;padding:0 12px;border:1px solid var(--border);border-radius:9px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;}
+.dp-acts .dp-now{background:var(--accent,#0b57d0);border-color:var(--accent,#0b57d0);color:#fff;}
 @media (max-width:560px){.row{flex-wrap:wrap;}.row .txt{flex-basis:100%;}}
 .switch{position:relative;width:44px;height:26px;flex-shrink:0;}
 .switch input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;}
@@ -126,6 +143,11 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
 .tb-b.tb-main{background:var(--focus);border-color:var(--focus);color:var(--on-focus);}
 .tb-savebar{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 12px;background:var(--surface);color:var(--text);border:2px solid var(--focus);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-weight:700;}
 .tb-savebar[hidden]{display:none;}
+.multi-ctl{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:340px;}
+.multi-chip{font:inherit;font-weight:600;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer;}
+.multi-chip.on{background:var(--focus);border-color:var(--focus);color:var(--on-focus);}
+.multi-chip:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+@media (max-width:560px){.multi-ctl{justify-content:flex-start;max-width:none;}}
 </style>
 </head>
 <body>
@@ -242,6 +264,7 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
 <script src="core/sessions.js"></script>
 <script src="core/logout.js"></script>
 <script src="core/telemetry.js"></script>
+<script src="core/settings-nav.js"></script>
 <script src="settings.js"></script>
 </body>
 </html>

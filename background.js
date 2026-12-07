@@ -7,6 +7,7 @@ if (typeof UCA_STATUS === "undefined" && typeof importScripts === "function") im
 if (typeof UCA_ADE === "undefined" && typeof importScripts === "function") importScripts("core/ade.js");
 if (typeof UCA_ACTIVITY === "undefined" && typeof importScripts === "function") importScripts("core/activity.js");
 if (typeof UCA_EDTDIFF === "undefined" && typeof importScripts === "function") importScripts("core/edtdiff.js");
+if (typeof UCA_ABSTRACK === "undefined" && typeof importScripts === "function") importScripts("core/absence-track.js");
 if (typeof UCA_TELEMETRY === "undefined" && typeof importScripts === "function") { try { importScripts("core/telemetry.js"); } catch (e) {} }
 if (typeof UCA_SELFUPDATE === "undefined" && typeof importScripts === "function") { try { importScripts("core/selfupdate.js"); } catch (e) { /* Firefox : absent */ } }
 // Contrôle d'intégrité (core/integrity.js) : s'il manque, c'est qu'un fichier de l'extension a été retiré (voir integrityCheck).
@@ -989,12 +990,25 @@ async function checkAbsenceAlert(absences) {
   });
 }
 
+/* Suivi des absences (core/absence-track.js) : compare ce relevé au précédent et ajoute une ligne d'historique s'il y a
+   une différence. Premier relevé : point de départ ; s'il existait déjà des absences enregistrées (avant le suivi),
+   elles servent de point de départ, daté de leur propre synchro. */
+async function trackAbsences(next, now) {
+  try {
+    const { uca_absence_track, uca_absences, uca_absences_sync } = await chrome.storage.local.get(["uca_absence_track", "uca_absences", "uca_absences_sync"]);
+    let track = uca_absence_track || null;
+    if (!track && uca_absences) track = UCA_ABSTRACK.update(null, uca_absences, Date.parse(uca_absences_sync) || now - 1000);
+    await chrome.storage.local.set({ uca_absence_track: UCA_ABSTRACK.update(track, next, now) });
+  } catch (e) { await diag("absence-track", String((e && e.message) || e).slice(0, 120)); }
+}
+
 async function syncAbsencesQuietly() {
   if (await isSecondaryProfile()) return;
   const r = await scrapeAbsences();
   await recordScrapeIssue("absences", r);
   if (r.data) {
     const sync = new Date().toISOString();
+    await trackAbsences(r.data, Date.now());
     await chrome.storage.local.set({ uca_absences: r.data, uca_absences_sync: sync });
     broadcast({ type: "UCA_ABSENCES_RESULT", ok: true, absences: r.data, sync });
     await checkAbsenceAlert(r.data);
@@ -1096,7 +1110,8 @@ async function moodleInPageScrape(checkpoint) {
   return UCA_MOODLE_SCAN.run({
     origin: location.origin, get: UCA_MOODLE_SCAN.pageGet(location.origin), listCourses: UCA_MOODLE_SCAN.pageList(location.origin), checkpoint,
     onCheckpoint: (c) => send({ type: "UCA_MOODLE_CHECKPOINT", checkpoint: c }),
-    onProgress: (p) => send({ type: "UCA_MOODLE_PROGRESS", phase: "cours", done: p.done, total: p.total, label: p.label }),
+    onProgress: (p) => { if (window.__ucaBusy) window.__ucaBusy.progress(p); send({ type: "UCA_MOODLE_PROGRESS", phase: "cours", done: p.done, total: p.total, label: p.label }); },
+    onCourse: (entry, p) => { if (window.__ucaBusy) window.__ucaBusy.course(entry, p); },   // même monde isolé que la fenêtre de l'onglet
   });
 }
 
@@ -1112,6 +1127,72 @@ function moodleScriptIssue(e) {
   const msg = String((e && e.message) || e);
   return /cannot access|must request permission|permission|host/i.test(msg) ? { issue: "permission", detail: msg.slice(0, 80) } : { issue: "error", detail: msg.slice(0, 80) };
 }
+/* Onglet ouvert par l'extension pour lire Moodle : son titre devient « Ne pas fermer » (au lieu de « Erreur | U.C.A » ou autre
+   titre de Moodle) et le reste même si la page le change ; une fenêtre « Ne touche pas à cette page » recouvre la page.
+   Sans effet si le script ne peut pas s'y injecter. La lecture passe par des requêtes, pas par l'écran : rien n'est gêné. */
+/* Exécutée DANS la page Moodle (injectée par executeScript, donc autonome). */
+function moodleBusyOverlay() {
+  const T = "⏳ Ne pas fermer — récupération des notes";
+  const set = () => { if (document.title !== T) document.title = T; };
+  set();
+  new MutationObserver(set).observe(document.head || document.documentElement, { subtree: true, childList: true, characterData: true });
+  if (document.getElementById("uca-busy")) return;
+  const host = document.createElement("div");
+  host.id = "uca-busy";
+  host.style.cssText = "position:fixed;inset:0;z-index:2147483647;";
+  const root = host.attachShadow({ mode: "open" });   // isolé des styles de Moodle
+  root.innerHTML = '<style>.bg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,14,24,.82);font-family:system-ui,sans-serif;cursor:not-allowed}'
+    + '.box{max-width:460px;background:#fff;color:#141a26;border-radius:16px;padding:28px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);outline:none}'
+    + '.box{width:100%;cursor:default}.ico{font-size:44px;line-height:1}progress{width:100%;height:12px;margin:18px 0 6px;accent-color:#2f6fed}.count{font-size:13px;font-weight:600}'
+    + 'ul{list-style:none;margin:10px 0 0;padding:8px 10px;max-height:168px;overflow-y:auto;background:#f2f4f8;border-radius:8px;text-align:left;font-size:13px;line-height:1.6}li.ok{color:#146c2e}li.ko{color:#c1121f}li.run{color:#34405a;font-weight:600}h1{font-size:22px;margin:14px 0 10px;color:#c1121f}p{font-size:15px;line-height:1.5;margin:0}</style>'
+    + '<div class="bg"><div class="box" role="alertdialog" aria-modal="true" aria-labelledby="t" aria-describedby="d" tabindex="-1">'
+    + '<div class="ico" aria-hidden="true">✋</div><h1 id="t">Ne touche pas à cette page !</h1>'
+    + '<p id="d">L\'extension récupère tes notes Moodle. Ne la ferme pas et ne la recharge pas : retourne sur ton onglet, elle se fermera toute seule.</p>'
+    + '<progress aria-label="Progression de la lecture des cours"></progress><div class="count">Recherche de la liste de tes cours…</div>'
+    + '<ul role="log" aria-label="Cours lus" hidden></ul></div></div>';
+  document.documentElement.appendChild(host);
+  if (document.body) document.body.inert = true;   // ni clic ni clavier sur la page en dessous
+  root.querySelector(".box").focus();
+  // Progression et journal des cours (appelés par moodleInPageScrape). Les noms viennent de Moodle : textContent uniquement.
+  const bar = root.querySelector("progress"), count = root.querySelector(".count"), log = root.querySelector("ul");
+  let line = null;
+  const write = (cls, text) => {
+    if (!line) { line = document.createElement("li"); log.appendChild(line); }
+    line.className = cls; line.textContent = text; log.hidden = false; log.scrollTop = log.scrollHeight;
+  };
+  const gauge = (done, total) => {
+    if (!total) return;
+    bar.max = total; bar.value = done;
+    count.textContent = done + " / " + total + " cours lus (" + Math.round((done / total) * 100) + " %)";
+  };
+  window.__ucaBusy = {
+    progress(p) { gauge(p.done, p.total); line = null; write("run", "⏳ Lecture : " + p.label); },
+    course(c, p) {
+      gauge(p.done, p.total);
+      if (c.status === "lu") write("ok", "✓ " + c.name + " — " + c.notes + (c.notes > 1 ? " notes" : " note") + (c.resumed ? " (déjà lu)" : ""));
+      else write("ko", "✗ " + c.name + " — " + (c.reason || "non lu"));
+      line = null;
+    },
+  };
+  // Filet de sécurité : si l'extension a été arrêtée en route, l'onglet ne reste pas bloqué avec une consigne fausse.
+  setTimeout(() => { root.getElementById("d").textContent = "La récupération prend trop de temps. Tu peux fermer cette page et relancer la recherche."; }, 10 * 60 * 1000);
+}
+let moodleBusyTabId = null;   // onglet de lecture en cours : l'ouvrir affiche une notification
+function moodleBusyTabActivated({ tabId }) {
+  if (tabId !== moodleBusyTabId) return;
+  notify("uca_busy_tab", { type: "basic", iconUrl: chrome.runtime.getURL("icons/icon128.png"), title: "Ne touche pas à cette page !", message: "Récupération de tes notes Moodle en cours. Elle se fermera toute seule.", priority: 2 });
+}
+chrome.tabs.onActivated.addListener(moodleBusyTabActivated);
+function moodleBusyDone() {
+  moodleBusyTabId = null;
+  if (typeof chrome.notifications !== "undefined" && chrome.notifications.clear) chrome.notifications.clear("uca_busy_tab");
+}
+async function markTabBusy(tabId) {
+  moodleBusyTabId = tabId;
+  try {
+    await chrome.scripting.executeScript({ target: { tabId }, func: moodleBusyOverlay });
+  } catch (e) { /* page sans accès : tant pis */ }
+}
 async function scrapeMoodleViaTab(base) {
   let tab, mine = false;
   try {
@@ -1122,6 +1203,7 @@ async function scrapeMoodleViaTab(base) {
     }
     tab = await chrome.tabs.create({ url: base + "/grade/report/overview/index.php", active: false }); mine = true;
     await waitForComplete(tab.id, 25000);
+    await markTabBusy(tab.id);
     const fresh = await chrome.tabs.get(tab.id);
     let u; try { u = new URL(fresh.url || ""); } catch (e) { u = null; }
     if (!u || u.origin !== base || /\/login\/|\/cas\//i.test(u.pathname)) { await chrome.tabs.remove(tab.id); return { issue: "session" }; }
@@ -1131,6 +1213,8 @@ async function scrapeMoodleViaTab(base) {
   } catch (e) {
     if (tab && mine) { try { await chrome.tabs.remove(tab.id); } catch (_) {} }
     return moodleScriptIssue(e);
+  } finally {
+    if (mine) moodleBusyDone();
   }
 }
 /* Session Moodle présente dans ce navigateur : un cookie « MoodleSession… » existe pour l'hôte. Sans l'API des cookies, on suppose que oui. */
@@ -1511,7 +1595,7 @@ async function doLogout(mode) {
    sont rangés à part (uca_profile_data_<id>). Changer de compte : on range les données du compte actif, on charge celles de l'autre,
    et on oublie la session CAS du navigateur (une seule session ENT à la fois) : la prochaine synchro redemande l'identifiant.
    Aucun cookie ni mot de passe n'est conservé. */
-const PROFILE_KEYS = ["uca_events", "uca_last_sync", "uca_notes", "uca_grade_notes", "uca_absences", "uca_absences_sync",
+const PROFILE_KEYS = ["uca_events", "uca_last_sync", "uca_notes", "uca_grade_notes", "uca_absences", "uca_absences_sync", "uca_absence_track",
   "uca_releve_notes", "uca_releve_notes_sync", "uca_notes_seen", "uca_moodle", "uca_moodle_all", "uca_moodle_report", "uca_moodle_checkpoint",
   "uca_moodle_progress", "uca_notes_history", "uca_tasks", "uca_absence_alert", "uca_edt_changes", "uca_activity", "uca_activity_seen",
   "uca_activity_dismissed", "uca_scales", "uca_class_events", "uca_my_groups", "uca_class_sync", "uca_ade_url", "uca_scrape_issues",
@@ -1617,6 +1701,7 @@ const ALLOWED_SYNC_MODES = new Set(["resync", "login"]);
 // Une page matchée par le content script (localhost, file://) peut envoyer des demandes :
 // on limite le débit pour qu'elle ne puisse pas ouvrir onglets/popups CAS en boucle.
 const PAGE_SYNC_COOLDOWN_MS = 30 * 1000;
+const OWN_PAGE_SYNC_COOLDOWN_MS = 3 * 1000;
 
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (!msg || msg.type !== "UCA_SYNC_REQUEST") return false;
@@ -1651,8 +1736,12 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
     return false;
   }
   const now = Date.now();
-  if (fromPage && now - lastSyncRequestAt < PAGE_SYNC_COOLDOWN_MS) {
-    broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: "Patiente quelques secondes avant de resynchroniser" });
+  // Les pages de l'extension elle-même (agenda, popup) : 3 s entre deux synchronisations ; le bouton affiche le compte à rebours.
+  // Les pages web (pont localhost / file://) gardent les 30 s ci-dessus.
+  const ownPage = !!(sender.url && sender.url.startsWith(chrome.runtime.getURL("")));
+  const cooldownMs = ownPage ? OWN_PAGE_SYNC_COOLDOWN_MS : PAGE_SYNC_COOLDOWN_MS;
+  if (fromPage && now - lastSyncRequestAt < cooldownMs) {
+    broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: "Patiente quelques secondes avant de resynchroniser", retryAfterMs: Math.max(1000, Math.min(OWN_PAGE_SYNC_COOLDOWN_MS, cooldownMs - (now - lastSyncRequestAt))) });
     return false;
   }
   startSync();
@@ -1661,6 +1750,7 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
 
 /* ============ Rappels, synchro automatique, pastille ============ */
 const REMINDER_PREFIX = "uca_rem|";
+const REMINDER_LEAD_SEP = "#lead=";   // fin du nom d'alarme : « #lead=15 » (plusieurs rappels par cours)
 const AUTO_SYNC_ALARM = "uca_auto_sync";
 const BADGE_ALARM = "uca_badge";
 
@@ -1678,9 +1768,13 @@ async function scheduleReminders() {
   await Promise.all(alarms.filter((a) => a.name.startsWith(REMINDER_PREFIX)).map((a) => chrome.alarms.clear(a.name)));
   if (!settings.remindersEnabled) return;
   const now = Date.now(), horizon = now + 7 * 86400000;
+  const leads = UCA_reminderLeads(settings);   // un rappel par délai choisi (ex. 1 jour et 15 min avant)
   (uca_events || []).forEach((ev) => {
-    const start = eventStart(ev), when = start - settings.reminderMinutes * 60000;
-    if (when > now + 5000 && start < horizon) chrome.alarms.create(REMINDER_PREFIX + eventKey(ev), { when });
+    const start = eventStart(ev);
+    leads.forEach((lead) => {
+      const when = start - lead * 60000;
+      if (when > now + 5000 && start < horizon) chrome.alarms.create(REMINDER_PREFIX + eventKey(ev) + REMINDER_LEAD_SEP + lead, { when });
+    });
   });
 }
 
@@ -1694,7 +1788,7 @@ function reminderStillUseful(ev, scheduledTime, now) {
   return true;
 }
 async function onReminderAlarm(name, scheduledTime) {
-  const key = name.slice(REMINDER_PREFIX.length);
+  const key = name.slice(REMINDER_PREFIX.length).replace(/#lead=\d+$/, "");
   const [{ uca_events }, design] = await Promise.all([chrome.storage.local.get("uca_events"), currentDesign()]);
   const ev = (uca_events || []).find((e) => eventKey(e) === key);
   if (!ev || ev.cancelled || !reminderStillUseful(ev, scheduledTime, Date.now())) return;
@@ -1746,6 +1840,7 @@ async function onTaskAlarm(name, scheduledTime) {
 
 if (typeof chrome.notifications !== "undefined" && chrome.notifications.onClicked) chrome.notifications.onClicked.addListener(async (id) => {
   if (!id.startsWith("uca_")) return;
+  if (id === "uca_busy_tab") { chrome.notifications.clear(id); return; }   // simple avertissement : rien à ouvrir
   const design = await currentDesign();
   chrome.tabs.create({ url: chrome.runtime.getURL(design ? `${design.folder}/agenda.html` : "choose.html?tab=1") });
   chrome.notifications.clear(id);

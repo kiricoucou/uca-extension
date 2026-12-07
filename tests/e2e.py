@@ -472,14 +472,7 @@ def main():
         settings.goto(f"{base}/settings.html"); settings.wait_for_timeout(600)
         settings.select_option("#f-startView", "week"); settings.wait_for_timeout(300)
         check("page Paramètres enregistre", sw.evaluate("chrome.storage.local.get('uca_settings').then(d => d.uca_settings && d.uca_settings.startView)") == "week")
-        code = settings.locator("#f-shareCode").input_value()
-        check("Paramètres : code de partage créé (≥ 4 caractères)", len(code) >= 4, code)
-        settings.locator("#f-shareCode").fill("monCode42"); settings.locator("#f-shareCode").press("Tab"); settings.wait_for_timeout(300)
-        check("Paramètres : code personnalisé enregistré hors des réglages exportés",
-              sw.evaluate("chrome.storage.local.get(['uca_share_code','uca_settings']).then(d => d.uca_share_code + '|' + JSON.stringify(d.uca_settings))").startswith("MONCODE42|")
-              and "MONCODE42" not in sw.evaluate("chrome.storage.local.get('uca_settings').then(d => JSON.stringify(d.uca_settings))"))
-        settings.select_option("#f-shareLinkHours", "6"); settings.wait_for_timeout(300)
-        check("Paramètres : durée de validité des liens", sw.evaluate("chrome.storage.local.get('uca_settings').then(d => d.uca_settings.shareLinkHours)") == 6)
+        check("Paramètres : plus de section « Partage vers le téléphone » (code et durée retirés)", settings.locator("#f-shareCode").count() == 0 and settings.locator("#f-shareLinkHours").count() == 0)
         sw.evaluate("chrome.storage.local.set({ uca_diag_log: [{ at: Date.now(), event: 'sync-ok', detail: 'silencieuse · 12 cours' }] })"); settings.wait_for_timeout(300)
         check("Paramètres : journal de diagnostic affiché", "1 événement" in settings.locator("#diagState").inner_text() and "sync-ok" in settings.locator("#diagState").inner_text())
         settings.locator("#diagClearBtn").click(); settings.wait_for_timeout(300)
@@ -487,6 +480,8 @@ def main():
         settings.select_option("#f-noteNewDays", "7"); settings.wait_for_timeout(300)
         check("Paramètres : délai des notes en orange", sw.evaluate("chrome.storage.local.get('uca_settings').then(d => d.uca_settings.noteNewDays)") == 7)
         shot(settings, "parametres")
+        # Plus de réglage visible : durée et code viennent du stockage (valeurs par défaut ou anciens réglages).
+        sw.evaluate("chrome.storage.local.get('uca_settings').then((d) => chrome.storage.local.set({ uca_share_code: 'MONCODE42', uca_settings: Object.assign({}, d.uca_settings, { shareLinkHours: 6 }) }))"); settings.wait_for_timeout(300)
         exp = settings.evaluate("""async () => { const s = await UCA_TRANSFER.makeShareLink(); const p = UCA_TRANSFER.parseLinkHash('#' + s.link.split('#')[1]);
           return { code: s.code, hours: (p.expiresAt - Date.now()) / 3600000, msg: s.message }; }""")
         check("lien généré : code et durée réglés", exp["code"] == "MONCODE42" and 5.9 < exp["hours"] <= 6.01 and "6 h" in exp["msg"], str(exp))

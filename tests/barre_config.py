@@ -106,6 +106,14 @@ def main():
             enregistrer(page); saved = sw.evaluate("() => chrome.storage.local.get('uca_toolbar')")["uca_toolbar"]
             check("Réglages : « Ajouter un bouton » (nom, logo, description, lien) enregistré", any(c["label"] == "Dépôt projet" and c["icon"] == "🚀" and c["desc"] == "Où rendre le projet" and c["url"] == "https://github.com/exemple/depot" for c in saved["custom"]), str(saved))
             check("Réglages : un lien javascript: est refusé à l'ajout", page.evaluate("() => UCA_TOOLBAR.safeUrl('javascript:alert(1)') === '' && UCA_TOOLBAR.safeUrl('https://ok.fr/x') === 'https://ok.fr/x'"))
+            lc = page.evaluate("""() => { const L = (u) => UCA_TOOLBAR.linkCheck(u).level; return {
+              ok: [L('https://www.univ-cotedazur.fr/x'), L('https://github.com/u/r'), L('https://ent.uca.fr/')],
+              block: [L('http://exemple.fr'), L('https://paypal-login.com/a'), L('https://paypa1.com'), L('https://uca-connexion.xyz'), L('https://bit.ly/abc'), L('https://192.168.1.5/x'), L('https://xn--pypal-4ve.com'), L('https://google.com@evil.fr/'), L('javascript:alert(1)'), L('https://monsite')],
+              warn: [L('https://super-promo-gratuit.top'), L('https://exemple.fr/?url=https://autre.fr'), L('https://a.b.c.d.e.exemple.fr')] }; }""")
+            check("liens : sites sûrs acceptés sans alerte", all(v == "ok" for v in lc["ok"]), lc)
+            check("liens : arnaques refusées (http, imitation de marque, raccourci, IP, faux alphabet, @, faux nom)", all(v == "block" for v in lc["block"]), lc)
+            check("liens : sites douteux signalés (avertissement)", all(v == "warn" for v in lc["warn"]), lc)
+            check("liens : un lien refusé est retiré d'un réglage importé", page.evaluate("() => UCA_TOOLBAR.sanitize({ custom: [{ id: 'c-a', label: 'X', url: 'https://paypal-login.com' }, { id: 'c-b', label: 'Y', url: 'https://github.com/a' }] }).custom.length") == 1)
             before = len(saved["custom"])
             page.locator("#toolbarEditor .tb-del").first.click(); page.wait_for_timeout(600)
             enregistrer(page); saved = sw.evaluate("() => chrome.storage.local.get('uca_toolbar')")["uca_toolbar"]

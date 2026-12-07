@@ -11,6 +11,7 @@ let events = [];
 let notes = {};
 let gradeNotes = {};              // commentaires écrits sur des notes (uca_grade_notes) : clé de la note -> { text, at }
 let absences = null;
+let absenceTrack = null, absHistMode = "changes", absHistShown = 20;   // suivi des absences (core/absence-track.js)
 let scrapeIssues = {};
 let moodleReport = null;           // rapport de la dernière recherche Moodle (uca_moodle_report)
 let releveNotes = null;          // relevé avec les barèmes choisis appliqués (voir UCA_GRADES.applyScales)
@@ -884,7 +885,7 @@ async function updatePinnedNext() {
   } catch (e) { /* notification indisponible : sans conséquence */ }
 }
 function loadFromStorage() {
-  chrome.storage.local.get(["uca_events", "uca_class_events", "uca_my_groups", "uca_last_sync", "uca_notes", "uca_grade_notes", "uca_absences", "uca_releve_notes", "uca_session_expired", "uca_notes_seen", "uca_settings", "uca_edt_changes", "uca_app_imported_at", "uca_scrape_issues", "uca_notes_history", "uca_subject_colors", "uca_tasks", "uca_activity", "uca_activity_seen", "uca_scales", "uca_moodle", "uca_moodle_progress", "uca_moodle_report"], (data) => {
+  chrome.storage.local.get(["uca_events", "uca_class_events", "uca_my_groups", "uca_last_sync", "uca_notes", "uca_grade_notes", "uca_absences", "uca_absence_track", "uca_releve_notes", "uca_session_expired", "uca_notes_seen", "uca_settings", "uca_edt_changes", "uca_app_imported_at", "uca_scrape_issues", "uca_notes_history", "uca_subject_colors", "uca_tasks", "uca_activity", "uca_activity_seen", "uca_scales", "uca_moodle", "uca_moodle_progress", "uca_moodle_report"], (data) => {
     // Hors Android natif (qui a sa propre synchro CAS en arrière-plan) : sans données, écran d'import.
     if (window.UCA_APP && !window.AndroidUCA && !(data.uca_events || []).length && !sessionStorage.getItem("uca_import_skip")) {
       location.href = chrome.runtime.getURL("app/import.html");
@@ -901,6 +902,7 @@ function loadFromStorage() {
     notes = data.uca_notes || {};
     gradeNotes = data.uca_grade_notes || {};
     absences = data.uca_absences || null;
+    absenceTrack = data.uca_absence_track || null;
     scrapeIssues = data.uca_scrape_issues || {};
     notesHistory = data.uca_notes_history || [];
     subjectColors = data.uca_subject_colors || {};
@@ -1007,6 +1009,83 @@ function renderDeclarations() {
   box.appendChild(note);
 }
 
+
+/* Historique des absences (suivi à chaque synchro, core/absence-track.js) : changements entre deux synchros, ou totaux par
+   semaine, mois et année scolaire. Hausse en orange, baisse en vert, inchangé en gris. */
+const AH_CSS = `.ap-hist{margin-top:12px;border-top:1px solid var(--border,#ccc);padding-top:10px;text-align:left}
+.ah-head{font-weight:700;font-size:13px;margin:0 0 6px}
+.ah-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 8px}
+.ah-tab{font:inherit;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--border,#ccc);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}
+.ah-tab[aria-pressed="true"]{background:var(--accent,#0b57d0);border-color:transparent;color:#fff}
+.ah-tab:focus-visible,.ah-more:focus-visible{outline:2px solid var(--accent,#0b57d0);outline-offset:2px}
+.ah-start,.ah-empty{font-size:12px;opacity:.8;margin:2px 0 6px}
+.ah-item{padding:8px 0;border-top:1px solid var(--border,#ccc)}
+.ah-item:first-of-type{border-top:none}
+.ah-when{font-size:12.5px;font-weight:600}
+.ah-chips{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 3px}
+.ah-chip{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--border,#ccc);white-space:nowrap}
+.ah-chip.up{color:#d97706;border-color:#d97706;background:rgba(217,119,6,.13);font-weight:700}
+.ah-chip.down{color:#22a455;border-color:#22a455;background:rgba(34,164,85,.13);font-weight:700}
+.ah-chip.same{opacity:.65}
+.ah-note{font-size:12px;margin:2px 0}
+.ah-decl{font-size:11.5px;opacity:.9;margin:2px 0}
+.ah-more{font:inherit;font-size:12px;margin-top:6px;padding:5px 10px;border-radius:8px;border:1px solid var(--border,#ccc);background:transparent;color:inherit;cursor:pointer}`;
+function ahChips(delta, before, after) {
+  const row = document.createElement("div"); row.className = "ah-chips";
+  UCA_ABSTRACK.COUNTERS.forEach((c) => {
+    const n = (delta && delta[c.key]) || 0, chip = document.createElement("span");
+    chip.className = "ah-chip " + (n > 0 ? "up" : n < 0 ? "down" : "same");
+    chip.textContent = c.label + " " + (n ? UCA_ABSTRACK.signed(n) : "inchangé");
+    if (before && after && before[c.key] != null && after[c.key] != null) chip.title = c.label + " : " + before[c.key] + " → " + after[c.key];
+    row.appendChild(chip);
+  });
+  return row;
+}
+function ahLine(cls, text) { const d = document.createElement("div"); d.className = cls; d.textContent = text; return d; }
+function renderAbsenceHistory() {
+  const panel = $("absencesPanel"); if (!panel || typeof UCA_ABSTRACK === "undefined") return;
+  if (!document.getElementById("ahStyle")) { const st = document.createElement("style"); st.id = "ahStyle"; st.textContent = AH_CSS; document.head.appendChild(st); }
+  let box = panel.querySelector(".ap-hist");
+  if (!box) { box = document.createElement("div"); box.className = "ap-hist"; panel.insertBefore(box, panel.querySelector(".ap-link")); }
+  box.innerHTML = "";
+  const t = absenceTrack, entries = t && Array.isArray(t.entries) ? t.entries : [];
+  box.appendChild(ahLine("ah-head", `Historique des absences${entries.length ? " (" + entries.length + ")" : ""}`));
+  if (!t || !t.last) { box.appendChild(ahLine("ah-empty", "Le suivi commence à la prochaine synchronisation : chaque différence d'absences sera notée ici, avec la date et l'heure.")); return; }
+  const tabs = document.createElement("div"); tabs.className = "ah-tabs"; tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Regroupement de l'historique");
+  [["changes", "Changements"], ["week", "Semaines"], ["month", "Mois"], ["year", "Année scolaire"]].forEach(([mode, label]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "ah-tab"; b.textContent = label; b.dataset.mode = mode; b.setAttribute("aria-pressed", String(absHistMode === mode));
+    b.addEventListener("click", (e) => { e.stopPropagation(); absHistMode = mode; absHistShown = 20; renderAbsenceHistory(); });
+    tabs.appendChild(b);
+  });
+  box.appendChild(tabs);
+  const s = t.start, sc = (s && s.counts) || {};
+  box.appendChild(ahLine("ah-start", `Suivi commencé le ${UCA_ABSTRACK.fmtDate(s ? s.at : t.last.at)}${sc.declarees != null ? " : " + sc.declarees + " déclarée(s), " + (sc.nonJustifiees != null ? sc.nonJustifiees : "?") + " non justifiée(s)" : ""}. Dernière synchro vérifiée le ${UCA_ABSTRACK.fmtDate(t.last.at)}.`));
+  if (!entries.length) { box.appendChild(ahLine("ah-empty", "Aucun changement détecté depuis le début du suivi.")); return; }
+  if (absHistMode === "changes") {
+    entries.slice().reverse().slice(0, absHistShown).forEach((e) => {
+      const it = document.createElement("div"); it.className = "ah-item";
+      it.appendChild(ahLine("ah-when", UCA_ABSTRACK.fmtRange(e.from, e.to)));
+      it.appendChild(ahChips(e.delta, e.before, e.after));
+      (e.notes || []).forEach((n) => it.appendChild(ahLine("ah-note", n)));
+      (e.added || []).forEach((d) => it.appendChild(ahLine("ah-decl", "Apparue : " + fmtDeclWhen(d) + (d.motif ? " · " + d.motif : "") + " · " + (DECL_STATUS[d.statut] || d.statutLibelle || "statut inconnu"))));
+      (e.removed || []).forEach((d) => it.appendChild(ahLine("ah-decl", "Disparue : " + fmtDeclWhen(d) + (d.motif ? " · " + d.motif : ""))));
+      (e.changed || []).forEach((d) => it.appendChild(ahLine("ah-decl", "Statut : " + fmtDeclWhen(d) + " · " + (DECL_STATUS[d.from] || d.from || "?") + " → " + (DECL_STATUS[d.to] || d.to || "?"))));
+      box.appendChild(it);
+    });
+    if (entries.length > absHistShown) {
+      const more = document.createElement("button"); more.type = "button"; more.className = "ah-more"; more.textContent = `Voir plus (${entries.length - absHistShown} de plus)`;
+      more.addEventListener("click", (e) => { e.stopPropagation(); absHistShown += 20; renderAbsenceHistory(); });
+      box.appendChild(more);
+    }
+  } else {
+    UCA_ABSTRACK.group(entries, absHistMode).forEach((g) => {
+      const it = document.createElement("div"); it.className = "ah-item";
+      it.appendChild(ahLine("ah-when", g.label + " · " + g.count + " changement" + (g.count > 1 ? "s" : "")));
+      it.appendChild(ahChips(g.delta));
+      box.appendChild(it);
+    });
+  }
+}
 
 /* Problème rencontré à la dernière lecture d'Odin (page d'erreur, structure changée...) : on garde les
    anciennes données et on le dit, au lieu d'afficher un résultat vide sans explication. */
@@ -1134,6 +1213,7 @@ function renderAbsencesPanel() {
   set("apDeclarees", "declarees"); set("apJustifiees", "justifiees"); set("apNonJustifiees", "nonJustifiees");
   set("apMotifs", "avecMotifs"); set("apJourneesNJ", "journeesNonJustifiees");
   renderDeclarations();
+  renderAbsenceHistory();
   $("absencesBtn").innerHTML = D.icon("chart") + '<span class="btn-label">Absences</span>' + (absences && Number(absences.nonJustifiees) > 0 ? ` (${Number(absences.nonJustifiees) | 0})` : "");
   renderAbsenceDot();
 }
@@ -1198,7 +1278,7 @@ function noteAgeClass(seenKey, note) {
 }
 (function injectNoteScale() {
   const st = document.createElement("style");
-  st.textContent = ".notes-table td.note.note-week{color:#4d9fff!important;font-weight:800}.notes-table td.note.note-fortnight{color:#14b8a6!important;font-weight:800}.notes-table td.note.note-old{color:#ef6b6b!important}.event-card .ev-note{bottom:7px!important;right:8px!important;line-height:1.15!important;font-size:calc(15px * var(--s,1))!important;overflow:visible!important;z-index:2}.event-card:has(.ev-note){padding-bottom:max(var(--pb,0px),4px)}.day-note{line-height:1.2;padding:2px 3px;overflow:visible}";
+  st.textContent = ".notes-table td.note.note-week{color:#4d9fff!important;font-weight:800}.notes-table td.note.note-fortnight{color:#14b8a6!important;font-weight:800}.notes-table td.note.note-old{color:#e5383b!important}.event-card .ev-note{bottom:7px!important;right:8px!important;line-height:1.15!important;font-size:calc(15px * var(--s,1))!important;overflow:visible!important;z-index:2}.event-card:has(.ev-note){padding-bottom:max(var(--pb,0px),4px)}.day-note{line-height:1.2;padding:2px 3px;overflow:visible}";
   document.head.appendChild(st);
 })();
 /* Date précise à laquelle l'extension a vu la note apparaître (infobulle au survol) ; vide si la note était déjà là au premier relevé. */
@@ -1463,9 +1543,9 @@ function setScale(key, value) {
 @keyframes sc-point{0%,100%{transform:translateX(-2px)}50%{transform:translateX(4px)}}
 @media (prefers-reduced-motion:reduce){.sc-arrow{animation:none}}
 .note-val.sc-note-ask,.notes-table td.note.note-val.sc-note-ask,.np-mat .sc-note-ask{color:var(--sc-ask,#a78bfa)!important;font-weight:800}
-.note-val.sc-note-done,.notes-table td.note.note-val.sc-note-done,.np-mat .sc-note-done{color:var(--sc-done,#f472b6)!important;font-weight:800}
+.note-val.sc-note-done,.notes-table td.note.note-val.sc-note-done,.np-mat .sc-note-done{color:var(--sc-done,#ff4fd8)!important;font-weight:800}
 .notes-avg .na-lbl,.notes-avg .na-val{white-space:nowrap}
-.ue-count{display:inline-block;white-space:nowrap;font-weight:800;line-height:1.45;padding:0 9px;border-radius:999px;background:#e2e8f0;color:#0f172a;border:1px solid rgba(15,23,42,.14)}.ue-count .ue-ok{color:#166534}.ue-count .ue-ko{color:#b91c1c;margin-left:.5em}.ue-count.ue-s-all{background:#dcfce7;border-color:#86efac}.ue-count.ue-s-more{background:#fef9c3;border-color:#fde047}.ue-count.ue-s-eq{background:#ffedd5;border-color:#fdba74}.ue-count.ue-s-less{background:#fee2e2;border-color:#fca5a5}.ue-count.ue-s-all .ue-ok,.ue-count.ue-s-more .ue-ok,.ue-count.ue-s-eq .ue-ok,.ue-count.ue-s-less .ue-ok{color:#166534}.ue-count.ue-s-all .ue-ko,.ue-count.ue-s-more .ue-ko,.ue-count.ue-s-eq .ue-ko,.ue-count.ue-s-less .ue-ko{color:#b91c1c}
+.ue-count{display:inline-block;white-space:nowrap;font-weight:800;line-height:1.45;padding:0 9px;border-radius:999px;background:#e2e8f0;color:#0f172a;border:1px solid rgba(15,23,42,.14)}.ue-count .ue-ok{color:#166534}.ue-count .ue-ko{color:#e5383b;margin-left:.5em}.ue-count.ue-s-all{background:#dcfce7;border-color:#86efac}.ue-count.ue-s-more{background:#fef9c3;border-color:#fde047}.ue-count.ue-s-eq{background:#ffedd5;border-color:#fdba74}.ue-count.ue-s-less{background:#fee2e2;border-color:#fca5a5}.ue-count.ue-s-all .ue-ok,.ue-count.ue-s-more .ue-ok,.ue-count.ue-s-eq .ue-ok,.ue-count.ue-s-less .ue-ok{color:#166534}.ue-count.ue-s-all .ue-ko,.ue-count.ue-s-more .ue-ko,.ue-count.ue-s-eq .ue-ko,.ue-count.ue-s-less .ue-ko{color:#e5383b}
 .notes-avg-badge:has(.ue-count){background:transparent!important;border:0!important;padding:0!important;margin-left:4px!important}.notes-avg-badge .ue-count,.notes-avg-inline .ue-count{font-size:.92em;padding:0 7px}.notes-avg-badge .ue-ko{margin-left:.3em}`;
   document.head.appendChild(st);
 })();
@@ -1549,6 +1629,14 @@ function generalAverage() { return UCA_GRADES.generalAvg(releveNotes); }
 /* Nombre d'UE validées / non validées, affiché à la place de la moyenne générale. */
 function ueCountState(v) { return v.ko === 0 ? "ue-s-all" : v.ok === v.ko ? "ue-s-eq" : v.ok > v.ko ? "ue-s-more" : "ue-s-less"; }
 function ueCountHtml(v) { return `<span class="ue-count ${ueCountState(v)}"><span class="ue-ok" title="UE validées">✓ ${v.ok}</span><span class="ue-ko" title="UE non validées">✗ ${v.ko}</span></span>`; }
+/* Couleur d'un nombre d'UE validées, quel que soit le total (3 ou 20) : toutes = vert, au moins la moitié = orange, moins = rouge. */
+function ueTone(ok, total) { return ok >= total ? "green" : ok * 2 >= total ? "orange" : "red"; }
+function ueBadge(ok, total, text) {
+  const tone = ueTone(ok, total), b = document.createElement("span");
+  b.className = "ue-badge ue-" + tone; b.textContent = text;
+  b.style.cssText = "display:inline-block;border-radius:6px;padding:0 7px;font-weight:800;" + { green: "background:#157a4c;color:#fff;", orange: "background:#ff8a00;color:#1a1200;", red: "background:#c1121f;color:#fff;" }[tone];
+  return b;
+}
 function ueCountLabel(v) { return `${v.ok} UE validée${v.ok > 1 ? "s" : ""}, ${v.ko} non validée${v.ko > 1 ? "s" : ""}`; }
 
 
@@ -1764,7 +1852,7 @@ function gradeColor(v) { return v >= 14 ? "#2fd68f" : v >= 10 ? "#ffd23f" : "#ff
 function gradeLegend() {
   const box = npEl("div", "grade-legend"); box.setAttribute("role", "list");
   box.style.cssText = "display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 16px 2px;font-size:12.5px;line-height:1.3;";
-  [[gradeColor(15), 1, "14 et plus : très bien"], [gradeColor(12), 1, "de 10 à 14 : correct"], [gradeColor(5), 1, "moins de 10 : à améliorer"], ["currentColor", .35, "moyenne de la classe"], ["#a78bfa", 1, "violet : barème à choisir (sur 20 ou sur N)"], ["#f472b6", 1, "rose : barème choisi"]].forEach(([c, op, txt]) => {
+  [[gradeColor(15), 1, "14 et plus : très bien"], [gradeColor(12), 1, "de 10 à 14 : correct"], [gradeColor(5), 1, "moins de 10 : à améliorer"], ["currentColor", .35, "moyenne de la classe"], ["#a78bfa", 1, "violet : barème à choisir (sur 20 ou sur N)"], ["#ff4fd8", 1, "rose : barème choisi"]].forEach(([c, op, txt]) => {
     const it = npEl("span", ""); it.setAttribute("role", "listitem"); it.style.cssText = "display:inline-flex;align-items:center;gap:6px;";
     const sw = npEl("i", ""); sw.setAttribute("aria-hidden", "true"); sw.style.cssText = `width:12px;height:12px;border-radius:3px;background:${c};opacity:${op};flex:none;`;
     it.append(sw, document.createTextNode(txt)); box.appendChild(it);
@@ -1928,7 +2016,7 @@ async function openChartOverlay(from) {
   const title = npEl("h2", "", "Évolution de la moyenne générale"); title.style.cssText = "margin:0;font-size:1.25em;flex:0 1 auto;min-width:0;";
 
   const day = (t) => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-  const full = (t) => day(t) + " à " + new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const full = (t) => new Date(t).toLocaleDateString("fr-FR", { weekday: "long" }) + " " + day(t) + " à " + new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
   // Référence d'année universitaire d'après les notes
   const refDate = new Date((allPts[allPts.length - 1] && allPts[allPts.length - 1].at) || Date.now());
@@ -2040,7 +2128,7 @@ async function openChartOverlay(from) {
     const stage = npEl("div"); stage.style.cssText = "position:relative;";
     const detail = npEl("div", "chart-detail"); detail.id = "chartPointDetail"; detail.setAttribute("role", "status");
     detail.style.cssText = "margin-top:10px;border:1px solid rgba(127,127,127,.55);border-radius:12px;padding:10px 12px;min-height:5.2em;";
-    detail.textContent = "Passe la souris sur un point (ou touche-le) pour voir sa date, ses notes et la moyenne.";
+    detail.textContent = "Passe la souris sur un point (ou touche-le) pour voir sa date, ses notes, la moyenne et le nombre d'UE validées.";
     const tip = npEl("div"); tip.id = "chartTip"; tip.hidden = true;
     tip.style.cssText = `position:absolute;pointer-events:none;background:${bg};color:${ink};border:2px solid var(--accent);border-radius:10px;padding:6px 10px;font-size:.85em;font-weight:700;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.35);z-index:2;`;
     const narrow = window.innerWidth < 700;
@@ -2064,6 +2152,7 @@ async function openChartOverlay(from) {
       }
     });
     const dots = [];
+    const ueCountFor = (p) => (p.now ? UCA_GRADES.ueValidation(releveNotes) : UCA_GRADES.ueCountAt(releveNotes, notesSeen, p.at));
     const show = (i) => {
       const p = pts[i], prev = i ? pts[i - 1] : null, added = notesAppearedAt(p.at);
       dots.forEach((d, k) => { d.setAttribute("r", k === i ? 9 : 5); });
@@ -2072,12 +2161,19 @@ async function openChartOverlay(from) {
       const synced = (notesHistory || []).some((h) => h.at === p.at);
       const kind = p.now ? "moyenne actuelle" : synced ? "enregistré lors d'une synchronisation" : "reconstitué d'après la date où les notes sont apparues";
       detail.textContent = "";
-      const line = (text, strong) => { const n = npEl("div", "", text); if (strong) n.style.fontWeight = "800"; detail.appendChild(n); };
+      const line = (text, strong) => { const n = npEl("div", "", text); if (strong) n.style.fontWeight = "800"; detail.appendChild(n); return n; };
       line(`Point ${i + 1} sur ${pts.length} · ${full(p.at)} · ${kind}`, true);
       line(`Moyenne générale : ${fmtNote(p.avg)} / 20` + (diff === null ? "" : ` (${diff > 0 ? "+" : ""}${fmtNote(diff)} depuis le point précédent)`));
+      const uc = ueCountFor(p), ucPrev = prev ? ueCountFor(prev) : null;
+      if (uc.total) {
+        const dUe = ucPrev && ucPrev.total ? uc.ok - ucPrev.ok : 0;
+        const n = line("UE validées : ", true);
+        n.append(ueBadge(uc.ok, uc.total, `${uc.ok} sur ${uc.total}`), (uc.ko ? ` (${uc.ko} non validée${uc.ko > 1 ? "s" : ""})` : " (toutes)") + (dUe ? ` · ${dUe > 0 ? "+" : "−"}${Math.abs(dUe)} depuis le point précédent` : ""));
+      }
       if (added.length) { line(`${added.length} note${added.length > 1 ? "s" : ""} apparue${added.length > 1 ? "s" : ""} à ce moment :`); added.slice(0, 8).forEach((n) => line(`• ${n.matiere} — ${n.label} : ${fmtNote(n.note)}`)); if (added.length > 8) line(`… et ${added.length - 8} autre(s)`); }
       else line("Aucune note datée de ce moment (note déjà là au premier relevé, modifiée, ou validation d'une note Moodle).");
-      tip.textContent = `${new Date(p.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} · ${fmtNote(p.avg)} / 20`;
+      tip.textContent = `${new Date(p.at).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" })} · ${fmtNote(p.avg)} / 20` + (uc.total ? " · " : "");
+      if (uc.total) tip.appendChild(ueBadge(uc.ok, uc.total, `${uc.ok}/${uc.total} UE validées`));
       tip.hidden = false;
       const r = svg.getBoundingClientRect(), s = stage.getBoundingClientRect(), pt = svg.createSVGPoint(); pt.x = x(i); pt.y = y(p.avg);
       const m = svg.getScreenCTM(), at = m ? pt.matrixTransform(m) : { x: r.left, y: r.top };
@@ -3335,8 +3431,9 @@ function displayedDays() {
   const btn = document.createElement("button");
   btn.id = "sessionSwitcherBtn"; btn.type = "button";
   btn.title = "Changer de session ou connecter un ami";
-  btn.style.cssText = "display:inline-flex;align-items:center;gap:5px;font-weight:700;padding:0 10px;min-width:0;";
-  btn.innerHTML = `<span style="font-size:14px;">👥</span><span id="sessionSwitcherLabel">Session</span><span style="font-size:10px;opacity:.7;">▾</span>`;
+  // Ni hauteur, ni marge, ni graisse imposées : le bouton reprend le style des autres boutons du design (comme « Design »).
+  btn.style.cssText = "display:inline-flex;align-items:center;gap:6px;";
+  btn.innerHTML = `<span style="font-size:16px;line-height:1;flex:none;">👥</span><span id="sessionSwitcherLabel" style="min-width:0;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Session</span><span style="font-size:10px;opacity:.7;flex:none;">▾</span>`;
   
   const panel = document.createElement("div");
   panel.className = "absences-panel tool-panel";
@@ -3351,7 +3448,8 @@ function displayedDays() {
       const lbl = $("sessionSwitcherLabel");
       if (lbl && active) {
         const n = active.name || "Session";
-        lbl.textContent = n.length > 14 ? n.slice(0, 12) + "…" : n;
+        lbl.textContent = n; // la coupe se fait en CSS (ellipsis), selon la place réelle
+        btn.title = "Session : " + n + " (changer de session ou connecter un ami)";
       }
     } catch (_) {}
   };
@@ -3360,7 +3458,8 @@ function displayedDays() {
 
   const st = document.createElement("style");
   st.textContent = `
-    #sessionSwitcherPanel{width:360px;max-width:92vw;box-sizing:border-box;padding:12px;}
+    #sessionSwitcherPanel{width:460px;max-width:94vw;box-sizing:border-box;padding:12px;overflow-x:hidden;}
+    #sessionSwitcherPanel *{box-sizing:border-box;}
     .ss-panel-box{display:flex;flex-direction:column;gap:10px;}
     .ss-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:8px;}
     .ss-head h4{margin:0;font-size:14px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px;}
@@ -3374,8 +3473,8 @@ function displayedDays() {
     .ss-meta{font-size:11px;color:var(--text-dim);}
     .ss-switch-btn{font:inherit;font-size:11px;font-weight:700;padding:5px 9px;border-radius:8px;border:0;background:var(--accent,#00bfa5);color:#fff;cursor:pointer;}
     .ss-foot{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border);padding-top:10px;}
-    .ss-btn-row{display:flex;gap:8px;}
-    .ss-action-btn{flex:1;font:inherit;font-size:12px;font-weight:700;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;text-align:center;display:flex;align-items:center;justify-content:center;gap:4px;}
+    .ss-btn-row{display:flex;flex-wrap:wrap;gap:8px;}
+    .ss-action-btn{flex:1 1 auto;white-space:nowrap;font:inherit;font-size:12px;font-weight:700;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;text-align:center;display:flex;align-items:center;justify-content:center;gap:4px;}
     .ss-action-btn.primary{background:var(--accent,#00bfa5);color:#fff;border-color:transparent;}
     .ss-action-btn:hover{filter:brightness(1.08);}
   `;
@@ -3423,7 +3522,6 @@ async function buildSessionSwitcherPanel(panel) {
     meta.className = "ss-meta";
     const parts = [];
     if (s.eventCount != null) parts.push(`${s.eventCount} cours`);
-    if (s.code) parts.push(`Code: ${s.code}`);
     meta.textContent = parts.join(" · ") || "Session locale";
     info.appendChild(meta);
 
@@ -3468,7 +3566,8 @@ async function buildSessionSwitcherPanel(panel) {
   const addBtn = document.createElement("button");
   addBtn.type = "button";
   addBtn.className = "ss-action-btn primary";
-  addBtn.textContent = "+ Connecter un ami";
+  addBtn.textContent = "+ Ajouter une session";
+  addBtn.title = "Crée un espace séparé sur cet appareil (par exemple un second compte). Rien n'est envoyé ni partagé.";
   addBtn.onclick = async (e) => {
     e.stopPropagation();
     const name = prompt("Nom de la session (ex: Thomas, Second compte) :", "Ami");
@@ -3477,37 +3576,7 @@ async function buildSessionSwitcherPanel(panel) {
     location.reload();
   };
 
-  const codeBtn = document.createElement("button");
-  codeBtn.type = "button";
-  codeBtn.className = "ss-action-btn";
-  codeBtn.textContent = "🔑 Par code";
-  codeBtn.onclick = async (e) => {
-    e.stopPropagation();
-    const code = prompt("Code de partage ou de session d'un ami :");
-    if (!code || !code.trim()) return;
-    const name = prompt("Nom pour cet ami (optionnel) :", `Ami (${code.trim().toUpperCase()})`);
-    try {
-      await UCA_SESSIONS.connectWithCode(code.trim(), name);
-      location.reload();
-    } catch (err) {
-      alert(err.message || "Code invalide.");
-    }
-  };
-
-  const simBtn = document.createElement("button");
-  simBtn.type = "button";
-  simBtn.className = "ss-action-btn";
-  simBtn.textContent = "✨ Simuler un ami";
-  simBtn.title = "Injecte un exemple d'ami avec un emploi du temps différent pour tester la bascule";
-  simBtn.onclick = async (e) => {
-    e.stopPropagation();
-    if (UCA_SESSIONS.seedSimulationData) {
-      await UCA_SESSIONS.seedSimulationData();
-      location.reload();
-    }
-  };
-
-  row.append(addBtn, codeBtn, simBtn);
+  row.append(addBtn);
   foot.appendChild(row);
 
   const manageBtn = document.createElement("button");
@@ -3578,7 +3647,7 @@ const TOOL_PANELS = {
   notesPanel: { wrap: "notesWrap", build: () => {} },
   absencesPanel: { wrap: "absencesWrap", build: () => {} },
   filterPanel: { wrap: "filterWrap", build: (p) => UCA_TOOLS.buildFilterPanel(p, personalEvents, { classCount: classEvents.length, classGroups, classBusy, classError, onConnect: connectClass }) },
-  exportPanel: { wrap: "exportWrap", build: (p) => UCA_TOOLS.buildExportPanel(p, { tasks, shareImage: { day: () => ({ date: new Date(refDate), events: events.filter(UCA_TOOLS.passes) }), week: () => ({ days: Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(refDate), i)), events: events.filter(UCA_TOOLS.passes) }) }, allEvents: events, weekDays: displayedDays, eventKey, reminderMinutes: settings.reminderMinutes, onPhone: window.UCA_APP ? null : openPhoneModal, shareLink: window.UCA_APP ? null : () => UCA_TRANSFER.makeShareLink(), canShare: window.UCA_APP ? null : UCA_TRANSFER.canShare, sendLink: UCA_TRANSFER.shareLink }) },
+  exportPanel: { wrap: "exportWrap", build: (p) => UCA_TOOLS.buildExportPanel(p, { tasks, shareImage: { day: () => ({ date: new Date(refDate), events: events.filter(UCA_TOOLS.passes) }), week: () => ({ days: Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(refDate), i)), events: events.filter(UCA_TOOLS.passes) }) }, allEvents: events, weekDays: displayedDays, eventKey, reminderMinutes: settings.reminderMinutes, reminderLeads: UCA_reminderLeads(settings), onPhone: window.UCA_APP ? null : openPhoneModal, shareLink: window.UCA_APP ? null : () => UCA_TRANSFER.makeShareLink(), canShare: window.UCA_APP ? null : UCA_TRANSFER.canShare, sendLink: UCA_TRANSFER.shareLink }) },
   linksPanel: { wrap: "linksWrap", build: (p) => UCA_TOOLS.buildLinksPanel(p) },
   sessionSwitcherPanel: { wrap: "sessionSwitcherWrap", build: (p) => buildSessionSwitcherPanel(p) },
 };
@@ -4025,6 +4094,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.uca_activity) { activity = UCA_ACTIVITY.sanitize(changes.uca_activity.newValue); renderBellButton(); }
   if (changes.uca_activity_seen) { activitySeenAt = Number(changes.uca_activity_seen.newValue) || 0; renderBellButton(); }
   if (changes.uca_absences) { absences = changes.uca_absences.newValue || null; renderAbsencesPanel(); }
+  if (changes.uca_absence_track) { absenceTrack = changes.uca_absence_track.newValue || null; renderAbsenceHistory(); }
   if (changes.uca_session_expired) { renderSessionState(!!changes.uca_session_expired.newValue); }
 });
 // Barre du haut sur deux étages quelle que soit la police (Linux, texte agrandi) : elle n'est resserrée, palier par palier,

@@ -16,24 +16,18 @@ const SECTIONS = [
     { key: "autoDesign", type: "switch", label: "Suivre le thème clair/sombre du système", hint: "Le design change tout seul quand ton ordinateur ou ton téléphone passe du clair au sombre. Quand c'est activé, il remplace le design choisi à la main." },
     { key: "designLight", type: "select", label: "Design en thème clair", optionsFrom: "designs", options: [] },
     { key: "designDark", type: "select", label: "Design en thème sombre", optionsFrom: "designs", options: [] },
+    { key: "designPicker", type: "designPicker", label: "Choisir mon thème", hint: "Regarde chaque design en images (agenda, notes, téléphone…) puis choisis-le : maintenant, pour le thème clair ou pour le thème sombre." },
   ] },
   { title: "Coefficients des notes Moodle", fields: [
     { key: "coeffPresets", type: "coeffs", label: "Coefficients souvent utilisés", hint: "Moodle ne donne pas les coefficients. Enregistre ici ceux qui reviennent souvent (3, 3,5, 10…) : ils sont proposés en un clic à côté de « Valider la note »." },
   ] },
-  { title: "Comptes & Sessions (Connecter un ami)", fields: [
+  { title: "Comptes & Sessions", fields: [
     { key: "sessionsManager", type: "sessions", label: "Multi-comptes & Sessions", hint: "Connectez un ami ou un deuxième compte ENT/Odin. Vous pouvez jongler entre vos sessions en un clic depuis l'agenda ou ici." },
-  ] },
-  { title: "Partage vers le téléphone", fields: [
-    { ext: true, key: "shareLinkHours", type: "select", label: "Durée de validité d'un lien",
-      hint: "Passé ce délai, l'app refuse le lien. Rien n'est stocké sur GitHub ni sur un serveur : les données voyagent chiffrées dans le lien lui-même.",
-      options: [[1, "1 heure"], [6, "6 heures"], [24, "1 jour"], [48, "2 jours"], [168, "7 jours"]] },
-    { ext: true, key: "shareCode", type: "code", label: "Code de partage",
-      hint: "Chiffre tes liens : sans ce code, un lien est illisible. À taper une seule fois sur le téléphone. Changer le code rend les anciens liens inutilisables." },
   ] },
   { title: "Rappels et synchronisation", fields: [
     { notif: true, ext: true, key: "remindersEnabled", type: "switch", label: "Rappel avant chaque cours", hint: "Notification avec la matière et la salle." },
-    { notif: true, key: "reminderMinutes", type: "select", label: "Délai du rappel",
-      options: [[5, "5 min avant"], [10, "10 min avant"], [15, "15 min avant"], [30, "30 min avant"], [60, "1 h avant"]] },
+    { notif: true, key: "reminderList", type: "multi", label: "Délais du rappel", hint: "Coche un ou plusieurs délais : tu reçois une notification pour chacun. Au moins un reste coché.",
+      options: [[5, "5 min"], [10, "10 min"], [15, "15 min"], [30, "30 min"], [60, "1 h"], [120, "2 h"], [1440, "1 jour"]] },
     { ext: true, key: "autoSyncHours", type: "select", label: "Synchronisation automatique",
       hint: "En arrière-plan, tant que ta session Odin est valide. Si elle a expiré, rien ne s'ouvre : l'icône affiche « ! » et tu te reconnectes quand tu veux.",
       options: [[0, "Désactivée"], [1, "Toutes les heures"], [3, "Toutes les 3 h"], [6, "Toutes les 6 h"], [12, "Toutes les 12 h"]] },
@@ -89,24 +83,6 @@ function flashSaved() {
 }
 function save(key, value) { UCA_saveSettings({ [key]: value }).then(flashSaved); }
 
-/* Code de partage : hors uca_settings (jamais inclus dans un export/lien), voir core/transfer.js. */
-function codeControl() {
-  const wrap = el("div", "code-ctl");
-  const input = el("input"); input.type = "text"; input.id = "f-shareCode"; input.maxLength = 16;
-  input.autocomplete = "off"; input.spellcheck = false;
-  const regen = el("button", "upd-btn", "Nouveau"); regen.type = "button"; regen.id = "shareCodeNew";
-  const store = (code) => chrome.storage.local.set({ uca_share_code: code }).then(flashSaved);
-  UCA_TRANSFER.shareDetails().then(({ code }) => { input.value = code; });
-  input.addEventListener("change", () => {
-    const code = UCA_TRANSFER.normCode(input.value);
-    if (code.length < 4) { input.setCustomValidity("4 caractères minimum"); input.reportValidity(); return; }
-    input.setCustomValidity(""); input.value = code; store(code);
-  });
-  regen.addEventListener("click", () => { const code = UCA_TRANSFER.randomCode(); input.value = code; store(code); });
-  wrap.append(input, regen);
-  return wrap;
-}
-
 function sessionsControl() {
   const wrap = el("div", "sessions-ctrl");
   wrap.id = "f-sessionsManager";
@@ -123,7 +99,7 @@ function sessionsControl() {
     ]);
 
     const toolbar = el("div", "sessions-toolbar");
-    const btnNew = el("button", "upd-btn primary", "+ Connecter un ami (Nouvelle session)");
+    const btnNew = el("button", "upd-btn primary", "+ Ajouter une session");
     btnNew.type = "button";
     btnNew.onclick = async () => {
       const name = prompt("Nom de la nouvelle session (ex: Ami, Thomas, Second compte) :", "Ami");
@@ -136,32 +112,7 @@ function sessionsControl() {
       }
     };
 
-    const btnCode = el("button", "upd-btn", "🔑 Connexion par code");
-    btnCode.type = "button";
-    btnCode.onclick = async () => {
-      const code = prompt("Code de partage ou de session reçu d'un ami (ex: ABC123) :");
-      if (!code || !code.trim()) return;
-      const cleanCode = code.trim().toUpperCase();
-      const friendName = prompt("Nom pour identifier cet ami (optionnel) :", `Ami (${cleanCode})`);
-      try {
-        await UCA_SESSIONS.connectWithCode(cleanCode, friendName);
-        location.reload();
-      } catch (err) {
-        alert(err.message || "Code invalide.");
-      }
-    };
-
-    const btnSim = el("button", "upd-btn", "✨ Simuler un ami (Thomas)");
-    btnSim.type = "button";
-    btnSim.title = "Injecte un exemple d'ami avec un emploi du temps différent pour tester la bascule";
-    btnSim.onclick = async () => {
-      if (UCA_SESSIONS.seedSimulationData) {
-        await UCA_SESSIONS.seedSimulationData();
-        location.reload();
-      }
-    };
-
-    toolbar.append(btnNew, btnCode, btnSim);
+    toolbar.append(btnNew);
     wrap.appendChild(toolbar);
 
     const listEl = el("div", "sessions-list");
@@ -177,27 +128,10 @@ function sessionsControl() {
 
       const sub = el("div", "session-sub");
       const evCount = s.eventCount != null ? `${s.eventCount} cours` : "Données locales";
-      const codeText = s.code ? ` · Code : ${s.code}` : "";
-      sub.textContent = `${evCount}${codeText}`;
+      sub.textContent = evCount;
       info.appendChild(sub);
 
       const actions = el("div", "session-actions");
-
-      if (s.code) {
-        const btnCopy = el("button", "upd-btn", "Copier code");
-        btnCopy.type = "button";
-        btnCopy.title = "Copier le code de cette session";
-        btnCopy.onclick = async () => {
-          try {
-            await navigator.clipboard.writeText(s.code);
-            btnCopy.textContent = "Copié ✓";
-            setTimeout(() => { btnCopy.textContent = "Copier code"; }, 1500);
-          } catch (_) {
-            prompt("Code de cette session :", s.code);
-          }
-        };
-        actions.appendChild(btnCopy);
-      }
 
       if (!s.isCurrent) {
         const btnSwitch = el("button", "upd-btn primary", "Basculer");
@@ -251,7 +185,6 @@ function sessionsControl() {
 
 function control(field, value) {
   if (field.type === "sessions") return sessionsControl();
-  if (field.type === "code") return codeControl();
   if (field.type === "coeffs") { const w = UCA_coeffEditor(value, (list) => save(field.key, list)); w.id = "f-" + field.key; return w; }
   if (field.type === "pinNext") {
     const wrap = el("label", "switch");
@@ -265,6 +198,30 @@ function control(field, value) {
     });
     wrap.append(input, el("span"));
     return wrap;
+  }
+  if (field.type === "multi") {
+    // Plusieurs choix : boutons à cocher ; au moins un reste actif. Écrit la liste complète et, pour les anciens lecteurs, le plus court délai.
+    const wrap = el("div", "multi-ctl"); wrap.id = "f-" + field.key; wrap.setAttribute("role", "group"); wrap.setAttribute("aria-label", field.label);
+    let chosen = (Array.isArray(value) ? value : []).map(Number);
+    const buttons = [];
+    const paint = () => buttons.forEach(([v, b]) => { const on = chosen.includes(v); b.setAttribute("aria-pressed", String(on)); b.classList.toggle("on", on); });
+    field.options.forEach(([v, l]) => {
+      const b = el("button", "multi-chip", l); b.type = "button"; b.dataset.value = String(v);
+      b.addEventListener("click", () => {
+        const next = chosen.includes(v) ? chosen.filter((x) => x !== v) : chosen.concat(v);
+        if (!next.length) return;   // au moins un délai
+        chosen = next.sort((a, c) => c - a); paint();
+        UCA_saveSettings({ [field.key]: chosen, reminderMinutes: Math.min.apply(null, chosen) }).then(flashSaved);
+      });
+      buttons.push([v, b]); wrap.appendChild(b);
+    });
+    paint();
+    return wrap;
+  }
+  if (field.type === "designPicker") {
+    const b = el("button", "dp-open", "🎨 Choisir mon thème"); b.type = "button"; b.id = "f-designPicker";
+    b.addEventListener("click", () => openDesignPicker(b));
+    return b;
   }
   if (field.type === "switch") {
     const wrap = el("label", "switch");
@@ -283,7 +240,51 @@ function control(field, value) {
   return select;
 }
 
-let DESIGN_OPTIONS = [];
+let DESIGN_OPTIONS = [], DESIGNS = [];
+/* Galerie « Choisir mon thème » : pour chaque design, ses images (agenda, notes, popup, téléphone…) et trois boutons :
+   l'utiliser maintenant, le prendre pour le thème clair, le prendre pour le thème sombre. */
+function openDesignPicker(from) {
+  const old = $("dpOverlay"); if (old) old.remove();
+  const o = el("div", "dp-overlay"); o.id = "dpOverlay"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Choisir mon thème");
+  const box = el("div", "dp-box"), head = el("div", "dp-head"), close = el("button", "dp-close", "✕ Fermer"); close.type = "button";
+  head.append(el("h2", "", "Choisir mon thème"), close); box.appendChild(head);
+  const note = el("p", "dp-note", "Clique sur une miniature pour l'agrandir. « Utiliser maintenant » change tout de suite ton design."); box.appendChild(note);
+  const grid = el("div", "dp-grid"); box.appendChild(grid);
+  const shut = () => { document.removeEventListener("keydown", onKey, true); o.remove(); if (from && document.contains(from)) from.focus(); };
+  const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); shut(); } };
+  close.addEventListener("click", shut); o.addEventListener("click", (e) => { if (e.target === o) shut(); });
+  document.addEventListener("keydown", onKey, true);
+  Promise.all([UCA_getSettings(), chrome.storage.local.get("uca_design")]).then(([st, cur]) => {
+    const flag = (txt) => { const f = el("span", "dp-flag", txt); return f; };
+    DESIGNS.forEach((d) => {
+      const card = el("article", "dp-card"); card.dataset.design = d.id;
+      const shots = d.screenshots || [];
+      const main = el("img", "dp-main"); main.alt = shots[0] ? shots[0].label : d.name; if (shots[0]) main.src = chrome.runtime.getURL(shots[0].src); main.loading = "lazy";
+      const cap = el("div", "dp-cap", shots[0] ? shots[0].label : "");
+      const thumbs = el("div", "dp-thumbs");
+      shots.forEach((sh, i) => {
+        const t = el("button", "dp-thumb"); t.type = "button"; t.setAttribute("aria-label", sh.label); t.title = sh.label;
+        const im = el("img"); im.src = chrome.runtime.getURL(sh.src); im.alt = ""; im.loading = "lazy"; t.appendChild(im);
+        t.addEventListener("click", () => { main.src = im.src; main.alt = sh.label; cap.textContent = sh.label; thumbs.querySelectorAll(".dp-thumb").forEach((x) => x.classList.toggle("on", x === t)); });
+        if (!i) t.classList.add("on"); thumbs.appendChild(t);
+      });
+      const title = el("h3", "", d.name || d.id), desc = el("p", "dp-desc", d.description || "");
+      const flags = el("div", "dp-flags");
+      if (cur.uca_design === d.id) flags.appendChild(flag("Design actuel"));
+      if (st.designLight === d.id) flags.appendChild(flag("Thème clair"));
+      if (st.designDark === d.id) flags.appendChild(flag("Thème sombre"));
+      const acts = el("div", "dp-acts");
+      const now = el("button", "dp-now", "Utiliser maintenant"), lt = el("button", "", "☀ Pour le thème clair"), dk = el("button", "", "🌙 Pour le thème sombre");
+      [now, lt, dk].forEach((b) => { b.type = "button"; });
+      now.addEventListener("click", () => { chrome.runtime.sendMessage({ type: "UCA_SET_DESIGN", id: d.id }, (res) => { if (res && res.ok) { flashSaved(); shut(); } }); });
+      lt.addEventListener("click", () => { save("designLight", d.id); shut(); setTimeout(() => location.reload(), 400); });
+      dk.addEventListener("click", () => { save("designDark", d.id); shut(); setTimeout(() => location.reload(), 400); });
+      acts.append(now, lt, dk);
+      card.append(main, cap, thumbs, title, desc, flags, acts); grid.appendChild(card);
+    });
+  });
+  o.appendChild(box); document.body.appendChild(o); close.focus();
+}
 function render(settings) {
   const root = $("sections"); root.innerHTML = "";
   SECTIONS.forEach((sec) => {
@@ -297,7 +298,8 @@ function render(settings) {
       const lbl = el("label", "lbl", f.label); lbl.htmlFor = "f-" + f.key;
       txt.appendChild(lbl);
       if (f.hint) txt.appendChild(el("div", "hint", f.hint));
-      const ctl = f.optionsFrom === "designs" ? control(Object.assign({}, f, { options: DESIGN_OPTIONS }), settings[f.key]) : control(f, settings[f.key]);
+      const val = f.type === "multi" && f.key === "reminderList" ? UCA_reminderLeads(settings) : settings[f.key];
+      const ctl = f.optionsFrom === "designs" ? control(Object.assign({}, f, { options: DESIGN_OPTIONS }), val) : control(f, val);
       row.append(txt, ctl);
       s.appendChild(row);
     });
@@ -699,6 +701,6 @@ if ($("annRefreshBtn")) {
   });
 }
 
-fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json()).then((designs) => { DESIGN_OPTIONS = designs.map((d) => [d.id, d.name || d.id]); }).catch(() => {})
+fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json()).then((designs) => { DESIGN_OPTIONS = designs.map((d) => [d.id, d.name || d.id]); DESIGNS = designs; }).catch(() => {})
   .then(() => UCA_getSettings()).then((st) => { render(st); renderAnnonces(); });
 })();

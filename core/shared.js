@@ -72,9 +72,35 @@ window.UCA_CORE = {
      pendant `ms`, puis les réactive — évite de marteler Synchroniser si Odin est en panne.
      Un nouvel appel pendant le délai le remplace (pas de chevauchement). */
   syncCooldown(buttons, ms) {
-    clearTimeout(cooldownTimer);
-    buttons.forEach((b) => { if (b) b.disabled = true; });
-    cooldownTimer = setTimeout(() => buttons.forEach((b) => { if (b) b.disabled = false; }), ms);
+    clearInterval(cooldownTimer);
+    const list = buttons.filter(Boolean);
+    // Texte du bouton : l'élément .btn-label, sinon le dernier texte non vide (designs avec icône seule + texte brut).
+    const labelOf = (b) => {
+      const el = b.querySelector(".btn-label");
+      if (el) return { set: (t) => { el.textContent = t; }, get: () => el.textContent };
+      let node = null;
+      const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) if (n.textContent.trim()) node = n;
+      return node ? { set: (t) => { node.textContent = t; }, get: () => node.textContent } : null;
+    };
+    const saved = list.map((b) => {
+      const l = labelOf(b);
+      // Nouvel appel pendant un compte à rebours : on garde le texte d'origine, pas « Patiente… ».
+      if (b.dataset.ucaOrig === undefined) { b.dataset.ucaOrig = l ? l.get() : ""; b.dataset.ucaOpacity = b.style.opacity; b.dataset.ucaCursor = b.style.cursor; }
+      return { b, l, text: b.dataset.ucaOrig, opacity: b.dataset.ucaOpacity, cursor: b.dataset.ucaCursor };
+    });
+    const end = Date.now() + ms;
+    const paint = () => {
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      saved.forEach((s) => { if (s.l) s.l.set("Patiente " + left + " s"); });
+    };
+    saved.forEach((s) => { s.b.disabled = true; s.b.style.opacity = ".55"; s.b.style.cursor = "not-allowed"; s.b.setAttribute("aria-live", "polite"); });
+    paint();
+    cooldownTimer = setInterval(() => {
+      if (Date.now() < end) { paint(); return; }
+      clearInterval(cooldownTimer);
+      saved.forEach((s) => { if (s.l) s.l.set(s.text); s.b.disabled = false; s.b.style.opacity = s.opacity; s.b.style.cursor = s.cursor; s.b.removeAttribute("aria-live"); delete s.b.dataset.ucaOrig; delete s.b.dataset.ucaOpacity; delete s.b.dataset.ucaCursor; });
+    }, 250);
   },
   /* Écran (#updateOverlay) ou bandeau (#updateBar) selon ce que le design fournit. */
   renderUpdate(available, current, latest) {

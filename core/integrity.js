@@ -115,6 +115,20 @@ async function run(opts) {
   return res;
 }
 
+/* Copie bêta locale (manifest.json avec version_name « BETA », jamais publié) : petit « BETA » sur le logo de l'en-tête.
+   Sans version_name, rien ne s'ajoute : le code est inerte dans la version officielle. */
+if (typeof document !== "undefined" && typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id
+    && /b[eê]ta/i.test((chrome.runtime.getManifest && chrome.runtime.getManifest().version_name) || "")) {
+  const addLogoBeta = () => {
+    if (document.getElementById("ucaBetaLogo") || !document.head) return;
+    const s = document.createElement("style");
+    s.id = "ucaBetaLogo";
+    s.textContent = ".brand{position:relative}.brand::before{content:'BETA';position:absolute;left:-3px;bottom:-4px;z-index:2;padding:1px 4px;border-radius:4px;background:#ea580c;color:#fff;font:800 8px/1.2 system-ui,sans-serif;letter-spacing:.3px;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.4)}";
+    document.head.appendChild(s);
+  };
+  if (document.head) addLogoBeta(); else document.addEventListener("DOMContentLoaded", addLogoBeta);
+}
+
 /* Repère visible sur les pages de la copie de développement, pour ne pas la confondre avec la version officielle. */
 if (typeof document !== "undefined" && typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id) {
   signedDevCopy().then((ok) => {

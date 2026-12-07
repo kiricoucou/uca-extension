@@ -454,6 +454,7 @@ window.addEventListener("message", (ev) => {
     if (!msg.ok) { /* page non chargée : anciennes données conservées, rien à écrire */ }
     else {
       recordNewAbsences(readAll().uca_absences, msg.absences);
+      trackAbsencesApp(readAll(), msg.absences);
       local.set({ uca_absences: msg.absences, uca_absences_sync: msg.sync });
     }
   } else if (msg.type === "UCA_NOTES_RESULT" && msg.ok) {
@@ -513,6 +514,16 @@ function recordScheduleChanges(parsed) {
     if (coming.length) bridge.notifyChanges(JSON.stringify(coming.map((e) => ({ type: "edt", title: e.title, text: e.text }))));
   }
   local.set(out);
+}
+/* Suivi des absences (core/absence-track.js) : même logique que l'extension (background.js, trackAbsences). */
+function trackAbsencesApp(all, next) {
+  if (!window.UCA_ABSTRACK) return;
+  try {
+    const now = Date.now();
+    let track = all.uca_absence_track || null;
+    if (!track && all.uca_absences) track = UCA_ABSTRACK.update(null, all.uca_absences, Date.parse(all.uca_absences_sync) || now - 1000);
+    local.set({ uca_absence_track: UCA_ABSTRACK.update(track, next, now) });
+  } catch (e) { /* le suivi ne doit jamais bloquer la synchro */ }
 }
 function recordNewAbsences(before, after) {
   const bridge = appNotifier();

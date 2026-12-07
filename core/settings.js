@@ -52,7 +52,7 @@ function coeffEditor(initial, onSave) {
     chips.textContent = "";
     if (!list.length) chips.appendChild(make("span", "Aucun coefficient enregistré.", "opacity:.8;"));
     list.forEach((n) => {
-      const c = make("button", coeffText(n) + "  ✕", btnCss); c.type = "button"; c.className = "coeff-remove";
+      const c = make("button", coeffText(n) + "  ", btnCss); c.type = "button"; c.className = "coeff-remove"; c.appendChild(make("span", "✕", "color:#e5383b;font-weight:900;"));
       c.setAttribute("aria-label", "Retirer le coefficient " + coeffText(n)); c.title = "Retirer";
       c.addEventListener("click", (e) => { e.stopPropagation(); list = list.filter((x) => x !== n); msg.textContent = ""; commit(); });
       chips.appendChild(c);
@@ -78,6 +78,16 @@ function coeffEditor(initial, onSave) {
   box.append(chips, row, msg);
   draw();
   return box;
+}
+
+/* Délais de rappel avant un cours (minutes), du plus long au plus court : « reminderList » (plusieurs choix), sinon
+   l'ancien réglage unique « reminderMinutes ». Valeurs entières de 1 à 2880, sans doublon, 6 au plus. */
+function reminderLeads(st) {
+  const raw = Array.isArray(st && st.reminderList) ? st.reminderList : [];
+  const out = [];
+  raw.forEach((v) => { const n = Math.round(Number(v)); if (Number.isFinite(n) && n >= 1 && n <= 2880 && !out.includes(n)) out.push(n); });
+  if (!out.length) { const one = Math.round(Number(st && st.reminderMinutes)); out.push(Number.isFinite(one) && one >= 1 && one <= 2880 ? one : DEFAULTS.reminderMinutes); }
+  return out.sort((a, b) => b - a).slice(0, 6);
 }
 
 function getSettings() {
@@ -108,6 +118,7 @@ function mergeSchedule(old, fresh, now) {
 }
 
 root.UCA_mergeSchedule = mergeSchedule;
+root.UCA_reminderLeads = reminderLeads;
 root.UCA_coeffList = coeffList;
 root.UCA_coeffText = coeffText;
 root.UCA_coeffEditor = coeffEditor;

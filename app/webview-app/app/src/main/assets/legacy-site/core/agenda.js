@@ -218,11 +218,13 @@ function saveNotes() { chrome.storage.local.set({ uca_notes: notes }); }
 function openDetail(ev) {
   pendingEventKey = eventKey(ev);
   const noteVal = notes[pendingEventKey] || "";
+  const examCoeff = UCA_TOOLS.typeOf(ev.title) === "Examen" && UCA_GRADES.examCoeff ? UCA_GRADES.examCoeff(ev.title, releveNotes) : null;
   $("detailTitle").innerHTML = D.icon("book", "title") + escapeHtml(ev.title);
   $("detailBody").innerHTML = `
     ${changeDetailHtml(ev)}
     <p>${D.icon("clock")}<strong>Horaire :</strong> ${pad(ev.startH)}:${pad(ev.startM)} – ${pad(ev.endH)}:${pad(ev.endM)}</p>
     <p>${D.icon("calendar")}<strong>Date :</strong> ${ev.day}/${pad(ev.month + 1)}/${ev.year}</p>
+    ${examCoeff != null ? `<p><strong>Coefficient :</strong> ${escapeHtml(String(examCoeff).replace(".", ","))}</p>` : ""}
     ${ev.teacher ? `<p>${D.icon("user")}<strong>Enseignant :</strong> ${escapeHtml(ev.teacher)}</p>` : ""}
     ${ev.room ? `<p>${D.icon("pin")}<strong>Salle :</strong> ${escapeHtml(ev.room)}</p>` : ""}
     ${ev.raw ? `<p style="margin-bottom:4px;"><strong>${escapeHtml(T("rawData"))}</strong></p>
@@ -299,6 +301,7 @@ function renderMonth() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   for (let i = 0; i < 42; i++) {
     const d = addDays(gridStart, i); const cell = document.createElement("div"); cell.className = "month-cell"; cell.style.cursor = "pointer";
+    cell.dataset.date = dateKey(d);
     if (d.getMonth() !== month) cell.classList.add("other-month");
     if (sameDay(d, today)) cell.classList.add("today");
     const num = document.createElement("div"); num.className = "month-daynum"; num.textContent = d.getDate(); cell.appendChild(num);
@@ -636,6 +639,71 @@ function render() {
   else if (currentView === "day") renderTimeGrid("dayView", [new Date(refDate)]);
   const target = VIEW_CONTAINERS[currentView];
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === target));
+  renderExamArrows();
+}
+/* Mode « Période d'examens » : affiche une flèche par examen visible (en éventail sur la vue Mois). */
+let examArrowsMode = false;
+function clearExamArrows() { document.querySelectorAll(".exam-arrow").forEach((n) => n.remove()); }
+function toggleExamPeriod() {
+  examArrowsMode = !examArrowsMode;
+  if (examArrowsMode) {
+    const up = upcomingExams();
+    if (up.length) refDate = new Date(up[0].year, up[0].month, up[0].day);
+  }
+  render();
+  if ($("tasksPanel") && $("tasksPanel").classList.contains("open")) { TOOL_PANELS.tasksPanel.build($("tasksPanel")); }
+  if ($("notesPanel") && $("notesPanel").classList.contains("open")) renderNotesPanel();
+}
+function renderExamArrows() {
+  clearExamArrows();
+  if (!examArrowsMode) return;
+  const active = document.querySelector(".view.active");
+  if (!active) return;
+  const exams = events.filter((ev) => !ev.cancelled && UCA_TOOLS.typeOf(ev.title) === "Examen");
+  if (!exams.length) return;
+  if (currentView === "month") {
+    const byDate = new Map();
+    exams.forEach((ev) => {
+      if (!byDate.has(ev.date)) byDate.set(ev.date, []);
+      byDate.get(ev.date).push(ev);
+    });
+    byDate.forEach((list, dk) => {
+      const cell = active.querySelector(`.month-cell[data-date="${dk}"]`);
+      if (!cell) return;
+      const r = cell.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      list.forEach((ev, idx) => {
+        const arr = document.createElement("div");
+        arr.className = "exam-arrow";
+        arr.textContent = "⬇";
+        arr.title = ev.title;
+        arr.setAttribute("aria-label", `Examen : ${ev.title}`);
+        const side = idx === 0 ? 0 : (idx % 2 === 1 ? -1 : 1) * Math.ceil(idx / 2);
+        const angle = side * 24;
+        const dx = side * 12;
+        arr.style.cssText = `position:fixed;z-index:390;pointer-events:none;font-size:22px;line-height:1;font-weight:900;color:var(--accent,#d93025);text-shadow:0 1px 3px rgba(0,0,0,.45);transform-origin:bottom center;transform:rotate(${angle}deg);left:${Math.round(r.left + r.width / 2 - 11 + dx)}px;top:${Math.max(4, Math.round(r.top - 12))}px;`;
+        document.body.appendChild(arr);
+      });
+    });
+    return;
+  }
+  const seenKeys = new Set();
+  exams.forEach((ev) => {
+    const key = eventKey(ev);
+    if (seenKeys.has(key)) return;
+    seenKeys.add(key);
+    const card = [...active.querySelectorAll("[data-key]")].find((n) => n.dataset.key === key);
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const arr = document.createElement("div");
+    arr.className = "exam-arrow";
+    arr.textContent = "⬇";
+    arr.title = ev.title;
+    arr.setAttribute("aria-label", `Examen : ${ev.title}`);
+    arr.style.cssText = `position:fixed;z-index:390;pointer-events:none;font-size:24px;line-height:1;font-weight:900;color:var(--accent,#d93025);text-shadow:0 1px 3px rgba(0,0,0,.45);left:${Math.max(4, Math.min(window.innerWidth - 32, Math.round(r.left + r.width / 2 - 12)))}px;top:${Math.max(4, Math.round(r.top - 26))}px;`;
+    document.body.appendChild(arr);
+  });
 }
 
 /* ============================= Menu mobile (hamburger) ============================= */
@@ -848,12 +916,38 @@ function renderStaleReminder(iso, importedAt) {
   info.appendChild(span);
 }
 setInterval(() => { renderSyncInfo(...syncInfoArgs); renderNextInfo(); }, 10 * 60 * 1000);
+let lastBackupAt = 0, backupEpoch = 0;
+const BACKUP_REMINDER_MS = 30 * 86400000;
+function renderBackupReminder() {
+  const info = $("syncInfo"); if (!info) return;
+  const old = info.querySelector("#backupReminder"); if (old) old.remove();
+  if (!events.length && !(releveNotes && releveNotes.ue && releveNotes.ue.length)) return;
+  const ref = lastBackupAt || backupEpoch;
+  if (!ref || Date.now() - ref < BACKUP_REMINDER_MS) return;
+  const span = document.createElement("span"); span.id = "backupReminder"; span.setAttribute("role", "status");
+  span.style.cssText = "margin-left:12px;font-weight:600;color:var(--warn, #8a5200);";
+  span.append(document.createTextNode("Aucune sauvegarde depuis 30 jours. "));
+  const b = document.createElement("button"); b.type = "button"; b.id = "backupNowBtn"; b.textContent = "Sauvegarder";
+  b.style.cssText = "color:inherit;text-decoration:underline;background:none;border:none;font:inherit;font-weight:700;cursor:pointer;padding:0 2px;";
+  b.addEventListener("click", async () => {
+    if (!window.UCA_TRANSFER) return;
+    try {
+      const snap = await UCA_TRANSFER.snapshot();
+      UCA_TRANSFER.exportFile(snap);
+      lastBackupAt = Date.now();
+      renderBackupReminder();
+    } catch (_) { /* rien */ }
+  });
+  span.appendChild(b);
+  info.appendChild(span);
+}
 function renderSyncInfo(iso, importedAt) {
   syncInfoArgs = [iso, importedAt];
   const fmt = (d) => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   if (window.UCA_APP && !window.UCA_APP.demo && !window.AndroidUCA) {
     $("syncInfo").textContent = importedAt ? `Données de l'ordinateur du ${fmt(iso || importedAt)} — refais un transfert après une synchro` : "Aucune donnée : importe-les depuis l'extension";
     renderStaleReminder(iso, importedAt);
+    renderBackupReminder();
     return;
   }
   $("syncInfo").textContent = iso ? "Dernière synchro : " + new Date(iso).toLocaleString("fr-FR") : "Jamais synchronisé";
@@ -864,6 +958,7 @@ function renderSyncInfo(iso, importedAt) {
     $("syncInfo").appendChild(m);
   }
   renderStaleReminder(iso, null);
+  renderBackupReminder();
 }
 /* Prochain cours (ou cours en cours) dans la ligne d'info, mis à jour chaque 30 s. */
 function renderNextInfo() {
@@ -938,7 +1033,13 @@ async function updatePinnedNext() {
   } catch (e) { /* notification indisponible : sans conséquence */ }
 }
 function loadFromStorage() {
-  chrome.storage.local.get(["uca_events", "uca_class_events", "uca_my_groups", "uca_last_sync", "uca_notes", "uca_grade_notes", "uca_absences", "uca_absence_track", "uca_releve_notes", "uca_session_expired", "uca_notes_seen", "uca_settings", "uca_edt_changes", "uca_app_imported_at", "uca_scrape_issues", "uca_notes_history", "uca_subject_colors", "uca_tasks", "uca_activity", "uca_activity_seen", "uca_scales", "uca_moodle", "uca_moodle_progress", "uca_moodle_report"], (data) => {
+  chrome.storage.local.get(["uca_events", "uca_class_events", "uca_my_groups", "uca_last_sync", "uca_notes", "uca_grade_notes", "uca_absences", "uca_absence_track", "uca_releve_notes", "uca_session_expired", "uca_notes_seen", "uca_settings", "uca_edt_changes", "uca_app_imported_at", "uca_scrape_issues", "uca_notes_history", "uca_subject_colors", "uca_tasks", "uca_activity", "uca_activity_seen", "uca_scales", "uca_moodle", "uca_moodle_progress", "uca_moodle_report", "uca_last_backup", "uca_backup_epoch"], (data) => {
+    lastBackupAt = Number(data.uca_last_backup) || 0;
+    backupEpoch = Number(data.uca_backup_epoch) || 0;
+    if (!lastBackupAt && !backupEpoch) {
+      backupEpoch = Date.now();
+      chrome.storage.local.set({ uca_backup_epoch: backupEpoch });
+    }
     // Hors Android natif (qui a sa propre synchro CAS en arrière-plan) : sans données, écran d'import.
     if (window.UCA_APP && !window.AndroidUCA && !(data.uca_events || []).length && !sessionStorage.getItem("uca_import_skip")) {
       location.href = chrome.runtime.getURL("app/import.html");
@@ -1804,14 +1905,17 @@ function examsBlock() {
 function examsButtonBlock() {
   const n = upcomingExams().length;
   if (!n) return null;
-  const box = npEl("div", "np-exams-open"); box.style.cssText = "padding:8px 16px 0;";
+  const box = npEl("div", "np-exams-open"); box.style.cssText = "padding:8px 16px 0;display:flex;flex-direction:column;gap:6px;";
   const b = npEl("button", "", `📅 Ouvrir les examens à venir (${n})`); b.type = "button"; b.id = "examsOpenBtn";
   b.style.cssText = MOODLE_BTN_CSS + "display:flex;width:100%;max-width:100%;align-items:center;gap:8px;justify-content:space-between;box-sizing:border-box;text-align:left;white-space:normal;";
   b.setAttribute("aria-label", `Ouvrir les ${n} examen${n > 1 ? "s" : ""} à venir dans le panneau À faire et examens`);
   const arrow = npEl("span", "", "›"); arrow.setAttribute("aria-hidden", "true"); arrow.style.cssText = "font-weight:800;flex:none;";
   b.appendChild(arrow);
   b.addEventListener("click", (e) => { e.stopPropagation(); openToolPanel("tasksPanel", isMobileUI(), { back: true }); });
-  box.appendChild(b);
+  const ep = npEl("button", "", examArrowsMode ? "🎯 Masquer les flèches d'examens" : "🎯 Période d'examens"); ep.type = "button"; ep.id = "notesExamPeriodBtn";
+  ep.style.cssText = MOODLE_BTN_CSS + "display:flex;width:100%;max-width:100%;align-items:center;justify-content:center;box-sizing:border-box;";
+  ep.addEventListener("click", (e) => { e.stopPropagation(); toggleExamPeriod(); });
+  box.append(b, ep);
   return box;
 }
 
@@ -2481,7 +2585,7 @@ function overviewChart() {
   return wrap;
 }
 /* ---- Compétences (UE) : moyenne de chaque UE, seuil de validation à 10, par semestre et par année ---- */
-let compView = false, ueDropdownOpen = false;
+let compView = false, ueDropdownOpen = false, rankingView = false;
 function compBarColor(v) { return v == null ? "currentColor" : v >= 10 ? "#2fd68f" : "#ff8c1a"; }
 function yearChart(yr) {
   const ues = yr.ues, n = ues.length, W = Math.max(300, 44 + n * 70), H = 220, L = 28, T = 30, B = 62;
@@ -2631,6 +2735,56 @@ function ueValidationChart() {
     box.appendChild(ueFallbackChart(ues));
     appendUeRows(ues, (u) => u.label);
   }
+  return box;
+}
+/* Classement des matières de la plus faible à la meilleure. */
+function rankingViewBlock() {
+  const wrap = npEl("div", "np-ranking"); wrap.style.cssText = "padding:4px 16px 12px;";
+  const seen = new Set(), items = [];
+  ((releveNotes && releveNotes.ue) || []).forEach((ue) => (ue.matieres || []).forEach((m) => {
+    if (seen.has(m.label)) return; seen.add(m.label);
+    const note = UCA_GRADES.matiereNote(m);
+    if (note != null && isFinite(note)) items.push({ label: m.label, note, idx: items.length });
+  }));
+  items.sort((a, b) => a.note - b.note);
+  if (!items.length) { wrap.appendChild(npEl("div", "fp-empty", "Aucune matière notée pour l'instant.")); return wrap; }
+  const ul = npEl("ul", "np-rank-list"); ul.style.cssText = "list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px;";
+  items.forEach((it, pos) => {
+    const li = npEl("li", "np-rank-row");
+    li.style.cssText = "display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border,rgba(128,128,128,.28));border-radius:9px;cursor:pointer;";
+    const rk = npEl("span", "", `#${pos + 1}`); rk.style.cssText = "font-weight:800;opacity:.7;min-width:26px;";
+    const nm = npEl("span", "", it.label); nm.style.cssText = "flex:1 1 auto;min-width:0;";
+    const val = npEl("b", "", `${fmtNote(it.note)} / 20`); val.style.cssText = `white-space:nowrap;color:${gradeColor(it.note)};`;
+    li.append(rk, nm, val);
+    li.tabIndex = 0; li.setAttribute("role", "button");
+    const go = () => { rankingView = false; renderNotesPanel(true); goToMatiere(it.idx); };
+    li.addEventListener("click", go);
+    li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    ul.appendChild(li);
+  });
+  wrap.appendChild(ul);
+  return wrap;
+}
+/* Comparaison Semestre 1 / Semestre 2 : masquée si le relevé ne permet pas de distinguer deux semestres. */
+function semesterCompareBlock() {
+  if (!UCA_GRADES.semesterComparison) return null;
+  const cmp = UCA_GRADES.semesterComparison(releveNotes);
+  if (!cmp) return null;
+  const box = npEl("div", "np-sem-cmp"); box.style.cssText = "padding:8px 16px 4px;";
+  box.appendChild(npEl("div", "fp-h", `Comparaison Semestre ${cmp.s1.sem} / Semestre ${cmp.s2.sem}`));
+  const grid = npEl("div", ""); grid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;";
+  [cmp.s1, cmp.s2].forEach((s) => {
+    const c = npEl("div", "np-sem-card");
+    c.style.cssText = "border:1px solid var(--border,rgba(128,128,128,.35));border-radius:10px;padding:8px 10px;";
+    c.appendChild(npEl("div", "", `Semestre ${s.sem}`)).style.cssText = "font-size:12px;font-weight:700;opacity:.8;";
+    const v = npEl("div", "", `${fmtNote(s.avg)} / 20`); v.style.cssText = `font-size:18px;font-weight:800;color:${gradeColor(s.avg)};`;
+    const u = npEl("div", "", `${s.ok}/${s.total} UE validées`); u.style.cssText = "font-size:11.5px;opacity:.85;";
+    c.append(v, u);
+    grid.appendChild(c);
+  });
+  const diffTxt = cmp.diff === 0 ? "Moyenne identique entre les deux semestres" : `${cmp.diff > 0 ? "+" : ""}${fmtNote(cmp.diff)} pt${Math.abs(cmp.diff) >= 2 ? "s" : ""} au Semestre ${cmp.s2.sem}`;
+  const diffEl = npEl("div", "np-sem-diff", diffTxt); diffEl.style.cssText = "margin-top:6px;font-size:12.5px;font-weight:700;";
+  box.append(grid, diffEl);
   return box;
 }
 function chartBlock() {
@@ -3460,6 +3614,18 @@ function renderNotesPanelNow() {
       if (ueDropdownOpen) content.appendChild(inkify(ueValidationChart()));
     }
     const hasComp = UCA_GRADES.competences(releveNotes).years.length > 0;
+    const hasGraded = UCA_GRADES.gradedMatieres(releveNotes).length > 0;
+    if (rankingView && hasGraded) {
+      const back = npEl("button", "np-comp-btn", "← Retour aux notes"); back.type = "button"; back.id = "rankingBack";
+      back.style.cssText = "margin:8px 16px;color:inherit;background:transparent;border:1px solid currentColor;padding:6px 12px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;min-height:32px;";
+      back.addEventListener("click", () => { rankingView = false; renderNotesPanel(true); });
+      content.appendChild(inkify(Object.assign(npEl("div", ""), {}))); content.lastChild.appendChild(back);
+      content.appendChild(inkify(npEl("div", "fp-h", "Classement (de la plus faible à la meilleure)")));
+      content.appendChild(inkify(rankingViewBlock()));
+      fitNotesPanel();
+      const badge0 = $("notesAvg"); if (badge0) { badge0.innerHTML = ueV.total ? ueCountHtml(ueV) : ""; badge0.setAttribute("aria-label", ueV.total ? ueCountLabel(ueV) : ""); badge0.classList.toggle("hidden", !ueV.total); }
+      return;
+    }
     if (compView && hasComp) {
       const back = npEl("button", "np-comp-btn", "← Retour aux notes"); back.type = "button"; back.id = "compBack";
       back.style.cssText = "margin:8px 16px;color:inherit;background:transparent;border:1px solid currentColor;padding:6px 12px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;min-height:32px;";
@@ -3471,21 +3637,31 @@ function renderNotesPanelNow() {
       const badge0 = $("notesAvg"); if (badge0) { badge0.innerHTML = ueV.total ? ueCountHtml(ueV) : ""; badge0.setAttribute("aria-label", ueV.total ? ueCountLabel(ueV) : ""); badge0.classList.toggle("hidden", !ueV.total); }
       return;
     }
-    if (hasComp) {
-      const eye = npEl("button", "np-comp-btn", "👁 Voir mes compétences"); eye.type = "button"; eye.id = "compBtn";
-      eye.setAttribute("aria-label", "Voir mes compétences : moyenne de chaque UE, seuil de validation à 10");
-      eye.style.cssText = "margin:0;color:inherit;background:transparent;border:1px solid currentColor;padding:6px 12px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;min-height:32px;";
-      eye.addEventListener("click", () => {
-        compView = true; renderNotesPanel(true);
-        // Des notes Moodle en attente passent avant les compétences : on descend jusqu'à elles, sinon rien ne semble changer.
-        const top = $("compBack");
-        if (top && $("npContent").querySelector(".np-moodle-card")) { top.parentNode.style.scrollMarginTop = "96px"; top.parentNode.scrollIntoView({ block: "start" }); }
-      });
-      const eyeBox = npEl("div", ""); eyeBox.style.cssText = "padding:8px 16px 0;"; eyeBox.appendChild(eye); content.appendChild(inkify(eyeBox));
+    if (hasComp || hasGraded) {
+      const btnRow = npEl("div", ""); btnRow.style.cssText = "padding:8px 16px 0;display:flex;flex-wrap:wrap;gap:8px;";
+      if (hasComp) {
+        const eye = npEl("button", "np-comp-btn", "👁 Voir mes compétences"); eye.type = "button"; eye.id = "compBtn";
+        eye.setAttribute("aria-label", "Voir mes compétences : moyenne de chaque UE, seuil de validation à 10");
+        eye.style.cssText = "margin:0;color:inherit;background:transparent;border:1px solid currentColor;padding:6px 12px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;min-height:32px;";
+        eye.addEventListener("click", () => {
+          compView = true; rankingView = false; renderNotesPanel(true);
+          const top = $("compBack");
+          if (top && $("npContent").querySelector(".np-moodle-card")) { top.parentNode.style.scrollMarginTop = "96px"; top.parentNode.scrollIntoView({ block: "start" }); }
+        });
+        btnRow.appendChild(eye);
+      }
+      if (hasGraded) {
+        const rk = npEl("button", "np-comp-btn", "🏆 Classement"); rk.type = "button"; rk.id = "rankingBtn";
+        rk.setAttribute("aria-label", "Classement des matières de la plus faible à la meilleure");
+        rk.style.cssText = "margin:0;color:inherit;background:transparent;border:1px solid currentColor;padding:6px 12px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;min-height:32px;";
+        rk.addEventListener("click", () => { rankingView = true; compView = false; renderNotesPanel(true); });
+        btnRow.appendChild(rk);
+      }
+      content.appendChild(inkify(btnRow));
     }
     // Évolution de la moyenne générale : un point à chaque synchro qui apporte une nouvelle note ; le graphique se construit tout seul.
     const evoBlock = () => { const box = npEl("div", "np-evo"); box.appendChild(npEl("div", "fp-h", "Évolution de la moyenne générale")); const body = npEl("div"); body.style.cssText = "padding:4px 16px 0;"; body.appendChild(historyChart()); box.appendChild(body); return box; };
-    [examsButtonBlock(), simulatorBlock(), chartBlock(), evoBlock(), npEl("div", "fp-h", "Détail des notes")].forEach((b) => { if (b) content.appendChild(inkify(b)); });
+    [examsButtonBlock(), simulatorBlock(), semesterCompareBlock(), chartBlock(), evoBlock(), npEl("div", "fp-h", "Détail des notes")].forEach((b) => { if (b) content.appendChild(inkify(b)); });
     fitNotesPanel();
     const hintPill = document.createElement("div");
     hintPill.className = "notes-hint-pill";
@@ -3825,7 +4001,7 @@ function moodleLinkFor(task) {
   return host ? host + "/course/view.php?id=" + it.courseId : "";
 }
 const TOOL_PANELS = {
-  tasksPanel: { wrap: "tasksWrap", build: (p) => UCA_TASKS.buildPanel(p, { events, tasks, save: saveTasks, openEvent: goToEvent, openTask: goToTask, linkFor: moodleLinkFor,
+  tasksPanel: { wrap: "tasksWrap", build: (p) => UCA_TASKS.buildPanel(p, { events, tasks, save: saveTasks, openEvent: goToEvent, openTask: goToTask, linkFor: moodleLinkFor, releveNotes, examPeriodActive: examArrowsMode, onToggleExamPeriod: toggleExamPeriod,
     noteItems: events.filter((ev) => notes[eventKey(ev)]).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 40).map((ev) => ({ ev, text: String(notes[eventKey(ev)]) })) }) },
   bellPanel: { wrap: "bellWrap", build: (p) => buildBellPanel(p) },
   notesPanel: { wrap: "notesWrap", build: () => {} },

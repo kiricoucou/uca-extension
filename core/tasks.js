@@ -159,6 +159,13 @@ function buildPanel(panel, ctx) {
     .sort((a, b) => (a.dueMs === null) - (b.dueMs === null) || (a.dueMs || 0) - (b.dueMs || 0));
 
   panel.appendChild(el("div", "tk-h", "À faire et examens"));
+  if (exams.length && ctx.onToggleExamPeriod) {
+    const ep = el("button", "tk-linkbtn", ctx.examPeriodActive ? "🎯 Masquer les flèches d'examens" : "🎯 Période d'examens");
+    ep.type = "button"; ep.id = "tkExamPeriodBtn";
+    ep.style.marginBottom = "8px";
+    ep.addEventListener("click", (e) => { e.stopPropagation(); ctx.onToggleExamPeriod(); });
+    panel.appendChild(ep);
+  }
   const ul = el("ul"); ul.setAttribute("aria-label", "Devoirs et examens à venir");
   items.forEach((it) => {
     const li = el("li");
@@ -168,7 +175,9 @@ function buildPanel(panel, ctx) {
       li.appendChild(el("span", "tk-tag", "Examen"));
       main.appendChild(el("div", "tk-name", it.x.title));
       const meta = el("div", "tk-meta");
-      meta.append(el("span", "tk-due " + info.level, info.text), document.createTextNode(` · ${dateLabel(it.dueMs)} · ${it.x.time}${it.x.room ? " · " + it.x.room : ""}`));
+      const coeff = root.UCA_GRADES && root.UCA_GRADES.examCoeff && ctx.releveNotes ? root.UCA_GRADES.examCoeff(it.x.title, ctx.releveNotes) : null;
+      const coeffStr = coeff != null ? ` · coeff ${String(coeff).replace(".", ",")}` : "";
+      meta.append(el("span", "tk-due " + info.level, info.text), document.createTextNode(` · ${dateLabel(it.dueMs)} · ${it.x.time}${it.x.room ? " · " + it.x.room : ""}${coeffStr}`));
       main.appendChild(meta);
       li.appendChild(main);
       makeClickable(li, () => ctx.openEvent && ctx.openEvent(it.x.ev), "Voir ce cours dans l'agenda");

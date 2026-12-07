@@ -268,6 +268,7 @@ function exportFile(snap) {
   // Clic sans propagation : sinon il passe pour un clic hors du panneau ouvert, qui se fermerait.
   document.body.appendChild(a); a.dispatchEvent(new MouseEvent("click", { bubbles: false })); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+  if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) chrome.storage.local.set({ uca_last_backup: Date.now() });
 }
 
 /* Dessine un QR (lib qrcode-generator) sur un canvas, fond blanc et marge de 4 modules. */

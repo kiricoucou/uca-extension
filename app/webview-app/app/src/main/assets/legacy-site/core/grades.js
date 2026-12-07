@@ -351,5 +351,69 @@ function competences(releve) {
   return { years, items };
 }
 
-root.UCA_GRADES = { ueCountAt, ueHistory, reconstructHistory, competences, maxOf, scaleKey, applyScales, weightedAvg, matiereNote, ueNote, ueValidation, generalAvg, pendingEvals, scopes, simulate, projection, priorities, nextHistory, markSeen, mergeHistory, mergeSeen, matiereSeries, gradedMatieres };
+/* Coefficient d'un examen depuis le relevé Odin : renvoyé UNIQUEMENT s'il est trouvé sans ambiguïté. */
+function foldStr(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+function examCoeff(evTitle, releve) {
+  if (!evTitle || !releve || !Array.isArray(releve.ue)) return null;
+  const raw = String(evTitle);
+  const fTitle = foldStr(raw);
+  const codeM = /\b((?:R|SAE)\s*\d+(?:\.\d+)*)\b/i.exec(raw);
+  const codeNorm = codeM ? foldStr(codeM[1].replace(/\s+/g, "")) : "";
+  const subj = foldStr(raw.replace(/[\s\-–—:]+(exam\w*|ds\b.*|partiel\b.*|ctrl\b.*|contr[ôo]le\b.*|rattrapage\b.*)/i, "").trim());
+  const byLabel = new Map();
+  releve.ue.forEach((ue) => (ue.matieres || []).forEach((m) => {
+    const ml = foldStr(m.label || "");
+    const mCode = /\b((?:r|sae)\s*\d+(?:\.\d+)*)\b/i.exec(ml);
+    const mCodeNorm = mCode ? mCode[1].replace(/\s+/g, "") : "";
+    const hit = codeNorm ? (mCodeNorm === codeNorm) : (subj.length >= 3 && ml.includes(subj));
+    if (!hit) return;
+    const prev = byLabel.get(m.label);
+    if (!prev) byLabel.set(m.label, { coeff: m.coeff, evals: m.evals || [], conflict: false });
+    else if (prev.coeff !== m.coeff) prev.conflict = true;
+  }));
+  if (byLabel.size !== 1) return null;
+  const entry = [...byLabel.values()][0];
+  if (entry.conflict) return null;
+  const evs = (entry.evals || []).filter((e) => e && e.coeff != null && isFinite(e.coeff) && e.coeff > 0);
+  if (evs.length === 1) return evs[0].coeff;
+  if (evs.length > 1) {
+    const uniqCoeffs = [...new Set(evs.map((e) => e.coeff))];
+    if (uniqCoeffs.length === 1) return uniqCoeffs[0];
+    const matched = evs.filter((e) => {
+      const el = foldStr(String(e.label || "").replace(/\s*\(sur[^)]*\)/i, "").trim());
+      return el.length >= 2 && fTitle.includes(el);
+    });
+    const mCoeffs = [...new Set(matched.map((e) => e.coeff))];
+    if (mCoeffs.length === 1) return mCoeffs[0];
+    return null;
+  }
+  return entry.coeff != null && isFinite(entry.coeff) && entry.coeff > 0 ? entry.coeff : null;
+}
+
+/* Comparaison Semestre 1 / Semestre 2 : null si le relevé ne permet pas de distinguer les deux semestres. */
+function semesterComparison(releve) {
+  const { years } = competences(releve);
+  if (!years.length) return null;
+  // Cherche la dernière année ayant deux semestres distincts (impair / pair) tous deux notés.
+  for (let i = years.length - 1; i >= 0; i--) {
+    const sems = years[i].sems.filter((s) => s.avg != null);
+    if (sems.length >= 2) {
+      const s1 = sems[0], s2 = sems[1];
+      const count = (sm) => {
+        let ok = 0, ko = 0;
+        sm.ues.forEach((u) => { if (u.note != null) { if (u.note >= 10) ok++; else ko++; } });
+        return { ok, ko, total: ok + ko };
+      };
+      return {
+        year: years[i].year,
+        s1: Object.assign({ sem: s1.sem, avg: s1.avg }, count(s1)),
+        s2: Object.assign({ sem: s2.sem, avg: s2.avg }, count(s2)),
+        diff: Math.round((s2.avg - s1.avg) * 100) / 100,
+      };
+    }
+  }
+  return null;
+}
+
+root.UCA_GRADES = { ueCountAt, ueHistory, reconstructHistory, competences, examCoeff, semesterComparison, maxOf, scaleKey, applyScales, weightedAvg, matiereNote, ueNote, ueValidation, generalAvg, pendingEvals, scopes, simulate, projection, priorities, nextHistory, markSeen, mergeHistory, mergeSeen, matiereSeries, gradedMatieres };
 })(self);

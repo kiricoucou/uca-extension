@@ -92,7 +92,8 @@ function drawDay(canvas, { date, events, accent }) {
 
 /* Image d'une semaine : grille horaire, un bloc par cours. */
 function drawWeek(canvas, { days, events, accent }) {
-  const list = days.filter((d, i) => i < 5 || evsOn(events, d).length);
+  const hasSat = days[5] && evsOn(events, days[5]).length > 0;
+  const list = days.slice(0, hasSat ? 6 : 5);
   const all = list.flatMap((d) => evsOn(events, d));
   const startH = Math.min(8, ...all.map((e) => e.startH)), endH = Math.max(18, ...all.map((e) => e.endH + (e.endM ? 1 : 0)));
   const W = 1800, PAD = 40, GUT = 96, HEAD = 150, DAYH = 96, HOUR = 96, FOOT = 90;

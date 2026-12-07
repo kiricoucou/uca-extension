@@ -283,6 +283,12 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
   <section>
     <h2>Données</h2>
     <div class="row">
+      <div class="txt"><div class="lbl">Sauvegarde locale (.ucasync)</div><div class="hint" id="backupState">Aucune sauvegarde enregistrée.</div></div>
+      <div class="foot-right">
+        <button type="button" class="upd-btn primary" id="backupExportBtn">Sauvegarder</button>
+      </div>
+    </div>
+    <div class="row">
       <div class="txt"><div class="lbl">Réinitialiser l'agenda</div><div class="hint">Supprime les cours, notes, absences et notes personnelles synchronisés sur cet appareil. Tes réglages et ton design sont gardés. Annulable pendant 10 minutes.</div></div>
       <div class="foot-right">
         <button type="button" class="upd-btn danger" id="wipeBtn">Réinitialiser l'agenda</button>

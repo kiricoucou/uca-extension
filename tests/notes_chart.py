@@ -70,7 +70,7 @@ def main():
                 page.locator("#npContent .notes-avg").click(); page.wait_for_timeout(600)
                 width = page.evaluate("() => parseFloat(document.querySelector('#npContent .np-chart svg').getAttribute('width'))")
                 check(f"{design} : le graphique s'élargit avec le nombre de matières (12 matières)", width >= 12 * 44, str(width))
-                scrolls = page.evaluate("() => { const c = document.querySelector('#npContent .np-chart-scroll'); return c.scrollWidth > c.clientWidth + 20; }")
+                scrolls = page.evaluate("() => { const c = document.querySelector('#npContent .np-chart .np-chart-scroll'); return c.scrollWidth > c.clientWidth + 20; }")
                 check(f"{design} : le graphique défile dans son cadre sur téléphone", scrolls)
                 check(f"{design} : barres claires de la moyenne de la classe", page.locator("#npContent .np-chart svg rect[fill-opacity='0.3']").count() == 12, str(page.locator("#npContent .np-chart svg rect[fill-opacity='0.3']").count()))
                 check(f"{design} : trait transparent de la moyenne générale de la classe", page.locator("#npContent .np-chart svg line[stroke-dasharray='2 4']").count() == 1)

@@ -892,6 +892,30 @@ if ($("startTutorialBtn")) {
   });
 }
 
+if ($("backupExportBtn")) {
+  const paintBackupState = () => {
+    chrome.storage.local.get(["uca_last_backup", "uca_backup_epoch"], (d) => {
+      const at = Number(d && d.uca_last_backup) || 0;
+      const elState = $("backupState"); if (!elState) return;
+      if (!at) {
+        const ep = Number(d && d.uca_backup_epoch) || 0;
+        const days = ep ? Math.floor((Date.now() - ep) / 86400000) : 0;
+        elState.textContent = days >= 30 ? "⚠️ Aucune sauvegarde depuis plus de 30 jours." : "Exporte tes cours, notes et devoirs dans un fichier .ucasync.";
+      } else {
+        const days = Math.floor((Date.now() - at) / 86400000);
+        elState.textContent = `Dernière sauvegarde : ${new Date(at).toLocaleDateString("fr-FR")}${days >= 30 ? " (⚠️ plus de 30 jours)" : ""}`;
+      }
+    });
+  };
+  paintBackupState();
+  $("backupExportBtn").addEventListener("click", async () => {
+    if (!window.UCA_TRANSFER) return;
+    const snap = await UCA_TRANSFER.snapshot();
+    UCA_TRANSFER.exportFile(snap);
+    setTimeout(paintBackupState, 150);
+  });
+}
+
 fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json()).then((designs) => { DESIGN_OPTIONS = designs.map((d) => [d.id, d.name || d.id]); DESIGNS = designs; }).catch(() => {})
   .then(() => UCA_getSettings()).then((st) => { render(st); renderAnnonces(); });
 })();

@@ -210,6 +210,39 @@ function buildExportPanel(panel, opts) {
     info.textContent = `${evs.length} cours${tk.length ? ` et ${tk.length} devoir${tk.length > 1 ? "s" : ""}` : ""} exportés. Ouvre le fichier pour l'ajouter à ton agenda. Il reflète ta dernière synchro : réexporte-le après une synchro.`;
   });
   panel.append(btn, info);
+  const copyWeekBtn = el("button", "xp-phone", "📋 Copier la semaine en texte");
+  copyWeekBtn.type = "button"; copyWeekBtn.id = "xpCopyWeekText";
+  const copyInfo = el("div", "fp-empty"); copyInfo.setAttribute("role", "status");
+  copyWeekBtn.addEventListener("click", async () => {
+    const days = opts.weekDays ? opts.weekDays() : [];
+    const keys = new Set(days.map((d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`));
+    let evs = opts.allEvents.filter((e) => !e.cancelled && keys.has(e.date));
+    if (useFilters.checked) evs = evs.filter(passes);
+    evs.sort((a, b) => a.date.localeCompare(b.date) || (a.startH * 60 + a.startM) - (b.startH * 60 + b.startM));
+    if (!evs.length) { copyInfo.textContent = "Aucun cours cette semaine."; return; }
+    const lines = [];
+    days.forEach((d) => {
+      const dk = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const dayEvs = evs.filter((e) => e.date === dk);
+      if (!dayEvs.length) return;
+      lines.push(d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) + " :");
+      dayEvs.forEach((e) => {
+        const extra = [e.room, e.teacher].filter(Boolean).join(", ");
+        lines.push(`  • ${pad(e.startH)}:${pad(e.startM)}–${pad(e.endH)}:${pad(e.endM)}  ${e.title}${extra ? " (" + extra + ")" : ""}`);
+      });
+    });
+    const text = lines.join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      copyInfo.textContent = "Semaine copiée en texte ✓";
+    } catch {
+      let ta = panel.querySelector(".xp-text-fallback");
+      if (!ta) { ta = el("textarea", "xp-text-fallback"); ta.readOnly = true; ta.style.cssText = "width:100%;min-height:90px;margin-top:6px;font:12px monospace;"; panel.insertBefore(ta, copyInfo); }
+      ta.value = text; ta.hidden = false; ta.focus(); ta.select();
+      copyInfo.textContent = "Presse-papiers indisponible : copie le texte ci-dessus.";
+    }
+  });
+  panel.append(copyWeekBtn, copyInfo);
   // Image à envoyer à un camarade : feuille de partage du téléphone si possible, sinon fichier PNG.
   if (opts.shareImage && window.UCA_SHARE_IMAGE) {
     panel.appendChild(el("div", "fp-h", "Partager une image"));

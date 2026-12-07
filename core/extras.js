@@ -39,7 +39,17 @@ const CSS = `.ux-back{position:fixed;inset:0;z-index:2147483000;background:rgba(
 .ux-tour-shield{position:fixed;inset:0;z-index:2147482999;background:transparent}
 .ux-spot{position:fixed;z-index:2147483001;border:3px solid #ffb000;border-radius:12px;box-shadow:0 0 0 5px rgba(255,176,0,.28),0 0 0 9999px rgba(0,0,0,.45);pointer-events:none;transition:left .35s cubic-bezier(.22,1,.36,1),top .35s cubic-bezier(.22,1,.36,1),width .35s cubic-bezier(.22,1,.36,1),height .35s cubic-bezier(.22,1,.36,1)}
 .ux-zoom-target{transform:scale(1.06)!important;transition:transform .25s ease!important;position:relative!important;z-index:2147483001!important}
-.ux-tip{position:fixed;z-index:2147483002;width:min(340px,calc(100vw - 24px))}
+.ux-tip{position:fixed;z-index:2147483002;width:min(360px,calc(100vw - 24px))}
+.ux-prog-wrap{margin-top:10px}
+.ux-prog-meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#4b5563;margin-bottom:4px}
+.ux-prog-bar{height:7px;border-radius:999px;background:#e5e7eb;overflow:hidden}
+.ux-prog-fill{height:100%;border-radius:999px;background:#1d4ed8;transition:width .3s ease}
+.ux-test-row{margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ux-nav-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin-top:10px}
+.ux-nav-row .ux-nav-l{justify-self:start}
+.ux-nav-row .ux-nav-c{justify-self:center}
+.ux-nav-row .ux-nav-r{justify-self:end}
+.ux-nav-row button{white-space:nowrap;padding:6px 10px}
 .ux-cursor{position:fixed;z-index:2147483005;width:28px;height:28px;pointer-events:none;transition:left .55s cubic-bezier(.22,1,.36,1),top .55s cubic-bezier(.22,1,.36,1),transform .15s ease;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
 .ux-cursor.ux-click{transform:scale(.82)}
 .ux-ripple{position:fixed;z-index:2147483004;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:3px solid #ffb000;pointer-events:none;animation:uxRipple .55s ease-out forwards}
@@ -161,17 +171,21 @@ function startTour(opts) {
     const s = STEPS[i], target = visible(s.sel), r = target && target.getBoundingClientRect();
     if (target) { activeTarget = target; target.classList.add("ux-zoom-target"); }
     tip.innerHTML = "";
-    const acts = el("div", "ux-actions");
-    if (allowSkip) {
-      const skip = el("button", "", "Ignorer"); skip.type = "button";
-      skip.addEventListener("click", () => end(false));
-      acts.appendChild(skip);
-    }
-    if (i > 0) {
-      const prev = el("button", "", "‹ Précédent"); prev.type = "button";
-      prev.addEventListener("click", () => { i--; show(); });
-      acts.appendChild(prev);
-    }
+    const pct = Math.round(((i + 1) / STEPS.length) * 100);
+    const progWrap = el("div", "ux-prog-wrap");
+    const progMeta = el("div", "ux-prog-meta");
+    progMeta.append(el("span", "", `Étape ${i + 1} sur ${STEPS.length}`), el("span", "ux-prog-pct", `${pct} %`));
+    const progBar = el("div", "ux-prog-bar");
+    progBar.setAttribute("role", "progressbar");
+    progBar.setAttribute("aria-valuemin", "0");
+    progBar.setAttribute("aria-valuemax", "100");
+    progBar.setAttribute("aria-valuenow", String(pct));
+    const progFill = el("div", "ux-prog-fill");
+    progFill.style.width = pct + "%";
+    progBar.appendChild(progFill);
+    progWrap.append(progMeta, progBar);
+
+    const testRow = el("div", "ux-test-row");
     const testStatus = el("div", "ux-test-ok");
     if (target) {
       const testBtn = el("button", "", "🖱 Tester le clic"); testBtn.type = "button";
@@ -185,13 +199,30 @@ function startTour(opts) {
         if (!s.safeDemo) { try { target.click(); } catch (_) { /* rien */ } }
         testStatus.textContent = "✓ Clic testé sur « " + s.title + " » !";
       });
-      acts.appendChild(testBtn);
+      testRow.appendChild(testBtn);
     }
-    const next = el("button", "ux-main", i === STEPS.length - 1 ? "Terminer ✓" : "Suivant ›");
+
+    const nav = el("div", "ux-nav-row");
+    if (i > 0) {
+      const prev = el("button", "ux-nav-l", "‹ Précédent"); prev.type = "button";
+      prev.addEventListener("click", () => { i--; show(); });
+      nav.appendChild(prev);
+    } else {
+      nav.appendChild(el("span", "ux-nav-l"));
+    }
+    if (allowSkip) {
+      const skip = el("button", "ux-nav-c", "Ignorer"); skip.type = "button";
+      skip.addEventListener("click", () => end(false));
+      nav.appendChild(skip);
+    } else {
+      nav.appendChild(el("span", "ux-nav-c"));
+    }
+    const next = el("button", "ux-main ux-nav-r", i === STEPS.length - 1 ? "Terminer ✓" : "Suivant ›");
     next.type = "button";
     next.addEventListener("click", () => { if (++i >= STEPS.length) end(true); else show(); });
-    acts.appendChild(next);
-    tip.append(el("h2", "", s.title), el("div", "", s.text), el("div", "", "Étape " + (i + 1) + " sur " + STEPS.length), testStatus, acts);
+    nav.appendChild(next);
+
+    tip.append(el("h2", "", s.title), el("div", "", s.text), progWrap, ...(target ? [testRow] : []), testStatus, nav);
     spot.style.left = (r ? r.left - 6 : innerWidth / 2) + "px"; spot.style.top = (r ? r.top - 6 : innerHeight / 2) + "px";
     spot.style.width = (r ? r.width + 12 : 0) + "px"; spot.style.height = (r ? r.height + 12 : 0) + "px"; spot.style.borderWidth = r ? "3px" : "0";
     const cx = r ? r.left + r.width * 0.55 : innerWidth / 2, cy = r ? r.top + r.height * 0.55 : innerHeight / 2;

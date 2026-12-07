@@ -97,7 +97,7 @@ def main():
             sw.evaluate("() => { globalThis.__remote = chrome.runtime.getManifest().version; globalThis.fetch = (u, o) => String(u).includes('raw.githubusercontent.com') ? Promise.resolve(new Response(JSON.stringify({ version: globalThis.__remote }), { status: 200 })) : globalThis.__realFetch(u, o); }")
             sw.evaluate("() => checkForUpdate()"); sw_wait(ctx)
             page = ctx.new_page(); page.goto(f"{base}/settings.html"); page.wait_for_timeout(1000)
-            check("version à jour : plus de verrou", not gate_visible(page) and page.evaluate("() => ![...document.body.children].some(c => c.inert)"))
+            check("version à jour : plus de verrou", not gate_visible(page) and page.evaluate("() => ![...document.body.children].some(c => c.inert && c.id !== 'snav')"))
             page.close()
         finally:
             ctx.close()

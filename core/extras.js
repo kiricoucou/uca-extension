@@ -13,26 +13,34 @@ const NEWS = { id: "1.49-beta", items: [
   "Moodle : temps restant, bouton « Annuler la recherche » et résumé à la fin.",
 ] };
 const STEPS = [
-  { sel: "#syncBtn", title: "Synchroniser avec Odin", text: "Ce bouton principal récupère ton emploi du temps, tes notes et tes absences depuis Odin. En cas de session expirée, il te permet aussi de te reconnecter à l'ENT.", safeDemo: true },
-  { sel: "#viewTabs, .view-tabs, .tabs, #viewSelect", title: "Changer de vue", text: "Bascule entre Liste, Jour, 3 jours, 5 jours, 6 jours, Semaine ou Mois pour adapter l'affichage à ton organisation.", safeDemo: false },
-  { sel: "#prevBtn", title: "Période précédente", text: "Recule d'un jour, d'une semaine ou d'un mois selon la vue actuellement affichée." },
-  { sel: "#nextBtn", title: "Période suivante", text: "Avance vers la période suivante pour consulter tes cours à venir." },
-  { sel: "#todayBtn", title: "Revenir à aujourd'hui", text: "Un clic ici te ramène instantanément à la date et à l'heure actuelles." },
-  { sel: "#zoomCtrl", title: "Zoom de la grille", text: "Agrandis (+) ou réduis (-) la hauteur des créneaux horaires pour lire plus confortablement ou voir toute la journée d'un coup.", safeDemo: true },
-  { sel: "#notesBtn", title: "Notes et moyenne", text: "Ouvre ton relevé de notes : tu y vois tout de suite le compteur d'UE validées (✓ vert) et non validées (✗ rouge), ainsi que les nouvelles notes détectées sur Moodle." },
-  { sel: "#notesPanel", title: "Dans les Notes : UE validées, simulateur et graphiques", text: "Clique sur « UE validées » pour dérouler le graphique des UE avec le seuil à 10/20, ouvre « Voir mes compétences », utilise le simulateur d'objectif et consulte l'évolution de ta moyenne !", beforeShow: () => { const b = document.getElementById("notesBtn"); if (b && !document.getElementById("notesPanel")?.classList.contains("open")) b.click(); }, safeDemo: true },
-  { sel: "#tasksBtn", title: "Devoirs, examens et cahier", text: "Gère tes devoirs à rendre, visualise tes examens à venir et ouvre « Mon cahier de cours » pour prendre des notes par matière." },
-  { sel: "#absencesBtn", title: "Suivi des absences", text: "Consulte le récapitulatif de tes absences (déclarées, justifiées, non justifiées, avec motif) et le compte à rebours pour déposer tes justificatifs." },
-  { sel: "#filterBtn", title: "Filtres et emploi du temps de la classe", text: "Filtre tes cours par matière, type (CM, TD, TP) ou enseignant, et bascule sur l'emploi du temps de toute la classe (ADE) pour voir les créneaux des autres groupes !" },
-  { sel: "#filterPanel", title: "Explorer les filtres et groupes de classe", text: "Dans ce panneau, tu peux masquer/afficher des matières, chercher un cours précis ou activer l'affichage multi-groupes de ta classe.", beforeShow: () => { const b = document.getElementById("filterBtn"); if (b && !document.getElementById("filterPanel")?.classList.contains("open")) b.click(); }, safeDemo: true },
-  { sel: "#exportBtn", title: "Exporter et partager", text: "Exporte ton emploi du temps en fichier .ics (Google Agenda, Apple Calendar, Outlook) ou génère un lien / QR code pour l'envoyer sur ton téléphone." },
-  { sel: "#linksBtn", title: "Liens utiles", text: "Accès rapide aux pages du projet (accueil, installation mobile, transports & mobilité, nouveautés)." },
-  { sel: "a[href*='moodle.uca.fr'], [data-tb-id='moodle']", title: "Moodle UCA", text: "Ouvre Moodle directement. Les notes publiées sur Moodle sont aussi détectées automatiquement dans le panneau Notes.", safeDemo: true },
-  { sel: "a[href*='mail.uca.fr'], [data-tb-id='mail']", title: "Messagerie UCA (Mail)", text: "Accède en un clic à ta messagerie universitaire Zimbra.", safeDemo: true },
-  { sel: "#bellBtn, [data-tb-id='activity']", title: "Activité et notifications", text: "Retrouve l'historique des changements d'emploi du temps (cours déplacé, annulé, changement de salle) et tes alertes." },
-  { sel: "a[href*='aide.html'], [data-tb-id='help']", title: "Aide et FAQ (?)", text: "Ouvre la page d'aide complète avec toutes les réponses aux questions fréquentes.", safeDemo: true },
-  { sel: "#designBtn", title: "Changer de design", text: "Passe d'un thème visuel à un autre (Animé, Carnet, Lumen, Professionnel, Quai ou Studio) à tout moment.", safeDemo: true },
-  { sel: "#settingsBtn", title: "Paramètres complets", text: "Configure tout en détail : thème clair/sombre, fréquence de synchro automatique, rappels de cours, personnalisation des boutons, gestion de plusieurs comptes, actualités et recherche dans l'aide / relance de ce tutoriel.", safeDemo: true },
+  { sel: "#syncBtn", title: "Synchroniser avec Odin", text: "Ce bouton récupère ton emploi du temps, tes notes et tes absences depuis Odin (ou te reconnecte à l'ENT si ta session a expiré).", preventNav: true },
+  { sel: "#viewTabs, .view-tabs, .tabs, #viewSelect", title: "Les vues de l'agenda", text: "Clique directement sur Liste, Jour, 3 jours, 5 jours, 6 jours, Semaine ou Mois pour changer d'affichage à tout moment." },
+  { sel: "#prevBtn", title: "Période précédente", text: "Clique ici pour reculer d'un jour, d'une semaine ou d'un mois selon la vue choisie." },
+  { sel: "#nextBtn", title: "Période suivante", text: "Clique ici pour avancer vers la période suivante." },
+  { sel: "#todayBtn", title: "Aujourd'hui", text: "Te ramène instantanément à la date et à l'heure du jour." },
+  { sel: "#zoomCtrl", title: "Zoom de la grille", text: "Clique sur + ou - pour agrandir ou réduire la hauteur des cours dans la grille." },
+  { sel: "#notesBtn", title: "Notes et moyenne", text: "Clique physiquement sur « Notes » pour l'ouvrir et découvrir tout son contenu de haut en bas !", openOnTargetClick: true },
+  { sel: "#notesPanel .np-moodle, #moodleSyncBtn", panel: "notesPanel", openBtn: "notesBtn", title: "Notes (1/6) : Chercher sur Moodle", text: "Tout en haut du panneau Notes : clique sur « Chercher sur Moodle » pour récupérer tes notes Moodle et valider celles en attente." },
+  { sel: "#notesPanel .notes-avg", panel: "notesPanel", openBtn: "notesBtn", title: "Notes (2/6) : UE validées", text: "Juste dessous : ton compteur d'UE validées (✓ vert) et non validées (✗ rouge). Clique dessus pour dérouler le graphique des UE avec le seuil à 10/20 !" },
+  { sel: "#notesPanel #compBtn, #notesPanel .np-exams-btn", panel: "notesPanel", openBtn: "notesBtn", title: "Notes (3/6) : Compétences & Examens", text: "Consulte la vue « Mes compétences » par année/semestre et ouvre la liste de tes examens à venir." },
+  { sel: "#notesPanel .np-sim", panel: "notesPanel", openBtn: "notesBtn", title: "Notes (4/6) : Simulateur d'objectif", text: "Règle une moyenne cible : le simulateur calcule la note nécessaire aux prochaines épreuves." },
+  { sel: "#notesPanel .np-chart", panel: "notesPanel", openBtn: "notesBtn", title: "Notes (5/6) : Graphiques d'évolution", text: "Compare tes moyennes par matière avec la classe et suis l'évolution de ta moyenne générale." },
+  { sel: "#notesPanel .notes-table-wrap, #notesPanel .notes-table", panel: "notesPanel", openBtn: "notesBtn", title: "Notes (6/6) : Tableau des notes", text: "Tout en bas : le détail officiel par UE et matière. Touche une ligne pour voir les coefficients, la moyenne promo et les min/max." },
+  { sel: "#tasksBtn", title: "Devoirs, examens et cahier", text: "Clique physiquement sur « Devoirs » pour ouvrir tes tâches, examens et ton cahier de cours.", openOnTargetClick: true },
+  { sel: "#tasksPanel", panel: "tasksPanel", openBtn: "tasksBtn", title: "Dans Devoirs & Cahier", text: "Ajoute tes devoirs à rendre, coche ceux terminés et ouvre « Mon cahier de cours » pour prendre des notes par matière." },
+  { sel: "#absencesBtn", title: "Absences", text: "Clique physiquement sur « Absences » pour consulter ton suivi.", openOnTargetClick: true },
+  { sel: "#absencesPanel", panel: "absencesPanel", openBtn: "absencesBtn", title: "Dans Absences", text: "Visualise tes absences déclarées, justifiées, non justifiées et le délai restant pour déposer un justificatif." },
+  { sel: "#filterBtn", title: "Filtres et emploi du temps de la classe", text: "Clique physiquement sur « Filtres » pour trier tes cours ou afficher toute la classe.", openOnTargetClick: true },
+  { sel: "#filterPanel", panel: "filterPanel", openBtn: "filterBtn", title: "Dans Filtres : classe et groupes", text: "Masque ou affiche des matières, filtre par type/professeur, et active l'affichage des autres groupes pour voir l'emploi du temps de toute la classe !" },
+  { sel: "#exportBtn", title: "Exporter et partager", text: "Clique physiquement sur « Exporter » pour télécharger ton agenda (.ics) ou l'envoyer sur ton téléphone.", openOnTargetClick: true },
+  { sel: "#exportPanel", panel: "exportPanel", openBtn: "exportBtn", title: "Dans Exporter", text: "Exporte vers Google Agenda, Apple Calendar ou Outlook, ou génère un lien / QR code vers ton téléphone." },
+  { sel: "#linksBtn", title: "Liens utiles", text: "Clique sur « Liens » pour accéder aux pages du projet (accueil, installation, transports, nouveautés).", openOnTargetClick: true },
+  { sel: "a[href*='moodle.uca.fr'], [data-tb-id='moodle']", title: "Moodle UCA", text: "Ouvre Moodle dans un nouvel onglet (en dehors du tutoriel).", preventNav: true },
+  { sel: "a[href*='mail.uca.fr'], [data-tb-id='mail']", title: "Messagerie UCA (Mail)", text: "Ouvre ta boîte mail universitaire Zimbra (en dehors du tutoriel).", preventNav: true },
+  { sel: "#bellBtn, [data-tb-id='activity']", title: "Activité et notifications", text: "Historique des changements d'emploi du temps (cours déplacé, annulé, salle modifiée) et alertes." },
+  { sel: "a[href*='aide.html'], [data-tb-id='help']", title: "Aide et FAQ (?)", text: "Ouvre la documentation complète et la FAQ (en dehors du tutoriel).", preventNav: true },
+  { sel: "#designBtn", title: "Changer de design", text: "Permet de basculer entre les 6 designs (Animé, Carnet, Lumen, Professionnel, Quai, Studio).", preventNav: true },
+  { sel: "#settingsBtn", title: "Paramètres complets", text: "Dans les Paramètres : thème clair/sombre, synchro auto, rappels, personnalisation de la barre d'outils, multi-comptes, actualités, recherche dans l'aide et relance de ce tutoriel.", preventNav: true },
 ];
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
@@ -160,18 +168,54 @@ function startTour(opts) {
   const cursor = cursorSvg();
   cursor.style.left = (innerWidth / 2) + "px"; cursor.style.top = (innerHeight / 2) + "px";
   document.body.append(shield, spot, tip, cursor);
-  const activeSteps = STEPS.filter((s) => s.beforeShow || visible(s.sel));
+  const activeSteps = STEPS.filter((s) => (s.openBtn && visible("#" + s.openBtn)) || visible(s.sel));
   const tourSteps = activeSteps.length ? activeSteps : STEPS;
-  let i = 0, activeTarget = null, clickTimer = null;
-  const closePanels = () => {
-    document.querySelectorAll(".absences-panel.open").forEach((p) => p.classList.remove("open"));
+  let i = 0, activeTarget = null, clickTimer = null, posTimer = null;
+  const closePanelsExcept = (keepId) => {
+    document.querySelectorAll(".absences-panel.open").forEach((p) => { if (p.id !== keepId) p.classList.remove("open"); });
   };
   const clearZoom = () => { if (activeTarget) { activeTarget.classList.remove("ux-zoom-target"); activeTarget = null; } };
+  const isAllowedNode = (node) => {
+    if (!node || !node.closest) return false;
+    if (node.closest("#uxTip")) return true;
+    const s = tourSteps[i];
+    if (activeTarget && (activeTarget === node || activeTarget.contains(node))) return true;
+    if (s && s.panel) {
+      const pnl = document.getElementById(s.panel);
+      if (pnl && pnl.contains(node)) return true;
+    }
+    return false;
+  };
+  const guardEvent = (e) => {
+    if (!document.getElementById("uxTip")) return;
+    if (!isAllowedNode(e.target)) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      return;
+    }
+    const s = tourSteps[i];
+    if (e.type === "click" && !e.target.closest("#uxTip")) {
+      if (s && s.preventNav) {
+        e.preventDefault();
+        e.stopPropagation();
+        const note = tip.querySelector(".ux-test-ok");
+        if (note) note.textContent = "Action désactivée pendant la visite guidée — clique sur Suivant ›.";
+        return;
+      }
+      if (s && s.openOnTargetClick && i + 1 < tourSteps.length && tourSteps[i + 1].openBtn && s.sel.includes(tourSteps[i + 1].openBtn)) {
+        setTimeout(() => { if (document.getElementById("uxTip")) { i++; show(); } }, 180);
+      }
+    }
+  };
   const end = (completed) => {
     clearTimeout(clickTimer);
+    clearTimeout(posTimer);
     clearZoom();
-    closePanels();
+    closePanelsExcept(null);
     document.removeEventListener("keydown", key, true);
+    document.removeEventListener("pointerdown", guardEvent, true);
+    document.removeEventListener("click", guardEvent, true);
     window.removeEventListener("resize", show);
     shield.remove(); spot.remove(); tip.remove(); cursor.remove();
     if (completed || allowSkip) chrome.storage.local.set({ [TOUR]: true });
@@ -182,18 +226,54 @@ function startTour(opts) {
       if (allowSkip) end(false);
     }
   };
-  ["click", "pointerdown"].forEach((t) => {
-    tip.addEventListener(t, (e) => e.stopPropagation());
-    shield.addEventListener(t, (e) => e.stopPropagation());
-  });
+  document.addEventListener("pointerdown", guardEvent, true);
+  document.addEventListener("click", guardEvent, true);
+  function positionOverlay(s, target, moveCursor) {
+    const r = target && target.getBoundingClientRect();
+    spot.style.left = (r ? r.left - 6 : innerWidth / 2) + "px"; spot.style.top = (r ? r.top - 6 : innerHeight / 2) + "px";
+    spot.style.width = (r ? r.width + 12 : 0) + "px"; spot.style.height = (r ? r.height + 12 : 0) + "px"; spot.style.borderWidth = r ? "3px" : "0";
+    if (moveCursor) {
+      // Si un panneau est ouvert, le curseur s'écarte sur le côté du panneau pour laisser lire le contenu.
+      const cx = r ? (s.panel ? Math.min(innerWidth - 36, r.right + 14) : r.left + r.width * 0.55) : innerWidth / 2;
+      const cy = r ? (s.panel ? Math.max(24, Math.min(innerHeight - 36, r.top + 28)) : r.top + r.height * 0.55) : innerHeight / 2;
+      requestAnimationFrame(() => {
+        cursor.style.left = cx + "px"; cursor.style.top = cy + "px";
+        if (!s.panel && r) {
+          clickTimer = setTimeout(() => {
+            cursor.classList.add("ux-click");
+            spawnRipple(cx, cy);
+            setTimeout(() => cursor.classList.remove("ux-click"), 200);
+          }, 520);
+        }
+      });
+    }
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let tx = r ? r.left + r.width / 2 - w / 2 : (innerWidth - w) / 2;
+    let ty = !r ? (innerHeight - h) / 2 : r.bottom + 14 + h < innerHeight ? r.bottom + 14 : r.top - h - 14;
+    if (r && s.panel) {
+      const pnl = document.getElementById(s.panel);
+      const pr = pnl ? pnl.getBoundingClientRect() : r;
+      if (pr.right + w + 24 < innerWidth) { tx = pr.right + 16; ty = Math.max(12, Math.min(innerHeight - h - 12, pr.top + 16)); }
+      else if (pr.left - w - 24 > 0) { tx = pr.left - w - 16; ty = Math.max(12, Math.min(innerHeight - h - 12, pr.top + 16)); }
+    }
+    tip.style.left = Math.max(12, Math.min(innerWidth - w - 12, tx)) + "px";
+    tip.style.top = Math.max(12, Math.min(innerHeight - h - 12, ty)) + "px";
+  }
   function show() {
     clearZoom();
     clearTimeout(clickTimer);
-    closePanels();
+    clearTimeout(posTimer);
     const s = tourSteps[i];
-    if (s.beforeShow) { try { s.beforeShow(); } catch (_) { /* rien */ } }
-    const target = visible(s.sel), r = target && target.getBoundingClientRect();
-    if (target) { activeTarget = target; target.classList.add("ux-zoom-target"); }
+    closePanelsExcept(s.panel || null);
+    if (s.openBtn) {
+      const btn = document.getElementById(s.openBtn), pnl = s.panel && document.getElementById(s.panel);
+      if (btn && pnl && !pnl.classList.contains("open")) btn.click();
+    }
+    const target = visible(s.sel);
+    if (target) {
+      if (!s.panel) { activeTarget = target; target.classList.add("ux-zoom-target"); }
+      if (s.panel) { try { target.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (_) { /* rien */ } }
+    }
     tip.innerHTML = "";
     const pct = Math.round(((i + 1) / tourSteps.length) * 100);
     const progWrap = el("div", "ux-prog-wrap");
@@ -209,22 +289,7 @@ function startTour(opts) {
     progBar.appendChild(progFill);
     progWrap.append(progMeta, progBar);
 
-    const testRow = el("div", "ux-test-row");
     const testStatus = el("div", "ux-test-ok");
-    if (target) {
-      const testBtn = el("button", "", "🖱 Tester le clic"); testBtn.type = "button";
-      testBtn.addEventListener("click", () => {
-        const tr = target.getBoundingClientRect();
-        const cx = tr.left + tr.width * 0.55, cy = tr.top + tr.height * 0.55;
-        cursor.style.left = cx + "px"; cursor.style.top = cy + "px";
-        cursor.classList.add("ux-click");
-        spawnRipple(cx, cy);
-        setTimeout(() => cursor.classList.remove("ux-click"), 180);
-        if (!s.safeDemo) { try { target.click(); } catch (_) { /* rien */ } }
-        testStatus.textContent = "✓ Clic testé sur « " + s.title + " » !";
-      });
-      testRow.appendChild(testBtn);
-    }
 
     const nav = el("div", "ux-nav-row");
     if (i > 0) {
@@ -246,21 +311,9 @@ function startTour(opts) {
     next.addEventListener("click", () => { if (++i >= tourSteps.length) end(true); else show(); });
     nav.appendChild(next);
 
-    tip.append(el("h2", "", s.title), el("div", "", s.text), progWrap, ...(target ? [testRow] : []), testStatus, nav);
-    spot.style.left = (r ? r.left - 6 : innerWidth / 2) + "px"; spot.style.top = (r ? r.top - 6 : innerHeight / 2) + "px";
-    spot.style.width = (r ? r.width + 12 : 0) + "px"; spot.style.height = (r ? r.height + 12 : 0) + "px"; spot.style.borderWidth = r ? "3px" : "0";
-    const cx = r ? r.left + r.width * 0.55 : innerWidth / 2, cy = r ? r.top + r.height * 0.55 : innerHeight / 2;
-    requestAnimationFrame(() => {
-      cursor.style.left = cx + "px"; cursor.style.top = cy + "px";
-      clickTimer = setTimeout(() => {
-        cursor.classList.add("ux-click");
-        if (r) spawnRipple(cx, cy);
-        setTimeout(() => cursor.classList.remove("ux-click"), 200);
-      }, 560);
-    });
-    const w = tip.offsetWidth, h = tip.offsetHeight;
-    tip.style.left = Math.max(12, Math.min(innerWidth - w - 12, r ? r.left + r.width / 2 - w / 2 : (innerWidth - w) / 2)) + "px";
-    tip.style.top = Math.max(12, Math.min(innerHeight - h - 12, !r ? (innerHeight - h) / 2 : r.bottom + 14 + h < innerHeight ? r.bottom + 14 : r.top - h - 14)) + "px";
+    tip.append(el("h2", "", s.title), el("div", "", s.text), progWrap, testStatus, nav);
+    positionOverlay(s, target, true);
+    if (s.panel) posTimer = setTimeout(() => { if (document.getElementById("uxTip")) positionOverlay(s, visible(s.sel), true); }, 280);
     next.focus();
   }
   document.addEventListener("keydown", key, true);

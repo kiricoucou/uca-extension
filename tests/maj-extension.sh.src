@@ -16,8 +16,24 @@
 # (pas de « set -u » : bash 3.2 de macOS refuse les tableaux vides)
 
 # Version du pilote : à monter à chaque changement de ce script (elle figure dans le nom du fichier téléchargé).
-PILOT_VERSION="2.8"
-printf '\n==============================================================\n  PILOTE DE MISE À JOUR My UCA, version %s\n  Cette fenêtre reste ouverte : elle montre ce que fait le pilote.\n==============================================================\nRechargement de la mise à jour...\n' "$PILOT_VERSION"
+PILOT_VERSION="2.9"
+_loc="${UCA_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
+if [ -z "$_loc" ] || case "$_loc" in C|C.*|POSIX) true ;; *) false ;; esac; then
+  if [ "${UCA_FAKE_OS:-$(uname -s)}" = "Darwin" ] && command -v defaults >/dev/null 2>&1; then
+    _loc="$(defaults read -g AppleLanguages 2>/dev/null | tr -d ' \n"()' | cut -d, -f1)"
+  fi
+fi
+IS_FR=1
+case "$_loc" in
+  ""|C|C.*|POSIX|fr|fr[-_]*) IS_FR=1 ;;
+  *) IS_FR=0 ;;
+esac
+T() { [ "$IS_FR" = "1" ] && printf '%s' "$1" || printf '%s' "$2"; }
+if [ "$IS_FR" = "1" ]; then
+  printf '\n==============================================================\n  PILOTE DE MISE À JOUR My UCA, version %s\n  Cette fenêtre reste ouverte : elle montre ce que fait le pilote.\n==============================================================\nRechargement de la mise à jour...\n' "$PILOT_VERSION"
+else
+  printf '\n==============================================================\n  My UCA UPDATER PILOT, version %s\n  Keep this window open: it shows updater progress.\n==============================================================\nReloading updater...\n' "$PILOT_VERSION"
+fi
 
 URL_CHROME="${UCA_URL_CHROME:-https://kiricoucou.github.io/uca-extension/extension/uca-extension-chrome.zip}"
 URL_FF="${UCA_URL_FF:-https://kiricoucou.github.io/uca-extension/extension/uca-extension-firefox.zip}"
@@ -245,50 +261,62 @@ choose_index() {   # plusieurs dossiers trouvés : lequel ? -> IDX
 }
 
 latest_version() {
+  local mu="${UCA_URL_MANIFEST:-}"
+  if [ -z "$mu" ]; then
+    case "$URL_CHROME" in
+      https://*/extension/uca-extension-*.zip*|http://*/extension/uca-extension-*.zip*) mu="${URL_CHROME%/extension/uca-extension-*}/manifest.json" ;;
+      https://kiricoucou.github.io/*) mu="https://kiricoucou.github.io/uca-extension/manifest.json" ;;
+    esac
+  fi
+  [ -n "$mu" ] || return 0
   have curl || return 0
-  curl -fsSL -m 20 "${UCA_URL_MANIFEST:-https://kiricoucou.github.io/uca-extension/manifest.json}" 2>/dev/null | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([0-9.]*\)".*/\1/p' | head -n1
+  curl -fsSL -m 15 "$mu?t=$(date +%s)" 2>/dev/null | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([0-9.]*\)".*/\1/p' | head -n1
 }
 confirm() {   # -> CHOSEN ; code 3 = annulé
-  LATEST="$(latest_version)"
-  [ -n "$LATEST" ] || LATEST="(la dernière publiée)"
+  LATEST="${PUB_VER:-$(latest_version)}"
+  [ -n "$LATEST" ] || LATEST="$(T '(la dernière publiée)' '(latest published)')"
   choose_index || return 3
   local i="$IDX" out rc txt
   while :; do
     case "$GUI" in
       osa)
-        txt="Version qui va être installée : $LATEST
+        txt="$(T 'Version qui va être installée : ' 'Version to install: ')$LATEST
 
-Je l’ai retrouvé dans ton navigateur :
+$(T 'Je l’ai retrouvé dans ton navigateur :' 'Found in your browser:')
 
 $(describe "$i")
 
-Clique sur « Ouvrir le dossier » pour vérifier que c’est le bon, puis sur « Valider » : je cherche une nouvelle version et je mets l’extension à jour toute seule."
-        out="$(osascript -e 'on run argv' -e 'display dialog (item 1 of argv) with title "Mise à jour de l’extension My UCA" buttons {"Autre dossier…", "Ouvrir le dossier", "Valider"} default button "Valider" with icon note' -e 'end run' "$txt" 2>/dev/null)" || return 3
+$(T 'Clique sur « Ouvrir le dossier » pour vérifier que c’est le bon, puis sur « Valider » : je cherche une nouvelle version et je mets l’extension à jour toute seule.' 'Click "Open folder" to verify, then "Confirm" to update automatically.')"
+        out="$(osascript -e 'on run argv' -e 'display dialog (item 1 of argv) with title "'"$(T 'Mise à jour de l’extension My UCA' 'My UCA extension update')"'" buttons {"'"$(T 'Autre dossier…' 'Other folder…')"'", "'"$(T 'Ouvrir le dossier' 'Open folder')"'", "'"$(T 'Valider' 'Confirm')"'"} default button "'"$(T 'Valider' 'Confirm')"'" with icon note' -e 'end run' "$txt" 2>/dev/null)" || return 3
         case "$out" in
-          *"Ouvrir le dossier"*) open_dir "${CPATH[$i]}"; continue ;;
-          *"Autre dossier"*) pick_dir && return 0; continue ;;
-          *Valider*) CHOSEN="${CPATH[$i]}"; return 0 ;;
+          *"Ouvrir le dossier"*|*"Open folder"*) open_dir "${CPATH[$i]}"; continue ;;
+          *"Autre dossier"*|*"Other folder"*) pick_dir && return 0; continue ;;
+          *Valider*|*Confirm*) CHOSEN="${CPATH[$i]}"; return 0 ;;
           *) return 3 ;;
         esac ;;
       zenity)
-        txt="<big><b>Version qui va être installée : $LATEST</b></big>\n\nJe l'ai retrouvé dans ton navigateur :\n\n<b>${CPATH[$i]}</b>\n(${CORIGIN[$i]}, version $(manifest_version "${CPATH[$i]}"))\n\nClique sur « Ouvrir le dossier » pour vérifier que c'est le bon, puis sur « Valider » : je cherche une nouvelle version et je mets l'extension à jour toute seule."
-        out="$(zenity --question --title="Mise à jour de l'extension My UCA" --width=560 --text="$txt" --ok-label="Valider" --cancel-label="Annuler" --extra-button="Ouvrir le dossier" --extra-button="Autre dossier…" 2>/dev/null)"; rc=$?
+        txt="<big><b>$(T 'Version qui va être installée : ' 'Version to install: ')$LATEST</b></big>\n\n$(T "Je l'ai retrouvé dans ton navigateur :" 'Found in your browser:')\n\n<b>${CPATH[$i]}</b>\n(${CORIGIN[$i]}, version $(manifest_version "${CPATH[$i]}"))\n\n$(T "Clique sur « Ouvrir le dossier » pour vérifier que c'est le bon, puis sur « Valider » : je cherche une nouvelle version et je mets l'extension à jour toute seule." 'Click "Open folder" to verify, then "Confirm" to update automatically.')"
+        out="$(zenity --question --title="$(T "Mise à jour de l'extension My UCA" "My UCA extension update")" --width=560 --text="$txt" --ok-label="$(T 'Valider' 'Confirm')" --cancel-label="$(T 'Annuler' 'Cancel')" --extra-button="$(T 'Ouvrir le dossier' 'Open folder')" --extra-button="$(T 'Autre dossier…' 'Other folder…')" 2>/dev/null)"; rc=$?
         case "$out" in
-          "Ouvrir le dossier") open_dir "${CPATH[$i]}"; continue ;;
-          "Autre dossier…") pick_dir && return 0; continue ;;
+          "Ouvrir le dossier"|"Open folder") open_dir "${CPATH[$i]}"; continue ;;
+          "Autre dossier…"|"Other folder…") pick_dir && return 0; continue ;;
         esac
         [ "$rc" -eq 0 ] && { CHOSEN="${CPATH[$i]}"; return 0; }
         return 3 ;;
       kdialog)
-        kdialog --title "Mise à jour de l'extension My UCA" --yes-label "Valider" --no-label "Ouvrir le dossier" --cancel-label "Annuler" --yesnocancel "Version qui va être installée : $LATEST\n\nJe l'ai retrouvé dans ton navigateur :\n\n${CPATH[$i]}\n(${CORIGIN[$i]}, version $(manifest_version "${CPATH[$i]}"))\n\n« Ouvrir le dossier » pour vérifier, puis « Valider »." 2>/dev/null; rc=$?
+        kdialog --title "$(T "Mise à jour de l'extension My UCA" "My UCA extension update")" --yes-label "$(T 'Valider' 'Confirm')" --no-label "$(T 'Ouvrir le dossier' 'Open folder')" --cancel-label "$(T 'Annuler' 'Cancel')" --yesnocancel "$(T 'Version qui va être installée : ' 'Version to install: ')$LATEST\n\n$(T "Je l'ai retrouvé dans ton navigateur :" 'Found in your browser:')\n\n${CPATH[$i]}\n(${CORIGIN[$i]}, version $(manifest_version "${CPATH[$i]}"))\n\n$(T '« Ouvrir le dossier » pour vérifier, puis « Valider ».' '"Open folder" to verify, then "Confirm".')" 2>/dev/null; rc=$?
         case "$rc" in 0) CHOSEN="${CPATH[$i]}"; return 0 ;; 1) open_dir "${CPATH[$i]}"; continue ;; *) return 3 ;; esac ;;
       *)
-        say ""; say "Version qui va être installée : $LATEST"; say "C'est bien le dossier de ton extension ?"; say "  $(describe "$i" | tr '\n' ' ')"
-        printf '  [V] Valider   [O] Ouvrir le dossier   [A] Autre dossier   [Q] Quitter : '
+        say ""; say "$(T 'Version qui va être installée : ' 'Version to install: ')$LATEST"; say "$(T "C'est bien le dossier de ton extension ?" "Is this your extension folder?")"; say "  $(describe "$i" | tr '\n' ' ')"
+        if [ "$IS_FR" = "1" ]; then
+          printf '  [V] Valider   [O] Ouvrir le dossier   [A] Autre dossier   [Q] Quitter : '
+        else
+          printf '  [V] Confirm   [O] Open folder         [A] Other folder    [Q] Quit : '
+        fi
         read -r out || return 3
         out="${out%$'\r'}"
         case "$out" in
-          [Vv]*|"") CHOSEN="${CPATH[$i]}"; return 0 ;;
+          [VvCc]*|"") CHOSEN="${CPATH[$i]}"; return 0 ;;
           [Oo]*) open_dir "${CPATH[$i]}"; continue ;;
           [Aa]*) pick_dir && return 0; continue ;;
           *) return 3 ;;
@@ -527,22 +555,24 @@ detect_browsers() {
   return 0
 }
 
-say ""; say "Recherche de l'extension My UCA..."
+say ""; say "$(T "Recherche de l'extension My UCA..." "Searching for My UCA extension...")"
 step "recherche du dossier"
+PUB_VER="$(latest_version)"
+[ -n "$PUB_VER" ] && say "$(T "Version publiée lue : $PUB_VER" "Published version read: $PUB_VER")"
 detect_browsers
 J_BROWSER="${CHROME_NAMES}${FIREFOX_NAMES:+${CHROME_NAMES:+, }$FIREFOX_NAMES}"
-if [ -n "$CHROME_NAMES$FIREFOX_NAMES" ]; then say "Navigateur(s) détecté(s) sur cet ordinateur : ${CHROME_NAMES:-aucun de la famille Chrome}${FIREFOX_NAMES:+ ; $FIREFOX_NAMES}."; else say "Aucun navigateur détecté dans les emplacements habituels : je cherche quand même le dossier de l'extension."; fi
+if [ -n "$CHROME_NAMES$FIREFOX_NAMES" ]; then say "$(T "Navigateur(s) détecté(s) sur cet ordinateur : " "Browser(s) detected on this computer: ")${CHROME_NAMES:-$(T 'aucun de la famille Chrome' 'no Chromium browser')}${FIREFOX_NAMES:+ ; $FIREFOX_NAMES}."; else say "$(T "Aucun navigateur détecté dans les emplacements habituels : je cherche quand même le dossier de l'extension." "No browser detected in standard locations: searching for extension folder anyway.")"; fi
 DEST=""
 if [ -n "$ARGDEST" ]; then
   add_cand "$(resolve_dir "$ARGDEST")" "dossier indiqué"
-  [ "${#CPATH[@]}" -eq 0 ] && { say ""; fail "Dossier de l'extension introuvable (pas de manifest.json) : $ARGDEST"; say "  bash maj-extension.sh /chemin/vers/le/dossier"; end; exit 2; }
+  [ "${#CPATH[@]}" -eq 0 ] && { say ""; fail "$(T "Dossier de l'extension introuvable (pas de manifest.json) : $ARGDEST" "Extension folder not found (missing manifest.json): $ARGDEST")"; say "  bash maj-extension.sh /chemin/vers/le/dossier"; end; exit 2; }
   DEST="${CPATH[0]}"
 else
   MINE=""
   [ -n "${EXT_ID:-}" ] && MINE="$(find_by_id "$EXT_ID")"
   if [ -n "$MINE" ]; then
     add_cand "$MINE" "extension qui demande la mise à jour, profil du navigateur"
-    say "Dossier de ton extension, lu dans la configuration du navigateur."
+    say "$(T "Dossier de ton extension, lu dans la configuration du navigateur." "Extension folder found in browser configuration.")"
   else
     # Les dossiers chargés par les navigateurs passent AVANT la mémoire.
     find_in_browsers
@@ -554,17 +584,17 @@ else
     fi
   fi
   if [ "${#CPATH[@]}" -eq 0 ]; then
-    fail "Je n'ai pas retrouvé l'extension automatiquement."
-    [ "$YES" = "1" ] && { say "Dossier de l'extension introuvable : relance avec le chemin du dossier en argument."; exit 2; }
-    pick_dir || { say "Annulé : rien n'a été modifié."; end; exit 3; }
+    fail "$(T "Je n'ai pas retrouvé l'extension automatiquement." "Could not find extension folder automatically.")"
+    [ "$YES" = "1" ] && { say "$(T "Dossier de l'extension introuvable : relance avec le chemin du dossier en argument." "Extension folder not found: pass the folder path as argument.")"; exit 2; }
+    pick_dir || { say "$(T "Annulé : rien n'a été modifié." "Cancelled: nothing was modified.")"; end; exit 3; }
     J_ERR=""
     DEST="$CHOSEN"
-  elif [ "$YES" = "1" ]; then
-    DEST="${CPATH[0]}"; say "Dossier détecté : $DEST  ($(names_for "$DEST" "$(is_firefox_dir "$DEST" && echo 1 || echo 0)"))"
+  elif [ "$YES" = "1" ] || [ -n "$MINE" ]; then
+    DEST="${CPATH[0]}"; say "$(T "Dossier détecté" "Folder detected") : $DEST  ($(names_for "$DEST" "$(is_firefox_dir "$DEST" && echo 1 || echo 0)"))"
   else
     step "confirmation"
     confirm; rc=$?
-    [ "$rc" -ne 0 ] && { say ""; say "Annulé : rien n'a été modifié."; end; exit 3; }
+    [ "$rc" -ne 0 ] && { say ""; say "$(T "Annulé : rien n'a été modifié." "Cancelled: nothing was modified.")"; end; exit 3; }
     DEST="$CHOSEN"
   fi
 fi
@@ -586,24 +616,104 @@ install_pilot
 
 # ---------------------------------------------------------------- 2) y a-t-il une nouvelle version ? 3) mise à jour
 TMP="$(mktemp -d 2>/dev/null || { mkdir -p "/tmp/myuca.$$" && echo "/tmp/myuca.$$"; })"
+format_bytes() {
+  local b="$1"
+  awk -v b="$b" -v fr="$IS_FR" 'BEGIN {
+    if (b >= 1048576) printf (fr ? "%.2f Mo (%.0f octets)" : "%.2f MB (%.0f bytes)"), b/1048576, b;
+    else if (b >= 1024) printf (fr ? "%.1f Ko (%.0f octets)" : "%.1f KB (%.0f bytes)"), b/1024, b;
+    else printf (fr ? "%.0f octets" : "%.0f bytes"), b;
+  }'
+}
+check_free_space() {   # $1 = pkg bytes, $2... = dirs
+  local pkg="${1:-0}" need=$(( 4194304 ))
+  shift
+  [ "$pkg" -gt 0 ] 2>/dev/null && need=$(( pkg * 4 + 2097152 ))
+  [ "$need" -lt 4194304 ] && need=4194304
+  local d avail kb
+  for d in "$@"; do
+    [ -n "$d" ] || continue
+    mkdir -p "$d" 2>/dev/null || true
+    [ -d "$d" ] || d="$(dirname "$d")"
+    [ -d "$d" ] || continue
+    if [ -n "${UCA_FAKE_FREE_BYTES:-}" ]; then
+      avail="$UCA_FAKE_FREE_BYTES"
+    else
+      kb="$(df -Pk "$d" 2>/dev/null | awk 'NR==2{print $4}')"
+      case "$kb" in ''|*[!0-9]*) continue ;; esac
+      avail=$(( kb * 1024 ))
+    fi
+    if [ "$avail" -lt "$need" ]; then
+      fail "$(T "Espace disque insuffisant dans $d : $(format_bytes "$need") requis, $(format_bytes "$avail") disponibles." "Not enough free disk space in $d: $(format_bytes "$need") required, $(format_bytes "$avail") available.")"
+      return 1
+    fi
+  done
+  return 0
+}
 fetch_pkg() {   # $1 = 1 pour Firefox -> PKGDIR = dossier du paquet décompressé (téléchargé une seule fois par type)
-  local ff="$1" url="$URL_CHROME" sub="xc" q=""
+  local ff="$1" url="$URL_CHROME" sub="xc"
   [ "$ff" = "1" ] && { url="$URL_FF"; sub="xf"; }
   if [ -f "$TMP/$sub/manifest.json" ]; then PKGDIR="$TMP/$sub"; return 0; fi
   step "téléchargement"
-  say "Téléchargement de la mise à jour ($([ "$ff" = "1" ] && echo Firefox || echo 'Chrome / Edge / Brave'))..."
-  case "$url" in https://*) q="?t=$(date +%s)" ;; esac
-  if have curl; then curl -fsSL --max-time 90 "$url$q" -o "$TMP/$sub.zip" || { fail "Erreur : téléchargement impossible (connexion ?). Rien n'a été modifié."; return 1; }
-  elif have wget; then wget -q -O "$TMP/$sub.zip" "$url$q" || { fail "Erreur : téléchargement impossible (connexion ?). Rien n'a été modifié."; return 1; }
-  else fail "Erreur : ni curl ni wget n'est installé."; return 1; fi
-  if have curl; then curl -fsSL --max-time 30 "$url.sig$q" -o "$TMP/$sub.sig"; else wget -q -O "$TMP/$sub.sig" "$url.sig$q"; fi || { fail "Erreur : signature du paquet introuvable. Rien n'a été modifié."; return 1; }
-  pkg_signed "$TMP/$sub.zip" "$TMP/$sub.sig"; case $? in 0) ;; 2) fail "Erreur : openssl manque pour vérifier la signature du paquet. Rien n'a été modifié."; return 1 ;; *) fail "Erreur : le paquet n'a pas la signature du projet. Rien n'a été modifié."; return 1 ;; esac
+  say "$(T "Téléchargement de la mise à jour" "Downloading update") ($([ "$ff" = "1" ] && echo Firefox || echo 'Chrome / Edge / Brave'))..."
+  local cache="$CFGDIR/cache" part sigf pkg_len=0 cur_len=0 rc=0 fp=""
+  mkdir -p "$cache" 2>/dev/null || cache="$TMP"
+  part="$cache/$sub.zip.part"
+  sigf="$TMP/$sub.sig"
+  case "$url" in
+    file://*)
+      fp="${url#file://}"
+      case "$fp" in /[A-Za-z]:/*) fp="/$(printf '%s' "${fp:1:1}" | tr 'A-Z' 'a-z')/${fp:4}" ;; esac
+      [ -f "$fp" ] || fp="/${fp#/}"
+      [ -f "$fp" ] && pkg_len="$(wc -c < "$fp" 2>/dev/null | tr -d ' ')"
+      ;;
+    https://*|http://*)
+      if have curl; then
+        pkg_len="$(curl -fsSLI --max-time 20 "$url" 2>/dev/null | awk 'tolower($1)=="content-length:"{gsub("\r","",$2); v=$2} END{print v+0}')"
+      fi
+      ;;
+  esac
+  if [ "${pkg_len:-0}" -gt 0 ] 2>/dev/null; then
+    say "$(T 'Taille du paquet : ' 'Package size: ')$(format_bytes "$pkg_len")"
+  fi
+  check_free_space "${pkg_len:-0}" "$cache" "$TMP" "${DEST:-$TMP}" || return 1
+  if [ -f "$part" ]; then
+    cur_len="$(wc -c < "$part" 2>/dev/null | tr -d ' ')"
+    if [ "${pkg_len:-0}" -gt 0 ] && [ "${cur_len:-0}" -gt "$pkg_len" ]; then
+      rm -f "$part"; cur_len=0
+    fi
+  fi
+  if [ "${pkg_len:-0}" -gt 0 ] && [ "${cur_len:-0}" -eq "$pkg_len" ]; then
+    cp -f "$part" "$TMP/$sub.zip"
+  elif have curl; then
+    if [ "${cur_len:-0}" -gt 0 ]; then
+      say "$(T 'Reprise du téléchargement coupé (' 'Resuming interrupted download (')$(format_bytes "$cur_len"))..."
+      curl -fsSL -C - --max-time 90 "$url" -o "$part"
+      rc=$?
+      if [ "$rc" -eq 33 ]; then
+        rm -f "$part"
+        curl -fsSL --max-time 90 "$url" -o "$part" || { fail "$(T "Erreur : téléchargement impossible (connexion ?). Rien n'a été modifié." "Error: download failed (connection?). Nothing was modified.")"; return 1; }
+      elif [ "$rc" -ne 0 ]; then
+        fail "$(T "Erreur : téléchargement interrompu (connexion ?). Relance pour reprendre." "Error: download interrupted (connection?). Re-run to resume.")"; return 1
+      fi
+    else
+      curl -fsSL --max-time 90 "$url" -o "$part" || { fail "$(T "Erreur : téléchargement impossible (connexion ?). Rien n'a été modifié." "Error: download failed (connection?). Nothing was modified.")"; return 1; }
+    fi
+    cp -f "$part" "$TMP/$sub.zip"
+  elif have wget; then
+    [ "${cur_len:-0}" -gt 0 ] && say "$(T 'Reprise du téléchargement coupé (' 'Resuming interrupted download (')$(format_bytes "$cur_len"))..."
+    wget -c -q -O "$part" "$url" || { fail "$(T "Erreur : téléchargement impossible (connexion ?). Rien n'a été modifié." "Error: download failed (connection?). Nothing was modified.")"; return 1; }
+    cp -f "$part" "$TMP/$sub.zip"
+  else
+    fail "$(T "Erreur : ni curl ni wget n'est installé." "Error: neither curl nor wget is installed.")"; return 1
+  fi
+  if have curl; then curl -fsSL --max-time 30 "$url.sig" -o "$sigf" 2>/dev/null || curl -fsSL --max-time 30 "$url.sig?t=$(date +%s)" -o "$sigf"; else wget -q -O "$sigf" "$url.sig"; fi || { fail "$(T "Erreur : signature du paquet introuvable. Rien n'a été modifié." "Error: package signature not found. Nothing was modified.")"; return 1; }
+  pkg_signed "$TMP/$sub.zip" "$sigf"; case $? in 0) rm -f "$part" ;; 2) fail "$(T "Erreur : openssl manque pour vérifier la signature du paquet. Rien n'a été modifié." "Error: openssl is missing to verify package signature. Nothing was modified.")"; return 1 ;; *) rm -f "$part"; fail "$(T "Erreur : le paquet n'a pas la signature du projet. Rien n'a été modifié." "Error: package does not carry the project signature. Nothing was modified.")"; return 1 ;; esac
   mkdir -p "$TMP/$sub"
-  if have unzip; then unzip -q -o "$TMP/$sub.zip" -d "$TMP/$sub" || { fail "Erreur : ZIP illisible."; return 1; }
-  elif have python3; then python3 -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$TMP/$sub.zip" "$TMP/$sub" || { fail "Erreur : ZIP illisible."; return 1; }
-  else fail "Erreur : « unzip » n'est pas installé (sudo apt install unzip)."; return 1; fi
-  [ -f "$TMP/$sub/manifest.json" ] || { fail "Erreur : ZIP invalide (pas de manifest.json)."; return 1; }
-  is_ext_dir "$TMP/$sub" || { fail "Erreur : ZIP inattendu (le nom ne contient pas « UCA »)."; return 1; }
+  if have unzip; then unzip -q -o "$TMP/$sub.zip" -d "$TMP/$sub" || { fail "$(T 'Erreur : ZIP illisible.' 'Error: unreadable ZIP.')"; return 1; }
+  elif have python3; then python3 -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$TMP/$sub.zip" "$TMP/$sub" || { fail "$(T 'Erreur : ZIP illisible.' 'Error: unreadable ZIP.')"; return 1; }
+  else fail "$(T 'Erreur : « unzip » n’est pas installé (sudo apt install unzip).' 'Error: "unzip" is not installed.')"; return 1; fi
+  [ -f "$TMP/$sub/manifest.json" ] || { fail "$(T 'Erreur : ZIP invalide (pas de manifest.json).' 'Error: invalid ZIP (missing manifest.json).')"; return 1; }
+  is_ext_dir "$TMP/$sub" || { fail "$(T 'Erreur : ZIP inattendu (le nom ne contient pas « UCA »).' 'Error: unexpected ZIP (name does not contain UCA).')"; return 1; }
   PKGDIR="$TMP/$sub"
 }
 
@@ -661,35 +771,43 @@ fi
 ANY_FF=0; CH_NAMES=""; FIRSTVER=""; NEW=""
 for T in "${TARGETS[@]}"; do
   ff=0; is_firefox_dir "$T" && ff=1
+  OLD="$(manifest_version "$T")"
+  if [ -n "${PUB_VER:-}" ] && [ -n "$OLD" ] && [ "$(vnum "$PUB_VER")" -lt "$(vnum "$OLD")" ]; then
+    fail "$(T "Refusée : la version publiée ($PUB_VER) est plus ancienne que la version installée ($OLD), même avec --force." "Refused: published version ($PUB_VER) is older than installed version ($OLD), even with --force.")"
+    end; exit 1
+  fi
   fetch_pkg "$ff" || { end; exit 1; }
   names="$(names_for "$T" "$ff")"
   OLD="$(manifest_version "$T")"; NEW="$(manifest_version "$PKGDIR")"
   J_BEFORE="$OLD"; J_BROWSER="$names"
-  say ""; say "Dossier : $T  ($names)"
-  say "Version installee : $OLD   Derniere version : $NEW"
-  if [ "$(vnum "$NEW")" -le "$(vnum "$OLD")" ] && [ "$FORCE" != "1" ]; then
-    say "Déjà à jour (utilise --force pour réinstaller quand même)."
+  say ""; say "$(T 'Dossier' 'Folder') : $T  ($names)"
+  say "$(T 'Version installee' 'Installed version') : $OLD   $(T 'Derniere version' 'Latest version') : $NEW"
+  if [ "$(vnum "$NEW")" -lt "$(vnum "$OLD")" ]; then
+    fail "$(T "Refusée : la version du paquet ($NEW) est plus ancienne que la version installée ($OLD), même avec --force." "Refused: package version ($NEW) is older than installed version ($OLD), even with --force.")"
+    end; exit 1
+  elif [ "$(vnum "$NEW")" -le "$(vnum "$OLD")" ] && [ "$FORCE" != "1" ]; then
+    say "$(T "Déjà à jour (utilise --force pour réinstaller quand même)." "Already up to date (use --force to reinstall anyway).")"
   else
     step "copie des fichiers"
     rm -f "$PKGDIR"/maj-extension.*   # le script en cours n'est jamais écrasé
     SAVE="$CFGDIR/sauvegardes/$(date +%Y%m%d-%H%M%S)-$(basename "$T")-$OLD"
     update_folder || { end; exit 1; }
     find "$T" \( -name desktop.ini -o -name Thumbs.db -o -name .DS_Store \) -type f -delete 2>/dev/null
-    [ "$(manifest_version "$T")" = "$NEW" ] || { fail "Erreur : le dossier est resté en version $(manifest_version "$T") au lieu de $NEW."; end; exit 1; }
+    [ "$(manifest_version "$T")" = "$NEW" ] || { fail "$(T "Erreur : le dossier est resté en version $(manifest_version "$T") au lieu de $NEW." "Error: folder remained at version $(manifest_version "$T") instead of $NEW.")"; end; exit 1; }
     J_AFTER="$NEW"
     say "OK : $OLD -> $NEW"
   fi
   if [ "$ff" = "1" ]; then ANY_FF=1; else CH_NAMES="${CH_NAMES:+$CH_NAMES, }$names"; fi
   [ -z "$FIRSTVER" ] && FIRSTVER="$(manifest_version "$T")"
 done
-if [ -n "$WANT_VER" ] && [ "$FIRSTVER" != "$WANT_VER" ]; then say "Remarque : la version attendue était $WANT_VER, le dossier contient maintenant $FIRSTVER."; fi
+if [ -n "$WANT_VER" ] && [ "$FIRSTVER" != "$WANT_VER" ]; then say "$(T "Remarque : la version attendue était $WANT_VER, le dossier contient maintenant $FIRSTVER." "Note: expected version was $WANT_VER, folder now has $FIRSTVER.")"; fi
 say ""
 if [ -n "$CH_NAMES" ]; then
-  say "Pour appliquer la mise à jour : dans chrome://extensions (edge://extensions, brave://extensions), clique sur « Recharger »"
-  say "(flèche ronde) sur la carte de l'extension. Elle se recharge aussi toute seule à la prochaine vérification."
+  say "$(T "Pour appliquer la mise à jour : dans chrome://extensions (edge://extensions, brave://extensions), clique sur « Recharger »" "To apply the update: in chrome://extensions (edge://extensions, brave://extensions), click \"Reload\"")"
+  say "$(T "(flèche ronde) sur la carte de l'extension. Elle se recharge aussi toute seule à la prochaine vérification." "on the extension card. It also reloads automatically at the next check.")"
 fi
 if [ "$ANY_FF" = "1" ]; then
-  say "Firefox : ouvre about:debugging#/runtime/this-firefox et clique sur « Recharger » sur la carte de l'extension."
+  say "$(T "Firefox : ouvre about:debugging#/runtime/this-firefox et clique sur « Recharger » sur la carte de l'extension." "Firefox: open about:debugging#/runtime/this-firefox and click \"Reload\" on the extension card.")"
 fi
 HBSTATE=termine; hb_stop termine
 step "terminé"

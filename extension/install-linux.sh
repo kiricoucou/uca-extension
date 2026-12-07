@@ -14,8 +14,12 @@
 #  Variables : UCA_DIR=<dossier>  UCA_BROWSERS=chrome|firefox|both  UCA_YES=1  UCA_NO_OPEN=1 (n'ouvre rien)
 # ----------------------------------------------------------------------------------------------------------------
 # Version de l'installateur : à monter à chaque changement de ce fichier (elle figure dans le nom du fichier téléchargé).
-INSTALLER_VERSION="2.2"
+INSTALLER_VERSION="2.3"
 set -u
+_loc="${UCA_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
+IS_FR=1
+case "$_loc" in ""|C|C.*|POSIX|fr|fr[-_]*) IS_FR=1 ;; *) IS_FR=0 ;; esac
+T() { [ "$IS_FR" = "1" ] && printf '%s' "$1" || printf '%s' "$2"; }
 
 BASE_URL="${UCA_BASE_URL:-https://kiricoucou.github.io/uca-extension/extension}"   # UCA_BASE_URL : réservé aux tests locaux
 ZIP_CHROME="uca-extension-chrome.zip"
@@ -512,23 +516,89 @@ PEM
   if openssl dgst -sha256 -verify "$d/k.pem" -signature "$d/s" "$d/m" >/dev/null 2>&1; then rm -rf "$d"; return 0; fi
   rm -rf "$d"; return 1
 }
+format_bytes() {
+  local b="$1"
+  awk -v b="$b" -v fr="$IS_FR" 'BEGIN {
+    if (b >= 1048576) printf (fr ? "%.2f Mo (%.0f octets)" : "%.2f MB (%.0f bytes)"), b/1048576, b;
+    else if (b >= 1024) printf (fr ? "%.1f Ko (%.0f octets)" : "%.1f KB (%.0f bytes)"), b/1024, b;
+    else printf (fr ? "%.0f octets" : "%.0f bytes"), b;
+  }'
+}
+check_free_space() {
+  local pkg="${1:-0}" need=4194304 d avail kb
+  shift
+  [ "$pkg" -gt 0 ] 2>/dev/null && need=$(( pkg * 4 + 2097152 ))
+  [ "$need" -lt 4194304 ] && need=4194304
+  for d in "$@"; do
+    [ -n "$d" ] || continue
+    mkdir -p "$d" 2>/dev/null || true
+    [ -d "$d" ] || d="$(dirname "$d")"
+    [ -d "$d" ] || continue
+    if [ -n "${UCA_FAKE_FREE_BYTES:-}" ]; then avail="$UCA_FAKE_FREE_BYTES"
+    else kb="$(df -Pk "$d" 2>/dev/null | awk 'NR==2{print $4}')"; case "$kb" in ''|*[!0-9]*) continue ;; esac; avail=$(( kb * 1024 )); fi
+    if [ "$avail" -lt "$need" ]; then
+      warn "$(T "Espace disque insuffisant dans $d : $(format_bytes "$need") requis, $(format_bytes "$avail") disponibles." "Not enough free disk space in $d: $(format_bytes "$need") required, $(format_bytes "$avail") available.")"
+      return 1
+    fi
+  done
+  return 0
+}
 download_package() {   # download_package nom.zip dossier_destination  -> installe/maj, affiche la version
-  local zip="$1" dest="$2" old="" new=""
+  local zip="$1" dest="$2" old="" new="" pkg_len=0 cur_len=0 rc=0
+  local cache="${XDG_CACHE_HOME:-$HOME/.cache}/MyUCA"
+  local proto="--proto =https --tlsv1.2" wproto="--https-only"
+  [ -n "${UCA_BASE_URL:-}" ] && { proto=""; wproto=""; }
   [ -z "$TMP" ] && TMP="$(mktemp -d)"
-  say "Téléchargement de la dernière version ($zip)..."
-  fetch "$BASE_URL/$zip?t=$(date +%s)" "$TMP/$zip" || { warn "Téléchargement impossible (connexion ? $BASE_URL/$zip)."; return 1; }
-  fetch "$BASE_URL/$zip.sig?t=$(date +%s)" "$TMP/$zip.sig" || { warn "Signature du paquet introuvable ($zip)."; return 1; }
-  pkg_signed "$TMP/$zip" "$TMP/$zip.sig"; case $? in 0) ;; 2) warn "openssl manque pour vérifier la signature du paquet (installe le paquet openssl)."; return 1 ;; *) warn "Paquet refusé : il n'a pas la signature du projet ($zip)."; return 1 ;; esac
+  mkdir -p "$cache" 2>/dev/null || cache="$TMP"
+  local part="$cache/$zip.part"
+  say "$(T 'Téléchargement de la dernière version' 'Downloading latest version') ($zip)..."
+  if command -v curl >/dev/null 2>&1; then
+    pkg_len="$(curl -fsSLI $proto --max-time 20 "$BASE_URL/$zip" 2>/dev/null | awk 'tolower($1)=="content-length:"{gsub("\r","",$2); v=$2} END{print v+0}')"
+  fi
+  if [ "${pkg_len:-0}" -gt 0 ] 2>/dev/null; then
+    say "$(T 'Taille du paquet : ' 'Package size: ')$(format_bytes "$pkg_len")"
+  fi
+  check_free_space "${pkg_len:-0}" "$cache" "$TMP" "$dest" || return 1
+  if [ -f "$part" ]; then
+    cur_len="$(wc -c < "$part" 2>/dev/null | tr -d ' ')"
+    [ "${pkg_len:-0}" -gt 0 ] && [ "${cur_len:-0}" -gt "$pkg_len" ] && { rm -f "$part"; cur_len=0; }
+  fi
+  if [ "${pkg_len:-0}" -gt 0 ] && [ "${cur_len:-0}" -eq "$pkg_len" ]; then
+    cp -f "$part" "$TMP/$zip"
+  elif command -v curl >/dev/null 2>&1; then
+    if [ "${cur_len:-0}" -gt 0 ]; then
+      say "$(T 'Reprise du téléchargement (' 'Resuming download (')$(format_bytes "$cur_len"))..."
+      # shellcheck disable=SC2086
+      curl -fSL $proto -C - --retry 2 -o "$part" "$BASE_URL/$zip"; rc=$?
+      if [ "$rc" -eq 33 ]; then
+        rm -f "$part"
+        fetch "$BASE_URL/$zip" "$part" || { warn "$(T 'Téléchargement impossible' 'Download failed') ($BASE_URL/$zip)."; return 1; }
+      elif [ "$rc" -ne 0 ]; then
+        warn "$(T 'Téléchargement interrompu : relance pour reprendre' 'Download interrupted: run again to resume') ($zip)."; return 1
+      fi
+    else
+      fetch "$BASE_URL/$zip" "$part" || { warn "$(T 'Téléchargement impossible' 'Download failed') ($BASE_URL/$zip)."; return 1; }
+    fi
+    cp -f "$part" "$TMP/$zip"
+  elif command -v wget >/dev/null 2>&1; then
+    # shellcheck disable=SC2086
+    wget -c -q $wproto -O "$part" "$BASE_URL/$zip" || { warn "$(T 'Téléchargement impossible' 'Download failed') ($BASE_URL/$zip)."; return 1; }
+    cp -f "$part" "$TMP/$zip"
+  else
+    warn "$(T 'Il faut curl ou wget.' 'curl or wget is required.')"; return 127
+  fi
+  fetch "$BASE_URL/$zip.sig?t=$(date +%s)" "$TMP/$zip.sig" || { warn "$(T 'Signature du paquet introuvable' 'Package signature not found') ($zip)."; return 1; }
+  pkg_signed "$TMP/$zip" "$TMP/$zip.sig"; case $? in 0) rm -f "$part" ;; 2) warn "$(T 'openssl manque pour vérifier la signature du paquet (installe le paquet openssl).' 'openssl is missing to verify package signature.')"; return 1 ;; *) rm -f "$part"; warn "$(T "Paquet refusé : il n'a pas la signature du projet" 'Package refused: missing valid project signature') ($zip)."; return 1 ;; esac
   local x="$TMP/x-${zip%.zip}"; rm -rf "$x"
   unzip_to "$TMP/$zip" "$x" || return 1
-  [ -f "$x/manifest.json" ] || { warn "Paquet invalide : pas de manifest.json."; return 1; }
-  grep -q 'UCA' "$x/manifest.json" || { warn "Paquet inattendu (nom sans « UCA ») : abandon."; return 1; }
+  [ -f "$x/manifest.json" ] || { warn "$(T 'Paquet invalide : pas de manifest.json.' 'Invalid package: missing manifest.json.')"; return 1; }
+  grep -q 'UCA' "$x/manifest.json" || { warn "$(T 'Paquet inattendu (nom sans « UCA ») : abandon.' 'Unexpected package (missing UCA name): aborted.')"; return 1; }
   [ -f "$dest/manifest.json" ] && old="$(json_version "$dest/manifest.json")"
   new="$(json_version "$x/manifest.json")"
-  mkdir -p "$dest" || { warn "Impossible de créer $dest"; return 1; }
-  safe_copy "$x" "$dest" || { warn "Copie impossible vers $dest (rien n'a été remplacé)"; return 1; }
+  mkdir -p "$dest" || { warn "$(T 'Impossible de créer' 'Cannot create') $dest"; return 1; }
+  safe_copy "$x" "$dest" || { warn "$(T 'Copie impossible vers' 'Copy failed to') $dest"; return 1; }
   find "$dest" \( -name desktop.ini -o -name Thumbs.db -o -name .DS_Store \) -type f -delete 2>/dev/null   # Chrome refuse ces fichiers dans un dossier d'extension
-  if [ -n "$old" ] && [ "$old" != "$new" ]; then say "OK : $old -> $new dans $dest"; else say "OK : version $new dans $dest"; fi
+  if [ -n "$old" ] && [ "$old" != "$new" ]; then say "OK : $old -> $new ($dest)"; else say "OK : version $new ($dest)"; fi
   INSTALLED_VERSION="$new"
   return 0
 }
@@ -835,37 +905,37 @@ install_firefox() {
 }
 
 # ---------------------------------------------------------------- programme principal
-step "Extension « Emploi du temps UCA » : installation sans sudo (installateur version $INSTALLER_VERSION)"
-say "Source : $BASE_URL (HTTPS). Rien n'est envoyé : seuls des fichiers sont téléchargés."
-command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1 || { warn "Installe curl ou wget d'abord."; exit 1; }
-[ -n "$GUI" ] && say "Boîtes de dialogue : $GUI" || say "Mode terminal (pas de zenity/kdialog/yad détecté, ou --yes)."
+step "$(T "Extension « Emploi du temps UCA » : installation sans sudo (installateur version $INSTALLER_VERSION)" "Emploi du temps UCA extension: rootless installer (version $INSTALLER_VERSION)")"
+say "$(T "Source : $BASE_URL (HTTPS). Rien n'est envoyé : seuls des fichiers sont téléchargés." "Source: $BASE_URL (HTTPS). Nothing is uploaded: files are only downloaded.")"
+command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1 || { warn "$(T "Installe curl ou wget d'abord." "Please install curl or wget first.")"; exit 1; }
+[ -n "$GUI" ] && say "$(T 'Boîtes de dialogue' 'Dialog mode') : $GUI" || say "$(T 'Mode terminal (pas de zenity/kdialog/yad détecté, ou --yes).' 'Terminal mode (no zenity/kdialog/yad, or --yes).')"
 
 choose_option; CHOICE="${CHOICE_RESULT:-both}"
 FAIL=0
-prog_start; prog 5 "Préparation"
+prog_start; prog 5 "$(T 'Préparation' 'Preparing')"
 case "$CHOICE" in
   chrome)  close_browsers chrome chromium brave msedge vivaldi-bin ;;
   firefox) close_browsers firefox firefox-bin ;;
   *)       close_browsers chrome chromium brave msedge vivaldi-bin firefox firefox-bin ;;
 esac
-prog 15 "Téléchargement et installation"
+prog 15 "$(T 'Téléchargement et installation' 'Downloading and installing')"
 case "$CHOICE" in
   chrome)  install_chrome  || FAIL=1 ;;
   firefox) install_firefox || FAIL=1 ;;
   *)       install_chrome  || FAIL=1; install_firefox || FAIL=1 ;;
 esac
 
-prog 100 "Terminé"; prog_end
+prog 100 "$(T 'Terminé' 'Done')"; prog_end
 # Où l'extension a été installée : chemin affiché, copiable, ouvrable dans le gestionnaire de fichiers
 if [ -n "${RESULT_PATHS:-}" ]; then
-  step "Dossier de l'extension"
+  step "$(T "Dossier de l'extension" "Extension folder")"
   printf '%s' "$RESULT_PATHS" | while IFS= read -r p; do [ -n "$p" ] && say "  $p"; done
-  say "Dossier introuvable ? Il peut être masqué (~/.local/share est caché) : dans le gestionnaire de fichiers, Ctrl+H affiche les éléments masqués."
+  say "$(T "Dossier introuvable ? Il peut être masqué (~/.local/share est caché) : dans le gestionnaire de fichiers, Ctrl+H affiche les éléments masqués." "Folder hidden? Press Ctrl+H in your file manager to show hidden items.")"
   FIRST_PATH="$(printf '%s' "$RESULT_PATHS" | head -n1)"
-  [ -n "$FIRST_PATH" ] && copy_clip "$FIRST_PATH" && say "(le chemin du premier dossier est copié dans le presse-papiers)"
-  if command -v xdg-open >/dev/null 2>&1 && [ "$NO_OPEN" != "1" ] && [ "$YES" != "1" ] && [ -n "$FIRST_PATH" ] && ask_yes_no "Ouvrir ce dossier dans ton gestionnaire de fichiers ?" o; then xdg-open "$FIRST_PATH" >/dev/null 2>&1 & fi
+  [ -n "$FIRST_PATH" ] && copy_clip "$FIRST_PATH" && say "$(T '(le chemin du premier dossier est copié dans le presse-papiers)' '(first folder path copied to clipboard)')"
+  if command -v xdg-open >/dev/null 2>&1 && [ "$NO_OPEN" != "1" ] && [ "$YES" != "1" ] && [ -n "$FIRST_PATH" ] && ask_yes_no "$(T 'Ouvrir ce dossier dans ton gestionnaire de fichiers ?' 'Open this folder in your file manager?')" o; then xdg-open "$FIRST_PATH" >/dev/null 2>&1 & fi
 fi
 
-step "Terminé"
-[ "$FAIL" = "0" ] && say "Tout s'est bien passé. L'extension est prête : ouvre-la depuis la barre d'outils du navigateur." || say "Certaines étapes ont échoué : lis les messages ci-dessus, rien n'a été cassé."
+step "$(T 'Terminé' 'Done')"
+[ "$FAIL" = "0" ] && say "$(T "Tout s'est bien passé. L'extension est prête : ouvre-la depuis la barre d'outils du navigateur." "All set. Extension is ready: open it from your browser toolbar.")" || say "$(T "Certaines étapes ont échoué : lis les messages ci-dessus, rien n'a été cassé." "Some steps failed: check the messages above, nothing was broken.")"
 exit "$FAIL"

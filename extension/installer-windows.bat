@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 chcp 65001 >nul
 rem  Version de l'installateur : a monter a chaque changement de ce fichier (elle figure dans le nom du fichier telecharge).
-set "UCA_INSTALLER_VERSION=1.2"
+set "UCA_INSTALLER_VERSION=1.3"
 title Installateur My UCA - version %UCA_INSTALLER_VERSION%
 rem ----------------------------------------------------------------------------------------------
 rem  Installateur graphique de l'extension My UCA pour Windows (Chrome, Edge, Brave, Vivaldi, Firefox).
@@ -41,6 +41,9 @@ $Blue = [System.Drawing.Color]::FromArgb(0,105,164)
 $Sky  = [System.Drawing.Color]::FromArgb(61,155,233)
 $Font = New-Object System.Drawing.Font('Segoe UI', 10)
 $FontH = New-Object System.Drawing.Font('Segoe UI Semibold', 17)
+$script:LANG_RAW = if ($env:MYUCA_LANG) { $env:MYUCA_LANG } elseif ($env:LANG) { $env:LANG } else { try { [System.Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName } catch { 'fr' } }
+$script:IS_FR = ($script:LANG_RAW -match '^(?i)fr')
+function T([string]$fr, [string]$en) { if ($script:IS_FR) { return $fr } else { return $en } }
 
 # ---------------------------------------------------------------- detection des navigateurs
 function Get-AppPath($exe) {
@@ -103,7 +106,7 @@ function Get-FirefoxProfile {
 
 # ---------------------------------------------------------------- fenetre
 $form = New-Object System.Windows.Forms.Form
-$form.Text = 'Installateur My UCA - version ' + $env:UCA_INSTALLER_VERSION
+$form.Text = (T 'Installateur My UCA - version ' 'My UCA Installer - version ') + $env:UCA_INSTALLER_VERSION
 $form.ClientSize = New-Object System.Drawing.Size(640, 470)
 $form.StartPosition = 'CenterScreen'
 $form.FormBorderStyle = 'FixedDialog'; $form.MaximizeBox = $false
@@ -112,13 +115,13 @@ $form.Font = $Font; $form.BackColor = [System.Drawing.Color]::White
 $head = New-Object System.Windows.Forms.Panel
 $head.Dock = 'Top'; $head.Height = 78; $head.BackColor = $Blue
 $title = New-Object System.Windows.Forms.Label
-$title.Text = 'My UCA : installation de l''extension'; $title.ForeColor = [System.Drawing.Color]::White; $title.Font = $FontH
+$title.Text = T 'My UCA : installation de l''extension' 'My UCA: Extension Installer'; $title.ForeColor = [System.Drawing.Color]::White; $title.Font = $FontH
 $title.AutoSize = $true; $title.Location = New-Object System.Drawing.Point(22, 14)
 $sub = New-Object System.Windows.Forms.Label
-$sub.Text = 'Emploi du temps, notes et absences UCA. Gratuit, non officiel.'; $sub.ForeColor = [System.Drawing.Color]::FromArgb(220,238,252)
+$sub.Text = T 'Emploi du temps, notes et absences UCA. Gratuit, non officiel.' 'UCA schedule, grades and absences. Free, unofficial.'; $sub.ForeColor = [System.Drawing.Color]::FromArgb(220,238,252)
 $sub.AutoSize = $true; $sub.Location = New-Object System.Drawing.Point(24, 48)
 $lblAdmin = New-Object System.Windows.Forms.Label
-$lblAdmin.Text = $(if ($script:isAdmin) { '  Mode administrateur  ' } else { '  Droits standard  ' })
+$lblAdmin.Text = $(if ($script:isAdmin) { T '  Mode administrateur  ' '  Administrator mode  ' } else { T '  Droits standard  ' '  Standard rights  ' })
 $lblAdmin.AutoSize = $true; $lblAdmin.Location = New-Object System.Drawing.Point(466, 52); $lblAdmin.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 9)
 if ($script:isAdmin) { $lblAdmin.BackColor = [System.Drawing.Color]::FromArgb(255,236,179); $lblAdmin.ForeColor = [System.Drawing.Color]::FromArgb(110,70,0) } else { $lblAdmin.BackColor = [System.Drawing.Color]::FromArgb(0,88,140); $lblAdmin.ForeColor = [System.Drawing.Color]::FromArgb(220,238,252) }
 $head.Controls.AddRange(@($title, $sub, $lblAdmin))
@@ -133,69 +136,69 @@ function New-Label($parent, $text, $x, $y, $w = 590, $h = 24, $bold = $false) {
 function New-DirRow($parent, $y, $labelText, $default) {
   New-Label $parent $labelText 24 $y 590 22 $true | Out-Null
   $t = New-Object System.Windows.Forms.TextBox; $t.Text = $default; $t.Location = New-Object System.Drawing.Point(24, ($y + 26)); $t.Size = New-Object System.Drawing.Size(480, 26)
-  $b = New-Object System.Windows.Forms.Button; $b.Text = 'Parcourir...'; $b.Location = New-Object System.Drawing.Point(512, ($y + 24)); $b.Size = New-Object System.Drawing.Size(100, 30)
+  $b = New-Object System.Windows.Forms.Button; $b.Text = T 'Parcourir...' 'Browse...'; $b.Location = New-Object System.Drawing.Point(512, ($y + 24)); $b.Size = New-Object System.Drawing.Size(100, 30)
   $b.Add_Click({ $fb = New-Object System.Windows.Forms.FolderBrowserDialog; $fb.SelectedPath = $t.Text; if ($fb.ShowDialog() -eq 'OK') { $t.Text = $fb.SelectedPath } }.GetNewClosure())
   $parent.Controls.AddRange(@($t, $b)); return $t
 }
 
 # Page 1 : dossiers
 $p1 = New-Page
-$lblWelcome = New-Label $p1 $(if ($script:isAdmin) { 'Mode administrateur : installation automatique, sans restriction de dossier.' } else { 'Bienvenue ! Cet assistant installe l''extension sans droits administrateur.' }) 24 14 590 24
-$tbInstall = New-DirRow $p1 52  '1. Ou installer l''extension (un sous-dossier extension_uca_<navigateur> y sera cree, il doit rester en place) :' $([Environment]::GetFolderPath('Desktop'))
-$tbDl      = New-DirRow $p1 126 '2. Ou telecharger les fichiers (ZIP) :' (Join-Path $env:USERPROFILE 'Downloads')
-New-Label $p1 '3. La derniere version est recuperee automatiquement sur le site.' 24 206 | Out-Null
-$lblVer = New-Label $p1 'Version disponible : verification...' 24 232
+$lblWelcome = New-Label $p1 $(if ($script:isAdmin) { T 'Mode administrateur : installation automatique, sans restriction de dossier.' 'Administrator mode: automatic install, no folder restriction.' } else { T 'Bienvenue ! Cet assistant installe l''extension sans droits administrateur.' 'Welcome! This wizard installs the extension without administrator rights.' }) 24 14 590 24
+$tbInstall = New-DirRow $p1 52  (T '1. Ou installer l''extension (un sous-dossier extension_uca_<navigateur> y sera cree, il doit rester en place) :' '1. Where to install the extension (keep this folder in place):') $([Environment]::GetFolderPath('Desktop'))
+$tbDl      = New-DirRow $p1 126 (T '2. Ou telecharger les fichiers (ZIP) :' '2. Where to download ZIP files:') (Join-Path $env:USERPROFILE 'Downloads')
+New-Label $p1 (T '3. La derniere version est recuperee automatiquement sur le site.' '3. Latest version is fetched automatically from the site.') 24 206 | Out-Null
+$lblVer = New-Label $p1 (T 'Version disponible : verification...' 'Available version: checking...') 24 232
 $lblVer.ForeColor = $Blue
 $lblAuto = New-Label $p1 '' 24 262 590 44
 $lblAuto.ForeColor = [System.Drawing.Color]::FromArgb(110,70,0)
 $btnNow = New-Object System.Windows.Forms.Button
-$btnNow.Text = 'Installer maintenant'; $btnNow.Location = New-Object System.Drawing.Point(24, 296); $btnNow.Size = New-Object System.Drawing.Size(200, 30); $btnNow.Visible = $script:isAdmin
+$btnNow.Text = T 'Installer maintenant' 'Install now'; $btnNow.Location = New-Object System.Drawing.Point(24, 296); $btnNow.Size = New-Object System.Drawing.Size(200, 30); $btnNow.Visible = $script:isAdmin
 $p1.Controls.Add($btnNow)
 $btnAdmin = New-Object System.Windows.Forms.Button
-$btnAdmin.Text = 'Relancer en administrateur'; $btnAdmin.Location = New-Object System.Drawing.Point(24, 270); $btnAdmin.Size = New-Object System.Drawing.Size(240, 32); $btnAdmin.Visible = (-not $script:isAdmin)
+$btnAdmin.Text = T 'Relancer en administrateur' 'Restart as administrator'; $btnAdmin.Location = New-Object System.Drawing.Point(24, 270); $btnAdmin.Size = New-Object System.Drawing.Size(240, 32); $btnAdmin.Visible = (-not $script:isAdmin)
 $p1.Controls.Add($btnAdmin)
-$lblAdminHint = New-Label $p1 'Optionnel : en administrateur, tout s''installe tout seul (navigateurs fermes automatiquement).' 24 304 590 22
+$lblAdminHint = New-Label $p1 (T 'Optionnel : en administrateur, tout s''installe tout seul (navigateurs fermes automatiquement).' 'Optional: as administrator, everything installs automatically (browsers closed automatically).') 24 304 590 22
 $lblAdminHint.ForeColor = [System.Drawing.Color]::FromArgb(90,98,110); $lblAdminHint.Visible = (-not $script:isAdmin)
 
 # Page 2 : navigateurs
 $p2 = New-Page
-New-Label $p2 'Choisis les navigateurs (un seul, deux, ou tous) :' 24 14 400 24 $true | Out-Null
+New-Label $p2 (T 'Choisis les navigateurs (un seul, deux, ou tous) :' 'Choose browsers (one, two, or all):') 24 14 400 24 $true | Out-Null
 $clb = New-Object System.Windows.Forms.CheckedListBox
 $clb.Location = New-Object System.Drawing.Point(24, 46); $clb.Size = New-Object System.Drawing.Size(588, 130); $clb.CheckOnClick = $true; $clb.BorderStyle = 'FixedSingle'
 $p2.Controls.Add($clb)
 $note = New-Object System.Windows.Forms.Label
 $note.Location = New-Object System.Drawing.Point(24, 186); $note.Size = New-Object System.Drawing.Size(588, 130)
-$note.Text = $(if ($script:isAdmin) { "Mode administrateur : les navigateurs choisis seront fermes automatiquement (d'abord proprement, puis de force) et Firefox Developer Edition / Nightly / ESR est installe pour tous les profils.`r`nChrome recent (v137+) refuse le chargement automatique, meme en administrateur : il sera ouvert sur la page des extensions et le dossier sera copie, il te restera 2 clics (mode developpeur, Charger l'extension non empaquetee)." } else { "Ferme tes navigateurs choisis : l'assistant te le demandera a l'etape suivante (sans droits administrateur, il ne peut pas les fermer a ta place sans ton accord).`r`nChrome recent (v137+) refuse le chargement automatique : il sera ouvert sur la page des extensions et le dossier sera copie, il te restera 2 clics (mode developpeur, Charger l'extension non empaquetee)." })
+$note.Text = $(if ($script:isAdmin) { T "Mode administrateur : les navigateurs choisis seront fermes automatiquement (d'abord proprement, puis de force) et Firefox Developer Edition / Nightly / ESR est installe pour tous les profils.`r`nChrome recent (v137+) refuse le chargement automatique, meme en administrateur : il sera ouvert sur la page des extensions et le dossier sera copie, il te restera 2 clics (mode developpeur, Charger l'extension non empaquetee)." "Administrator mode: selected browsers will be closed automatically and Firefox Developer/Nightly/ESR installed for all profiles.`r`nModern Chrome (v137+) blocks automatic loading: it opens chrome://extensions and you just click Load unpacked." } else { T "Ferme tes navigateurs choisis : l'assistant te le demandera a l'etape suivante (sans droits administrateur, il ne peut pas les fermer a ta place sans ton accord).`r`nChrome recent (v137+) refuse le chargement automatique : il sera ouvert sur la page des extensions et le dossier sera copie, il te restera 2 clics (mode developpeur, Charger l'extension non empaquetee)." "Close selected browsers when prompted at the next step.`r`nModern Chrome (v137+) requires 2 manual clicks (Developer mode, Load unpacked) on chrome://extensions." })
 $p2.Controls.Add($note)
 
 # Page 3 : progression
 $p3 = New-Page
-$lblStep = New-Label $p3 'Preparation...' 24 14 590 24 $true
+$lblStep = New-Label $p3 (T 'Preparation...' 'Preparing...') 24 14 590 24 $true
 $bar = New-Object System.Windows.Forms.ProgressBar
 $bar.Location = New-Object System.Drawing.Point(24, 46); $bar.Size = New-Object System.Drawing.Size(588, 26); $bar.Minimum = 0; $bar.Maximum = 100; $bar.Style = 'Continuous'
 $p3.Controls.Add($bar)
 $log = New-Object System.Windows.Forms.TextBox
 $log.Location = New-Object System.Drawing.Point(24, 86); $log.Size = New-Object System.Drawing.Size(588, 230); $log.Multiline = $true; $log.ReadOnly = $true; $log.ScrollBars = 'Vertical'; $log.BackColor = [System.Drawing.Color]::FromArgb(244,249,254)
 $p3.Controls.Add($log)
-$lblPath = New-Label $p3 'Dossier de l''extension (a garder tel quel) :' 24 204 590 22 $true
+$lblPath = New-Label $p3 (T 'Dossier de l''extension (a garder tel quel) :' 'Extension folder (keep as-is):') 24 204 590 22 $true
 $cbPath = New-Object System.Windows.Forms.ComboBox
 $cbPath.DropDownStyle = 'DropDownList'; $cbPath.Location = New-Object System.Drawing.Point(24, 230); $cbPath.Size = New-Object System.Drawing.Size(330, 26)
 $btnCopy = New-Object System.Windows.Forms.Button
-$btnCopy.Text = 'Copier le chemin'; $btnCopy.Location = New-Object System.Drawing.Point(360, 228); $btnCopy.Size = New-Object System.Drawing.Size(124, 30)
+$btnCopy.Text = T 'Copier le chemin' 'Copy path'; $btnCopy.Location = New-Object System.Drawing.Point(360, 228); $btnCopy.Size = New-Object System.Drawing.Size(124, 30)
 $btnOpen = New-Object System.Windows.Forms.Button
-$btnOpen.Text = 'Ouvrir le dossier'; $btnOpen.Location = New-Object System.Drawing.Point(490, 228); $btnOpen.Size = New-Object System.Drawing.Size(124, 30)
-$lblHidden = New-Label $p3 'Tu ne vois pas ce dossier ? Il peut etre dans un dossier cache (AppData). Dans l''Explorateur de fichiers : Affichage > Afficher > Elements masques (Windows 10 : onglet Affichage > case Elements masques).' 24 264 590 56
+$btnOpen.Text = T 'Ouvrir le dossier' 'Open folder'; $btnOpen.Location = New-Object System.Drawing.Point(490, 228); $btnOpen.Size = New-Object System.Drawing.Size(124, 30)
+$lblHidden = New-Label $p3 (T 'Tu ne vois pas ce dossier ? Il peut etre dans un dossier cache (AppData). Dans l''Explorateur de fichiers : Affichage > Afficher > Elements masques (Windows 10 : onglet Affichage > case Elements masques).' 'Folder hidden? In File Explorer, enable View > Show > Hidden items.') 24 264 590 56
 $lblHidden.ForeColor = [System.Drawing.Color]::FromArgb(90,98,110)
 foreach ($c in @($lblPath, $cbPath, $btnCopy, $btnOpen, $lblHidden)) { $c.Visible = $false }
 $p3.Controls.AddRange(@($cbPath, $btnCopy, $btnOpen))
 
 $btnNext = New-Object System.Windows.Forms.Button
-$btnNext.Text = 'Suivant'; $btnNext.Location = New-Object System.Drawing.Point(502, 420); $btnNext.Size = New-Object System.Drawing.Size(116, 36)
+$btnNext.Text = T 'Suivant' 'Next'; $btnNext.Location = New-Object System.Drawing.Point(502, 420); $btnNext.Size = New-Object System.Drawing.Size(116, 36)
 $btnNext.BackColor = $Blue; $btnNext.ForeColor = [System.Drawing.Color]::White; $btnNext.FlatStyle = 'Flat'; $btnNext.FlatAppearance.BorderSize = 0
 $btnBack = New-Object System.Windows.Forms.Button
-$btnBack.Text = 'Retour'; $btnBack.Location = New-Object System.Drawing.Point(380, 420); $btnBack.Size = New-Object System.Drawing.Size(110, 36); $btnBack.Visible = $false
+$btnBack.Text = T 'Retour' 'Back'; $btnBack.Location = New-Object System.Drawing.Point(380, 420); $btnBack.Size = New-Object System.Drawing.Size(110, 36); $btnBack.Visible = $false
 $btnCancel = New-Object System.Windows.Forms.Button
-$btnCancel.Text = 'Quitter'; $btnCancel.Location = New-Object System.Drawing.Point(24, 420); $btnCancel.Size = New-Object System.Drawing.Size(100, 36)
+$btnCancel.Text = T 'Quitter' 'Quit'; $btnCancel.Location = New-Object System.Drawing.Point(24, 420); $btnCancel.Size = New-Object System.Drawing.Size(100, 36)
 $btnCancel.Add_Click({ $form.Close() })
 $form.Controls.AddRange(@($btnNext, $btnBack, $btnCancel))
 
@@ -210,18 +213,88 @@ foreach ($b in $script:browsers) { [void]$clb.Items.Add(("{0}   (v{1})" -f $b.na
 if ($script:browsers.Count -eq 0) { [void]$clb.Items.Add('Aucun navigateur detecte (Chrome, Edge, Brave, Vivaldi, Firefox)', $false) }
 
 # ---------------------------------------------------------------- telechargement / installation
-function Get-File($url, $dest, $from, $to) {
-  # Flux lu par morceaux dans le fil de l'interface : la fenetre reste vivante et la barre avance (pas de gestionnaire d'evenement : sans runspace il plante).
-  $req = [System.Net.HttpWebRequest]::Create($url); $req.Timeout = 30000; $req.UserAgent = 'MyUCA-installer'
-  $resp = $req.GetResponse(); $len = $resp.ContentLength
-  $in = $resp.GetResponseStream(); $out = [System.IO.File]::Create($dest)
+function Format-ByteSize([long]$b) {
+  if ($b -ge 1MB) { return ([Math]::Round($b / 1MB, 2).ToString([Globalization.CultureInfo]::InvariantCulture) + (T ' Mo (' ' MB (') + $b + (T ' octets)' ' bytes)')) }
+  if ($b -ge 1KB) { return ([Math]::Round($b / 1KB, 1).ToString([Globalization.CultureInfo]::InvariantCulture) + (T ' Ko (' ' KB (') + $b + (T ' octets)' ' bytes)')) }
+  return ([string]$b + (T ' octets' ' bytes'))
+}
+function Assert-FreeSpace([string[]]$paths, [long]$pkgBytes) {
+  $baseNeed = if ($pkgBytes -gt 0) { $pkgBytes } else { 4MB }
+  $needBytes = [long][Math]::Max(4MB, $baseNeed * 4 + 2MB)
+  foreach ($p in $paths) {
+    if (-not $p) { continue }
+    try {
+      $full = [IO.Path]::GetFullPath($p)
+      $root = [IO.Path]::GetPathRoot($full)
+      if ($root -and $root -match '^[A-Za-z]:\\') {
+        $free = [long](New-Object IO.DriveInfo($root.Substring(0, 1))).AvailableFreeSpace
+        if ($env:MYUCA_FAKE_FREE_BYTES) { $free = [long]$env:MYUCA_FAKE_FREE_BYTES }
+        if ($free -lt $needBytes) {
+          $reqMb = [Math]::Round($needBytes / 1MB, 1)
+          $availMb = [Math]::Round($free / 1MB, 1)
+          throw (T "Espace disque insuffisant sur $root : $reqMb Mo requis, $availMb Mo disponibles." "Not enough free disk space on $root`: $reqMb MB required, $availMb MB available.")
+        }
+      }
+    } catch {
+      if ($_.Exception.Message -match 'Espace disque insuffisant|Not enough free disk space') { throw }
+    }
+  }
+}
+function Get-File($url, $dest, $from, $to, $instHint) {
+  # Flux lu par morceaux avec HEAD (taille), controle d'espace libre et reprise HTTP Range sur .part.
+  $part = $dest + '.part'
+  $meta = $part + '.meta'
+  [long]$len = -1; [string]$tag = ''
   try {
-    $buf = New-Object byte[] 65536; $got = 0
+    $hreq = [System.Net.HttpWebRequest]::Create($url); $hreq.Method = 'HEAD'; $hreq.Timeout = 15000; $hreq.UserAgent = 'MyUCA-installer'
+    $hresp = $hreq.GetResponse()
+    if ($hresp.ContentLength -gt 0) { $len = [long]$hresp.ContentLength }
+    $tag = ([string]$hresp.Headers['ETag']) + '|' + ([string]$hresp.Headers['Last-Modified']) + '|' + $len
+    $hresp.Close()
+  } catch {}
+  if ($len -gt 0) { Say (T ('Taille du paquet : ' + (Format-ByteSize $len)) ('Package size: ' + (Format-ByteSize $len))) }
+  Assert-FreeSpace @((Split-Path $dest -Parent), $env:TEMP, $instHint) ([Math]::Max(0, $len))
+  [long]$existing = 0
+  if (Test-Path -LiteralPath $part -PathType Leaf) {
+    $savedTag = if (Test-Path -LiteralPath $meta) { (Get-Content -LiteralPath $meta -Raw).Trim() } else { '' }
+    if ($tag -and $savedTag -and $savedTag -ne $tag) { Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue }
+    else { $existing = (Get-Item -LiteralPath $part).Length }
+  }
+  if ($len -gt 0 -and $existing -eq $len) { Copy-Item -LiteralPath $part -Destination $dest -Force; Prog $to $null; return }
+  if ($len -gt 0 -and $existing -gt $len) { Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue; $existing = 0 }
+  if ($tag) { Set-Content -LiteralPath $meta -Value $tag -Encoding ASCII }
+  $req = [System.Net.HttpWebRequest]::Create($url); $req.Timeout = 30000; $req.UserAgent = 'MyUCA-installer'
+  if ($existing -gt 0) {
+    Say (T ('Reprise du telechargement (' + (Format-ByteSize $existing) + ')...') ('Resuming download (' + (Format-ByteSize $existing) + ')...'))
+    $req.AddRange($existing)
+  }
+  $resp = $null
+  try {
+    $resp = $req.GetResponse()
+  } catch [System.Net.WebException] {
+    $wr = $_.Exception.Response
+    if ($wr -and ([int]$wr.StatusCode -eq 416) -and $existing -gt 0) {
+      $wr.Close(); Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue; $existing = 0
+      $req = [System.Net.HttpWebRequest]::Create($url); $req.Timeout = 30000; $req.UserAgent = 'MyUCA-installer'
+      $resp = $req.GetResponse()
+    } else { throw }
+  }
+  if ($len -le 0 -and $resp.ContentLength -gt 0) { $len = [long]$resp.ContentLength + $existing }
+  $append = ([int]$resp.StatusCode -eq 206)
+  $in = $resp.GetResponseStream()
+  $out = New-Object IO.FileStream($part, $(if ($append) { [IO.FileMode]::Append } else { [IO.FileMode]::Create }), [IO.FileAccess]::Write)
+  [long]$got = if ($append) { $existing } else { 0 }
+  try {
+    $buf = New-Object byte[] 65536
     while (($n = $in.Read($buf, 0, $buf.Length)) -gt 0) {
       $out.Write($buf, 0, $n); $got += $n
       if ($len -gt 0) { Prog ($from + ($to - $from) * $got / $len) $null } else { [System.Windows.Forms.Application]::DoEvents() }
     }
-  } finally { $out.Close(); $in.Close(); $resp.Close() }
+  } finally { $out.Flush(); $out.Close(); $in.Close(); $resp.Close() }
+  if ($len -gt 0 -and $got -lt $len) {
+    throw (T ("Telechargement interrompu ($got / $len octets) : relance pour reprendre.") ("Download interrupted ($got / $len bytes): run again to resume."))
+  }
+  Copy-Item -LiteralPath $part -Destination $dest -Force
   Prog $to $null
 }
 function Test-PackageSignature([string]$zip, [string]$sigUrl) {
@@ -301,14 +374,14 @@ function Run-Install {
     $stamp = [DateTime]::UtcNow.Ticks
     $needChromium = @($sel | Where-Object { $_.kind -eq 'chromium' }).Count -gt 0
     $needFirefox  = @($sel | Where-Object { $_.kind -eq 'firefox' }).Count -gt 0
-    Prog 3 'Recherche de la derniere version...'
-    Say ('Derniere version : ' + $script:latest)
+    Prog 3 (T 'Recherche de la derniere version...' 'Checking latest version...')
+    Say ((T 'Derniere version : ' 'Latest version: ') + $script:latest)
     $zc = Join-Path $dlDir 'uca-extension-chrome.zip'; $zf = Join-Path $dlDir 'uca-extension-firefox.zip'
     $dirC = Join-Path $instDir 'extension_uca_chrome'; $dirF = Join-Path $instDir 'extension_uca_firefox'
     # un dossier par navigateur : extension_uca_chrome, extension_uca_edge, extension_uca_brave, extension_uca_vivaldi, extension_uca_firefox
     $dirOf = { param($b) if ($b.id -eq 'chrome') { $dirC } elseif ($b.id -eq 'firefox') { $dirF } else { Join-Path $instDir ('extension_uca_' + $b.id) } }
-    if ($needChromium) { Prog 8 'Telechargement (Chrome, Edge, Brave...)'; Say 'Telechargement du paquet Chrome / Edge / Brave...'; Get-File "$Base/extension/uca-extension-chrome.zip?t=$stamp" $zc 8 40; if (-not (Test-PackageSignature $zc "$Base/extension/uca-extension-chrome.zip.sig?t=$stamp")) { throw "Paquet refuse : il n'a pas la signature du projet." }; Prog 42 'Installation des fichiers'; foreach ($cb in @($sel | Where-Object { $_.kind -eq 'chromium' })) { $dd = & $dirOf $cb; Expand-Pkg $zc $dd; Say ($cb.name + ' : fichiers installes dans ' + $dd) } }
-    if ($needFirefox)  { Prog 44 'Telechargement (Firefox)'; Say 'Telechargement du paquet Firefox...'; Get-File "$Base/extension/uca-extension-firefox.zip?t=$stamp" $zf 44 70; if (-not (Test-PackageSignature $zf "$Base/extension/uca-extension-firefox.zip.sig?t=$stamp")) { throw "Paquet refuse : il n'a pas la signature du projet." }; Prog 72 'Installation des fichiers'; Expand-Pkg $zf $dirF; Say ('Fichiers installes dans ' + $dirF) }
+    if ($needChromium) { Prog 8 (T 'Telechargement (Chrome, Edge, Brave...)' 'Downloading (Chrome, Edge, Brave...)'); Say (T 'Telechargement du paquet Chrome / Edge / Brave...' 'Downloading Chrome / Edge / Brave package...'); Get-File "$Base/extension/uca-extension-chrome.zip" $zc 8 40 $instDir; if (-not (Test-PackageSignature $zc "$Base/extension/uca-extension-chrome.zip.sig?t=$stamp")) { Remove-Item -LiteralPath ($zc + '.part'), ($zc + '.part.meta') -Force -ErrorAction SilentlyContinue; throw (T "Paquet refuse : il n'a pas la signature du projet." "Package refused: missing valid project signature.") }; Remove-Item -LiteralPath ($zc + '.part'), ($zc + '.part.meta') -Force -ErrorAction SilentlyContinue; Prog 42 (T 'Installation des fichiers' 'Installing files'); foreach ($cb in @($sel | Where-Object { $_.kind -eq 'chromium' })) { $dd = & $dirOf $cb; Expand-Pkg $zc $dd; Say ($cb.name + (T ' : fichiers installes dans ' ': files installed in ') + $dd) } }
+    if ($needFirefox)  { Prog 44 (T 'Telechargement (Firefox)' 'Downloading (Firefox)'); Say (T 'Telechargement du paquet Firefox...' 'Downloading Firefox package...'); Get-File "$Base/extension/uca-extension-firefox.zip" $zf 44 70 $instDir; if (-not (Test-PackageSignature $zf "$Base/extension/uca-extension-firefox.zip.sig?t=$stamp")) { Remove-Item -LiteralPath ($zf + '.part'), ($zf + '.part.meta') -Force -ErrorAction SilentlyContinue; throw (T "Paquet refuse : il n'a pas la signature du projet." "Package refused: missing valid project signature.") }; Remove-Item -LiteralPath ($zf + '.part'), ($zf + '.part.meta') -Force -ErrorAction SilentlyContinue; Prog 72 (T 'Installation des fichiers' 'Installing files'); Expand-Pkg $zf $dirF; Say ((T 'Fichiers installes dans ' 'Files installed in ') + $dirF) }
     # dossier memorise pour maj-extension.bat
     if ($needChromium) { $cfg = $(if ($env:MYUCA_CFGDIR) { $env:MYUCA_CFGDIR } else { Join-Path $env:LOCALAPPDATA 'MyUCA' }); New-Item -ItemType Directory -Path $cfg -Force | Out-Null; Set-Content -Path (Join-Path $cfg 'dossier-extension.txt') -Value (& $dirOf (@($sel | Where-Object { $_.kind -eq 'chromium' })[0])) -Encoding ASCII }
 
@@ -367,31 +440,31 @@ function Run-Install {
         }
       }
     }
-    Prog 100 'Termine !'
+    Prog 100 (T 'Termine !' 'Done!')
     Say ''
     $paths = @(); foreach ($cb in @($sel | Where-Object { $_.kind -eq 'chromium' })) { $paths += (& $dirOf $cb) }; if ($needFirefox) { $paths += $dirF }
-    foreach ($pp in $paths) { Say ('Dossier de l''extension : ' + $pp) }
+    foreach ($pp in $paths) { Say ((T 'Dossier de l''extension : ' 'Extension folder: ') + $pp) }
     $cbPath.Items.Clear(); foreach ($pp in $paths) { [void]$cbPath.Items.Add($pp) }
     if ($cbPath.Items.Count -gt 0) {
-      $cbPath.SelectedIndex = 0; $btnCopy.Text = 'Copier le chemin'
+      $cbPath.SelectedIndex = 0; $btnCopy.Text = T 'Copier le chemin' 'Copy path'
       $log.Size = New-Object System.Drawing.Size(588, 108)
       foreach ($c in @($lblPath, $cbPath, $btnCopy, $btnOpen, $lblHidden)) { $c.Visible = $true }
     }
-    Say 'Installation terminee. La page de connexion de l''extension et la page de remerciement s''ouvrent dans tes navigateurs.'
+    Say (T 'Installation terminee. La page de connexion de l''extension et la page de remerciement s''ouvrent dans tes navigateurs.' 'Installation complete. The extension setup and welcome pages are opening in your browsers.')
     $guided = @($manual | Where-Object { $_.id -eq 'chrome' -or $_.kind -eq 'firefox' })
     if ($guided.Count -gt 0) {
       try { Set-Clipboard -Value $(if (@($guided | Where-Object { $_.kind -eq 'firefox' }).Count -gt 0 -and -not ($guided | Where-Object { $_.id -eq 'chrome' })) { Join-Path $dirF 'manifest.json' } else { $dirC }) } catch {}
-      $msg = 'Il reste une etape manuelle (regle du navigateur, pas de contournement possible sans admin) :' + "`r`n`r`n"
-      if ($guided | Where-Object { $_.id -eq 'chrome' }) { $msg += "Chrome : page chrome://extensions > active Mode developpeur > Charger l'extension non empaquetee > colle le chemin (Ctrl+V, deja copie) : $dirC`r`n`r`n" }
-      if ($guided | Where-Object { $_.kind -eq 'firefox' }) { $msg += "Firefox : page about:debugging > Charger un module complementaire temporaire > choisis $dirF\manifest.json (a refaire a chaque demarrage ; Firefox Developer Edition l'installe de facon permanente).`r`n" }
-      $msg += "`r`nDossier cache ? Dans l'Explorateur : Affichage > Afficher > Elements masques."
-      [void]$MB.Show($msg, 'My UCA : derniere etape', 'OK', 'Information')
+      $msg = (T 'Il reste une etape manuelle (regle du navigateur, pas de contournement possible sans admin) :' 'One manual step remains (browser policy):') + "`r`n`r`n"
+      if ($guided | Where-Object { $_.id -eq 'chrome' }) { $msg += (T "Chrome : page chrome://extensions > active Mode developpeur > Charger l'extension non empaquetee > colle le chemin (Ctrl+V, deja copie) : $dirC`r`n`r`n" "Chrome: open chrome://extensions > enable Developer mode > Load unpacked > paste path (Ctrl+V, copied): $dirC`r`n`r`n") }
+      if ($guided | Where-Object { $_.kind -eq 'firefox' }) { $msg += (T "Firefox : page about:debugging > Charger un module complementaire temporaire > choisis $dirF\manifest.json (a refaire a chaque demarrage ; Firefox Developer Edition l'installe de facon permanente).`r`n" "Firefox: open about:debugging > Load Temporary Add-on > choose $dirF\manifest.json.`r`n") }
+      $msg += "`r`n" + (T "Dossier cache ? Dans l'Explorateur : Affichage > Afficher > Elements masques." "Hidden folder? In File Explorer: View > Show > Hidden items.")
+      [void]$MB.Show($msg, (T 'My UCA : derniere etape' 'My UCA: final step'), 'OK', 'Information')
     }
-    $btnNext.Text = 'Fermer'; $btnNext.Enabled = $true; $script:done = $true
+    $btnNext.Text = T 'Fermer' 'Close'; $btnNext.Enabled = $true; $script:done = $true
   } catch {
-    Say ('ERREUR : ' + $_.Exception.Message)
-    Say 'Rien n''a ete casse. Tu peux reessayer.'
-    $lblStep.Text = 'Echec'; $btnBack.Enabled = $true; $btnNext.Enabled = $false
+    Say ((T 'ERREUR : ' 'ERROR: ') + $_.Exception.Message)
+    Say (T 'Rien n''a ete casse. Tu peux reessayer.' 'Nothing was broken. You can try again.')
+    $lblStep.Text = T 'Echec' 'Failed'; $btnBack.Enabled = $true; $btnNext.Enabled = $false
   }
   $btnCancel.Enabled = $true
 }
@@ -455,7 +528,7 @@ if ($env:MYUCA_AUTO -eq '1') {
   for ($i = 0; $i -lt $script:browsers.Count; $i++) { $clb.SetItemChecked($i, ($want -contains $script:browsers[$i].id)) }
   Run-Install
   Write-Host $log.Text
-  if ($lblStep.Text -eq 'Termine !') { Write-Host 'AUTO OK'; exit 0 } else { Write-Host 'AUTO ECHEC'; exit 1 }
+  if ($lblStep.Text -eq (T 'Termine !' 'Done!')) { Write-Host 'AUTO OK'; exit 0 } else { Write-Host 'AUTO ECHEC'; exit 1 }
 }
 [void]$form.ShowDialog()
 exit 0

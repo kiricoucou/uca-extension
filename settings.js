@@ -1024,4 +1024,21 @@ if ($("backupExportBtn")) {
 
 fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json()).then((designs) => { DESIGN_OPTIONS = designs.map((d) => [d.id, d.name || d.id]); DESIGNS = designs; }).catch(() => {})
   .then(() => UCA_getSettings()).then((st) => { render(st); renderAnnonces(); });
+if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local && chrome.runtime && chrome.runtime.getManifest) {
+  chrome.storage.local.get("uca_just_updated", (d) => {
+    const u = d && d.uca_just_updated;
+    if (!u || !u.from || !u.to || u.to !== chrome.runtime.getManifest().version) return;
+    chrome.storage.local.remove("uca_just_updated");
+    if (document.getElementById("ucaUpdatedBanner")) return;
+    const bar = document.createElement("div");
+    bar.id = "ucaUpdatedBanner"; bar.setAttribute("role", "status");
+    bar.style.cssText = "position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147482500;max-width:min(520px,calc(100% - 28px));display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:#146c2e;color:#fff;font:600 14px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.3);";
+    const sp = document.createElement("span"); sp.textContent = "Mise à jour réussie : " + u.from + " → " + u.to;
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.setAttribute("aria-label", "Fermer");
+    x.style.cssText = "border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:8px;width:28px;height:28px;cursor:pointer;font-weight:700;";
+    x.addEventListener("click", () => bar.remove());
+    bar.append(sp, x); document.body.appendChild(bar);
+    setTimeout(() => { if (bar.parentNode) bar.remove(); }, 10000);
+  });
+}
 })();

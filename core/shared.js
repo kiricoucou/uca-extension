@@ -165,6 +165,33 @@ window.UCA_CORE = {
   initSettings() {
     if ($("settingsBtn")) $("settingsBtn").addEventListener("click", UCA_CORE.openSettings);
   },
+  showUpdatedBanner() {
+    if (window.UCA_APP || !window.chrome || !chrome.storage || !chrome.storage.local || !chrome.runtime || !chrome.runtime.getManifest) return;
+    if (/popup\.html$/.test(location.pathname) || /[?&](demo|apercu)=1/.test(location.search)) return;
+    if (this._updatedBannerChecked) return;
+    chrome.storage.local.get("uca_just_updated", (d) => {
+      const u = d && d.uca_just_updated;
+      if (!u || !u.from || !u.to) return;
+      const cur = chrome.runtime.getManifest().version;
+      if (u.to !== cur) return;
+      this._updatedBannerChecked = true;
+      chrome.storage.local.remove("uca_just_updated");
+      if (document.getElementById("ucaUpdatedBanner")) return;
+      const bar = document.createElement("div");
+      bar.id = "ucaUpdatedBanner";
+      bar.setAttribute("role", "status");
+      bar.style.cssText = "position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147482500;max-width:min(520px,calc(100% - 28px));display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:#146c2e;color:#fff;font:600 14px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.3);";
+      const txt = document.createElement("span");
+      txt.textContent = "Mise à jour réussie : " + u.from + " → " + u.to;
+      const cls = document.createElement("button");
+      cls.type = "button"; cls.textContent = "✕"; cls.setAttribute("aria-label", "Fermer");
+      cls.style.cssText = "border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:8px;width:28px;height:28px;cursor:pointer;font-weight:700;";
+      cls.addEventListener("click", () => bar.remove());
+      bar.append(txt, cls);
+      (document.body || document.documentElement).appendChild(bar);
+      setTimeout(() => { if (bar.parentNode) bar.remove(); }, 10000);
+    });
+  },
   /* Design automatique (Paramètres) : le design suit le thème clair/sombre du système. Un design clair
      et un design sombre au choix ; la page courante est rechargée dans l'autre design quand le système bascule. */
   initAutoDesign() {
@@ -182,7 +209,7 @@ window.UCA_CORE = {
     if (mq.addEventListener) mq.addEventListener("change", apply);
   },
   /* Bouton #designBtn : rouvre le sélecteur. tabMode : page plein onglet (agenda). */
-  initDesignSwitch(tabMode) {
+    initDesignSwitch(tabMode) {
     const btn = $("designBtn");
     if (!btn) return;
     btn.addEventListener("click", () => {
@@ -190,4 +217,10 @@ window.UCA_CORE = {
     });
   },
 };
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => UCA_CORE.showUpdatedBanner());
+  else UCA_CORE.showUpdatedBanner();
+}
+// Si DOMContentLoaded est deja passe ou differe, executer des que le DOM est pret
+setTimeout(() => { if (document.body) UCA_CORE.showUpdatedBanner(); }, 50);
 })();

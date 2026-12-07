@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://kiricoucou.github.io; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Mon installation — Emploi du temps UCA</title>
+<link rel="icon" type="image/png" href="icons/icon32.png">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f6f7f9;--surface:#ffffff;--border:#dfe1e5;--text:#1f1f1f;--text-dim:#5f6368;--focus:#0b57d0;
+  --green:#1f8a4c;--green-bg:#d7f2e1;--green-fg:#0f5130;
+  --orange:#d97706;--orange-bg:#fef3c7;--orange-fg:#78350f;
+  --red:#c62f35;--red-bg:#fddcdd;--red-fg:#8a1b20;
+  --font:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;--bg:#16171a;--surface:#1f2125;--border:#33363c;--text:#ececec;--text-dim:#a2a6ad;--focus:#8ab4f8;
+    --green:#4ade80;--green-bg:#123722;--green-fg:#b7f4cc;
+    --orange:#fbbf24;--orange-bg:#3b2806;--orange-fg:#fde68a;
+    --red:#f87171;--red-bg:#3f1518;--red-fg:#fecaca;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;--bg:#16171a;--surface:#1f2125;--border:#33363c;--text:#ececec;--text-dim:#a2a6ad;--focus:#8ab4f8;
+  --green:#4ade80;--green-bg:#123722;--green-fg:#b7f4cc;
+  --orange:#fbbf24;--orange-bg:#3b2806;--orange-fg:#fde68a;
+  --red:#f87171;--red-bg:#3f1518;--red-fg:#fecaca;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+main{max-width:740px;margin:32px auto;padding:0 16px 48px}
+.back-btn{display:inline-block;color:var(--focus);text-decoration:none;font-weight:600;padding:6px 0;margin-bottom:8px}
+.back-btn:hover{text-decoration:underline}
+h1{font-size:26px;margin:0 0 6px}
+.lead{color:var(--text-dim);margin:0 0 18px}
+.overall{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;border:1px solid var(--border);background:var(--surface);margin-bottom:16px;font-weight:700}
+.overall.lv-green{border-color:var(--green)}
+.overall.lv-orange{border-color:var(--orange)}
+.overall.lv-red{border-color:var(--red)}
+.mi-list{list-style:none;margin:0 0 18px;padding:0;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.mi-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:14px 16px;border-top:1px solid var(--border);overflow-wrap:anywhere}
+.mi-list li:first-child{border-top:0}
+.mi-dot{width:14px;height:14px;border-radius:50%;margin-top:4px;flex:none}
+.lv-green .mi-dot{background:var(--green)}
+.lv-orange .mi-dot{background:var(--orange)}
+.lv-red .mi-dot{background:var(--red)}
+.mi-tag{white-space:nowrap;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.lv-green .mi-tag{background:var(--green-bg);color:var(--green-fg)}
+.lv-orange .mi-tag{background:var(--orange-bg);color:var(--orange-fg)}
+.lv-red .mi-tag{background:var(--red-bg);color:var(--red-fg)}
+.mi-title{font-weight:600;display:block}
+.mi-desc{color:var(--text-dim);font-size:13px;display:block;margin-top:2px}
+.mi-fix{font-size:13px;font-weight:600;display:block;margin-top:4px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{font:inherit;font-weight:600;padding:10px 16px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.primary{background:var(--focus);border-color:var(--focus);color:#fff}
+.btn:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <a class="back-btn" href="settings.html">← Retour aux paramètres</a>
+  <h1>Mon installation</h1>
+  <p class="lead">Vérification rapide avec feux vert / orange / rouge. Tout est lu localement par ton extension.</p>
+  <div class="overall" id="miOverall" role="status" aria-live="polite">
+    <span class="mi-dot" aria-hidden="true"></span>
+    <span id="miOverallText">Analyse en cours…</span>
+  </div>
+  <ul class="mi-list" id="miList" aria-live="polite"></ul>
+  <div class="actions">
+    <button type="button" class="btn primary" id="miRefreshBtn">🔄 Revérifier</button>
+    <a class="btn" href="https://kiricoucou.github.io/uca-extension/statut.html" target="_blank" rel="noopener">🌐 Page statut en ligne</a>
+  </div>
+</main>
+<script src="core/env.js"></script>
+<script src="core/settings.js"></script>
+<script src="mon-installation.js"></script>
+</body>
+</html>

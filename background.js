@@ -364,6 +364,30 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
    avec le bouton pour se connecter à Odin). Changer de design reste à un clic (bouton « Design »). Si le registre ne contient pas
    Studio, on retombe sur le sélecteur. */
 chrome.runtime.onInstalled.addListener(async (details) => {
+  if (details.reason === "update") {
+    try {
+      const cur = chrome.runtime.getManifest().version;
+      const prev = details.previousVersion || "";
+      const st = await chrome.storage.local.get(["uca_reload_reopen", "uca_design"]);
+      if (prev && prev !== cur) {
+        await chrome.storage.local.set({
+          uca_just_updated: { from: prev, to: cur, at: Date.now() },
+          uca_update_available: false,
+        });
+      }
+      await chrome.storage.local.remove(["uca_pilot_run", "uca_pilot_pending", "uca_reload_reopen"]);
+      if (st.uca_reload_reopen) {
+        let url = chrome.runtime.getURL("settings.html");
+        if (st.uca_reload_reopen !== "settings") {
+          const designs = await loadDesigns().catch(() => []);
+          const chosen = findDesign(designs, st.uca_design) || designs.find((d) => d.id === "studio");
+          if (chosen) url = chrome.runtime.getURL(`${chosen.folder}/agenda.html`);
+        }
+        chrome.tabs.create({ url });
+      }
+    } catch (_) {}
+    return;
+  }
   if (details.reason !== "install") return;
   try {
     const [{ uca_design }, designs] = await Promise.all([chrome.storage.local.get("uca_design"), loadDesigns()]);

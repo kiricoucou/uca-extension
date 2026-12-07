@@ -10,8 +10,17 @@
 #  Variables : UCA_YES=1 (reponses par defaut)  UCA_NO_OPEN=1 (n'ouvre rien)  UCA_BASE_URL=... (tests)
 # ----------------------------------------------------------------------------------------------------------------
 # Version de l'installateur : à monter à chaque changement de ce fichier (elle figure dans le nom du fichier téléchargé).
-INSTALLER_VERSION="1.2"
+INSTALLER_VERSION="1.3"
 set -u
+_loc="${UCA_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
+if [ -z "$_loc" ] || case "$_loc" in C|C.*|POSIX) true ;; *) false ;; esac; then
+  if [ "${UCA_FAKE_OS:-$(uname -s)}" = "Darwin" ] && command -v defaults >/dev/null 2>&1; then
+    _loc="$(defaults read -g AppleLanguages 2>/dev/null | tr -d ' \n"()' | cut -d, -f1)"
+  fi
+fi
+IS_FR=1
+case "$_loc" in ""|C|C.*|POSIX|fr|fr[-_]*) IS_FR=1 ;; *) IS_FR=0 ;; esac
+T() { [ "$IS_FR" = "1" ] && printf '%s' "$1" || printf '%s' "$2"; }
 BASE_URL="${UCA_BASE_URL:-https://kiricoucou.github.io/uca-extension}"
 YES="${UCA_YES:-0}"; NO_OPEN="${UCA_NO_OPEN:-0}"
 GECKO_ID="uca-connecteur@site-emploi-du-temps.local"
@@ -22,7 +31,7 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
 BLUE=$'\033[38;2;61;155;233m'; BOLD=$'\033[1m'; RST=$'\033[0m'
 say() { printf '%s\n' "$*"; }
-say "Installateur My UCA pour macOS, version $INSTALLER_VERSION"
+say "$(T "Installateur My UCA pour macOS, version $INSTALLER_VERSION" "My UCA macOS Installer, version $INSTALLER_VERSION")"
 warn() { printf '! %s\n' "$*" >&2; }
 bar() {   # bar pourcentage texte
   local p="$1" t="$2" w=40 f i s=""
@@ -34,7 +43,11 @@ bar() {   # bar pourcentage texte
 osa() { osascript "$@" 2>/dev/null; }
 
 clear 2>/dev/null
-printf '%s%s My UCA : installation de l'"'"'extension%s\n   Emploi du temps, notes et absences UCA. Gratuit, non officiel.\n\n' "$BOLD" "$BLUE" "$RST"
+if [ "$IS_FR" = "1" ]; then
+  printf '%s%s My UCA : installation de l'"'"'extension%s\n   Emploi du temps, notes et absences UCA. Gratuit, non officiel.\n\n' "$BOLD" "$BLUE" "$RST"
+else
+  printf '%s%s My UCA: Extension Installer%s\n   UCA schedule, grades and absences. Free, unofficial.\n\n' "$BOLD" "$BLUE" "$RST"
+fi
 
 # ---------------------------------------------------------------- 1) dossier d'installation, 2) dossier de telechargement
 DEF_DIR="$HOME/Desktop"   # Bureau : hors ~/Library, que Chrome refuse pour la mise à jour automatique ; les sous-dossiers extension_uca_<navigateur> y sont créés
@@ -42,19 +55,21 @@ DEF_DL="$HOME/Downloads"
 mkdir -p "$DEF_DIR" 2>/dev/null
 if [ "$YES" = "1" ]; then INST="$DEF_DIR"; DLDIR="$DEF_DL"
 else
-  INST="$(osa -e 'POSIX path of (choose folder with prompt "1/2 - Où installer l'"'"'extension ? (ce dossier doit rester en place)" default location (POSIX file "'"$HOME"'"))')"
+  p1="$(T "1/2 - Où installer l'extension ? (ce dossier doit rester en place)" "1/2 - Where to install the extension? (keep this folder in place)")"
+  p2="$(T "2/2 - Où télécharger les fichiers (ZIP) ?" "2/2 - Where to download ZIP files?")"
+  INST="$(osa -e 'POSIX path of (choose folder with prompt "'"$p1"'" default location (POSIX file "'"$HOME"'"))')"
   INST="${INST%/}"; [ -z "$INST" ] && INST="$DEF_DIR"
-  DLDIR="$(osa -e 'POSIX path of (choose folder with prompt "2/2 - Où télécharger les fichiers (ZIP) ?" default location (POSIX file "'"$DEF_DL"'"))')"
+  DLDIR="$(osa -e 'POSIX path of (choose folder with prompt "'"$p2"'" default location (POSIX file "'"$DEF_DL"'"))')"
   DLDIR="${DLDIR%/}"; [ -z "$DLDIR" ] && DLDIR="$DEF_DL"
 fi
-mkdir -p "$INST" "$DLDIR" || { warn "Dossiers inutilisables."; exit 1; }
-say "Installation : $INST"; say "Téléchargements : $DLDIR"
+mkdir -p "$INST" "$DLDIR" || { warn "$(T 'Dossiers inutilisables.' 'Unusable folders.')"; exit 1; }
+say "$(T 'Installation' 'Install folder') : $INST"; say "$(T 'Téléchargements' 'Downloads') : $DLDIR"
 
 # ---------------------------------------------------------------- 3) derniere version
 VERSION="$(curl -fsSL $PROTO "$BASE_URL/manifest.json?t=$(date +%s)" 2>/dev/null | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)"
 printf '%s' "$VERSION" | grep -Eq '^[0-9]{1,4}(\.[0-9]{1,5}){1,3}$' || VERSION=""   # jamais de texte libre venu du site dans une URL / commande
-[ -z "$VERSION" ] && { warn "Site injoignable : vérifie ta connexion."; exit 1; }
-say "Dernière version : $VERSION"
+[ -z "$VERSION" ] && { warn "$(T 'Site injoignable : vérifie ta connexion.' 'Site unreachable: check your connection.')"; exit 1; }
+say "$(T 'Dernière version' 'Latest version') : $VERSION"
 
 # ---------------------------------------------------------------- 4) navigateurs detectes
 IDS=(chrome edge brave vivaldi firefox firefox)
@@ -116,18 +131,72 @@ safe_copy() {   # safe_copy paquet_décompressé dossier : manifest.json en dern
   [ -n "$old" ] && rm -rf "$old"
   [ "$ok" = "1" ]
 }
+format_bytes() {
+  local b="$1"
+  awk -v b="$b" -v fr="$IS_FR" 'BEGIN {
+    if (b >= 1048576) printf (fr ? "%.2f Mo (%.0f octets)" : "%.2f MB (%.0f bytes)"), b/1048576, b;
+    else if (b >= 1024) printf (fr ? "%.1f Ko (%.0f octets)" : "%.1f KB (%.0f bytes)"), b/1024, b;
+    else printf (fr ? "%.0f octets" : "%.0f bytes"), b;
+  }'
+}
+check_free_space() {
+  local pkg="${1:-0}" need=4194304 d avail kb
+  shift
+  [ "$pkg" -gt 0 ] 2>/dev/null && need=$(( pkg * 4 + 2097152 ))
+  [ "$need" -lt 4194304 ] && need=4194304
+  for d in "$@"; do
+    [ -n "$d" ] || continue
+    mkdir -p "$d" 2>/dev/null || true
+    [ -d "$d" ] || d="$(dirname "$d")"
+    [ -d "$d" ] || continue
+    if [ -n "${UCA_FAKE_FREE_BYTES:-}" ]; then avail="$UCA_FAKE_FREE_BYTES"
+    else kb="$(df -Pk "$d" 2>/dev/null | awk 'NR==2{print $4}')"; case "$kb" in ''|*[!0-9]*) continue ;; esac; avail=$(( kb * 1024 )); fi
+    if [ "$avail" -lt "$need" ]; then
+      warn "$(T "Espace disque insuffisant dans $d : $(format_bytes "$need") requis, $(format_bytes "$avail") disponibles." "Not enough free disk space in $d: $(format_bytes "$need") required, $(format_bytes "$avail") available.")"
+      return 1
+    fi
+  done
+  return 0
+}
 dl_pkg() {   # dl_pkg nom.zip dossier p0 p1
-  bar "$3" "Téléchargement $1"
-  curl -fsSL $PROTO --retry 2 -o "$DLDIR/$1" "$BASE_URL/extension/$1?t=$(date +%s)" || { echo; warn "Téléchargement impossible ($1)."; return 1; }
-  curl -fsSL $PROTO --retry 2 -o "$DLDIR/$1.sig" "$BASE_URL/extension/$1.sig?t=$(date +%s)" || { echo; warn "Signature introuvable ($1)."; return 1; }
-  pkg_signed "$DLDIR/$1" "$DLDIR/$1.sig" || { echo; warn "Paquet refusé : il n'a pas la signature du projet ($1)."; return 1; }
-  bar "$(( ($3 + $4) / 2 ))" "Décompression $1"
+  local pkg_url="$BASE_URL/extension/$1" part="$DLDIR/$1.part" pkg_len=0 cur_len=0 rc=0
+  bar "$3" "$(T 'Téléchargement' 'Downloading') $1"
+  pkg_len="$(curl -fsSLI $PROTO --max-time 20 "$pkg_url" 2>/dev/null | awk 'tolower($1)=="content-length:"{gsub("\r","",$2); v=$2} END{print v+0}')"
+  if [ "${pkg_len:-0}" -gt 0 ] 2>/dev/null; then
+    printf '\n'
+    say "$(T 'Taille du paquet : ' 'Package size: ')$(format_bytes "$pkg_len")"
+  fi
+  check_free_space "${pkg_len:-0}" "$DLDIR" "$TMP" "$2" || return 1
+  if [ -f "$part" ]; then
+    cur_len="$(wc -c < "$part" 2>/dev/null | tr -d ' ')"
+    [ "${pkg_len:-0}" -gt 0 ] && [ "${cur_len:-0}" -gt "$pkg_len" ] && { rm -f "$part"; cur_len=0; }
+  fi
+  if [ "${pkg_len:-0}" -gt 0 ] && [ "${cur_len:-0}" -eq "$pkg_len" ]; then
+    cp -f "$part" "$DLDIR/$1"
+  elif [ "${cur_len:-0}" -gt 0 ]; then
+    say "$(T 'Reprise du téléchargement (' 'Resuming download (')$(format_bytes "$cur_len"))..."
+    curl -fSL $PROTO -C - --retry 2 -o "$part" "$pkg_url"; rc=$?
+    if [ "$rc" -eq 33 ]; then
+      rm -f "$part"
+      curl -fsSL $PROTO --retry 2 -o "$part" "$pkg_url" || { echo; warn "$(T 'Téléchargement impossible' 'Download failed') ($1)."; return 1; }
+    elif [ "$rc" -ne 0 ]; then
+      echo; warn "$(T 'Téléchargement interrompu : relance pour reprendre' 'Download interrupted: run again to resume') ($1)."; return 1
+    fi
+    cp -f "$part" "$DLDIR/$1"
+  else
+    curl -fsSL $PROTO --retry 2 -o "$part" "$pkg_url" || { echo; warn "$(T 'Téléchargement impossible' 'Download failed') ($1)."; return 1; }
+    cp -f "$part" "$DLDIR/$1"
+  fi
+  curl -fsSL $PROTO --retry 2 -o "$DLDIR/$1.sig" "$BASE_URL/extension/$1.sig?t=$(date +%s)" || { echo; warn "$(T 'Signature introuvable' 'Signature not found') ($1)."; return 1; }
+  pkg_signed "$DLDIR/$1" "$DLDIR/$1.sig" || { rm -f "$part"; echo; warn "$(T "Paquet refusé : il n'a pas la signature du projet" 'Package refused: invalid project signature') ($1)."; return 1; }
+  rm -f "$part"
+  bar "$(( ($3 + $4) / 2 ))" "$(T 'Décompression' 'Extracting') $1"
   local x="$TMP/x-${1%.zip}"; rm -rf "$x"; mkdir -p "$x"
   /usr/bin/unzip -q -o "$DLDIR/$1" -d "$x" || return 1
-  [ -f "$x/manifest.json" ] && grep -q 'UCA' "$x/manifest.json" || { warn "Paquet invalide."; return 1; }
-  mkdir -p "$2" && safe_copy "$x" "$2" || { warn "Copie impossible (rien n'a été remplacé)."; return 1; }
+  [ -f "$x/manifest.json" ] && grep -q 'UCA' "$x/manifest.json" || { warn "$(T 'Paquet invalide.' 'Invalid package.')"; return 1; }
+  mkdir -p "$2" && safe_copy "$x" "$2" || { warn "$(T 'Copie impossible (rien n’a été remplacé).' 'Copy failed (nothing replaced).')"; return 1; }
   find "$2" \( -name desktop.ini -o -name Thumbs.db -o -name .DS_Store \) -type f -delete 2>/dev/null   # Chrome refuse ces fichiers dans un dossier d'extension
-  bar "$4" "Installé dans $2"
+  bar "$4" "$(T 'Installé dans' 'Installed in') $2"
 }
 DIR_C="$INST/extension_uca_chrome"; DIR_F="$INST/extension_uca_firefox"
 bar 5 "Préparation"
@@ -185,16 +254,20 @@ for i in "${SEL[@]}"; do
     fi
   fi
 done
-bar 100 "Terminé !"
-printf '\nL'"'"'extension %s est installée dans %s.\nLa page de connexion de l'"'"'extension (ou le guide) et la page de remerciement s'"'"'ouvrent dans tes navigateurs.\n' "$VERSION" "$INST"
+bar 100 "$(T 'Terminé !' 'Done!')"
+if [ "$IS_FR" = "1" ]; then
+  printf '\nL'"'"'extension %s est installée dans %s.\nLa page de connexion de l'"'"'extension (ou le guide) et la page de remerciement s'"'"'ouvrent dans tes navigateurs.\n' "$VERSION" "$INST"
+else
+  printf '\nExtension %s installed in %s.\nThe extension setup and welcome pages are opening in your browsers.\n' "$VERSION" "$INST"
+fi
 if [ -n "$GUIDED" ]; then
   printf '%s' "$DIR_C" | pbcopy 2>/dev/null
-  MSG="Dernière étape manuelle (règle du navigateur, impossible à contourner sans droits admin) :\n\nChrome / Firefox standard : page chrome://extensions > Mode développeur > Charger l'extension non empaquetée > Cmd+Maj+G, colle le chemin (déjà copié) : $DIR_C\nFirefox : about:debugging > Charger un module temporaire > $DIR_F/manifest.json.\n\nEdge, Brave, Vivaldi : l'extension est chargée pour cette session ; pour la garder à chaque lancement, fais l'étape ci-dessus une fois."
-  [ "$YES" != "1" ] && osa -e 'display dialog "'"$MSG"'" buttons {"OK"} default button "OK" with title "My UCA : dernière étape"' >/dev/null
+  MSG="$(T "Dernière étape manuelle (règle du navigateur, impossible à contourner sans droits admin) :\n\nChrome / Firefox standard : page chrome://extensions > Mode développeur > Charger l'extension non empaquetée > Cmd+Maj+G, colle le chemin (déjà copié) : $DIR_C\nFirefox : about:debugging > Charger un module temporaire > $DIR_F/manifest.json.\n\nEdge, Brave, Vivaldi : l'extension est chargée pour cette session ; pour la garder à chaque lancement, fais l'étape ci-dessus une fois." "Final manual step (browser policy):\n\nChrome / standard Firefox: chrome://extensions > Developer mode > Load unpacked > Cmd+Shift+G, paste copied path: $DIR_C\nFirefox: about:debugging > Load Temporary Add-on > $DIR_F/manifest.json.")"
+  [ "$YES" != "1" ] && osa -e 'display dialog "'"$MSG"'" buttons {"OK"} default button "OK" with title "'"$(T 'My UCA : dernière étape' 'My UCA: final step')"'"' >/dev/null
 fi
 # Où l'extension a été installée : chemin copiable / ouvrable, remarque sur les dossiers cachés (Library est masqué sur Mac)
 OPEN_PATH="$INST"; [ "$NEED_C" = "1" ] && OPEN_PATH="$DIR_C"
-printf '\nDossier de l'"'"'extension : %s\n(Dossier introuvable ? Library est masqué : dans le Finder, Cmd+Maj+. affiche les éléments masqués ; ou menu Aller > Aller au dossier, puis colle le chemin.)\n' "$OPEN_PATH"
+printf '\n%s : %s\n%s\n' "$(T "Dossier de l'extension" "Extension folder")" "$OPEN_PATH" "$(T "(Dossier introuvable ? Library est masqué : dans le Finder, Cmd+Maj+. affiche les éléments masqués ; ou menu Aller > Aller au dossier, puis colle le chemin.)" "(Folder hidden? In Finder, Cmd+Shift+. shows hidden files.)")"
 if [ "$YES" != "1" ]; then
   CHOICE="$(osa -e 'button returned of (display dialog "Dossier de l'"'"'extension :\n'"$OPEN_PATH"'\n\nIntrouvable ? Library est masqué : dans le Finder, Cmd+Maj+. affiche les éléments masqués." buttons {"Fermer", "Copier le chemin", "Ouvrir le dossier"} default button "Ouvrir le dossier" with title "My UCA")')"
   case "$CHOICE" in

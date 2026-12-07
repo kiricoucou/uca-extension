@@ -165,9 +165,9 @@
             var run = d.uca_pilot_run || null;
             Promise.all([diskVersion(), pilotState()]).then(function (r) {
               var v = r[0], st = r[1];
-              if (v && cmp(v, MANIFEST_VERSION) > 0) { clearInterval(watching); say("Mise à jour détectée (" + v + "). Rechargement de l'extension…"); setTimeout(function () { chrome.runtime.reload(); }, 800); return; }
+              if (v && cmp(v, MANIFEST_VERSION) > 0) { clearInterval(watching); say("Mise à jour détectée (" + v + "). Rechargement de l'extension…"); try { chrome.storage.local.set({ uca_reload_reopen: /settings\.html$/.test(location.pathname) ? "settings" : "agenda" }); } catch (_) {} setTimeout(function () { chrome.runtime.reload(); }, 800); return; }
               // Réinstallation à numéro de version identique (extension modifiée) : c'est la fin annoncée par le pilote qui compte.
-              if (run && st && st.state === "termine" && st.t >= run.at - 2000) { clearInterval(watching); chrome.storage.local.remove("uca_pilot_run"); say("Le pilote a terminé. Rechargement de l'extension…"); setTimeout(function () { chrome.runtime.reload(); }, 800); return; }
+              if (run && st && st.state === "termine" && st.t >= run.at - 2000) { clearInterval(watching); chrome.storage.local.remove("uca_pilot_run"); say("Le pilote a terminé. Rechargement de l'extension…"); try { chrome.storage.local.set({ uca_reload_reopen: /settings\.html$/.test(location.pathname) ? "settings" : "agenda" }); } catch (_) {} setTimeout(function () { chrome.runtime.reload(); }, 800); return; }
               var why = run ? stopped(run, st) : "";
               if (why) askRelaunch(why);
             });
@@ -195,7 +195,9 @@
       function ownId() { var id = String((chrome.runtime && chrome.runtime.id) || ""); return /^[a-p]{32}$/.test(id) ? id : ""; }
       function forced() { return !!tampered; }   // extension modifiée : le pilote réinstalle même si les numéros de version sont identiques
       function launchPilot(info) {
-        say("Ouverture du pilote de mise à jour… Si le navigateur demande l'autorisation, accepte, puis suis ses fenêtres (vérifie le dossier proposé, puis « Valider »). Une fenêtre noire reste ouverte pendant la mise à jour : c'est normal, c'est le pilote.");
+        say(ownId()
+          ? "Ouverture du pilote de mise à jour… Le dossier de l'extension est identifié automatiquement : aucune confirmation n'est demandée."
+          : "Ouverture du pilote de mise à jour… Si le navigateur demande l'autorisation, accepte. Une fenêtre noire reste ouverte pendant la mise à jour : c'est normal, c'est le pilote.");
         chrome.storage.local.set({ uca_pilot_run: { at: Date.now(), force: forced(), asked: false } });
         var a = document.createElement("a"); a.href = "uca-maj:" + info.browser + (ownId() ? "/" + ownId() : "") + (forced() ? "/force" : ""); a.id = "ucaPilotLink"; document.body.appendChild(a); a.click(); a.remove();
         cmdBox.textContent = ""; cmdBox.style.display = "block";

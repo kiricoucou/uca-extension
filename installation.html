@@ -267,7 +267,7 @@ dialog.dlg h3{margin:0 0 6px;font-size:21px}dialog.dlg p{margin:0 0 16px;color:v
       mac: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
       linux: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7.5 9 3 3-3 3M13 15h4"/></svg>'
     };
-    var INSTALLER_VERSIONS = {"windows": "1.1", "mac": "1.1", "linux": "2.1"};   // écrit par tests/gen_extension_page.py d'après les installateurs publiés
+    var INSTALLER_VERSIONS = {"windows": "1.3", "mac": "1.3", "linux": "2.3"};   // écrit par tests/gen_extension_page.py d'après les installateurs publiés
     var INST_KEY = { 'installer-windows': 'windows', 'installer-mac': 'mac', 'install-linux': 'linux' };
     /* Nom de téléchargement avec la version : installer-windows-v1.0.bat, installer-mac-v1.0.command, install-linux-v2.0.sh */
     function vname(f) { return f.replace(/^(installer-windows|installer-mac|install-linux)\.(\w+)$/, function (m, b, e) { return b + '-v' + (INSTALLER_VERSIONS[INST_KEY[b]] || '') + '.' + e; }); }

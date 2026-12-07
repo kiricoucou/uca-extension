@@ -230,7 +230,7 @@ dialog.dlg h2{margin:0 0 6px;font-size:21px}dialog.dlg p{margin:0 0 16px;color:v
   };
   Object.keys(OSES).forEach(function (k) { OSES[k].forEach(function (o) { o.det = o.id === detOs; }); });
 
-  var INSTALLER_VERSIONS = {"windows": "1.1", "mac": "1.1", "linux": "2.1"};   // écrit par tests/gen_extension_page.py d'après les installateurs publiés
+  var INSTALLER_VERSIONS = {"windows": "1.3", "mac": "1.3", "linux": "2.3"};   // écrit par tests/gen_extension_page.py d'après les installateurs publiés
   var INST_KEY = { 'installer-windows': 'windows', 'installer-mac': 'mac', 'install-linux': 'linux' };
   /* Nom de téléchargement avec la version : installer-windows-v1.0.bat, installer-mac-v1.0.command, install-linux-v2.0.sh */
   function vname(f) { return f.replace(/^(installer-windows|installer-mac|install-linux)\.(\w+)$/, function (m, b, e) { return b + '-v' + (INSTALLER_VERSIONS[INST_KEY[b]] || '') + '.' + e; }); }

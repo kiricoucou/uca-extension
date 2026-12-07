@@ -1,10 +1,11 @@
-/* Cahier de cours : une page par matière en Markdown, couleurs par matière, emojis, images, import de fichiers .md.
-   Sécurité : le Markdown est transformé en éléments avec textContent (aucun HTML interprété) ; une image n'est gardée que
-   si son contenu est vraiment un PNG, JPEG, GIF ou WebP sans fichier caché derrière, puis elle est redessinée : seuls les
-   pixels sont conservés. Textes dans chrome.storage.local, images dans IndexedDB (cet appareil seulement). */
+/* Cahier de cours façon petit traitement de texte : édition directe (gras, italique, souligné, police système,
+   taille, couleur, surligné, titres, listes, cases à cocher, emojis, images vérifiées), liste blanche stricte à la
+   lecture et au collage, conversion paresseuse des pages Markdown existantes, Ctrl+Z/Ctrl+Y/Ctrl+S, plein écran,
+   export PDF et .md, import .md. Textes dans chrome.storage.local, images dans IndexedDB (cet appareil seulement). */
 (function (root) {
 "use strict";
 const NOTEBOOK = "uca_notebook", COLORS = "uca_notebook_colors", IMG_DB = "uca_cahier", IMG_STORE = "images";
+const RT_PREFIX = "<!--uca-rt-->";
 const MAX_IMAGE = 8 * 1024 * 1024, MAX_SIDE = 1600, MAX_MD = 200 * 1024;
 
 /* 12 couleurs : [nom, trait, fond clair, texte foncé]. */
@@ -14,18 +15,30 @@ const PALETTE = [
   ["Orange", "#ea580c", "#ffedd5", "#7c2d12"], ["Rouge", "#dc2626", "#fee2e2", "#7f1d1d"], ["Rose", "#db2777", "#fce7f3", "#831843"],
   ["Violet", "#9333ea", "#f3e8ff", "#581c87"], ["Indigo", "#4f46e5", "#e0e7ff", "#312e81"], ["Ardoise", "#475569", "#e2e8f0", "#1e293b"],
 ];
-const TEXT_COLORS = { rouge: "#b91c1c", orange: "#c2410c", jaune: "#854d0e", vert: "#15803d", bleu: "#1d4ed8", violet: "#7e22ce", rose: "#be185d", gris: "#475569" };
+const TEXT_COLORS = { noir: "#141a26", rouge: "#b91c1c", orange: "#c2410c", jaune: "#854d0e", vert: "#15803d", bleu: "#1d4ed8", violet: "#7e22ce", rose: "#be185d", gris: "#475569" };
+const HIGHLIGHT_COLORS = { jaune: "#fde047", vert: "#bbf7d0", bleu: "#bfdbfe", rose: "#fbcfe8", orange: "#fed7aa" };
+const SYSTEM_FONTS = [
+  { label: "Police par défaut", value: "" },
+  { label: "Sans-serif (Système)", value: "system-ui, -apple-system, sans-serif" },
+  { label: "Arial", value: "Arial, Helvetica, sans-serif" },
+  { label: "Segoe UI", value: "\"Segoe UI\", sans-serif" },
+  { label: "Verdana", value: "Verdana, Geneva, sans-serif" },
+  { label: "Georgia (Serif)", value: "Georgia, serif" },
+  { label: "Times New Roman", value: "\"Times New Roman\", Times, serif" },
+  { label: "Trebuchet MS", value: "\"Trebuchet MS\", sans-serif" },
+  { label: "Consolas (Code)", value: "Consolas, monospace" },
+];
+const ALLOWED_FONTS = new Set(SYSTEM_FONTS.map((f) => f.value.toLowerCase()).filter(Boolean));
+const FONT_SIZES = ["12px", "14px", "16px", "18px", "22px", "26px"];
 const EMOJIS = "😀 😄 😉 🙂 😎 🤔 😅 😢 😡 🥳 👍 👎 👏 🙏 💪 👀 ✅ ❌ ❓ ❗ ⚠️ 💡 🔥 ⭐ 📌 📎 📝 📚 📖 🎓 ✏️ 🖊️ 📅 ⏰ ⌛ 🔔 💻 ⌨️ 🖥️ 🔌 🔒 🔑 🧮 📐 📊 📈 🧪 🔬 ⚙️ 🛠️ 🌐 📡 💾 🐍 ☕ 🚀 🎯 🏆 🧠 ➡️ ⬅️ ⬆️ ⬇️ 🔁 ➕ ➖ 🟢 🟠 🔴 🔵 🟣 🟡".split(" ");
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
-const fold = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-/* « Archi-Rés1 : TP2 » et « Archi-Rés1 Exam : TP2 » sont la même matière : même couleur. */
+const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function subjectKey(title) { return String(title).split(":")[0].replace(/[\s-]+(exam\w*|cm|td\w*|tp\w*)\s*$/i, "").trim() || String(title); }
 function autoColor(title) { let h = 0; for (const c of subjectKey(title)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h % PALETTE.length; }
 
 /* ============================= Contrôle des images ============================= */
 function ascii(bytes) { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return s; }
-/* -> { ok: true, type } ou { ok: false, reason }. Le type vient du contenu, jamais du nom du fichier. */
 function checkImage(bytes) {
   const refuse = (reason) => ({ ok: false, reason });
   if (!bytes || bytes.length < 16) return refuse("fichier vide ou trop court.");
@@ -42,7 +55,6 @@ function checkImage(bytes) {
   if (/^(MZ|\x7fELF|#!)/.test(tail) || /PK\x03\x04|Rar!\x1a|7z\xbc\xaf\x27\x1c|%PDF-/.test(tail)) return refuse("un autre fichier (programme ou archive) est caché après l'image.");
   return { ok: true, type };
 }
-/* Redessine l'image : le fichier d'origine n'est jamais enregistré, ni ses données cachées, ni son emplacement GPS. */
 async function cleanImage(file) {
   const bytes = new Uint8Array(await file.arrayBuffer()), verdict = checkImage(bytes);
   if (!verdict.ok) throw new Error("Image refusée : " + verdict.reason);
@@ -67,8 +79,8 @@ function idb(mode, work) {
   });
 }
 
-/* ============================= Markdown (éléments seulement, jamais d'HTML) ============================= */
-const INLINE = /(`[^`\n]+`)|(!\[[^\]\n]*\]\([^)\s]+\))|(\[[^\]\n]+\]\([^)\s]+\))|(\*\*[^\n]+?\*\*)|(==[^=\n]+==)|(~~[^~\n]+~~)|(\*[^*\n]+\*)|(\{(?:rouge|orange|jaune|vert|bleu|violet|rose|gris):[^{}\n]+\})|(https?:\/\/[^\s<>)]+)/;
+/* ============================= Markdown -> DOM ============================= */
+const INLINE = /(`[^`\n]+`)|(!\[[^\]\n]*\]\([^)\s]+\))|(\[[^\]\n]+\]\([^)\s]+\))|(\*\*[^\n]+?\*\*)|(==[^=\n]+==)|(~~[^~\n]+~~)|(\*[^*\n]+\*)|(\{(?:noir|rouge|orange|jaune|vert|bleu|violet|rose|gris):[^{}\n]+\})|(https?:\/\/[^\s<>)]+)/;
 function link(href, text) {
   if (!/^https?:\/\//i.test(href)) return document.createTextNode(text);
   const a = el("a", "", text); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = href; return a;
@@ -118,7 +130,8 @@ function render(source, ctx) {
       const li = el("li");
       if (m[2]) {
         const check = el("input"); check.type = "checkbox"; check.checked = /x/i.test(m[2]); li.className = "cn-task";
-        const at = i; check.setAttribute("aria-label", m[3]); check.addEventListener("change", () => ctx.toggle(at, check.checked));
+        const at = i; check.setAttribute("aria-label", m[3]);
+        if (ctx.toggle) check.addEventListener("change", () => ctx.toggle(at, check.checked));
         li.appendChild(check);
       }
       inline(li, m[3], ctx); list.appendChild(li);
@@ -135,8 +148,220 @@ function render(source, ctx) {
   return box;
 }
 
+/* ============================= Liste blanche HTML (lecture & collage) ============================= */
+const ALLOWED_TAGS = new Set(["P", "DIV", "BR", "H1", "H2", "H3", "H4", "H5", "H6", "STRONG", "B", "EM", "I", "U", "S", "DEL", "MARK", "CODE", "PRE", "BLOCKQUOTE", "UL", "OL", "LI", "TABLE", "THEAD", "TBODY", "TR", "TH", "TD", "HR", "SPAN", "FONT", "A", "INPUT", "FIGURE"]);
+const DROP_TAGS = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH", "LINK", "META", "BASE", "FORM", "TEXTAREA", "SELECT", "NOSCRIPT"]);
+const SAFE_COLOR = /^(#[0-9a-f]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)|[a-z]{3,20})$/i;
+
+function safeFont(raw) {
+  const clean = String(raw || "").replace(/;.*$/, "").trim();
+  if (!clean) return "";
+  if (ALLOWED_FONTS.has(clean.toLowerCase())) return clean;
+  const match = SYSTEM_FONTS.find((f) => f.value && f.value.toLowerCase().includes(clean.toLowerCase()));
+  return match ? match.value : "";
+}
+function safeSize(raw) {
+  const v = String(raw || "").trim();
+  if (FONT_SIZES.includes(v)) return v;
+  const n = parseInt(v, 10);
+  if (/^[1-7]$/.test(v)) return FONT_SIZES[Math.min(FONT_SIZES.length - 1, Math.max(0, n - 1))];
+  if (Number.isFinite(n) && n >= 10 && n <= 36) return n + "px";
+  return "";
+}
+function applySafeStyles(src, dst) {
+  const st = src.style;
+  if (!st) return;
+  if (st.color && SAFE_COLOR.test(st.color.trim())) dst.style.color = st.color.trim();
+  if (st.backgroundColor && SAFE_COLOR.test(st.backgroundColor.trim()) && st.backgroundColor.trim() !== "transparent") dst.style.backgroundColor = st.backgroundColor.trim();
+  if (st.fontFamily) { const f = safeFont(st.fontFamily); if (f) dst.style.fontFamily = f; }
+  if (st.fontSize) { const sz = safeSize(st.fontSize); if (sz) dst.style.fontSize = sz; }
+  if (st.fontWeight === "bold" || Number(st.fontWeight) >= 600) dst.style.fontWeight = "700";
+  if (st.fontStyle === "italic") dst.style.fontStyle = "italic";
+  if (st.textDecoration && /underline|line-through/i.test(st.textDecoration)) dst.style.textDecoration = /underline/i.test(st.textDecoration) ? "underline" : "line-through";
+}
+function buildSafeImageFigure(id, alt, ctx) {
+  const fig = el("figure");
+  fig.setAttribute("contenteditable", "false");
+  fig.dataset.cnImg = id;
+  fig.dataset.cnAlt = alt || "Image";
+  const img = el("img");
+  img.alt = alt || "Image";
+  img.dataset.cnImg = id;
+  idb("readonly", (s) => s.get(id)).then((url) => {
+    if (url) img.src = url;
+    else fig.replaceChildren(el("em", "", "Image absente de cet appareil : " + (alt || id)));
+  });
+  fig.appendChild(img);
+  if (ctx && ctx.onRemoveImage) {
+    const drop = el("button", "cn-img-drop", "Retirer l'image");
+    drop.type = "button";
+    drop.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); ctx.onRemoveImage(fig, id); });
+    fig.appendChild(drop);
+  }
+  return fig;
+}
+function sanitizeNode(node, ctx) {
+  if (node.nodeType === 3) return document.createTextNode(node.textContent);
+  if (node.nodeType !== 1) return null;
+  const tag = node.tagName.toUpperCase();
+  if (DROP_TAGS.has(tag)) return null;
+  if (tag === "IMG") {
+    const id = node.dataset && node.dataset.cnImg;
+    if (id && /^[a-z0-9]+$/i.test(id)) return buildSafeImageFigure(id, node.alt || "", ctx);
+    const src = node.getAttribute("src") || "";
+    if (/^https?:\/\//i.test(src)) return link(src, "🖼 " + (node.alt || src));
+    return null;
+  }
+  if (tag === "FIGURE" && node.dataset && /^[a-z0-9]+$/i.test(node.dataset.cnImg || "")) {
+    return buildSafeImageFigure(node.dataset.cnImg, node.dataset.cnAlt || "", ctx);
+  }
+  if (tag === "BUTTON" && node.classList && node.classList.contains("cn-img-drop")) return null;
+  if (!ALLOWED_TAGS.has(tag)) {
+    const frag = document.createDocumentFragment();
+    node.childNodes.forEach((c) => { const k = sanitizeNode(c, ctx); if (k) frag.appendChild(k); });
+    return frag;
+  }
+  let outTag = tag.toLowerCase();
+  if (tag === "FONT") outTag = "span";
+  const out = document.createElement(outTag);
+  if (tag === "FONT") {
+    if (node.getAttribute("face")) { const f = safeFont(node.getAttribute("face")); if (f) out.style.fontFamily = f; }
+    if (node.getAttribute("size")) { const sz = safeSize(node.getAttribute("size")); if (sz) out.style.fontSize = sz; }
+    if (node.getAttribute("color") && SAFE_COLOR.test(node.getAttribute("color"))) out.style.color = node.getAttribute("color");
+  }
+  if (tag === "A") {
+    const href = node.getAttribute("href") || "";
+    if (!/^https?:\/\//i.test(href)) {
+      const frag = document.createDocumentFragment();
+      node.childNodes.forEach((c) => { const k = sanitizeNode(c, ctx); if (k) frag.appendChild(k); });
+      return frag;
+    }
+    out.href = href; out.target = "_blank"; out.rel = "noopener noreferrer";
+  } else if (tag === "INPUT") {
+    if ((node.getAttribute("type") || "").toLowerCase() !== "checkbox") return null;
+    out.type = "checkbox";
+    out.checked = node.checked || node.hasAttribute("checked");
+    if (out.checked) out.setAttribute("checked", "");
+    if (node.getAttribute("aria-label")) out.setAttribute("aria-label", node.getAttribute("aria-label"));
+  } else if (tag === "LI" && node.classList && node.classList.contains("cn-task")) {
+    out.className = "cn-task";
+  }
+  applySafeStyles(node, out);
+  node.childNodes.forEach((c) => { const k = sanitizeNode(c, ctx); if (k) out.appendChild(k); });
+  return out;
+}
+function sanitizeHtml(html, ctx) {
+  const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+  const frag = document.createDocumentFragment();
+  doc.body.childNodes.forEach((c) => { const k = sanitizeNode(c, ctx); if (k) frag.appendChild(k); });
+  return frag;
+}
+function serializeEditor(editor) {
+  const clone = editor.cloneNode(true);
+  clone.querySelectorAll(".cn-img-drop").forEach((b) => b.remove());
+  clone.querySelectorAll("figure[data-cn-img]").forEach((fig) => {
+    fig.replaceChildren();
+    fig.removeAttribute("contenteditable");
+  });
+  clone.querySelectorAll("input[type='checkbox']").forEach((cb) => {
+    if (cb.checked) cb.setAttribute("checked", "");
+    else cb.removeAttribute("checked");
+  });
+  const frag = sanitizeHtml(clone.innerHTML, {});
+  const box = el("div");
+  box.appendChild(frag);
+  const html = box.innerHTML.trim();
+  if (!html) return "";
+  // Texte brut sans aucune mise en forme : on garde le texte simple (compatible avec l'ancien format).
+  const hasRich = box.querySelector("b,strong,i,em,u,s,del,mark,h1,h2,h3,h4,h5,h6,ul,ol,li,table,blockquote,pre,code,hr,a,figure,input,span[style]");
+  if (!hasRich) {
+    return [...box.childNodes].map((c) => c.nodeType === 1 ? (c.tagName === "BR" ? "" : c.textContent) : c.textContent).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+  return RT_PREFIX + html;
+}
+
+/* ============================= Export Markdown & PDF ============================= */
+function htmlToMarkdown(rootNode) {
+  const walkInline = (node) => {
+    if (node.nodeType === 3) return node.textContent;
+    if (node.nodeType !== 1) return "";
+    const tag = node.tagName.toUpperCase();
+    if (tag === "BR") return "\n";
+    if (tag === "INPUT" && node.type === "checkbox") return node.checked ? "[x] " : "[ ] ";
+    if (tag === "FIGURE" && node.dataset.cnImg) return `![${node.dataset.cnAlt || "image"}](img:${node.dataset.cnImg})`;
+    if (tag === "IMG") return node.dataset.cnImg ? `![${node.alt || "image"}](img:${node.dataset.cnImg})` : "";
+    const inner = [...node.childNodes].map(walkInline).join("");
+    if (tag === "STRONG" || tag === "B") return `**${inner}**`;
+    if (tag === "EM" || tag === "I") return `*${inner}*`;
+    if (tag === "U") return `<u>${inner}</u>`;
+    if (tag === "S" || tag === "DEL") return `~~${inner}~~`;
+    if (tag === "MARK") return `==${inner}==`;
+    if (tag === "CODE") return `\`${inner}\``;
+    if (tag === "A") return `[${inner}](${node.getAttribute("href") || ""})`;
+    return inner;
+  };
+  const blocks = [];
+  rootNode.childNodes.forEach((node) => {
+    if (node.nodeType === 3) { const t = node.textContent.trim(); if (t) blocks.push(t); return; }
+    if (node.nodeType !== 1) return;
+    const tag = node.tagName.toUpperCase();
+    if (/^H([1-6])$/.test(tag)) { const lvl = Math.max(1, Math.min(4, Number(tag[1]) - 2 || 1)); blocks.push("#".repeat(lvl) + " " + walkInline(node).trim()); }
+    else if (tag === "HR") blocks.push("---");
+    else if (tag === "PRE") blocks.push("```\n" + node.textContent.replace(/\n+$/, "") + "\n```");
+    else if (tag === "BLOCKQUOTE") blocks.push(walkInline(node).split("\n").map((l) => "> " + l).join("\n"));
+    else if (tag === "UL" || tag === "OL") {
+      const lines = [];
+      let idx = 1;
+      node.querySelectorAll(":scope > li").forEach((li) => {
+        const prefix = tag === "OL" ? `${idx++}. ` : "- ";
+        lines.push(prefix + walkInline(li).trim());
+      });
+      blocks.push(lines.join("\n"));
+    } else if (tag === "TABLE") {
+      const rows = [...node.querySelectorAll("tr")].map((tr) => [...tr.children].map((c) => walkInline(c).trim()));
+      if (rows.length) {
+        blocks.push("| " + rows[0].join(" | ") + " |");
+        blocks.push("| " + rows[0].map(() => "---").join(" | ") + " |");
+        rows.slice(1).forEach((r) => blocks.push("| " + r.join(" | ") + " |"));
+      }
+    } else if (tag === "FIGURE" && node.dataset.cnImg) {
+      blocks.push(`![${node.dataset.cnAlt || "image"}](img:${node.dataset.cnImg})`);
+    } else {
+      const t = walkInline(node).trim();
+      if (t) blocks.push(t);
+    }
+  });
+  return blocks.join("\n\n").trim();
+}
+function downloadFile(filename, text, mime) {
+  const blob = new Blob([text], { type: mime || "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = el("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+function exportPdf(title, editorNode) {
+  const clone = editorNode.cloneNode(true);
+  clone.querySelectorAll(".cn-img-drop").forEach((b) => b.remove());
+  const w = window.open("", "_blank", "width=860,height=720");
+  if (!w) { window.print(); return; }
+  const doc = w.document;
+  doc.open();
+  doc.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>${title.replace(/[<>&]/g, "")}</title><style>body{font:15px/1.6 system-ui,sans-serif;color:#111;max-width:740px;margin:32px auto;padding:0 20px}h1,h2,h3,h4{margin:14px 0 6px}img{max-width:100%;border-radius:8px}blockquote{border-left:4px solid #1d4ed8;padding:4px 12px;background:#f1f5f9;margin:8px 0}pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;overflow:auto}table{border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:4px 10px}</style></head><body></body></html>`);
+  doc.close();
+  const h = doc.createElement("h1"); h.textContent = title; doc.body.appendChild(h);
+  doc.body.appendChild(doc.importNode(sanitizeHtml(clone.innerHTML, {}), true));
+  // Remplacer les figures vides par les images déjà chargées dans l'éditeur.
+  const srcImgs = [...editorNode.querySelectorAll("img[data-cn-img]")];
+  doc.querySelectorAll("figure[data-cn-img]").forEach((fig) => {
+    const match = srcImgs.find((im) => im.dataset.cnImg === fig.dataset.cnImg && im.src);
+    if (match) { const im = doc.createElement("img"); im.src = match.src; im.alt = match.alt || ""; fig.replaceChildren(im); }
+  });
+  setTimeout(() => { try { w.focus(); w.print(); } catch (_) { /* rien */ } }, 120);
+}
+
 /* ============================= Fenêtre ============================= */
-const CSS = `#uxNotebook .ux-box{max-width:980px}
+const CSS = `#uxNotebook .ux-box{max-width:1020px;transition:all .15s ease}
+#uxNotebook .ux-box.cn-fullscreen{width:100vw!important;max-width:100vw!important;height:100vh!important;max-height:100vh!important;border-radius:0!important;margin:0!important}
 #uxNotebook .ux-cols{grid-template-columns:minmax(0,240px) minmax(0,1fr)}
 @media (max-width:620px){#uxNotebook .ux-cols{grid-template-columns:minmax(0,1fr)}#uxNotebook .ux-list{max-height:22vh}}
 #uxNotebook .ux-list button{background:var(--cn-bg);border:1px solid var(--cn-line);border-left:6px solid var(--cn-line);color:var(--cn-ink);overflow-wrap:anywhere}
@@ -145,8 +370,8 @@ const CSS = `#uxNotebook .ux-box{max-width:980px}
 .cn-title strong{flex:1 1 160px}
 #uxNotebook .cn-swatch{width:20px;height:20px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #64748b}
 #uxNotebook .cn-swatch[aria-pressed="true"]{box-shadow:0 0 0 3px #0f172a}
-.cn-tools{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
-#uxNotebook .cn-tools button{padding:5px 9px;min-height:30px}
+.cn-tools{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-bottom:6px;padding:4px 0;border-bottom:1px solid #e2e8f0}
+#uxNotebook .cn-tools button,#uxNotebook .cn-tools select{padding:4px 8px;min-height:30px;font:600 12.5px system-ui,sans-serif;border-radius:7px;border:1px solid #cbd5e1;background:#fff;color:#141a26;cursor:pointer}
 #uxNotebook .cn-tools button[aria-pressed="true"]{background:var(--cn-line);border-color:var(--cn-line);color:#fff}
 .cn-gap{flex:1}
 .cn-pick{display:flex;flex-wrap:wrap;gap:3px;border:1px solid #cbd5e1;border-radius:9px;padding:6px;margin-bottom:6px;max-height:130px;overflow:auto}
@@ -155,24 +380,27 @@ const CSS = `#uxNotebook .ux-box{max-width:980px}
 .cn-pick[hidden],.cn-msg[hidden]{display:none}
 .cn-msg{margin:0 0 6px;border-radius:8px;padding:6px 10px;font-weight:600;background:#dcfce7;color:#14532d}
 .cn-msg[data-kind="error"]{background:#fee2e2;color:#7f1d1d}
-#uxNotebook textarea{min-height:260px;border-color:var(--cn-line)}
-.cn-view{border:1px solid var(--cn-line);border-radius:9px;padding:4px 14px;min-height:260px;max-height:52vh;overflow:auto;overflow-wrap:anywhere}
-.cn-view h3,.cn-view h4,.cn-view h5,.cn-view h6{color:var(--cn-ink);margin:12px 0 6px;line-height:1.3}
-.cn-view h3{font-size:20px;border-bottom:2px solid var(--cn-line);padding-bottom:3px}
-.cn-view h4{font-size:17px}
-.cn-view code{background:#f1f5f9;color:#9d174d;border-radius:4px;padding:1px 4px;font-family:Consolas,monospace}
-.cn-view pre{background:#0f172a;border-radius:8px;padding:10px;overflow:auto}
-.cn-view pre code{background:none;color:#e2e8f0;padding:0}
-.cn-view blockquote{margin:8px 0;border-left:4px solid var(--cn-line);background:var(--cn-bg);color:var(--cn-ink);padding:6px 10px;border-radius:0 8px 8px 0}
-.cn-view table{border-collapse:collapse;margin:8px 0}
-.cn-view th,.cn-view td{border:1px solid #cbd5e1;padding:4px 10px;text-align:left}
-.cn-view th{background:var(--cn-bg);color:var(--cn-ink)}
-.cn-view mark{background:#fde047;color:#1a1200;border-radius:3px;padding:0 3px}
-.cn-view a{color:#1d4ed8}
-.cn-view li.cn-task{list-style:none;margin-left:-20px}
-#uxNotebook .cn-view input[type="checkbox"]{width:auto;margin:0 8px 0 0}
-.cn-view figure{margin:8px 0}
-.cn-view img{max-width:100%;border-radius:8px;display:block}`;
+.cn-editor{border:2px solid var(--cn-line);border-radius:10px;padding:12px 14px;min-height:280px;max-height:54vh;overflow:auto;overflow-wrap:anywhere;background:#fff;color:#141a26;outline:none;line-height:1.55}
+#uxNotebook .ux-box.cn-fullscreen .cn-editor{max-height:66vh}
+.cn-editor:empty::before{content:attr(data-placeholder);color:#64748b;pointer-events:none}
+.cn-editor h1,.cn-editor h2,.cn-editor h3,.cn-editor h4,.cn-editor h5,.cn-editor h6{color:var(--cn-ink);margin:10px 0 6px;line-height:1.3}
+.cn-editor h3{font-size:20px;border-bottom:2px solid var(--cn-line);padding-bottom:3px}
+.cn-editor h4{font-size:17px}
+.cn-editor code{background:#f1f5f9;color:#9d174d;border-radius:4px;padding:1px 4px;font-family:Consolas,monospace}
+.cn-editor pre{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:10px;overflow:auto}
+.cn-editor pre code{background:none;color:#e2e8f0;padding:0}
+.cn-editor blockquote{margin:8px 0;border-left:4px solid var(--cn-line);background:var(--cn-bg);color:var(--cn-ink);padding:6px 10px;border-radius:0 8px 8px 0}
+.cn-editor table{border-collapse:collapse;margin:8px 0}
+.cn-editor th,.cn-editor td{border:1px solid #cbd5e1;padding:4px 10px;text-align:left}
+.cn-editor th{background:var(--cn-bg);color:var(--cn-ink)}
+.cn-editor mark{background:#fde047;color:#1a1200;border-radius:3px;padding:0 3px}
+.cn-editor a{color:#1d4ed8}
+.cn-editor li.cn-task{list-style:none;margin-left:-20px}
+#uxNotebook .cn-editor input[type="checkbox"]{width:auto;margin:0 8px 0 0;cursor:pointer}
+.cn-editor figure{margin:8px 0}
+.cn-editor img{max-width:100%;border-radius:8px;display:block}
+.cn-img-drop{margin-top:4px;font-size:12px!important}`;
+
 function style() { if (!document.getElementById("cnStyle")) { const s = el("style"); s.id = "cnStyle"; s.textContent = CSS; document.head.appendChild(s); } }
 function paint(node, index) { const c = PALETTE[index] || PALETTE[0]; node.style.setProperty("--cn-line", c[1]); node.style.setProperty("--cn-bg", c[2]); node.style.setProperty("--cn-ink", c[3]); }
 
@@ -183,20 +411,29 @@ async function openNotebook(subject) {
   const names = [...new Set([...(data.uca_events || []).map((e) => e.title), ...Object.keys(pages), ...Object.keys(past), ...(subject ? [subject] : [])])].filter(Boolean).sort((a, b) => a.localeCompare(b, "fr"));
   const colorOf = (n) => (Number.isInteger(colors[subjectKey(n)]) ? colors[subjectKey(n)] : autoColor(n));
   const d = root.UCA_EXTRAS.dialog("uxNotebook", "Mon cahier de cours");
-  const head = el("div", "ux-head"), close = el("button", "", "✕ Fermer"); close.type = "button"; head.append(el("h2", "", "Mon cahier de cours"), close);
+  const head = el("div", "ux-head"), headBtns = el("div", ""); headBtns.style.cssText = "display:flex;gap:6px;";
+  const fsBtn = el("button", "", "⛶ Plein écran"); fsBtn.type = "button"; fsBtn.id = "cnFullscreenBtn";
+  fsBtn.addEventListener("click", () => {
+    const on = d.box.classList.toggle("cn-fullscreen");
+    fsBtn.textContent = on ? "🗗 Quitter plein écran" : "⛶ Plein écran";
+  });
+  const close = el("button", "", "✕ Fermer"); close.type = "button";
+  headBtns.append(fsBtn, close);
+  head.append(el("h2", "", "Mon cahier de cours"), headBtns);
   const search = el("input"); search.type = "search"; search.id = "uxSearch"; search.placeholder = "Chercher dans les matières et les notes…"; search.setAttribute("aria-label", "Chercher dans le cahier");
   const cols = el("div", "ux-cols"), list = el("div", "ux-list"), page = el("div");
   cols.append(list, page); d.box.append(head, search, cols);
-  let current = subject || names.find((n) => pages[n] || past[n]) || names[0] || "", timer = null, reading = false;
-  const save = () => { clearTimeout(timer); timer = null; return chrome.storage.local.set({ [NOTEBOOK]: pages }); };
-  const put = (name, text) => { if (text.trim()) pages[name] = text; else delete pages[name]; clearTimeout(timer); timer = setTimeout(save, 400); };
-  d.onClose = () => { if (timer) save(); };
+  let current = subject || names.find((n) => pages[n] || past[n]) || names[0] || "", timer = null, dirty = false;
+  const saveNow = () => { clearTimeout(timer); timer = null; return chrome.storage.local.set({ [NOTEBOOK]: pages }); };
+  const put = (name, val) => { dirty = true; if (val && val.trim()) pages[name] = val; else delete pages[name]; clearTimeout(timer); timer = setTimeout(saveNow, 350); };
+  d.onClose = () => { if (timer) saveNow(); };
   close.addEventListener("click", () => d.close());
 
   const showPage = () => {
     page.innerHTML = "";
     if (!current) { page.textContent = "Aucune matière pour l'instant : synchronise ton emploi du temps."; return; }
     const name = current;
+    dirty = false;
     paint(page, colorOf(name));
     const title = el("div", "cn-title"); title.appendChild(el("strong", "", name));
     PALETTE.forEach((c, i) => {
@@ -208,85 +445,229 @@ async function openNotebook(subject) {
     const tools = el("div", "cn-tools"), pick = el("div", "cn-pick"), msg = el("div", "cn-msg");
     pick.hidden = msg.hidden = true; msg.setAttribute("role", "status");
     const say = (text, kind) => { msg.textContent = text; msg.dataset.kind = kind || ""; msg.hidden = false; };
-    const area = el("textarea"); area.id = "uxPage"; area.value = pages[name] || ""; area.setAttribute("aria-label", "Page de la matière " + name);
-    area.placeholder = "Écris en Markdown : # Titre, **gras**, - liste, - [ ] à faire, ==surligné==, {vert:texte}…\nColle ou glisse une image ici.";
-    const view = el("div", "cn-view"); view.id = "uxView"; view.tabIndex = 0; view.setAttribute("aria-label", "Aperçu de la page " + name);
+
+    const editor = el("div", "cn-editor");
+    editor.id = "uxPage";
+    editor.contentEditable = "true";
+    editor.setAttribute("role", "textbox");
+    editor.setAttribute("aria-multiline", "true");
+    editor.setAttribute("aria-label", "Page de la matière " + name);
+    editor.dataset.placeholder = "Écris directement ton cours ici : gras, italique, polices, couleurs, titres, listes, cases, images…";
 
     const ctx = {
-      toggle(line, on) { const l = (pages[name] || "").split(/\r?\n/); l[line] = l[line].replace(/\[[ xX]\]/, on ? "[x]" : "[ ]"); area.value = l.join("\n"); put(name, area.value); },
+      onRemoveImage(fig, id) {
+        fig.remove();
+        onEdit();
+        if (!Object.values(pages).some((t) => String(t).includes(id))) idb("readwrite", (s) => s.delete(id));
+      },
       image(alt, src) {
-        const m = /^img:([a-z0-9]+)$/.exec(src);
-        if (!m) return link(src, "🖼 " + (alt || src));   // image d'un autre site : un lien, jamais chargée toute seule
-        const fig = el("figure"), img = el("img"), drop = el("button", "", "Retirer l'image"); drop.type = "button"; img.alt = alt || "Image";
-        idb("readonly", (s) => s.get(m[1])).then((url) => { if (url) img.src = url; else fig.replaceChildren(el("em", "", "Image absente de cet appareil : " + (alt || m[1]))); });
-        drop.addEventListener("click", () => {
-          area.value = area.value.split("![" + alt + "](" + src + ")").join(""); put(name, area.value);
-          if (!Object.values(pages).some((t) => t.includes("(" + src + ")"))) idb("readwrite", (s) => s.delete(m[1]));
-          show();
-        });
-        fig.append(img, drop); return fig;
+        const m = /^img:([a-z0-9]+)$/i.exec(src);
+        if (!m) return link(src, "🖼 " + (alt || src));
+        return buildSafeImageFigure(m[1], alt, ctx);
       },
     };
-    const show = () => {
-      area.hidden = reading; view.hidden = !reading;
-      write.setAttribute("aria-pressed", String(!reading)); read.setAttribute("aria-pressed", String(reading));
-      if (reading) view.replaceChildren(area.value.trim() ? render(area.value, ctx) : el("p", "", "Page vide."));
+
+    const loadStored = (raw) => {
+      if (!raw) return;
+      if (String(raw).startsWith(RT_PREFIX)) {
+        editor.replaceChildren(sanitizeHtml(String(raw).slice(RT_PREFIX.length), ctx));
+      } else {
+        const rendered = render(raw, ctx);
+        editor.replaceChildren(...rendered.childNodes);
+      }
     };
-    const insert = (before, after, sample) => {
-      reading = false; show();
-      const a = area.selectionStart, b = area.selectionEnd, picked = area.value.slice(a, b) || sample || "";
-      area.setRangeText(before + picked + (after || ""), a, b, "end"); area.focus(); put(name, area.value);
+    loadStored(pages[name] || "");
+
+    const undoStack = [editor.innerHTML], redoStack = [];
+    let snapTimer = null;
+    const pushSnap = () => {
+      const html = editor.innerHTML;
+      if (undoStack[undoStack.length - 1] !== html) {
+        undoStack.push(html);
+        if (undoStack.length > 60) undoStack.shift();
+        redoStack.length = 0;
+      }
     };
-    const lineStart = (mark, sample) => insert((area.selectionStart && area.value[area.selectionStart - 1] !== "\n" ? "\n" : "") + mark, "", sample);
+    const onEdit = (immediateSnap) => {
+      const val = serializeEditor(editor);
+      put(name, val);
+      if (immediateSnap) pushSnap();
+      else { clearTimeout(snapTimer); snapTimer = setTimeout(pushSnap, 300); }
+    };
+    const undo = () => {
+      if (undoStack.length <= 1) return;
+      redoStack.push(undoStack.pop());
+      editor.replaceChildren(sanitizeHtml(undoStack[undoStack.length - 1], ctx));
+      put(name, serializeEditor(editor));
+    };
+    const redo = () => {
+      if (!redoStack.length) return;
+      const next = redoStack.pop();
+      undoStack.push(next);
+      editor.replaceChildren(sanitizeHtml(next, ctx));
+      put(name, serializeEditor(editor));
+    };
+
+    const exec = (cmd, val) => {
+      editor.focus();
+      try { document.execCommand(cmd, false, val); } catch (_) { /* rien */ }
+      onEdit(true);
+    };
+    const wrapSelectionSpan = (applyStyle) => {
+      editor.focus();
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount || !editor.contains(sel.anchorNode)) return;
+      const range = sel.getRangeAt(0);
+      const span = el("span");
+      applyStyle(span);
+      if (range.collapsed) {
+        span.textContent = "texte";
+        range.insertNode(span);
+        const nr = document.createRange(); nr.selectNodeContents(span); sel.removeAllRanges(); sel.addRange(nr);
+      } else {
+        const frag = range.extractContents();
+        span.appendChild(frag);
+        range.insertNode(span);
+        const nr = document.createRange(); nr.selectNodeContents(span); sel.removeAllRanges(); sel.addRange(nr);
+      }
+      onEdit(true);
+    };
+
     const tool = (label, hint, run) => { const b = el("button", "", label); b.type = "button"; b.title = hint; b.setAttribute("aria-label", hint); b.addEventListener("click", run); tools.appendChild(b); return b; };
     const openPick = (kind) => {
       if (!pick.hidden && pick.dataset.kind === kind) { pick.hidden = true; return; }
       pick.dataset.kind = kind; pick.replaceChildren(); pick.hidden = false;
-      const add = (label, cls, run, color) => { const b = el("button", cls, label); b.type = "button"; if (color) b.style.color = color; b.addEventListener("click", () => { pick.hidden = true; run(); }); pick.appendChild(b); };
-      if (kind === "emoji") EMOJIS.forEach((e) => add(e, "", () => insert(e)));
-      else { Object.keys(TEXT_COLORS).forEach((c) => add(c, "cn-color", () => insert("{" + c + ":", "}", "texte"), TEXT_COLORS[c])); add("surligné", "cn-color", () => insert("==", "==", "texte")); }
+      const add = (label, cls, run, color, bg) => {
+        const b = el("button", cls, label); b.type = "button";
+        if (color) b.style.color = color;
+        if (bg) b.style.backgroundColor = bg;
+        b.addEventListener("click", () => { pick.hidden = true; run(); });
+        pick.appendChild(b);
+      };
+      if (kind === "emoji") {
+        EMOJIS.forEach((e) => add(e, "", () => exec("insertText", e)));
+      } else if (kind === "highlight") {
+        Object.keys(HIGHLIGHT_COLORS).forEach((c) => add(c, "cn-color", () => wrapSelectionSpan((s) => { s.style.backgroundColor = HIGHLIGHT_COLORS[c]; }), "#141a26", HIGHLIGHT_COLORS[c]));
+        add("aucun", "cn-color", () => wrapSelectionSpan((s) => { s.style.backgroundColor = ""; }));
+      } else {
+        Object.keys(TEXT_COLORS).forEach((c) => add(c, "cn-color", () => wrapSelectionSpan((s) => { s.style.color = TEXT_COLORS[c]; }), TEXT_COLORS[c]));
+      }
     };
+
     const addImages = async (files) => {
       for (const f of files) {
         try {
           const url = await cleanImage(f), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           await idb("readwrite", (s) => s.put(url, id));
           const label = (f.name || "image").replace(/[\[\]()\n]/g, "").slice(0, 40);
-          insert("\n![" + label + "](img:" + id + ")\n");
+          const fig = buildSafeImageFigure(id, label, ctx);
+          editor.appendChild(fig);
+          editor.appendChild(el("p", "", ""));
+          onEdit(true);
           say("✅ « " + label + " » vérifiée et ajoutée.");
         } catch (e) { say(String((e && e.message) || e), "error"); }
       }
     };
     const chooser = (accept, run) => { const i = el("input"); i.type = "file"; i.accept = accept; i.hidden = true; i.addEventListener("change", () => { run([...i.files]); i.value = ""; }); tools.appendChild(i); return i; };
 
-    const write = tool("✏️ Écrire", "Écrire la page", () => { reading = false; show(); area.focus(); });
-    const read = tool("👁 Lire", "Lire la page mise en forme", () => { reading = true; pick.hidden = true; show(); });
-    tools.appendChild(el("span", "cn-gap"));
-    tool("T", "Titre", () => lineStart("## ", "Titre"));
-    tool("G", "Gras", () => insert("**", "**", "texte"));
-    tool("•", "Liste", () => lineStart("- ", "élément"));
-    tool("☑", "Case à cocher", () => lineStart("- [ ] ", "à faire"));
+    tool("↶", "Annuler (Ctrl+Z)", undo);
+    tool("↷", "Rétablir (Ctrl+Y)", redo);
+
+    const fontSel = el("select"); fontSel.id = "cnFont"; fontSel.setAttribute("aria-label", "Police du texte");
+    SYSTEM_FONTS.forEach((f) => { const o = el("option", "", f.label); o.value = f.value; fontSel.appendChild(o); });
+    fontSel.addEventListener("change", () => { if (fontSel.value) wrapSelectionSpan((s) => { s.style.fontFamily = fontSel.value; }); fontSel.selectedIndex = 0; });
+    tools.appendChild(fontSel);
+
+    const sizeSel = el("select"); sizeSel.id = "cnSize"; sizeSel.setAttribute("aria-label", "Taille du texte");
+    const sizeDef = el("option", "", "Taille"); sizeDef.value = ""; sizeSel.appendChild(sizeDef);
+    FONT_SIZES.forEach((sz) => { const o = el("option", "", sz.replace("px", " pt")); o.value = sz; sizeSel.appendChild(o); });
+    sizeSel.addEventListener("change", () => { if (sizeSel.value) wrapSelectionSpan((s) => { s.style.fontSize = sizeSel.value; }); sizeSel.selectedIndex = 0; });
+    tools.appendChild(sizeSel);
+
+    tool("G", "Gras (Ctrl+B)", () => exec("bold"));
+    tool("I", "Italique (Ctrl+I)", () => exec("italic"));
+    tool("S", "Souligné (Ctrl+U)", () => exec("underline"));
+    tool("H1", "Grand titre", () => exec("formatBlock", "H3"));
+    tool("H2", "Sous-titre", () => exec("formatBlock", "H4"));
+    tool("•", "Liste à puces", () => exec("insertUnorderedList"));
+    tool("1.", "Liste numérotée", () => exec("insertOrderedList"));
+    tool("☑", "Case à cocher", () => {
+      editor.focus();
+      const ul = el("ul"), li = el("li", "cn-task"), cb = el("input");
+      cb.type = "checkbox";
+      li.append(cb, document.createTextNode("À faire"));
+      ul.appendChild(li);
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount && editor.contains(sel.anchorNode)) { const r = sel.getRangeAt(0); r.deleteContents(); r.insertNode(ul); }
+      else editor.appendChild(ul);
+      onEdit(true);
+    });
     tool("🎨", "Couleur du texte", () => openPick("color"));
+    tool("🖍", "Surligner le texte", () => openPick("highlight"));
     tool("😀", "Emoji", () => openPick("emoji"));
+
     const images = chooser("image/png,image/jpeg,image/gif,image/webp", addImages); images.id = "cnImage";
-    tool("🖼 Image", "Ajouter une image (vérifiée avant d'être gardée)", () => images.click());
+    tool("🖼", "Ajouter une image (vérifiée avant d'être gardée)", () => images.click());
+
     const md = chooser(".md,.markdown,.txt,text/markdown,text/plain", async (files) => {
       const f = files[0]; if (!f) return;
       if (f.size > MAX_MD || !/\.(md|markdown|txt)$/i.test(f.name)) { say("Fichier refusé : un fichier .md ou .txt de 200 Ko au plus.", "error"); return; }
       const text = await f.text();
       if (/\x00/.test(text)) { say("Fichier refusé : ce n'est pas du texte.", "error"); return; }
-      area.value = (area.value.trim() ? area.value.replace(/\s+$/, "") + "\n\n" : "") + text; put(name, area.value); reading = true; show();
-      say("✅ « " + f.name + " » ajouté à la page.");
+      const rendered = render(text, ctx);
+      editor.append(...rendered.childNodes);
+      onEdit(true);
+      say("✅ « " + f.name + " » importé et converti.");
     });
     md.id = "cnMd";
-    tool("📄 .md", "Importer un fichier Markdown", () => md.click());
+    tool("📥 .md", "Importer un fichier Markdown", () => md.click());
+    tool("📤 .md", "Exporter la page en Markdown (.md)", () => {
+      const mdText = htmlToMarkdown(editor);
+      const safeName = subjectKey(name).replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "_") || "cahier";
+      downloadFile(safeName + ".md", mdText, "text/markdown;charset=utf-8");
+      say("📤 Export Markdown téléchargé.");
+    });
+    tool("🖨 PDF", "Exporter en PDF (Enregistrer au format PDF)", () => exportPdf(name, editor));
+    tool("💾", "Enregistrer (Ctrl+S)", async () => {
+      put(name, serializeEditor(editor));
+      await saveNow();
+      say("Enregistré ✓");
+    });
 
-    area.addEventListener("input", () => put(name, area.value));
-    area.addEventListener("paste", (e) => { const f = [...(e.clipboardData ? e.clipboardData.files : [])]; if (f.length) { e.preventDefault(); addImages(f); } });
-    area.addEventListener("dragover", (e) => e.preventDefault());
-    area.addEventListener("drop", (e) => { const f = [...(e.dataTransfer ? e.dataTransfer.files : [])]; if (f.length) { e.preventDefault(); addImages(f); } });
-    page.append(title, tools, pick, msg, area, view);
-    show();
+    editor.addEventListener("input", () => onEdit(false));
+    editor.addEventListener("change", (e) => {
+      if (e.target && e.target.type === "checkbox") {
+        if (e.target.checked) e.target.setAttribute("checked", "");
+        else e.target.removeAttribute("checked");
+        onEdit(true);
+      }
+    });
+    editor.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
+        else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); redo(); }
+        else if (k === "s") { e.preventDefault(); put(name, serializeEditor(editor)); saveNow().then(() => say("Enregistré ✓")); }
+      }
+    });
+    editor.addEventListener("paste", (e) => {
+      const files = [...(e.clipboardData ? e.clipboardData.files : [])];
+      if (files.length) { e.preventDefault(); addImages(files); return; }
+      const html = e.clipboardData ? e.clipboardData.getData("text/html") : "";
+      if (html) {
+        e.preventDefault();
+        const frag = sanitizeHtml(html, ctx);
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount && editor.contains(sel.anchorNode)) {
+          const r = sel.getRangeAt(0); r.deleteContents(); r.insertNode(frag); r.collapse(false);
+        } else editor.appendChild(frag);
+        onEdit(true);
+      }
+    });
+    editor.addEventListener("dragover", (e) => e.preventDefault());
+    editor.addEventListener("drop", (e) => { const f = [...(e.dataTransfer ? e.dataTransfer.files : [])]; if (f.length) { e.preventDefault(); addImages(f); } });
+
+    page.append(title, tools, pick, msg, editor);
     (past[name] || []).forEach((n) => page.appendChild(el("div", "ux-past", "Séance du " + n.date.split("-").reverse().join("/") + " à " + n.time + "\n" + n.text)));
   };
   const showList = () => {
@@ -296,7 +677,7 @@ async function openNotebook(subject) {
     found.forEach((n) => {
       const b = el("button", "", (pages[n] || past[n] ? "📝 " : "") + n); b.type = "button"; b.setAttribute("aria-pressed", String(n === current));
       paint(b, colorOf(n));
-      b.addEventListener("click", () => { if (timer) save(); current = n; reading = !!pages[n]; showList(); showPage(); });
+      b.addEventListener("click", () => { if (timer) saveNow(); current = n; showList(); showPage(); });
       list.appendChild(b);
     });
     if (!found.length) list.appendChild(el("div", "", "Rien trouvé."));
@@ -305,6 +686,6 @@ async function openNotebook(subject) {
   showList(); showPage(); search.focus();
 }
 
-root.UCA_NOTEBOOK = { checkImage, cleanImage, render, subjectKey, autoColor, PALETTE };
+root.UCA_NOTEBOOK = { checkImage, cleanImage, render, sanitizeHtml, htmlToMarkdown, subjectKey, autoColor, PALETTE };
 if (root.UCA_EXTRAS) root.UCA_EXTRAS.openNotebook = openNotebook;
 })(window);

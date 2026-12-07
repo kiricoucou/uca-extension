@@ -478,6 +478,7 @@ function renderTimeGrid(containerId, days) {
         card.innerHTML = `${badge}<div class="ev-time">${timeStr}</div><div class="ev-title" title="${escapeHtml(ev.title)}">${changeBadgeHtml(ev)}${escapeHtml(ev.title)}</div>${metaHtml(ev, "div")}`;
       }
       card.addEventListener("click", (e) => { e.stopPropagation(); openDetail(ev); });
+      addCurrentNoteButton(card, ev);
       col.appendChild(card);
     });
     if (sameDay(d, today)) {
@@ -568,6 +569,7 @@ function renderMobileDay() {
     card.addEventListener("click", () => openDetail(ev));
     list.appendChild(card);
     addCourseProgress(card, ev);
+    addCurrentNoteButton(card, ev);
   });
   view.appendChild(list);
   el.appendChild(view);
@@ -614,6 +616,7 @@ function renderDayList() {
       card.addEventListener("click", () => openDetail(ev));
       list.appendChild(card);
       addCourseProgress(card, ev);
+      addCurrentNoteButton(card, ev);
     });
   }
   el.appendChild(list);
@@ -890,6 +893,25 @@ function addCourseProgress(card, ev) {
   bar.style.cssText = "position:absolute;left:12px;right:12px;bottom:4px;height:4px;border-radius:4px;overflow:hidden;background:rgba(127,127,127,.3);pointer-events:none;";
   const fill = document.createElement("div"); fill.style.cssText = "height:100%;border-radius:4px;background:var(--accent,#1d4ed8);"; bar.appendChild(fill); card.appendChild(bar);
   paintCourseProgress(bar);
+}
+/* Bouton « 📝 » sur le cours en cours : accès rapide à la note de séance et au cahier de la matière. */
+function addCurrentNoteButton(card, ev) {
+  const at = (h, m) => new Date(ev.year, ev.month, ev.day, h, m).getTime(), start = at(ev.startH, ev.startM), end = at(ev.endH, ev.endM), now = Date.now();
+  if (ev.cancelled || !(now >= start && now < end)) return;
+  if (getComputedStyle(card).position === "static" && !card.style.position) card.style.position = "relative";
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "ev-now-note";
+  btn.textContent = "📝";
+  btn.title = "Note de la séance et cahier de la matière";
+  btn.setAttribute("aria-label", "Note de la séance et cahier de la matière");
+  btn.style.cssText = "position:absolute;top:4px;right:4px;z-index:4;min-width:26px;height:24px;padding:0 5px;border-radius:7px;border:1px solid rgba(15,23,42,.25);background:rgba(255,255,255,.92);color:#0f172a;font-size:13px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.18);";
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openDetail(ev);
+    setTimeout(() => { const a = $("noteArea"); if (a) { a.focus(); a.scrollIntoView({ block: "nearest" }); } }, 40);
+  });
+  card.appendChild(btn);
 }
 function paintCourseProgress(one) {
   (one ? [one] : document.querySelectorAll(".course-progress")).forEach((bar) => {

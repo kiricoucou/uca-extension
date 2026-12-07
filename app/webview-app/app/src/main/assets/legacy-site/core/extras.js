@@ -13,11 +13,26 @@ const NEWS = { id: "1.49-beta", items: [
   "Moodle : temps restant, bouton « Annuler la recherche » et résumé à la fin.",
 ] };
 const STEPS = [
-  { sel: "#syncBtn", title: "Synchroniser", text: "Ce bouton va chercher ton emploi du temps, tes notes et tes absences.", safeDemo: true },
-  { sel: "#viewTabs, .view-tabs, .tabs, #viewSelect", title: "Les vues", text: "Jour, 3 jours, semaine, mois… Les flèches changent de période." },
-  { sel: "#notesBtn", title: "Notes", text: "Tes notes, les UE validées et le graphique de ta moyenne." },
-  { sel: "#tasksBtn", title: "Devoirs et cahier", text: "Devoirs, examens et ton cahier de cours." },
-  { sel: "#settingsBtn, #designBtn", title: "À ta façon", text: "Thème, rappels, notifications : tout se règle ici.", safeDemo: true },
+  { sel: "#syncBtn", title: "Synchroniser avec Odin", text: "Ce bouton principal récupère ton emploi du temps, tes notes et tes absences depuis Odin. En cas de session expirée, il te permet aussi de te reconnecter à l'ENT.", safeDemo: true },
+  { sel: "#viewTabs, .view-tabs, .tabs, #viewSelect", title: "Changer de vue", text: "Bascule entre Liste, Jour, 3 jours, 5 jours, 6 jours, Semaine ou Mois pour adapter l'affichage à ton organisation.", safeDemo: false },
+  { sel: "#prevBtn", title: "Période précédente", text: "Recule d'un jour, d'une semaine ou d'un mois selon la vue actuellement affichée." },
+  { sel: "#nextBtn", title: "Période suivante", text: "Avance vers la période suivante pour consulter tes cours à venir." },
+  { sel: "#todayBtn", title: "Revenir à aujourd'hui", text: "Un clic ici te ramène instantanément à la date et à l'heure actuelles." },
+  { sel: "#zoomCtrl", title: "Zoom de la grille", text: "Agrandis (+) ou réduis (-) la hauteur des créneaux horaires pour lire plus confortablement ou voir toute la journée d'un coup.", safeDemo: true },
+  { sel: "#notesBtn", title: "Notes et moyenne", text: "Ouvre ton relevé de notes : tu y vois tout de suite le compteur d'UE validées (✓ vert) et non validées (✗ rouge), ainsi que les nouvelles notes détectées sur Moodle." },
+  { sel: "#notesPanel", title: "Dans les Notes : UE validées, simulateur et graphiques", text: "Clique sur « UE validées » pour dérouler le graphique des UE avec le seuil à 10/20, ouvre « Voir mes compétences », utilise le simulateur d'objectif et consulte l'évolution de ta moyenne !", beforeShow: () => { const b = document.getElementById("notesBtn"); if (b && !document.getElementById("notesPanel")?.classList.contains("open")) b.click(); }, safeDemo: true },
+  { sel: "#tasksBtn", title: "Devoirs, examens et cahier", text: "Gère tes devoirs à rendre, visualise tes examens à venir et ouvre « Mon cahier de cours » pour prendre des notes par matière." },
+  { sel: "#absencesBtn", title: "Suivi des absences", text: "Consulte le récapitulatif de tes absences (déclarées, justifiées, non justifiées, avec motif) et le compte à rebours pour déposer tes justificatifs." },
+  { sel: "#filterBtn", title: "Filtres et emploi du temps de la classe", text: "Filtre tes cours par matière, type (CM, TD, TP) ou enseignant, et bascule sur l'emploi du temps de toute la classe (ADE) pour voir les créneaux des autres groupes !" },
+  { sel: "#filterPanel", title: "Explorer les filtres et groupes de classe", text: "Dans ce panneau, tu peux masquer/afficher des matières, chercher un cours précis ou activer l'affichage multi-groupes de ta classe.", beforeShow: () => { const b = document.getElementById("filterBtn"); if (b && !document.getElementById("filterPanel")?.classList.contains("open")) b.click(); }, safeDemo: true },
+  { sel: "#exportBtn", title: "Exporter et partager", text: "Exporte ton emploi du temps en fichier .ics (Google Agenda, Apple Calendar, Outlook) ou génère un lien / QR code pour l'envoyer sur ton téléphone." },
+  { sel: "#linksBtn", title: "Liens utiles", text: "Accès rapide aux pages du projet (accueil, installation mobile, transports & mobilité, nouveautés)." },
+  { sel: "a[href*='moodle.uca.fr'], [data-tb-id='moodle']", title: "Moodle UCA", text: "Ouvre Moodle directement. Les notes publiées sur Moodle sont aussi détectées automatiquement dans le panneau Notes.", safeDemo: true },
+  { sel: "a[href*='mail.uca.fr'], [data-tb-id='mail']", title: "Messagerie UCA (Mail)", text: "Accède en un clic à ta messagerie universitaire Zimbra.", safeDemo: true },
+  { sel: "#bellBtn, [data-tb-id='activity']", title: "Activité et notifications", text: "Retrouve l'historique des changements d'emploi du temps (cours déplacé, annulé, changement de salle) et tes alertes." },
+  { sel: "a[href*='aide.html'], [data-tb-id='help']", title: "Aide et FAQ (?)", text: "Ouvre la page d'aide complète avec toutes les réponses aux questions fréquentes.", safeDemo: true },
+  { sel: "#designBtn", title: "Changer de design", text: "Passe d'un thème visuel à un autre (Animé, Carnet, Lumen, Professionnel, Quai ou Studio) à tout moment.", safeDemo: true },
+  { sel: "#settingsBtn", title: "Paramètres complets", text: "Configure tout en détail : thème clair/sombre, fréquence de synchro automatique, rappels de cours, personnalisation des boutons, gestion de plusieurs comptes, actualités et recherche dans l'aide / relance de ce tutoriel.", safeDemo: true },
 ];
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
@@ -145,11 +160,17 @@ function startTour(opts) {
   const cursor = cursorSvg();
   cursor.style.left = (innerWidth / 2) + "px"; cursor.style.top = (innerHeight / 2) + "px";
   document.body.append(shield, spot, tip, cursor);
+  const activeSteps = STEPS.filter((s) => s.beforeShow || visible(s.sel));
+  const tourSteps = activeSteps.length ? activeSteps : STEPS;
   let i = 0, activeTarget = null, clickTimer = null;
+  const closePanels = () => {
+    document.querySelectorAll(".absences-panel.open").forEach((p) => p.classList.remove("open"));
+  };
   const clearZoom = () => { if (activeTarget) { activeTarget.classList.remove("ux-zoom-target"); activeTarget = null; } };
   const end = (completed) => {
     clearTimeout(clickTimer);
     clearZoom();
+    closePanels();
     document.removeEventListener("keydown", key, true);
     window.removeEventListener("resize", show);
     shield.remove(); spot.remove(); tip.remove(); cursor.remove();
@@ -168,13 +189,16 @@ function startTour(opts) {
   function show() {
     clearZoom();
     clearTimeout(clickTimer);
-    const s = STEPS[i], target = visible(s.sel), r = target && target.getBoundingClientRect();
+    closePanels();
+    const s = tourSteps[i];
+    if (s.beforeShow) { try { s.beforeShow(); } catch (_) { /* rien */ } }
+    const target = visible(s.sel), r = target && target.getBoundingClientRect();
     if (target) { activeTarget = target; target.classList.add("ux-zoom-target"); }
     tip.innerHTML = "";
-    const pct = Math.round(((i + 1) / STEPS.length) * 100);
+    const pct = Math.round(((i + 1) / tourSteps.length) * 100);
     const progWrap = el("div", "ux-prog-wrap");
     const progMeta = el("div", "ux-prog-meta");
-    progMeta.append(el("span", "", `Étape ${i + 1} sur ${STEPS.length}`), el("span", "ux-prog-pct", `${pct} %`));
+    progMeta.append(el("span", "", `Étape ${i + 1} sur ${tourSteps.length}`), el("span", "ux-prog-pct", `${pct} %`));
     const progBar = el("div", "ux-prog-bar");
     progBar.setAttribute("role", "progressbar");
     progBar.setAttribute("aria-valuemin", "0");
@@ -217,9 +241,9 @@ function startTour(opts) {
     } else {
       nav.appendChild(el("span", "ux-nav-c"));
     }
-    const next = el("button", "ux-main ux-nav-r", i === STEPS.length - 1 ? "Terminer ✓" : "Suivant ›");
+    const next = el("button", "ux-main ux-nav-r", i === tourSteps.length - 1 ? "Terminer ✓" : "Suivant ›");
     next.type = "button";
-    next.addEventListener("click", () => { if (++i >= STEPS.length) end(true); else show(); });
+    next.addEventListener("click", () => { if (++i >= tourSteps.length) end(true); else show(); });
     nav.appendChild(next);
 
     tip.append(el("h2", "", s.title), el("div", "", s.text), progWrap, ...(target ? [testRow] : []), testStatus, nav);

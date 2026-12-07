@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://kiricoucou.github.io https://odin.iut.uca.fr https://ent.uca.fr https://moodle.uca.fr https://mail.uca.fr; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Paramètres — Emploi du temps UCA</title>
+<link rel="icon" type="image/png" href="icons/icon32.png">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f6f7f9;--surface:#ffffff;--border:#dfe1e5;--text:#1f1f1f;--text-dim:#5f6368;--focus:#0b57d0;--on-focus:#ffffff;--ok:#146c2e;--warn:#8a5200;--danger:#b3261e;--on-danger:#ffffff;
+  --font:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){color-scheme:dark;--bg:#16171a;--surface:#1f2125;--border:#33363c;--text:#ececec;--text-dim:#a2a6ad;--focus:#8ab4f8;--on-focus:#0b1d3a;--ok:#6dd58c;--warn:#f0b44c;--danger:#f2b8b5;--on-danger:#601410;}
+}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#16171a;--surface:#1f2125;--border:#33363c;--text:#ececec;--text-dim:#a2a6ad;--focus:#8ab4f8;--on-focus:#0b1d3a;--ok:#6dd58c;--warn:#f0b44c;--danger:#f2b8b5;--on-danger:#601410;}
+*{box-sizing:border-box;}
+body{margin:0;font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;}
+main{max-width:720px;margin:40px auto;padding:0 20px 40px;}
+.back-btn{font:inherit;border:none;background:none;color:var(--focus);cursor:pointer;padding:6px 0;margin-bottom:10px;font-weight:600;font-size:14px;}
+.back-btn:hover{text-decoration:underline;}
+h1{font-size:26px;font-weight:600;margin:0 0 4px;}
+.lead{color:var(--text-dim);margin:0 0 24px;}
+section{background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-bottom:16px;overflow:hidden;}
+section h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);margin:0;padding:14px 18px 6px;}
+.row{display:flex;align-items:center;gap:16px;padding:12px 18px;border-top:1px solid var(--border);}
+section h2 + .row{border-top:none;}
+.row .txt{flex:1;min-width:0;}
+.row .lbl{font-weight:500;}
+.row .hint{color:var(--text-dim);font-size:12.5px;}
+.row .hint.err{color:#d93025;}
+.row .hint.err:empty{display:none;}
+select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:7px 10px;min-width:170px;}
+select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--focus);outline-offset:2px;}
+.code-ctl{display:flex;gap:8px;align-items:center;flex-shrink:0;}
+.code-ctl input{font:inherit;font-family:"Cascadia Mono",Consolas,monospace;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:7px 10px;width:130px;}
+.code-ctl input:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+.dp-open{min-height:40px;padding:0 16px;border:1px solid var(--border);border-radius:10px;background:var(--accent,#0b57d0);color:#fff;font:inherit;font-weight:700;cursor:pointer;}
+.dp-overlay{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}
+.dp-box{background:var(--bg,#fff);color:var(--text,#111);width:min(1180px,100%);max-height:100%;overflow:auto;border-radius:16px;padding:16px;box-sizing:border-box;}
+.dp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;}.dp-head h2{margin:0;}
+.dp-close{min-height:38px;padding:0 14px;border:1px solid var(--border);border-radius:10px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;}
+.dp-note{margin:6px 0 12px;opacity:.85;}
+.dp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;}
+.dp-card{border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;}
+.dp-card h3{margin:0;font-size:1.05em;}.dp-desc{margin:0;opacity:.85;font-size:.9em;}
+.dp-main{width:100%;aspect-ratio:16/10;object-fit:contain;background:rgba(127,127,127,.15);border-radius:10px;}
+.dp-cap{font-size:.8em;opacity:.8;}
+.dp-thumbs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;}
+.dp-thumb{flex:none;width:64px;height:44px;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:none;cursor:pointer;}
+.dp-thumb.on{border-color:var(--accent,#0b57d0);}.dp-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.dp-flags{display:flex;flex-wrap:wrap;gap:6px;min-height:1.4em;}.dp-flag{font-size:.75em;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--accent,#0b57d0);color:#fff;}
+.dp-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;}.dp-acts button{min-height:38px;padding:0 12px;border:1px solid var(--border);border-radius:9px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;}
+.dp-acts .dp-now{background:var(--accent,#0b57d0);border-color:var(--accent,#0b57d0);color:#fff;}
+@media (max-width:560px){.row{flex-wrap:wrap;}.row .txt{flex-basis:100%;}}
+.switch{position:relative;width:44px;height:26px;flex-shrink:0;}
+.switch input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;}
+.switch span{position:absolute;inset:0;border-radius:13px;background:var(--border);transition:background .15s;pointer-events:none;}
+.switch span::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s;}
+.switch input:checked + span{background:var(--focus);}
+.switch input:checked + span::after{transform:translateX(18px);}
+.saved{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ok);color:#fff;padding:8px 16px;border-radius:999px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;}
+.saved.show{opacity:1;}
+.foot{display:flex;gap:12px;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;}
+.foot-right{display:flex;gap:12px;align-items:center;}
+.foot button,.foot a{font:inherit;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:18px;height:36px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;box-sizing:border-box;}
+.upd-btn{font:inherit;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:18px;height:36px;padding:0 16px;cursor:pointer;}
+.upd-btn.primary{background:var(--focus);color:var(--on-focus);border-color:transparent;font-weight:600;}
+.upd-btn.danger{color:var(--danger);border-color:var(--danger);}
+.upd-btn.danger.armed{background:var(--danger);color:var(--on-danger);border-color:transparent;font-weight:600;}
+.profile-list{list-style:none;margin:0;padding:0;}
+.profile-list li{display:flex;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid var(--border);flex-wrap:wrap;}
+.profile-list .pname{flex:1;min-width:120px;font-weight:500;overflow-wrap:anywhere;}
+.profile-list .ptag{font-size:12px;font-weight:600;color:var(--ok);border:1px solid currentColor;border-radius:999px;padding:1px 8px;}
+.profile-list input,#profileNewName{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:7px 10px;min-width:0;width:200px;}
+.profile-list input:focus-visible,#profileNewName:focus-visible,.profile-list button:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+.upd-block{position:fixed;inset:0;z-index:5000;background:rgba(8,9,11,.92);display:flex;align-items:center;justify-content:center;padding:20px;}
+.upd-block .box{background:var(--surface);color:var(--text);border-radius:16px;padding:24px;max-width:380px;text-align:center;}
+.upd-block h2{margin:0 0 8px;font-size:20px;}
+.foot button.primary{background:var(--focus);color:var(--on-focus);border-color:transparent;font-weight:600;}
+.undo-bar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2125;color:#fff;padding:10px 12px 10px 18px;border-radius:999px;display:flex;align-items:center;gap:14px;font-weight:500;box-shadow:0 4px 16px rgba(0,0,0,.3);z-index:4000;}
+.undo-bar .upd-btn{background:#8ab4f8;color:#0b1d3a;border-color:transparent;}
+.st-sum{margin:0 18px 6px;padding:10px 14px;border-radius:12px;font-weight:600;border:1px solid var(--border);background:var(--bg);}
+.st-sum.ok{color:var(--ok);}.st-sum.bad{color:var(--danger);}
+.st-row{display:flex;align-items:center;gap:12px;padding:10px 18px;border-top:1px solid var(--border);}
+.st-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;background:var(--text-dim);}
+.st-row[data-state="ok"] .st-dot{background:var(--ok);}
+.st-row[data-state="slow"] .st-dot{background:var(--warn);border-radius:3px;}
+.st-row[data-state="down"] .st-dot{background:var(--danger);border-radius:2px;transform:rotate(45deg);}
+.st-row .txt{flex:1;min-width:0;}
+.st-state{font-weight:600;white-space:nowrap;}
+.st-row[data-state="ok"] .st-state{color:var(--ok);}
+.st-row[data-state="slow"] .st-state{color:var(--warn);}
+.st-row[data-state="down"] .st-state{color:var(--danger);}
+.st-spark{width:84px;height:22px;flex-shrink:0;}
+.st-spark rect{fill:var(--text-dim);opacity:.55;}.st-spark rect.down{fill:var(--danger);opacity:1;}
+@media (max-width:560px){.st-spark{display:none;}}
+
+.row.row-full{flex-direction:column;align-items:stretch;}
+.sessions-ctrl{display:flex;flex-direction:column;gap:12px;width:100%;margin-top:6px;}
+.sessions-logout{margin-top:10px;align-self:flex-start;}
+.sessions-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:4px;}
+.sessions-list{display:flex;flex-direction:column;gap:10px;width:100%;}
+.session-item{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:14px;background:var(--bg);border:1px solid var(--border);transition:border-color .15s,transform .1s;gap:12px;flex-wrap:wrap;}
+.session-item.active-session{border-color:var(--focus);background:rgba(37,99,235,0.05);}
+.session-info{display:flex;flex-direction:column;gap:3px;min-width:180px;flex:1 1 auto;}
+.session-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.session-icon{font-size:16px;}
+.session-name{font-weight:700;font-size:14px;color:var(--text);}
+.session-badge-active{font-size:11px;font-weight:700;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:2px 8px;border-radius:999px;}
+@media (prefers-color-scheme:dark){
+  .session-badge-active{background:#064e3b;color:#6ee7b7;border-color:#047857;}
+  .session-item.active-session{background:rgba(59,130,246,0.08);}
+}
+.session-sub{font-size:12px;color:var(--text-dim);}
+.session-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.tb-help{margin:0 0 12px;color:var(--text-dim);font-size:14px;}
+.tb-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:0 0 12px;}
+.help-search-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.help-search-bar input{flex:1 1 240px;min-width:0;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 12px;}
+.help-search-bar input:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+.help-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:12px;}
+.help-card{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--bg);cursor:pointer;transition:border-color .15s,transform .1s;}
+.help-card:hover,.help-card:focus-within{border-color:var(--focus);transform:translateY(-1px);}
+.help-card-cat{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--focus);}
+.help-card-title{font-weight:700;font-size:14px;color:var(--text);}
+.help-card-desc{font-size:12.5px;color:var(--text-dim);line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+.help-card-foot{margin-top:auto;display:flex;justify-content:flex-end;padding-top:4px;}
+.help-modal-back{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;}
+.help-modal{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;width:min(680px,100%);max-height:88vh;overflow:auto;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.35);}
+.help-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;}
+.help-modal-head h3{margin:4px 0 0;font-size:18px;line-height:1.3;}
+.help-modal-body{font-size:14px;line-height:1.6;}
+.help-modal-body a{color:var(--focus);font-weight:600;}
+.help-modal-body img{max-width:100%;height:auto;border-radius:10px;margin:8px 0;display:block;}
+.help-modal-body code{background:var(--bg);padding:1px 5px;border-radius:5px;font-size:.92em;}
+.tb-row select,.tb-row input[type=number]{height:38px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;padding:0 10px;max-width:100%;}
+.tb-radio{display:inline-flex;align-items:center;gap:6px;font-weight:600;}
+.tb-list{list-style:none;margin:0 0 14px;padding:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.tb-item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 12px;border-top:1px solid var(--border);}
+.tb-item:first-child{border-top:none;}
+.tb-item input,.tb-item select,.tb-add input{height:36px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;padding:0 8px;min-width:0;}
+.tb-ic{width:56px;text-align:center;font-size:17px;}
+.tb-lb{flex:1 1 160px;}
+.tb-desc{flex:1 1 100%;font-size:12.5px;color:var(--text-dim);padding-left:2px;}
+.tb-b{height:34px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-weight:600;cursor:pointer;}
+.tb-b:hover{border-color:var(--focus);}
+.tb-del{color:var(--danger,#b3261e);}
+.tb-h3{font-size:14px;margin:6px 0 8px;}
+.tb-add{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;}
+.tb-add input{flex:1 1 140px;}
+.tb-order{list-style:none;margin:0 0 16px;padding:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.tb-order li{display:flex;align-items:center;gap:10px;padding:7px 12px;border-top:1px solid var(--border);cursor:grab;background:var(--surface);}
+.tb-order li:first-child{border-top:none;}
+.tb-order-name{flex:1 1 auto;min-width:0;font-weight:600;overflow-wrap:anywhere;}
+.tb-grip{color:var(--text-dim);}
+.tb-order .tb-b:disabled{opacity:.35;cursor:default;}
+.tb-top{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin:0 0 10px;}
+.tb-b.tb-main{background:var(--focus);border-color:var(--focus);color:var(--on-focus);}
+.tb-savebar{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 12px;background:var(--surface);color:var(--text);border:2px solid var(--focus);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-weight:700;}
+.tb-savebar[hidden]{display:none;}
+.multi-ctl{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:340px;}
+.multi-chip{font:inherit;font-weight:600;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer;}
+.multi-chip.on{background:var(--focus);border-color:var(--focus);color:var(--on-focus);}
+.multi-chip:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+@media (max-width:560px){.multi-ctl{justify-content:flex-start;max-width:none;}}
+</style>
+</head>
+<body>
+<main>
+  <button type="button" class="back-btn" id="backBtn">← Retour</button>
+  <h1>Paramètres</h1>
+  <p class="lead">Ces réglages s'appliquent à tous les designs. Ils sont enregistrés tout de suite, sur cet appareil uniquement.</p>
+  <section id="statusSection">
+    <h2>Statut des sites</h2>
+    <div class="st-sum" id="stSummary" role="status" aria-live="polite">Test en cours…</div>
+    <div id="stRows"></div>
+    <div class="row">
+      <div class="txt"><div class="hint">Mis à jour toutes les 30 s tant que cette page est ouverte. Les sondes sont anonymes : aucune donnée perso n'est envoyée.</div></div>
+      <div class="foot-right"><button type="button" class="upd-btn primary" id="stTestBtn">Tester maintenant</button></div>
+    </div>
+  </section>
+  <section id="annoncesSection">
+    <h2>Dernières actualités & annonces</h2>
+    <div id="annoncesRows">
+      <div class="row">
+        <div class="txt"><div class="hint">Chargement des actualités…</div></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="txt"><div class="hint">Toutes les annonces officielles, nouveautés et partenariats restent consultables ici à tout moment.</div></div>
+      <div class="foot-right">
+        <button type="button" class="upd-btn primary" id="annRefreshBtn">Actualiser</button>
+      </div>
+    </div>
+  </section>
+  <section id="helpTutorialSection">
+    <h2>Aide / Tutoriel</h2>
+    <div class="row">
+      <div class="txt">
+        <div class="lbl">Visite guidée de l'agenda</div>
+        <div class="hint">Ouvre l'agenda et montre chaque bouton pas à pas avec un curseur animé et un test par clic.</div>
+      </div>
+      <div class="foot-right">
+        <button type="button" class="upd-btn primary" id="startTutorialBtn">Démarrer le tutoriel</button>
+      </div>
+    </div>
+    <div class="row" style="display:block">
+      <div class="txt" style="margin-bottom:8px">
+        <div class="lbl">Rechercher dans l'aide</div>
+        <div class="hint">Décris ton problème ou ta question : recherche directe dans la page d'aide (GitHub / documentation).</div>
+      </div>
+      <div class="help-search-bar">
+        <input type="search" id="helpSearchInput" placeholder="Ex : synchroniser, notes Moodle, téléphone, bug…" aria-label="Rechercher dans l'aide">
+        <button type="button" class="upd-btn primary" id="helpSearchBtn">Rechercher</button>
+      </div>
+      <div class="hint" id="helpSearchStatus" role="status" aria-live="polite" style="margin-top:6px"></div>
+      <div id="helpSearchResults" class="help-results"></div>
+    </div>
+  </section>
+  <section id="barre">
+    <h2>Ma page principale : boutons et menu</h2>
+    <div class="row">
+      <div class="txt">
+        <div class="lbl">Raccourcis clavier</div>
+        <div class="hint">Associe une combinaison de 2 à 5 touches à chaque bouton de l'agenda (quand l'agenda est au premier plan).</div>
+      </div>
+      <div class="foot-right">
+        <a class="upd-btn primary" id="openShortcutsLink" href="raccourcis.html" style="display:inline-flex;align-items:center;text-decoration:none">⌨️ Configurer les raccourcis</a>
+      </div>
+    </div>
+    <div class="row" style="display:block"><div id="toolbarEditor"></div></div>
+  </section>
+  <div id="sections"></div>
+  <section>
+    <h2>Mises à jour</h2>
+    <div class="row">
+      <div class="txt"><div class="lbl">Version</div><div class="hint" id="updState">Installée : <span id="verCur">—</span> · Dernière : <span id="verLat">—</span></div><div class="hint err" id="updErr"></div><div class="hint" id="updNote" role="status" aria-live="polite"></div></div>
+      <div class="foot-right">
+        <button type="button" class="upd-btn primary" id="checkUpdBtn">Vérifier les mises à jour</button>
+      </div>
+    </div>
+  </section>
+  <section id="diagSection">
+    <h2>Diagnostic</h2>
+    <div class="row">
+      <div class="txt"><div class="lbl">Journal de diagnostic</div><div class="hint" id="diagState">Aucun événement.</div><div class="hint">Synchros réussies ou échouées et pages d'Odin non reconnues, avec l'heure et un code. Jamais de cours, de note ni d'identifiant. Reste sur cet appareil ; copie-le pour signaler un bug. La copie ajoute la version, le navigateur et le dernier essai du pilote de mise à jour, sans chemin de dossier ni nom d'utilisateur.</div></div>
+      <div class="foot-right">
+        <button type="button" class="upd-btn" id="diagCopyBtn">Copier le diagnostic</button>
+        <button type="button" class="upd-btn" id="diagClearBtn">Vider</button>
+      </div>
+    </div>
+  </section>
+  <section id="comptesSection">
+    <h2>Comptes</h2>
+    <div class="row">
+      <div class="txt"><div class="lbl">Plusieurs comptes sur cet appareil</div><div class="hint">Le premier compte est le principal : il utilise ta session du navigateur (emploi du temps, notes, absences, Moodle). Les autres comptes se connectent dans une fenêtre privée, fermée juste après : ta session principale n'est jamais touchée, et seul l'emploi du temps est lu. Il faut autoriser l'extension en navigation privée. Identifiants et cookies ne sont jamais conservés.</div></div>
+    </div>
+    <ul id="profileList" class="profile-list" aria-label="Comptes"></ul>
+    <div class="row">
+      <div class="txt"><div class="hint">Déconnecte ton compte UCA de cet appareil : tu choisis de garder ou de supprimer tes données.</div></div>
+      <div class="foot-right"><button type="button" class="upd-btn danger" id="profileLogoutBtn">Déconnexion</button></div>
+    </div>
+    <div class="row">
+      <div class="txt"><label class="lbl" for="profileNewName">Ajouter un compte</label><div class="hint" id="profileMsg" role="status" aria-live="polite">Donne-lui un nom (par exemple : Moi, Camille).</div></div>
+      <div class="foot-right">
+        <input type="text" id="profileNewName" maxlength="40" placeholder="Nom du compte" autocomplete="off">
+        <button type="button" class="upd-btn primary" id="profileAddBtn">Ajouter et se connecter</button>
+      </div>
+    </div>
+  </section>
+  <section id="compteSection">
+    <h2>Compte</h2>
+    <div class="row">
+      <div class="txt"><div class="lbl">Déconnecter mon compte UCA</div><div class="hint">Ferme ta connexion à l'UCA (ENT, Odin, Moodle). Tu choisis ensuite de garder ou de supprimer tes données, et de redemander ou non la double authentification (A2F) à la prochaine connexion.</div></div>
+      <div class="foot-right">
+        <button type="button" class="upd-btn primary" id="logoutBtn">Se déconnecter…</button>
+      </div>
+    </div>
+  </section>
+  <section>
+    <h2>Données</h2>
+    <div class="row">
+      <div class="txt"><div class="lbl">Réinitialiser l'agenda</div><div class="hint">Supprime les cours, notes, absences et notes personnelles synchronisés sur cet appareil. Tes réglages et ton design sont gardés. Annulable pendant 10 minutes.</div></div>
+      <div class="foot-right">
+        <button type="button" class="upd-btn danger" id="wipeBtn">Réinitialiser l'agenda</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="txt"><div class="lbl">Supprimer mes données et remettre l'extension à blanc</div><div class="hint">Efface tout ce que l'extension a gardé sur cet appareil : cours, notes, absences, devoirs, réglages, design choisi, code de partage, journaux. L'extension repart comme neuve et te redemande ton design. Ton compte ENT/Odin n'est pas touché. Pas d'annulation possible.</div></div>
+      <div class="foot-right">
+        <button type="button" class="upd-btn danger" id="fullWipeBtn">Tout supprimer et remettre à blanc</button>
+      </div>
+    </div>
+  </section>
+  <div class="foot">
+    <button type="button" id="resetBtn">Rétablir les valeurs par défaut</button>
+    <div class="foot-right">
+      <a id="downloadAppBtn" href="https://kiricoucou.github.io/uca-extension/install.html" target="_blank" rel="noopener">Télécharger l'app</a>
+      <button type="button" class="primary" id="agendaBtn">Ouvrir l'agenda</button>
+    </div>
+  </div>
+</main>
+<div class="saved" id="saved" role="status">Enregistré</div>
+<script src="core/updategate.js"></script>
+<script src="core/annonces.js"></script>
+<script src="core/selfupdate.js"></script>
+<script src="core/env.js"></script>
+<script src="core/settings.js"></script>
+<script src="core/status.js"></script>
+<script src="core/transfer.js"></script>
+<script src="core/toolbar.js"></script>
+<script src="core/sessions.js"></script>
+<script src="core/logout.js"></script>
+<script src="core/telemetry.js"></script>
+<script src="core/settings-nav.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

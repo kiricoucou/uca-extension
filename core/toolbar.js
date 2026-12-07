@@ -11,6 +11,7 @@
 
 const KEY = "uca_toolbar";
 const DRAFT = "uca_toolbar_draft";   // changements pas encore enregistrés
+const SHORTCUTS_KEY = "uca_shortcuts";
 const MOBILE = "(max-width: 820px)";   // en dessous, le menu du téléphone existant prend le relais
 
 /* Actions connues. sel = élément à placer ou masquer, btn = ce qu'on clique ; url = simple lien (jamais lié à la barre). */
@@ -128,13 +129,14 @@ function sanitize(cfg) {
     label: cleanText(x && x.label, 40), icon: cleanText(x && x.icon, 6) || "⭐", desc: cleanText(x && x.desc, 160), url: safeUrl(x && x.url),
   })).filter((x) => x.label && x.url && linkCheck(x.url).level !== "block");
   const order = (Array.isArray(c.order) ? c.order : []).filter((k) => typeof k === "string" && /^[a-z0-9-]{1,40}$/.test(k)).slice(0, 80);
+  const seps = [...new Set((Array.isArray(c.seps) ? c.seps : []).filter((k) => typeof k === "string" && /^[a-z0-9-]{1,40}$/.test(k)))].slice(0, 20);
   return {
     burger: !!c.burger,
     icons: c.icons !== false,   // afficher les icônes (« stickers ») des boutons
     iconStyle: c.iconStyle === "emoji" ? "emoji" : "design",   // dessins SVG du design, ou emojis
     rows_places: places(c.rows_places, ["bar", "off"]),
     burger_places: places(c.burger_places, ["bar", "menu", "off"]),
-    items, custom, order,
+    items, custom, order, seps,
     firstRow: Math.max(0, Math.min(12, parseInt(c.firstRow, 10) || 2)),
   };
 }
@@ -178,6 +180,7 @@ const CSS = `
 .tb-menu .tb-foot{border-top:1px solid var(--border,#ddd);padding:8px 12px;display:flex;justify-content:space-between;gap:8px;}
 .tb-menu .tb-foot button{border:none;background:none;color:var(--accent,#0b57d0);font:inherit;font-weight:600;cursor:pointer;padding:6px 4px;}
 .tb-custom{display:inline-flex;align-items:center;gap:6px;}
+.tb-sep{display:inline-block;width:2px;height:22px;background:var(--border,rgba(127,127,127,.45));border-radius:2px;margin:0 4px;flex:none;align-self:center;}
 .tb-menu li.tb-edit-row{display:flex;align-items:center;gap:4px;}
 #tbMenu li.tb-edit-row > button:first-child{flex:1 1 auto;width:auto!important;min-width:0;cursor:grab;touch-action:none;user-select:none;}
 #tbMenu li.tb-edit-row > button.tb-mv{flex:none;display:flex!important;justify-content:center!important;width:30px!important;min-height:30px!important;height:30px!important;padding:0!important;border:1px solid var(--border,#ccc)!important;border-radius:8px!important;}
@@ -375,9 +378,15 @@ function apply() {
   const cfg = cfgNow, list = allActions(cfg), burger = cfg.burger && desktop();
   const menuItems = [];
   let n = 10;
-  const custom = (cfg.order || []).length > 0 || cfg.firstRow !== 2;   // réglage par défaut : on ne touche pas à l'ordre d'origine du design
+  const custom = (cfg.order || []).length > 0 || cfg.firstRow !== 2 || (cfg.seps || []).length > 0;   // réglage par défaut : on ne touche pas à l'ordre d'origine du design
   const known = new Set();
-  hdr.querySelectorAll(".tb-custom").forEach((e) => e.remove());
+  hdr.querySelectorAll(".tb-custom, .tb-sep").forEach((e) => e.remove());
+  const addSep = (afterEl, id) => {
+    if (!(cfg.seps || []).includes(id) || !afterEl) return;
+    const sep = document.createElement("span"); sep.className = "tb-sep"; sep.dataset.tbSep = id; sep.setAttribute("aria-hidden", "true");
+    if (afterEl.style.order) sep.style.order = String(Number(afterEl.style.order) + 1);
+    afterEl.after(sep);
+  };
   list.forEach((a) => {
     const o = (cfg.items || {})[a.id] || {};
     a.iconSet = !!o.icon; a.labelSet = !!o.label; a.renamed = !!o.label;
@@ -396,8 +405,9 @@ function apply() {
       else {
         const own = el.matches("button, a") ? el : el.querySelector("button, a");
         if (cfg.iconStyle === "emoji" && cfg.icons && own && !EMOJI_SKIP.includes(a.id) && !emojiOnly(own)) a.iconSet = true;
-        if (custom && (!a.fixed || a.id === "sync")) el.style.order = String(n += 2); else el.style.order = "";
+        if (custom && (!a.fixed || a.id === "sync")) el.style.order = String(n += 4); else el.style.order = "";
         setLabel(el, a);
+        addSep(el, a.id);
       }
       if (place === "menu" && burger) menuItems.push(a);
       return;
@@ -407,17 +417,19 @@ function apply() {
     else if (place === "bar" && a.run) {
       const b = document.createElement("button"); b.type = "button"; b.className = "tb-custom"; b.title = a.desc || a.label; b.dataset.tbId = a.id;
       const i = document.createElement("span"); i.className = "tb-ico"; i.textContent = a.icon; i.setAttribute("aria-hidden", "true"); i.style.marginRight = "6px";
-      const t = document.createElement("span"); t.textContent = a.label; b.append(i, t); b.style.order = String(n += 2);
+      const t = document.createElement("span"); t.textContent = a.label; b.append(i, t); b.style.order = String(n += 4);
       i.hidden = cfg.icons === false;
       b.addEventListener("click", () => setTimeout(a.run, 0));
       hdr.appendChild(b);
+      addSep(b, a.id);
     }
     else if (place === "bar") {
       const link = document.createElement("a"); link.className = "hdr-link tb-custom"; link.target = "_blank"; link.rel = "noopener noreferrer";
       link.href = a.custom || a.ext ? a.url : (window.UCA_APP ? chrome.runtime.getURL(a.url) : SITE_ROOT + a.url); link.title = a.desc || a.label;
       const i = document.createElement("span"); i.textContent = a.icon; i.setAttribute("aria-hidden", "true");
-      const t = document.createElement("span"); t.textContent = a.label; link.append(i, t); link.style.order = String(n += 2); link.dataset.tbId = a.id;
+      const t = document.createElement("span"); t.textContent = a.label; link.append(i, t); link.style.order = String(n += 4); link.dataset.tbId = a.id;
       hdr.appendChild(link);
+      addSep(link, a.id);
     }
   });
   // saut de ligne : style deux lignes = après les `firstRow` premiers boutons ; menu burger = une seule ligne
@@ -428,7 +440,7 @@ function apply() {
       br.classList.remove("tb-gone"); br.style.order = "";
       if (custom) {   // après le `firstRow`-ième bouton VISIBLE (un bouton caché par la page ne compte pas) ; « order » n'accepte que des entiers
         const shown = Array.from(hdr.querySelectorAll("[data-tb-id]")).filter((e) => e.style.order && e.offsetWidth > 0).map((e) => Number(e.style.order)).sort((x, y) => x - y);
-        br.style.order = String(cfg.firstRow > 0 && shown.length ? shown[Math.min(cfg.firstRow, shown.length) - 1] + 1 : 11);
+        br.style.order = String(cfg.firstRow > 0 && shown.length ? shown[Math.min(cfg.firstRow, shown.length) - 1] + 2 : 11);
       }
     }
   }
@@ -461,6 +473,7 @@ function scheduleApply() { clearTimeout(applyTimer); applyTimer = setTimeout(app
 /* ================================ Aperçu et édition en direct (agenda ouvert depuis les Paramètres) ================================ */
 /* ?barre=apercu | edition : la barre suit le brouillon (uca_toolbar_draft) ; rien n'est enregistré avant « Enregistrer ». */
 let mode = null, draft = null, panelEl = null, popEl = null, drag = null;
+const liveHistory = [];
 const openSections = {}, scrolls = {};
 
 const LIVE_CSS = `
@@ -501,10 +514,19 @@ function writeUrl() {
   if (mode) q.set("barre", mode); else q.delete("barre");
   const s = q.toString(); history.replaceState(null, "", location.pathname + (s ? "?" + s : "") + location.hash);
 }
-function change(next) {
+function change(next, opts) {
+  if (!(opts && opts.noHist) && draft) {
+    liveHistory.push(JSON.stringify(draft));
+    if (liveHistory.length > 40) liveHistory.shift();
+  }
   draft = sanitize(next); cfgNow = draft; apply();
   chrome.storage.local.set({ [DRAFT]: draft });
   renderPanel();
+}
+function undoLive() {
+  if (!liveHistory.length) return;
+  const prev = JSON.parse(liveHistory.pop());
+  change(prev, { noHist: true });
 }
 function targetOf(e) { const t = e.target && e.target.closest ? e.target.closest("header [data-tb-id]") : null; return t || null; }
 function actionOf(id) { return allActions(cfgNow).find((a) => a.id === id); }
@@ -520,6 +542,10 @@ function openPop(elm) {
   const place = field("Emplacement", el("select"), "tbPopPlace");
   (cfgNow.burger ? [["bar", "Dans la barre"], ["menu", "Dans le menu ☰"], ["off", "Masqué"]] : [["bar", "Dans la barre"], ["off", "Masqué"]]).forEach(([v, t]) => place.appendChild(Object.assign(el("option", "", t), { value: v })));
   place.value = placeOf(cfgNow, a);
+  const sepLab = el("label"); sepLab.style.cssText = "display:flex;align-items:center;gap:8px;margin:2px 0 8px;font-weight:700;";
+  const sepCb = el("input"); sepCb.type = "checkbox"; sepCb.id = "tbPopSep"; sepCb.checked = (cfgNow.seps || []).includes(id); sepCb.style.cssText = "width:auto;min-height:0;margin:0;";
+  sepLab.append(sepCb, document.createTextNode("Séparateur après ce bouton"));
+  popEl.appendChild(sepLab);
   const ok = el("button", "tb-main", "Appliquer"); ok.type = "button"; ok.id = "tbPopOk";
   const no = el("button", "", "Fermer"); no.type = "button"; no.addEventListener("click", closePop);
   const submit = () => {
@@ -529,6 +555,7 @@ function openPop(elm) {
     else next.items[id] = { label: label === (ACTIONS.find((x) => x.id === id) || {}).label ? "" : label, icon: ico };
     const key = next.burger ? "burger_places" : "rows_places";
     if (place.value !== placeOf(cfgNow, a)) next[key] = { ...next[key], [id]: place.value };
+    next.seps = sepCb.checked ? [...new Set((next.seps || []).concat(id))] : (next.seps || []).filter((x) => x !== id);
     closePop(); change(next); renderPanel();
   };
   ok.addEventListener("click", submit);
@@ -682,6 +709,22 @@ function renderPanel() {
     };
     if (cfgNow.burger) picker("tbLiveMenu", "☰ Ranger un bouton dans le menu", here.filter((a) => placeOf(cfgNow, a) === "bar"), "menu");
     picker("tbLiveAdd", "➕ Mettre un bouton dans la barre", here.filter((a) => placeOf(cfgNow, a) !== "bar"), "bar");
+    const barBtns = here.filter((a) => placeOf(cfgNow, a) === "bar");
+    if (barBtns.length) {
+      const sepSel = el("select"); sepSel.id = "tbLiveSep"; sepSel.setAttribute("aria-label", "Ajouter ou retirer un séparateur");
+      sepSel.appendChild(Object.assign(el("option", "", "| Ajouter / retirer un séparateur après…"), { value: "" }));
+      barBtns.forEach((a) => {
+        const has = (cfgNow.seps || []).includes(a.id);
+        sepSel.appendChild(Object.assign(el("option", "", `${has ? "✓ Retirer après : " : "+ Ajouter après : "}${a.label}`), { value: a.id }));
+      });
+      sepSel.addEventListener("change", () => {
+        const id = sepSel.value; if (!id) return;
+        const next = sanitize(cfgNow);
+        next.seps = next.seps.includes(id) ? next.seps.filter((x) => x !== id) : next.seps.concat(id);
+        change(next);
+      });
+      panelEl.appendChild(sepSel);
+    }
   }
   if (mode === "edition" && desktop()) {
     const present = allActions(cfgNow).filter((a) => !a.sel || qs(a.sel) || a.url).filter((a) => !(a.id === "import" && !window.UCA_APP));
@@ -700,10 +743,13 @@ function renderPanel() {
     section("tbLiveBarOrder", "Ordre dans la barre", "dans la barre", present.filter((a) => placeOf(cfgNow, a) === "bar" && a.id !== "today"));
   }
   const acts = el("div", "tb-acts");
-  const button = (id, text, cls, fn) => { const b = el("button", cls, text); b.type = "button"; b.id = id; b.addEventListener("click", fn); acts.appendChild(b); };
+  const button = (id, text, cls, fn) => { const b = el("button", cls, text); b.type = "button"; b.id = id; b.addEventListener("click", fn); acts.appendChild(b); return b; };
+  const undoBtn = button("tbLiveUndo", "↶ Annuler la dernière action", "", undoLive);
+  undoBtn.disabled = !liveHistory.length;
+  button("tbLiveReset", "↺ Remettre d'origine", "", () => change(sanitize({})));
   button("tbLiveMode", mode === "edition" ? "👁 Aperçu" : "✏️ Modifier", "", () => { mode = mode === "edition" ? "apercu" : "edition"; closePop(); writeUrl(); renderPanel(); });
   button("tbLiveBack", "⚙️ Paramètres", "", () => { location.href = chrome.runtime.getURL("settings.html#barre"); });   // le brouillon est gardé
-  button("tbLiveCancel", "↺ Annuler", "", () => chrome.storage.local.remove(DRAFT, () => chrome.storage.local.get(KEY, (d) => { cfgNow = sanitize(d && d[KEY]); apply(); leave("Changements abandonnés"); })));
+  button("tbLiveCancel", "✕ Quitter sans enregistrer", "", () => chrome.storage.local.remove(DRAFT, () => chrome.storage.local.get(KEY, (d) => { cfgNow = sanitize(d && d[KEY]); apply(); leave("Changements abandonnés"); })));
   button("tbLiveSave", "💾 Enregistrer", "tb-main", () => { const done = cfgNow; save(done, () => chrome.storage.local.remove(DRAFT, () => leave("Enregistré ✓"))); });
   panelEl.appendChild(acts);
 }
@@ -714,19 +760,81 @@ function startLive() {
   window.matchMedia(MOBILE).addEventListener("change", renderPanel);
 }
 
+const MOD_KEYS = new Set(["Control", "Shift", "Alt", "Meta", "AltGraph", "OS"]);
+const RESERVED_COMBOS = new Set([
+  "Ctrl+W", "Ctrl+T", "Ctrl+N", "Ctrl+Shift+N", "Ctrl+Shift+T", "Ctrl+Tab", "Ctrl+Shift+Tab",
+  "Ctrl+Q", "Ctrl+R", "Ctrl+Shift+R", "Ctrl+F4", "Ctrl+L", "Ctrl+D", "Ctrl+H", "Ctrl+J",
+  "Ctrl+P", "Ctrl+S", "Ctrl+F", "Ctrl+U", "Ctrl+O", "Ctrl+G",
+  "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4", "Ctrl+5", "Ctrl+6", "Ctrl+7", "Ctrl+8", "Ctrl+9",
+  "Alt+F4", "Alt+ArrowLeft", "Alt+ArrowRight", "Alt+D",
+  "Meta+W", "Meta+T", "Meta+N", "Meta+Q", "Meta+R", "Meta+L",
+]);
+function normKeyName(k) {
+  if (!k) return "";
+  if (k === " ") return "Space";
+  if (k.length === 1) return k.toUpperCase();
+  return k;
+}
+function comboFromEvent(e) {
+  const parts = [];
+  if (e.ctrlKey) parts.push("Ctrl");
+  if (e.altKey) parts.push("Alt");
+  if (e.shiftKey) parts.push("Shift");
+  if (e.metaKey) parts.push("Meta");
+  const k = normKeyName(e.key);
+  if (k && !MOD_KEYS.has(e.key)) parts.push(k);
+  return parts.join("+");
+}
+function isReservedShortcut(combo) {
+  if (!combo) return true;
+  const parts = combo.split("+").filter(Boolean);
+  if (parts.length < 2 || parts.length > 5) return false;
+  return RESERVED_COMBOS.has(combo);
+}
+function sanitizeShortcuts(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  Object.keys(raw).slice(0, 60).forEach((id) => {
+    if (!/^[a-z0-9-]{1,40}$/.test(id)) return;
+    const val = String(raw[id] || "").trim();
+    const parts = val.split("+").filter(Boolean);
+    if (parts.length >= 2 && parts.length <= 5 && !isReservedShortcut(val)) out[id] = val;
+  });
+  return out;
+}
+let shortcutsNow = {};
+
 function init() {
   if (!header() || !(window.chrome && chrome.storage && chrome.storage.local)) return;
   mode = readMode();
-  chrome.storage.local.get([KEY, DRAFT], (d) => {
+  chrome.storage.local.get([KEY, DRAFT, SHORTCUTS_KEY], (d) => {
     if (mode) draft = sanitize((d && d[DRAFT]) || (d && d[KEY]));
     cfgNow = mode ? draft : sanitize(d && d[KEY]); apply();
+    shortcutsNow = sanitizeShortcuts(d && d[SHORTCUTS_KEY]);
     if (mode) startLive();
     // Les boutons Devoirs, Notifications et Compte sont ajoutés après coup par l'agenda : on réapplique quand la barre change.
     observer = new MutationObserver((muts) => { if (muts.some((m) => Array.from(m.addedNodes).some((x) => x.nodeType === 1 && !(x.id === "tbBurger" || x.classList.contains("tb-custom"))))) scheduleApply(); });
     observer.observe(header(), { childList: true });
     window.matchMedia(MOBILE).addEventListener("change", scheduleApply);
   });
-  chrome.storage.onChanged.addListener((c, area) => { if (area === "local" && c[KEY] && !mode) { cfgNow = sanitize(c[KEY].newValue); apply(); } });
+  chrome.storage.onChanged.addListener((c, area) => {
+    if (area !== "local") return;
+    if (c[KEY] && !mode) { cfgNow = sanitize(c[KEY].newValue); apply(); }
+    if (c[SHORTCUTS_KEY]) shortcutsNow = sanitizeShortcuts(c[SHORTCUTS_KEY].newValue);
+  });
+  window.addEventListener("keydown", (e) => {
+    if (mode || document.hidden) return;
+    if (e.target && e.target.closest && e.target.closest("input,textarea,select,[contenteditable='true']")) return;
+    if (document.querySelector("#uxTip, #uxNotebook, #verrouOverlay, .help-modal-back")) return;
+    const combo = comboFromEvent(e);
+    if (!combo || combo.split("+").length < 2) return;
+    const actionId = Object.keys(shortcutsNow).find((id) => shortcutsNow[id] === combo);
+    if (!actionId) return;
+    const action = allActions(cfgNow).find((a) => a.id === actionId);
+    if (!action) return;
+    e.preventDefault(); e.stopPropagation();
+    invoke(action);
+  }, true);
 }
 
 /* ================================ Éditeur (page Réglages) ================================ */
@@ -873,7 +981,7 @@ if (typeof document !== "undefined" && document.getElementById) {   // page Rég
   const startEditor = () => { const box = document.getElementById("toolbarEditor"); if (box && window.chrome && chrome.storage) buildEditor(box); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startEditor); else startEditor();
 }
-root.UCA_TOOLBAR = { KEY, ACTIONS, PRESETS, sanitize, allActions, placeOf, safeUrl, linkCheck, buildEditor, apply: () => { apply(); }, _cfg: () => cfgNow };
+root.UCA_TOOLBAR = { KEY, SHORTCUTS_KEY, ACTIONS, PRESETS, sanitize, sanitizeShortcuts, comboFromEvent, isReservedShortcut, allActions, placeOf, safeUrl, linkCheck, buildEditor, apply: () => { apply(); }, _cfg: () => cfgNow };
 if (typeof document !== "undefined" && document.getElementById && document.getElementById("periodLabel") && document.querySelector("header")) {   // seulement dans l'agenda
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 }

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Raccourcis clavier — Emploi du temps UCA</title>
+<link rel="icon" type="image/png" href="icons/icon32.png">
+<style>
+:root{color-scheme:light;--bg:#f6f7f9;--surface:#ffffff;--border:#dfe1e5;--text:#1f1f1f;--text-dim:#5f6368;--focus:#0b57d0;--on-focus:#ffffff;--ok:#146c2e;--warn:#8a5200;--danger:#b3261e;--font:"Segoe UI",system-ui,-apple-system,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16171a;--surface:#1f2125;--border:#33363c;--text:#ececec;--text-dim:#a2a6ad;--focus:#8ab4f8;--on-focus:#0b1d3a;--ok:#6dd58c;--warn:#f0b44c;--danger:#f2b8b5}}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+main{max-width:780px;margin:32px auto;padding:0 20px 40px}
+.back-btn{display:inline-block;color:var(--focus);text-decoration:none;font-weight:600;margin-bottom:10px}
+.back-btn:hover{text-decoration:underline}
+h1{font-size:24px;margin:0 0 6px}
+.lead{color:var(--text-dim);margin:0 0 20px}
+section{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:16px}
+section h2{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);margin:0 0 12px}
+.sc-bar-preview{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sc-btn-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.sc-btn-chip[aria-pressed="true"]{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus)}
+.sc-kbd{font-family:Consolas,monospace;font-size:11.5px;padding:1px 6px;border-radius:6px;background:var(--surface);border:1px solid var(--border);color:var(--focus)}
+.sc-sep-dot{width:2px;height:20px;background:var(--border);border-radius:2px}
+.sc-capture{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.sc-box{flex:1 1 220px;min-height:42px;display:flex;align-items:center;padding:8px 14px;border-radius:10px;border:2px dashed var(--border);background:var(--bg);font-family:Consolas,monospace;font-weight:700;cursor:pointer}
+.sc-box.listening,.sc-box:focus-visible{border-color:var(--focus);outline:none}
+.sc-msg{margin-top:8px;font-size:13px;font-weight:600}
+.sc-msg.err{color:var(--danger)}.sc-msg.warn{color:var(--warn)}.sc-msg.ok{color:var(--ok)}
+.btn{font:inherit;font-weight:600;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:18px;height:36px;padding:0 16px;cursor:pointer}
+.btn.primary{background:var(--focus);color:var(--on-focus);border-color:transparent}
+.sc-table{width:100%;border-collapse:collapse;margin-top:8px}
+.sc-table th,.sc-table td{text-align:left;padding:8px 6px;border-top:1px solid var(--border)}
+.sc-table tr:first-child th{border-top:none;color:var(--text-dim);font-size:12px;text-transform:uppercase}
+</style>
+</head>
+<body>
+<main>
+  <a class="back-btn" href="settings.html#barre">← Retour aux paramètres</a>
+  <h1>Raccourcis clavier de l'agenda</h1>
+  <p class="lead">Clique sur un bouton de la barre ci-dessous puis appuie sur une combinaison de <strong>2 à 5 touches</strong> (ex. <code>Ctrl+Alt+N</code>). Les raccourcis fonctionnent quand l'agenda est au premier plan.</p>
+  <section>
+    <h2>Aperçu de ta barre</h2>
+    <div id="scPreview" class="sc-bar-preview" role="group" aria-label="Aperçu de la barre"></div>
+  </section>
+  <section>
+    <h2>Définir un raccourci</h2>
+    <div id="scSelectedInfo">Clique sur un bouton dans l'aperçu ci-dessus pour lui attribuer un raccourci.</div>
+    <div class="sc-capture" id="scCaptureRow" hidden>
+      <div id="scCaptureBox" class="sc-box" tabindex="0" role="textbox" aria-label="Appuie sur 2 à 5 touches pour enregistrer le raccourci">Clique ici puis appuie sur 2 à 5 touches…</div>
+      <button type="button" class="btn primary" id="scSaveBtn" disabled>Enregistrer</button>
+      <button type="button" class="btn" id="scClearBtn">Retirer</button>
+    </div>
+    <div id="scMsg" class="sc-msg" role="status" aria-live="polite"></div>
+  </section>
+  <section>
+    <h2>Raccourcis enregistrés</h2>
+    <table class="sc-table"><thead><tr><th>Bouton</th><th>Raccourci</th><th></th></tr></thead><tbody id="scList"></tbody></table>
+    <div style="margin-top:12px"><button type="button" class="btn" id="scResetAllBtn">Tout supprimer</button></div>
+  </section>
+</main>
+<script src="core/env.js"></script>
+<script src="core/toolbar.js"></script>
+<script src="raccourcis.js"></script>
+</body>
+</html>

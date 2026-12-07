@@ -1,0 +1,2 @@
+#!/bin/sh
+python3 -I -X utf8 tests/precommit.py 2>/dev/null || python -I -X utf8 tests/precommit.py

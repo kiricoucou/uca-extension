@@ -17,7 +17,8 @@ OPTIONAL = {"notesAvg", "moreBtn", "morePanel", "moreWrap", "updateOverlay", "up
             "tasksBtn", "tasksPanel", "tasksWrap",
             "bellBtn", "bellPanel", "bellWrap", "appSendBtn", "codeChip", "updNowBtn",
             "moodleAgo", "moodleDoneToggle", "moodleSide", "moodleTrashBtn", "chartOverlay", "chartZoomBtn", "compBack",
-            "importLinkOverlay", "tasksBackBtn", "sessionSwitcherBtn", "sessionSwitcherPanel", "sessionSwitcherWrap", "sessionSwitcherLabel"}  # créés par le core (setupTasksUI, setupBellUI, bloc Notes Moodle)
+            "importLinkOverlay", "tasksBackBtn", "sessionSwitcherBtn", "sessionSwitcherPanel", "sessionSwitcherWrap", "sessionSwitcherLabel",
+            "openRoomBigBtn", "roomBigOverlay", "uxNotebook", "verrouOverlay"}  # créés par le core (setupTasksUI, setupBellUI, bloc Notes Moodle, cahier, verrou)
 VIEW_IDS = {"dayView", "threeDayView", "fiveDayView", "sixDayView", "weekView", "monthView"}
 
 
@@ -26,7 +27,11 @@ def ids_used(js_file):
 
 
 def main():
-    pages = {"agenda.html": ids_used("core/agenda.js") - OPTIONAL - VIEW_IDS,
+    agenda_ids = set()
+    for mod in ("core/agenda.js", "core/agenda-absences.js", "core/agenda-notes.js", "core/agenda-panels.js", "core/agenda-mobile.js"):
+        if (ROOT / mod).exists():
+            agenda_ids |= ids_used(mod)
+    pages = {"agenda.html": agenda_ids - OPTIONAL - VIEW_IDS,
              "popup.html": ids_used("core/popup.js") - OPTIONAL}
     failures = 0
     for d in designs():

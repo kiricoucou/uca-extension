@@ -16,7 +16,7 @@ TESTS = Path(__file__).resolve().parent
 ROOT = TESTS.parent
 LOGS = Path(tempfile.gettempdir()) / "uca-tests"
 # Pas des séries de vérification : outils partagés, générateurs, ou séries qui demandent un matériel / une construction à part.
-HORS = {"tout", "ci", "harness", "fixtures", "native_windows", "native_installers", "moodle_selenium"}
+HORS = {"tout", "ci", "harness", "fixtures", "precommit", "native_windows", "native_installers", "moodle_selenium"}
 
 
 def series():

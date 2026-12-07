@@ -934,7 +934,7 @@ if ($("verrouEnableCb") && window.UCA_VERROU) {
 
   $("verrouSaveCodeBtn").addEventListener("click", async () => {
     const code = $("verrouNewCode").value;
-    if (!code || code.length < 4) { $("verrouMsg").textContent = "Au moins 4 caractères."; return; }
+    if (!code || code.length < V.MIN_CODE) { $("verrouMsg").textContent = "Au moins " + V.MIN_CODE + " caractères."; return; }
     const { hash, salt } = await V.hashCode(code);
     await saveV(Object.assign({}, vState, { enabled: true, hash, salt }));
     $("verrouNewCode").value = "";

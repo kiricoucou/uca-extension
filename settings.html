@@ -292,11 +292,11 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
     </div>
     <div id="verrouSetupRow" class="row" hidden>
       <div class="txt">
-        <label class="lbl" for="verrouNewCode">Choisir un code (4 caractères minimum)</label>
+        <label class="lbl" for="verrouNewCode">Choisir un code (6 caractères minimum)</label>
         <div class="hint" id="verrouMsg" role="status" aria-live="polite"></div>
       </div>
       <div class="code-ctl">
-        <input type="password" id="verrouNewCode" minlength="4" maxlength="40" placeholder="Code" autocomplete="off" style="text-transform:none;letter-spacing:normal;">
+        <input type="password" id="verrouNewCode" minlength="6" maxlength="40" placeholder="Code" autocomplete="off" style="text-transform:none;letter-spacing:normal;">
         <button type="button" class="upd-btn primary" id="verrouSaveCodeBtn">Activer</button>
       </div>
     </div>

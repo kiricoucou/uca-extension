@@ -578,6 +578,7 @@ async function trySilentResync() {
     await chrome.tabs.remove(tab.id);
     return text;
   } catch (e) {
+    chrome.tabs.onRemoved.removeListener(onRemoved);
     if (tab) { try { await chrome.tabs.remove(tab.id); } catch (_) {} }
     if (closedByUser) { const err = new Error("Synchronisation annulée."); err.cancelled = true; throw err; }
     if (e && e.serviceDown) throw e;
@@ -2092,32 +2093,43 @@ chrome.storage.onChanged.addListener((c, area) => {
   }
 });
 chrome.tabs.onRemoved.addListener((tabId) => { verrouExemptTabs.delete(tabId); verrouUnlockedTabs.delete(tabId); });
-function lockedSiteForUrl(rawUrl, v) {
-  if (!v || !v.enabled || !rawUrl) return false;
-  let host = "";
-  try { host = new URL(rawUrl).hostname.toLowerCase(); } catch (_) { return false; }
-  if (!host) return false;
-  if (v.locks.ent && (host === "ent.uca.fr" || host === "odin.iut.uca.fr")) return true;
-  if (v.locks.mail && host === "mail.uca.fr") return true;
-  if (v.locks.moodle && /^moodle\d*\.uca\.fr$/.test(host)) return true;
-  return false;
+// Service worker réveillé par la navigation : le cache n'est pas encore lu, on lit le stockage avant de décider
+// (sinon le tout premier site tapé passerait sans contrôle).
+let verrouCacheReady = false;
+chrome.storage.local.get("uca_verrou", () => { verrouCacheReady = true; });
+async function verrouState() {
+  if (verrouCacheReady) return verrouCached;
+  const d = await chrome.storage.local.get("uca_verrou");
+  return typeof UCA_VERROU !== "undefined" ? UCA_VERROU.sanitize(d && d.uca_verrou) : { enabled: false, locks: {} };
 }
-chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
-  if (!verrouCached.enabled || (!verrouCached.locks.ent && !verrouCached.locks.mail && !verrouCached.locks.moodle)) return;
-  if (info.status !== "loading" && info.status !== "complete") return;
+const VERROU_PAGE = "verrou-bloque.html";
+chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
+  if (!info.url && info.status !== "loading" && info.status !== "complete") return;
   if (!tab || tab.incognito || verrouExemptTabs.has(tabId) || verrouUnlockedTabs.has(tabId)) return;
-  if (!lockedSiteForUrl(tab.url, verrouCached)) return;
-  chrome.scripting.executeScript({ target: { tabId }, files: ["core/verrou-site.js"] }).catch(() => {});
+  if (typeof UCA_VERROU === "undefined") return;
+  const v = await verrouState();
+  const url = info.url || tab.url || tab.pendingUrl;
+  if (!UCA_VERROU.lockedSiteHost(url, v)) return;
+  // Le site n'est jamais affiché : l'onglet part vers la page de blocage de l'extension (un panneau posé sur la page
+  // se retirait avec F12). Si la redirection échoue, panneau de secours.
+  chrome.tabs.update(tabId, { url: chrome.runtime.getURL(VERROU_PAGE) + "?u=" + encodeURIComponent(url) })
+    .catch(() => chrome.scripting.executeScript({ target: { tabId }, files: ["core/verrou-site.js"] }).catch(() => {}));
 });
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== "UCA_VERROU_UNLOCK_SITE") return false;
+  if (!sender || sender.id !== chrome.runtime.id || !sender.tab || sender.tab.id == null) return false;
   (async () => {
-    const d = await chrome.storage.local.get("uca_verrou");
-    const st = typeof UCA_VERROU !== "undefined" ? UCA_VERROU.sanitize(d && d.uca_verrou) : null;
-    if (!st || !st.enabled) { sendResponse({ ok: true }); return; }
-    const ok = await UCA_VERROU.verifyCode(msg.code, st);
-    if (ok && sender.tab && sender.tab.id != null) verrouUnlockedTabs.add(sender.tab.id);
-    sendResponse({ ok, error: ok ? "" : "Code incorrect." });
+    if (typeof UCA_VERROU === "undefined") { sendResponse({ ok: false, error: "Verrou indisponible." }); return; }
+    const r = await UCA_VERROU.checkCode(String(msg.code || ""));
+    if (!r.ok) { sendResponse({ ok: false, error: r.error || "Code incorrect.", wait: r.wait || 0 }); return; }
+    const tabId = sender.tab.id;
+    verrouUnlockedTabs.add(tabId);
+    // Retour au site demandé, seulement s'il fait partie des sites verrouillables (jamais une adresse quelconque).
+    const st = await verrouState();
+    const back = String(msg.url || "");
+    const all = Object.assign({}, st, { enabled: true, locks: { ent: true, mail: true, moodle: true } });
+    if (back && UCA_VERROU.lockedSiteHost(back, all)) chrome.tabs.update(tabId, { url: back }).catch(() => {});
+    sendResponse({ ok: true });
   })();
   return true;
 });

@@ -118,6 +118,24 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
 .session-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .tb-help{margin:0 0 12px;color:var(--text-dim);font-size:14px;}
 .tb-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:0 0 12px;}
+.help-search-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.help-search-bar input{flex:1 1 240px;min-width:0;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 12px;}
+.help-search-bar input:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+.help-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:12px;}
+.help-card{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--bg);cursor:pointer;transition:border-color .15s,transform .1s;}
+.help-card:hover,.help-card:focus-within{border-color:var(--focus);transform:translateY(-1px);}
+.help-card-cat{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--focus);}
+.help-card-title{font-weight:700;font-size:14px;color:var(--text);}
+.help-card-desc{font-size:12.5px;color:var(--text-dim);line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+.help-card-foot{margin-top:auto;display:flex;justify-content:flex-end;padding-top:4px;}
+.help-modal-back{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;}
+.help-modal{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;width:min(680px,100%);max-height:88vh;overflow:auto;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.35);}
+.help-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;}
+.help-modal-head h3{margin:4px 0 0;font-size:18px;line-height:1.3;}
+.help-modal-body{font-size:14px;line-height:1.6;}
+.help-modal-body a{color:var(--focus);font-weight:600;}
+.help-modal-body img{max-width:100%;height:auto;border-radius:10px;margin:8px 0;display:block;}
+.help-modal-body code{background:var(--bg);padding:1px 5px;border-radius:5px;font-size:.92em;}
 .tb-row select,.tb-row input[type=number]{height:38px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;padding:0 10px;max-width:100%;}
 .tb-radio{display:inline-flex;align-items:center;gap:6px;font-weight:600;}
 .tb-list{list-style:none;margin:0 0 14px;padding:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;}
@@ -176,6 +194,30 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
       <div class="foot-right">
         <button type="button" class="upd-btn primary" id="annRefreshBtn">Actualiser</button>
       </div>
+    </div>
+  </section>
+  <section id="helpTutorialSection">
+    <h2>Aide / Tutoriel</h2>
+    <div class="row">
+      <div class="txt">
+        <div class="lbl">Visite guidée de l'agenda</div>
+        <div class="hint">Ouvre l'agenda et montre chaque bouton pas à pas avec un curseur animé et un test par clic.</div>
+      </div>
+      <div class="foot-right">
+        <button type="button" class="upd-btn primary" id="startTutorialBtn">Démarrer le tutoriel</button>
+      </div>
+    </div>
+    <div class="row" style="display:block">
+      <div class="txt" style="margin-bottom:8px">
+        <div class="lbl">Rechercher dans l'aide</div>
+        <div class="hint">Décris ton problème ou ta question : recherche directe dans la page d'aide (GitHub / documentation).</div>
+      </div>
+      <div class="help-search-bar">
+        <input type="search" id="helpSearchInput" placeholder="Ex : synchroniser, notes Moodle, téléphone, bug…" aria-label="Rechercher dans l'aide">
+        <button type="button" class="upd-btn primary" id="helpSearchBtn">Rechercher</button>
+      </div>
+      <div class="hint" id="helpSearchStatus" role="status" aria-live="polite" style="margin-top:6px"></div>
+      <div id="helpSearchResults" class="help-results"></div>
     </div>
   </section>
   <section id="barre">

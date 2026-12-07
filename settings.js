@@ -721,6 +721,176 @@ if ($("annRefreshBtn")) {
   });
 }
 
+/* ============================= Aide / Tutoriel ============================= */
+const HELP_GH_URL = "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/aide.html";
+const HELP_SITE_BASE = "https://kiricoucou.github.io/uca-extension/";
+let helpArticlesCache = null;
+
+function foldHelp(s) {
+  return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+function sanitizeHelpNode(src) {
+  const ALLOWED = new Set(["P", "DIV", "SPAN", "B", "STRONG", "I", "EM", "U", "CODE", "PRE", "UL", "OL", "LI", "BR", "A", "IMG", "H3", "H4"]);
+  const walk = (node) => {
+    if (node.nodeType === 3) return document.createTextNode(node.textContent);
+    if (node.nodeType !== 1) return null;
+    const tag = node.tagName.toUpperCase();
+    if (!ALLOWED.has(tag)) {
+      const frag = document.createDocumentFragment();
+      node.childNodes.forEach((c) => { const k = walk(c); if (k) frag.appendChild(k); });
+      return frag;
+    }
+    const out = document.createElement(tag.toLowerCase());
+    if (tag === "A") {
+      const raw = node.getAttribute("href") || "";
+      let href = raw;
+      if (raw.startsWith("#")) href = HELP_SITE_BASE + "aide.html" + raw;
+      else if (raw && !/^https?:\/\//i.test(raw)) href = new URL(raw, HELP_SITE_BASE).href;
+      if (/^https?:\/\//i.test(href)) { out.href = href; out.target = "_blank"; out.rel = "noopener noreferrer"; }
+    } else if (tag === "IMG") {
+      const raw = node.getAttribute("src") || "";
+      const srcUrl = /^https?:\/\//i.test(raw) ? raw : new URL(raw, HELP_SITE_BASE).href;
+      if (/^https?:\/\//i.test(srcUrl)) { out.src = srcUrl; out.alt = node.getAttribute("alt") || ""; out.loading = "lazy"; }
+    }
+    node.childNodes.forEach((c) => { const k = walk(c); if (k) out.appendChild(k); });
+    return out;
+  };
+  const frag = document.createDocumentFragment();
+  src.childNodes.forEach((c) => { const k = walk(c); if (k) frag.appendChild(k); });
+  return frag;
+}
+async function fetchHelpArticles() {
+  if (helpArticlesCache) return helpArticlesCache;
+  let html = "";
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 3500);
+    const r = await fetch(HELP_GH_URL, { cache: "no-store", signal: ctl.signal });
+    clearTimeout(t);
+    if (r.ok) html = await r.text();
+  } catch (_) { /* repli local */ }
+  if (!html) {
+    const r = await fetch(chrome.runtime.getURL("aide.html"));
+    if (r.ok) html = await r.text();
+  }
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const list = [];
+  doc.querySelectorAll("section[id]").forEach((sec) => {
+    const h2 = sec.querySelector("h2");
+    const cat = h2 ? h2.textContent.trim() : "";
+    sec.querySelectorAll("details.qa").forEach((qa) => {
+      const sum = qa.querySelector("summary");
+      const ans = qa.querySelector(".a");
+      if (!sum || !ans) return;
+      const title = sum.textContent.trim();
+      const text = ans.textContent.replace(/\s+/g, " ").trim();
+      list.push({
+        id: sec.id,
+        category: cat,
+        title,
+        summary: text.length > 150 ? text.slice(0, 147) + "…" : text,
+        searchText: foldHelp(cat + " " + title + " " + text),
+        node: ans.cloneNode(true),
+      });
+    });
+  });
+  helpArticlesCache = list;
+  return list;
+}
+function openHelpArticleModal(art) {
+  const old = document.getElementById("helpModalBack");
+  if (old) old.remove();
+  const back = el("div", "help-modal-back"); back.id = "helpModalBack";
+  const box = el("div", "help-modal"); box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", art.title);
+  const head = el("div", "help-modal-head");
+  const titles = el("div");
+  if (art.category) titles.appendChild(el("div", "help-card-cat", art.category));
+  titles.appendChild(el("h3", "", art.title));
+  const close = el("button", "upd-btn", "✕ Fermer"); close.type = "button";
+  const closeModal = () => { document.removeEventListener("keydown", onKey, true); back.remove(); };
+  const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); closeModal(); } };
+  close.addEventListener("click", closeModal);
+  back.addEventListener("click", (e) => { if (e.target === back) closeModal(); });
+  document.addEventListener("keydown", onKey, true);
+  head.append(titles, close);
+  const body = el("div", "help-modal-body");
+  body.appendChild(sanitizeHelpNode(art.node));
+  const foot = el("div", "help-card-foot"); foot.style.marginTop = "14px";
+  const ext = el("a", "upd-btn", "Ouvrir sur la page d'aide ↗");
+  ext.href = HELP_SITE_BASE + "aide.html#" + encodeURIComponent(art.id);
+  ext.target = "_blank"; ext.rel = "noopener noreferrer";
+  ext.style.cssText = "display:inline-flex;align-items:center;text-decoration:none;";
+  foot.appendChild(ext);
+  box.append(head, body, foot);
+  back.appendChild(box);
+  document.body.appendChild(back);
+  close.focus();
+}
+async function runHelpSearch() {
+  const input = $("helpSearchInput"), status = $("helpSearchStatus"), res = $("helpSearchResults");
+  if (!input || !status || !res) return;
+  const qRaw = input.value.trim();
+  const words = foldHelp(qRaw).split(/\s+/).filter(Boolean);
+  status.textContent = "Recherche dans l'aide…";
+  res.innerHTML = "";
+  try {
+    const articles = await fetchHelpArticles();
+    let matches = articles;
+    if (words.length) {
+      matches = articles.map((a) => {
+        const tf = foldHelp(a.title), cf = foldHelp(a.category);
+        let score = 0;
+        for (const w of words) {
+          if (tf.includes(w)) score += 3;
+          else if (cf.includes(w)) score += 2;
+          else if (a.searchText.includes(w)) score += 1;
+        }
+        return { a, score, all: words.every((w) => a.searchText.includes(w)) };
+      }).filter((x) => x.score > 0).sort((x, y) => (y.all - x.all) || (y.score - x.score)).map((x) => x.a);
+    } else {
+      matches = articles.slice(0, 6);
+    }
+    status.textContent = words.length
+      ? `${matches.length} résultat${matches.length > 1 ? "s" : ""} trouvé${matches.length > 1 ? "s" : ""} pour « ${qRaw} ».`
+      : `${articles.length} articles disponibles — tape un mot-clé pour filtrer (ex. : synchroniser, notes, téléphone).`;
+    if (!matches.length) {
+      res.appendChild(el("div", "hint", "Aucun article ne correspond. Essaie avec d'autres mots-clés (ex. : Odin, Moodle, mot de passe, téléphone)."));
+      return;
+    }
+    matches.slice(0, 12).forEach((art) => {
+      const card = el("div", "help-card"); card.tabIndex = 0; card.setAttribute("role", "button");
+      card.setAttribute("aria-label", `${art.title} — Voir l'article`);
+      if (art.category) card.appendChild(el("div", "help-card-cat", art.category));
+      card.appendChild(el("div", "help-card-title", art.title));
+      card.appendChild(el("div", "help-card-desc", art.summary));
+      const foot = el("div", "help-card-foot");
+      const btn = el("button", "upd-btn primary", "Voir l'article"); btn.type = "button";
+      btn.addEventListener("click", (e) => { e.stopPropagation(); openHelpArticleModal(art); });
+      foot.appendChild(btn);
+      card.appendChild(foot);
+      card.addEventListener("click", () => openHelpArticleModal(art));
+      card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openHelpArticleModal(art); } });
+      res.appendChild(card);
+    });
+  } catch (err) {
+    status.textContent = "Impossible de charger la page d'aide pour le moment.";
+  }
+}
+if ($("helpSearchBtn")) $("helpSearchBtn").addEventListener("click", runHelpSearch);
+if ($("helpSearchInput")) $("helpSearchInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runHelpSearch(); } });
+if ($("startTutorialBtn")) {
+  $("startTutorialBtn").addEventListener("click", () => {
+    Promise.all([
+      fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json()),
+      chrome.storage.local.get("uca_design"),
+      chrome.storage.local.set({ uca_tour_pending: true }),
+    ]).then(([designs, d]) => {
+      const design = designs.find((x) => x.id === d.uca_design);
+      location.href = chrome.runtime.getURL(design ? `${design.folder}/agenda.html?tour=1` : "choose.html?tab=1");
+    });
+  });
+}
+
 fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json()).then((designs) => { DESIGN_OPTIONS = designs.map((d) => [d.id, d.name || d.id]); DESIGNS = designs; }).catch(() => {})
   .then(() => UCA_getSettings()).then((st) => { render(st); renderAnnonces(); });
 })();

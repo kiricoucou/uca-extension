@@ -13,11 +13,11 @@ const NEWS = { id: "1.49-beta", items: [
   "Moodle : temps restant, bouton « Annuler la recherche » et résumé à la fin.",
 ] };
 const STEPS = [
-  { sel: "#syncBtn", title: "Synchroniser", text: "Ce bouton va chercher ton emploi du temps, tes notes et tes absences." },
+  { sel: "#syncBtn", title: "Synchroniser", text: "Ce bouton va chercher ton emploi du temps, tes notes et tes absences.", safeDemo: true },
   { sel: "#viewTabs, .view-tabs, .tabs, #viewSelect", title: "Les vues", text: "Jour, 3 jours, semaine, mois… Les flèches changent de période." },
   { sel: "#notesBtn", title: "Notes", text: "Tes notes, les UE validées et le graphique de ta moyenne." },
   { sel: "#tasksBtn", title: "Devoirs et cahier", text: "Devoirs, examens et ton cahier de cours." },
-  { sel: "#settingsBtn, #designBtn", title: "À ta façon", text: "Thème, rappels, notifications : tout se règle ici." },
+  { sel: "#settingsBtn, #designBtn", title: "À ta façon", text: "Thème, rappels, notifications : tout se règle ici.", safeDemo: true },
 ];
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
@@ -36,8 +36,15 @@ const CSS = `.ux-back{position:fixed;inset:0;z-index:2147483000;background:rgba(
 .ux-box .ux-list button[aria-pressed="true"]{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
 .ux-past{margin-top:8px;border-left:3px solid #c7d0e0;padding-left:8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .ux-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap}
-.ux-spot{position:fixed;z-index:2147483001;border:3px solid #ffb000;border-radius:10px;box-shadow:0 0 0 9999px rgba(8,12,22,.6);pointer-events:none}
-.ux-tip{position:fixed;z-index:2147483002;width:min(320px,calc(100vw - 24px))}`;
+.ux-tour-shield{position:fixed;inset:0;z-index:2147482999;background:transparent}
+.ux-spot{position:fixed;z-index:2147483001;border:3px solid #ffb000;border-radius:12px;box-shadow:0 0 0 5px rgba(255,176,0,.28),0 0 0 9999px rgba(0,0,0,.45);pointer-events:none;transition:left .35s cubic-bezier(.22,1,.36,1),top .35s cubic-bezier(.22,1,.36,1),width .35s cubic-bezier(.22,1,.36,1),height .35s cubic-bezier(.22,1,.36,1)}
+.ux-zoom-target{transform:scale(1.06)!important;transition:transform .25s ease!important;position:relative!important;z-index:2147483001!important}
+.ux-tip{position:fixed;z-index:2147483002;width:min(340px,calc(100vw - 24px))}
+.ux-cursor{position:fixed;z-index:2147483005;width:28px;height:28px;pointer-events:none;transition:left .55s cubic-bezier(.22,1,.36,1),top .55s cubic-bezier(.22,1,.36,1),transform .15s ease;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.ux-cursor.ux-click{transform:scale(.82)}
+.ux-ripple{position:fixed;z-index:2147483004;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:3px solid #ffb000;pointer-events:none;animation:uxRipple .55s ease-out forwards}
+@keyframes uxRipple{0%{transform:scale(.4);opacity:1}100%{transform:scale(2.1);opacity:0}}
+.ux-test-ok{margin-top:6px;font-size:12.5px;font-weight:700;color:#15803d}`;
 function style() { if (!document.getElementById("uxStyle")) { const s = el("style"); s.id = "uxStyle"; s.textContent = CSS; document.head.appendChild(s); } }
 function dialog(id, label) {
   style();
@@ -105,28 +112,97 @@ async function openNotebook(subject) {
 
 /* ============================= Visite guidée ============================= */
 function visible(sel) { return [...document.querySelectorAll(sel)].find((n) => n.offsetParent !== null && n.getBoundingClientRect().width > 0) || null; }
-function startTour() {
+function cursorSvg() {
+  const wrap = el("div", "ux-cursor"); wrap.id = "uxCursor"; wrap.setAttribute("aria-hidden", "true");
+  wrap.innerHTML = `<svg viewBox="0 0 28 28" width="28" height="28" fill="none"><path d="M5 3l17 9.5-7.4 2.2-3.4 7.3z" fill="#111" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
+  return wrap;
+}
+function spawnRipple(x, y) {
+  const rp = el("div", "ux-ripple");
+  rp.style.left = x + "px"; rp.style.top = y + "px";
+  document.body.appendChild(rp);
+  setTimeout(() => rp.remove(), 600);
+}
+function startTour(opts) {
   style();
-  ["uxSpot", "uxTip"].forEach((id) => { const o = document.getElementById(id); if (o) o.remove(); });
+  ["uxShield", "uxSpot", "uxTip", "uxCursor"].forEach((id) => { const o = document.getElementById(id); if (o) o.remove(); });
+  document.querySelectorAll(".ux-zoom-target").forEach((n) => n.classList.remove("ux-zoom-target"));
+  const firstTime = !!(opts && opts.firstTime);
+  const allowSkip = !firstTime || !!(opts && opts.allowEscape);
+  const shield = el("div", "ux-tour-shield"); shield.id = "uxShield";
   const spot = el("div", "ux-spot"); spot.id = "uxSpot";
   const tip = el("div", "ux-box ux-tip"); tip.id = "uxTip"; tip.setAttribute("role", "dialog"); tip.setAttribute("aria-modal", "true"); tip.setAttribute("aria-label", "Visite guidée");
-  document.body.append(spot, tip);
-  let i = 0;
-  const end = () => { document.removeEventListener("keydown", key, true); window.removeEventListener("resize", show); spot.remove(); tip.remove(); chrome.storage.local.set({ [TOUR]: true }); };
-  const key = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(); } };
-  ["click", "pointerdown"].forEach((t) => tip.addEventListener(t, (e) => e.stopPropagation()));
+  const cursor = cursorSvg();
+  cursor.style.left = (innerWidth / 2) + "px"; cursor.style.top = (innerHeight / 2) + "px";
+  document.body.append(shield, spot, tip, cursor);
+  let i = 0, activeTarget = null, clickTimer = null;
+  const clearZoom = () => { if (activeTarget) { activeTarget.classList.remove("ux-zoom-target"); activeTarget = null; } };
+  const end = (completed) => {
+    clearTimeout(clickTimer);
+    clearZoom();
+    document.removeEventListener("keydown", key, true);
+    window.removeEventListener("resize", show);
+    shield.remove(); spot.remove(); tip.remove(); cursor.remove();
+    if (completed || allowSkip) chrome.storage.local.set({ [TOUR]: true });
+  };
+  const key = (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault(); e.stopPropagation();
+      if (allowSkip) end(false);
+    }
+  };
+  ["click", "pointerdown"].forEach((t) => {
+    tip.addEventListener(t, (e) => e.stopPropagation());
+    shield.addEventListener(t, (e) => e.stopPropagation());
+  });
   function show() {
+    clearZoom();
+    clearTimeout(clickTimer);
     const s = STEPS[i], target = visible(s.sel), r = target && target.getBoundingClientRect();
+    if (target) { activeTarget = target; target.classList.add("ux-zoom-target"); }
     tip.innerHTML = "";
-    const next = el("button", "ux-main", i === STEPS.length - 1 ? "Terminer" : "Suivant"), skip = el("button", "", "Passer"), acts = el("div", "ux-actions");
-    next.type = skip.type = "button";
-    next.addEventListener("click", () => { if (++i >= STEPS.length) end(); else show(); });
-    skip.addEventListener("click", end);
-    acts.append(skip, next);
-    tip.append(el("h2", "", s.title), el("div", "", s.text), el("div", "", "Étape " + (i + 1) + " sur " + STEPS.length), acts);
-    // Bouton absent (téléphone : rangé dans le menu) : bulle au centre, sans cadre.
-    spot.style.left = (r ? r.left - 5 : innerWidth / 2) + "px"; spot.style.top = (r ? r.top - 5 : innerHeight / 2) + "px";
-    spot.style.width = (r ? r.width + 10 : 0) + "px"; spot.style.height = (r ? r.height + 10 : 0) + "px"; spot.style.borderWidth = r ? "3px" : "0";
+    const acts = el("div", "ux-actions");
+    if (allowSkip) {
+      const skip = el("button", "", "Ignorer"); skip.type = "button";
+      skip.addEventListener("click", () => end(false));
+      acts.appendChild(skip);
+    }
+    if (i > 0) {
+      const prev = el("button", "", "‹ Précédent"); prev.type = "button";
+      prev.addEventListener("click", () => { i--; show(); });
+      acts.appendChild(prev);
+    }
+    const testStatus = el("div", "ux-test-ok");
+    if (target) {
+      const testBtn = el("button", "", "🖱 Tester le clic"); testBtn.type = "button";
+      testBtn.addEventListener("click", () => {
+        const tr = target.getBoundingClientRect();
+        const cx = tr.left + tr.width * 0.55, cy = tr.top + tr.height * 0.55;
+        cursor.style.left = cx + "px"; cursor.style.top = cy + "px";
+        cursor.classList.add("ux-click");
+        spawnRipple(cx, cy);
+        setTimeout(() => cursor.classList.remove("ux-click"), 180);
+        if (!s.safeDemo) { try { target.click(); } catch (_) { /* rien */ } }
+        testStatus.textContent = "✓ Clic testé sur « " + s.title + " » !";
+      });
+      acts.appendChild(testBtn);
+    }
+    const next = el("button", "ux-main", i === STEPS.length - 1 ? "Terminer ✓" : "Suivant ›");
+    next.type = "button";
+    next.addEventListener("click", () => { if (++i >= STEPS.length) end(true); else show(); });
+    acts.appendChild(next);
+    tip.append(el("h2", "", s.title), el("div", "", s.text), el("div", "", "Étape " + (i + 1) + " sur " + STEPS.length), testStatus, acts);
+    spot.style.left = (r ? r.left - 6 : innerWidth / 2) + "px"; spot.style.top = (r ? r.top - 6 : innerHeight / 2) + "px";
+    spot.style.width = (r ? r.width + 12 : 0) + "px"; spot.style.height = (r ? r.height + 12 : 0) + "px"; spot.style.borderWidth = r ? "3px" : "0";
+    const cx = r ? r.left + r.width * 0.55 : innerWidth / 2, cy = r ? r.top + r.height * 0.55 : innerHeight / 2;
+    requestAnimationFrame(() => {
+      cursor.style.left = cx + "px"; cursor.style.top = cy + "px";
+      clickTimer = setTimeout(() => {
+        cursor.classList.add("ux-click");
+        if (r) spawnRipple(cx, cy);
+        setTimeout(() => cursor.classList.remove("ux-click"), 200);
+      }, 560);
+    });
     const w = tip.offsetWidth, h = tip.offsetHeight;
     tip.style.left = Math.max(12, Math.min(innerWidth - w - 12, r ? r.left + r.width / 2 - w / 2 : (innerWidth - w) / 2)) + "px";
     tip.style.top = Math.max(12, Math.min(innerHeight - h - 12, !r ? (innerHeight - h) / 2 : r.bottom + 14 + h < innerHeight ? r.bottom + 14 : r.top - h - 14)) + "px";
@@ -151,16 +227,49 @@ function showNews() {
   ok.focus();
 }
 
-/* Au premier lancement : visite guidée. Après une mise à jour : « Quoi de neuf ». Jamais par-dessus une autre fenêtre,
-   dans un aperçu, dans la démo, ni dans un navigateur piloté par les tests (sauf s'ils le demandent). */
+/* Au premier lancement (première synchro, hors compte secondaire) : visite guidée obligatoire.
+   Depuis les paramètres (?tour=1) : visite guidée libre (ignorable). Après une mise à jour : « Quoi de neuf ». */
 async function welcome() {
   if (/[?&]apercu=1/.test(location.search) || (root.UCA_APP && (root.UCA_APP.demo || root.UCA_APP.simulation))) return;
-  const d = await chrome.storage.local.get([TOUR, NEWS_SEEN, "uca_last_sync", "uca_intro_test"]);
-  if (navigator.webdriver && !d.uca_intro_test) return;
+  const d = await chrome.storage.local.get([TOUR, NEWS_SEEN, "uca_last_sync", "uca_intro_test", "uca_tour_pending", "uca_profiles"]);
+  if (navigator.webdriver && !d.uca_intro_test && !d.uca_tour_pending && !/[?&]tour=1/.test(location.search)) return;
   if (document.querySelector(".modal-overlay.open, #uxNews, #uxTip")) return;
-  if (d[NEWS_SEEN] === NEWS.id) return;
-  if (!d[TOUR] && !d.uca_last_sync) { chrome.storage.local.set({ [NEWS_SEEN]: NEWS.id }); startTour(); }
-  else showNews();
+  const fromSettings = d.uca_tour_pending || /[?&]tour=1/.test(location.search);
+  if (fromSettings) {
+    if (d.uca_tour_pending) chrome.storage.local.remove("uca_tour_pending");
+    if (/[?&]tour=1/.test(location.search) && history.replaceState) {
+      const u = new URL(location.href); u.searchParams.delete("tour");
+      history.replaceState(null, "", u.pathname + u.search + u.hash);
+    }
+    startTour({ firstTime: false });
+    return;
+  }
+  const hasSecondaryProfile = Array.isArray(d.uca_profiles) && d.uca_profiles.length > 1;
+  if (hasSecondaryProfile && !d[TOUR]) chrome.storage.local.set({ [TOUR]: true });
+  if (d.uca_intro_test) {
+    if (d[NEWS_SEEN] === NEWS.id) return;
+    if (!d[TOUR] && !d.uca_last_sync) { chrome.storage.local.set({ [NEWS_SEEN]: NEWS.id }); startTour({ firstTime: true, allowEscape: true }); }
+    else showNews();
+    return;
+  }
+  if (!d[TOUR] && d.uca_last_sync && !hasSecondaryProfile && !d[NEWS_SEEN]) {
+    chrome.storage.local.set({ [NEWS_SEEN]: NEWS.id });
+    startTour({ firstTime: true });
+    return;
+  }
+  if (d[NEWS_SEEN] !== NEWS.id) showNews();
+}
+if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.onChanged) {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local" || !changes.uca_last_sync || changes.uca_last_sync.oldValue || !changes.uca_last_sync.newValue) return;
+    chrome.storage.local.get([TOUR, "uca_profiles", "uca_intro_test"], (d) => {
+      if (navigator.webdriver && !d.uca_intro_test) return;
+      if (d[TOUR] || (Array.isArray(d.uca_profiles) && d.uca_profiles.length > 1)) return;
+      if (document.getElementById("uxTip")) return;
+      chrome.storage.local.set({ [NEWS_SEEN]: NEWS.id });
+      startTour({ firstTime: true });
+    });
+  });
 }
 if (typeof document !== "undefined" && document.getElementById("detailOverlay")) setTimeout(() => welcome().catch(() => {}), 1200);
 

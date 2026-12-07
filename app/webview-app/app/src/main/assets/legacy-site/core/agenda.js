@@ -479,7 +479,6 @@ function renderTimeGrid(containerId, days) {
       }
       card.addEventListener("click", (e) => { e.stopPropagation(); openDetail(ev); });
       col.appendChild(card);
-      addCourseProgress(card, ev);
     });
     if (sameDay(d, today)) {
       const now = new Date(); const nowH = now.getHours() + now.getMinutes() / 60;
@@ -881,15 +880,15 @@ function renderNextInfo() {
   gap.style.cssText = "margin-left:14px;font-weight:600;";
   info.appendChild(gap);
 }
-/* Barre de progression en bas du cours en cours (grille, liste, téléphone), rafraîchie avec le prochain cours. */
+/* Barre de progression sous le cours en cours, en liste et sur téléphone (la grille a déjà sa ligne « maintenant »). */
 function addCourseProgress(card, ev) {
   const at = (h, m) => new Date(ev.year, ev.month, ev.day, h, m).getTime(), start = at(ev.startH, ev.startM), end = at(ev.endH, ev.endM), now = Date.now();
   if (ev.cancelled || !(now >= start && now < end)) return;
   if (getComputedStyle(card).position === "static" && !card.style.position) card.style.position = "relative";
   const bar = document.createElement("div"); bar.className = "course-progress"; bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", "Avancement du cours");
   bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", "100"); bar.dataset.start = start; bar.dataset.end = end;
-  bar.style.cssText = "position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(0,0,0,.45);border-top:1px solid rgba(255,255,255,.7);pointer-events:none;";
-  const fill = document.createElement("div"); fill.style.cssText = "height:100%;background:#fff;"; bar.appendChild(fill); card.appendChild(bar);
+  bar.style.cssText = "position:absolute;left:12px;right:12px;bottom:4px;height:4px;border-radius:4px;overflow:hidden;background:rgba(127,127,127,.3);pointer-events:none;";
+  const fill = document.createElement("div"); fill.style.cssText = "height:100%;border-radius:4px;background:var(--accent,#1d4ed8);"; bar.appendChild(fill); card.appendChild(bar);
   paintCourseProgress(bar);
 }
 function paintCourseProgress(one) {
@@ -1046,7 +1045,7 @@ function renderDeclarations() {
 function renderJustify() {
   const panel = $("absencesPanel"); if (!panel || typeof UCA_ABSTRACK === "undefined") return;
   let box = panel.querySelector(".ap-justif");
-  if (!box) { box = document.createElement("div"); box.className = "ap-justif"; box.style.cssText = "margin-top:12px;text-align:left;font-size:12.5px;"; panel.insertBefore(box, panel.querySelector(".ap-link")); }
+  if (!box) { box = document.createElement("div"); box.className = "ap-justif"; box.style.cssText = "margin-top:12px;padding:0 16px;text-align:left;font-size:12.5px;"; panel.insertBefore(box, panel.querySelector(".ap-link")); }
   box.innerHTML = "";
   if (!absences) return;
   const label = document.createElement("label"); label.textContent = "Délai de ta formation pour justifier : ";
@@ -1069,7 +1068,7 @@ function renderJustify() {
 
 /* Historique des absences (suivi à chaque synchro, core/absence-track.js) : changements entre deux synchros, ou totaux par
    semaine, mois et année scolaire. Hausse en orange, baisse en vert, inchangé en gris. */
-const AH_CSS = `.ap-hist{margin-top:12px;border-top:1px solid var(--border,#ccc);padding-top:10px;text-align:left}
+const AH_CSS = `.ap-hist{margin-top:12px;border-top:1px solid var(--border,#ccc);padding:10px 16px 0;text-align:left}
 .ah-head{font-weight:700;font-size:13px;margin:0 0 6px}
 .ah-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 8px}
 .ah-tab{font:inherit;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--border,#ccc);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}
@@ -1602,7 +1601,20 @@ function setScale(key, value) {
 @media (prefers-reduced-motion:reduce){.sc-arrow{animation:none}}
 .note-val.sc-note-ask,.notes-table td.note.note-val.sc-note-ask,.np-mat .sc-note-ask{color:var(--sc-ask,#a78bfa)!important;font-weight:800}
 .note-val.sc-note-done,.notes-table td.note.note-val.sc-note-done,.np-mat .sc-note-done{color:var(--sc-done,#ff4fd8)!important;font-weight:800}
+.notes-avg{transition:background-color .15s ease}
+.notes-avg:hover,.notes-avg:focus-visible{background:color-mix(in srgb,var(--accent,#18b7b0) 10%,transparent);outline:none}
 .notes-avg .na-lbl,.notes-avg .na-val{white-space:nowrap}
+.notes-avg .na-arrow{display:inline-block;margin-left:4px;font-size:1.05em}
+.np-ue-dropdown{padding:8px 0 12px;border-bottom:1px solid var(--border,rgba(128,128,128,.28));margin-bottom:4px}
+.np-ue-dropdown .np-ue-hint{padding:2px 16px 6px;font-size:.82em;opacity:.85}
+.np-ue-dropdown .np-ue-sub{padding:4px 16px 2px;font-size:.88em;font-weight:800}
+.np-ue-dropdown .np-ue-list{list-style:none;margin:6px 0 0;padding:0 16px;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.np-ue-dropdown .np-ue-link{display:flex;gap:8px;align-items:center;min-height:32px;border-radius:8px;padding:2px 6px}
+.np-ue-dropdown .np-ue-link:hover{background:color-mix(in srgb,var(--accent,#18b7b0) 10%,transparent)}
+.np-bar-actions{display:inline-flex;align-items:center;gap:6px;flex:none;margin-left:auto}
+.np-bar-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:26px;padding:0 8px;border-radius:7px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer;flex:none;opacity:.82;transition:opacity .15s,background-color .15s}
+.np-bar-btn:hover,.np-bar-btn:focus-visible{opacity:1;background:color-mix(in srgb,var(--accent,#18b7b0) 14%,transparent);outline:none}
+.np-bar-close{width:26px;padding:0;font-size:14px}
 .ue-count{display:inline-block;white-space:nowrap;font-weight:800;line-height:1.45;padding:0 9px;border-radius:999px;background:#e2e8f0;color:#0f172a;border:1px solid rgba(15,23,42,.14)}.ue-count .ue-ok{color:#166534}.ue-count .ue-ko{color:#e5383b;margin-left:.5em}.ue-count.ue-s-all{background:#bbf7d0;border:2px solid #16a34a}.ue-count.ue-s-eq{background:#fed7aa;border:2px solid #f97316}.ue-count.ue-s-less{background:#fecaca;border:2px solid #dc2626}.ue-count.ue-s-all .ue-ok,.ue-count.ue-s-eq .ue-ok,.ue-count.ue-s-less .ue-ok{color:#14532d}.ue-count.ue-s-all .ue-ko,.ue-count.ue-s-eq .ue-ko,.ue-count.ue-s-less .ue-ko{color:#a30d17}
 .notes-avg-badge:has(.ue-count){background:transparent!important;border:0!important;padding:0!important;margin-left:4px!important}.notes-avg-badge .ue-count,.notes-avg-inline .ue-count{font-size:.92em;padding:0 7px}.notes-avg-badge .ue-ko{margin-left:.3em}`;
   document.head.appendChild(st);
@@ -2447,7 +2459,7 @@ function overviewChart() {
   return wrap;
 }
 /* ---- Compétences (UE) : moyenne de chaque UE, seuil de validation à 10, par semestre et par année ---- */
-let compView = false;
+let compView = false, ueDropdownOpen = false;
 function compBarColor(v) { return v == null ? "currentColor" : v >= 10 ? "#2fd68f" : "#ff8c1a"; }
 function yearChart(yr) {
   const ues = yr.ues, n = ues.length, W = Math.max(300, 44 + n * 70), H = 220, L = 28, T = 30, B = 62;
@@ -2468,8 +2480,9 @@ function yearChart(yr) {
   ues.forEach((u, i) => {
     const cx = L + gw * i + gw / 2, v = u.note;
     if (v != null) {
-      const bar = svgEl("rect", { x: cx - bw / 2, y: y(v), width: bw, height: Math.max(2, y(0) - y(v)), rx: 4, fill: compBarColor(v) });
+      const bar = svgEl("rect", { x: cx - bw / 2, y: y(v), width: bw, height: Math.max(2, y(0) - y(v)), rx: 4, fill: compBarColor(v), class: "np-bar" });
       const tt = svgEl("title", {}); tt.textContent = `${u.label} : ${fmtNote(v)} / 20 — ${v >= 10 ? "validée" : "sous 10"}`; bar.appendChild(tt);
+      bar.addEventListener("click", (e) => { e.stopPropagation(); goToUe(u.label); });
       svg.appendChild(bar);
       svg.appendChild(svgText(cx, y(v) - 5, fmtNote(v), "middle"));
     } else svg.appendChild(svgText(cx, y(0) - 6, "—", "middle"));
@@ -2530,6 +2543,73 @@ function competencesView() {
     wrap.appendChild(sec);
   });
   return wrap;
+}
+/* Graphique déroulant des UE validées (seuil à 10/20), affiché sous la barre « UE validées ». */
+function ueFallbackChart(ues) {
+  const n = ues.length, W = Math.max(300, 44 + n * 70), H = 200, L = 28, T = 30, B = 52;
+  const gw = (W - L - 10) / n, bw = Math.min(30, gw * .55), y = (v) => T + (H - T - B) * (1 - v / 20);
+  const svg = chartSvg(W, H);
+  svg.setAttribute("aria-label", "Moyenne de chaque UE sur 20, seuil de validation à 10");
+  [0, 5, 15, 20].forEach((v) => {
+    svg.appendChild(svgEl("line", { x1: L, x2: W - 6, y1: y(v), y2: y(v), stroke: "currentColor", opacity: ".15" }));
+    svg.appendChild(svgText(L - 4, y(v) + 3, String(v), "end"));
+  });
+  ues.forEach((u, i) => {
+    const cx = L + gw * i + gw / 2, v = u.note;
+    if (v != null) {
+      const bar = svgEl("rect", { x: cx - bw / 2, y: y(v), width: bw, height: Math.max(2, y(0) - y(v)), rx: 4, fill: compBarColor(v), class: "np-bar" });
+      const tt = svgEl("title", {}); tt.textContent = `${u.label} : ${fmtNote(v)} / 20 — ${v >= 10 ? "validée" : "sous 10"}`; bar.appendChild(tt);
+      bar.addEventListener("click", (e) => { e.stopPropagation(); goToUe(u.label); });
+      svg.appendChild(bar);
+      svg.appendChild(svgText(cx, y(v) - 5, fmtNote(v), "middle"));
+    } else svg.appendChild(svgText(cx, y(0) - 6, "—", "middle"));
+    const short = (u.label || "").replace(/\s*[-–—:].*$/, "").trim().slice(0, 10) || `UE ${i + 1}`;
+    const lab = svgText(cx, y(0) + 16, short, "middle");
+    lab.setAttribute("class", "np-lab"); lab.setAttribute("role", "button"); lab.setAttribute("tabindex", "0");
+    lab.addEventListener("click", (e) => { e.stopPropagation(); goToUe(u.label); });
+    lab.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goToUe(u.label); } });
+    svg.appendChild(lab);
+  });
+  svg.appendChild(svgEl("line", { x1: L, x2: W - 6, y1: y(10), y2: y(10), stroke: "#18b7b0", "stroke-width": 2, "stroke-dasharray": "6 4" }));
+  svg.appendChild(svgText(L - 4, y(10) + 3, "10", "end"));
+  const lab = svgText(W - 8, y(10) - 4, "seuil 10", "end"); lab.setAttribute("fill", "#18b7b0"); lab.setAttribute("opacity", "1"); svg.appendChild(lab);
+  return chartScroll(svg);
+}
+function ueValidationChart() {
+  const box = npEl("div", "np-ue-dropdown"); box.id = "ueDropdownBody";
+  box.appendChild(npEl("div", "np-ue-hint", "Seuil de validation : 10 / 20 (trait pointillé). Vert : validée · orange : sous 10."));
+  const { years } = UCA_GRADES.competences(releveNotes);
+  const appendUeRows = (ues, labelFn) => {
+    const ul = npEl("ul", "np-ue-list");
+    ues.forEach((u) => {
+      const li = npEl("li", "");
+      const link = npEl("div", "np-ue-link");
+      const t = npEl("span", "", labelFn(u)); t.style.cssText = "flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+      const v = npEl("b", "", u.note == null ? "—" : `${fmtNote(u.note)} ${u.note >= 10 ? "✓" : "✗"}`);
+      v.style.cssText = `white-space:nowrap;color:${compBarColor(u.note)};`;
+      const arrow = npEl("span", "np-ue-go", "›"); arrow.setAttribute("aria-hidden", "true");
+      arrow.style.cssText = "flex:none;font-size:1.35em;font-weight:800;line-height:1;color:var(--accent);";
+      link.append(t, v, arrow);
+      li.appendChild(ueLink(link, u.label, labelFn(u)));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  };
+  if (years.length) {
+    years.forEach((yr) => {
+      if (years.length > 1 || yr.avg != null) {
+        box.appendChild(npEl("div", "np-ue-sub", `Année ${yr.year} (BUT ${yr.year})${yr.avg != null ? " — moy. " + fmtNote(yr.avg) + " / 20" : ""}`));
+      }
+      box.appendChild(yearChart(yr));
+      appendUeRows(yr.ues, (u) => `${u.short} · ${u.title || u.label}`);
+    });
+  } else {
+    const ues = ((releveNotes && releveNotes.ue) || []).map((u) => ({ label: u.label, note: UCA_GRADES.ueNote(u) }));
+    if (!ues.length) { box.appendChild(npEl("div", "fp-empty", "Aucune UE disponible.")); return box; }
+    box.appendChild(ueFallbackChart(ues));
+    appendUeRows(ues, (u) => u.label);
+  }
+  return box;
 }
 function chartBlock() {
   const box = npEl("div", "np-chart");
@@ -2673,6 +2753,7 @@ function applyNotesGeometry(panel, reset) {
   st.paddingTop = "0px";                       // la barre de titre est collée en haut : le contenu qui défile ne passe jamais au-dessus
   st.maxHeight = Math.max(220, vh - top - 12) + "px";
   if (g && g.w) { st.setProperty("width", clampN(g.w, 340, vw - 16) + "px", "important"); st.setProperty("max-width", "none", "important"); }
+  else { st.removeProperty("width"); st.removeProperty("max-width"); }
   st.height = g && g.h ? clampN(g.h, 200, Math.max(220, vh - top - 12)) + "px" : "";
   const width = panel.offsetWidth;   // pas getBoundingClientRect : une animation d'ouverture (échelle) la fausserait
   const wrapLeft = $("notesWrap") ? $("notesWrap").getBoundingClientRect().left : 16;
@@ -2691,7 +2772,17 @@ function initNotesPanelChrome() {
   for (let i = 0; i < 6; i++) { const dot = npEl("i", ""); dot.style.cssText = "display:block;width:4px;height:4px;border-radius:50%;background:currentColor;"; grip.appendChild(dot); }
   const ttl = npEl("span", "np-bar-title", "Notes"); ttl.style.cssText = "flex:none;font-weight:800;font-size:14px;letter-spacing:.04em;";
   const hint = npEl("span", "np-bar-hint", "Glisse pour déplacer · coin ↘ pour agrandir"); hint.style.cssText = "flex:1 1 auto;min-width:0;text-align:right;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
-  bar.append(grip, ttl, hint);
+  const actions = npEl("span", "np-bar-actions");
+  const resetBtn = npEl("button", "np-bar-btn np-bar-reset", "↺ Position");
+  resetBtn.type = "button"; resetBtn.id = "notesResetPosBtn";
+  resetBtn.title = "Remettre la fenêtre Notes à sa position et taille d'origine";
+  resetBtn.setAttribute("aria-label", "Remettre la fenêtre Notes à sa position d'origine");
+  const closeBtn = npEl("button", "np-bar-btn np-bar-close", "✕");
+  closeBtn.type = "button"; closeBtn.id = "notesCloseBtn";
+  closeBtn.title = "Fermer la fenêtre Notes";
+  closeBtn.setAttribute("aria-label", "Fermer la fenêtre Notes");
+  actions.append(resetBtn, closeBtn);
+  bar.append(grip, ttl, hint, actions);
   panel.insertBefore(bar, panel.firstChild);
   // 14 px d'espace sous la barre (un élément à part : la marge négative du haut absorbait la marge du bas).
   const barGap = npEl("div", "np-bar-gap"); barGap.style.cssText = "height:14px;flex:none;display:none;"; barGap.setAttribute("aria-hidden", "true");
@@ -2703,7 +2794,7 @@ function initNotesPanelChrome() {
     panel.style.left = left + "px"; panel.style.top = top + "px"; panel.style.maxHeight = Math.max(220, window.innerHeight - top - 12) + "px";
   };
   bar.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || !notesManaged(panel)) return;
+    if (e.button !== 0 || !notesManaged(panel) || e.target.closest("button")) return;
     e.preventDefault();
     // Départ = position posée (left/top), pas le rectangle affiché : une animation d'ouverture (échelle, décalage) le fausserait.
     const l0 = parseFloat(panel.style.left) || 0, t0 = parseFloat(panel.style.top) || 0, dx = e.clientX - l0, dy = e.clientY - t0;
@@ -2721,7 +2812,10 @@ function initNotesPanelChrome() {
     if (!d || !notesManaged(panel)) return;
     e.preventDefault(); place((parseFloat(panel.style.left) || 0) + d[0], (parseFloat(panel.style.top) || 0) + d[1]); panel.dataset.userSized = "1"; saveNotesGeomFromPanel(panel); fitMoodleSide();
   });
-  bar.addEventListener("dblclick", () => { try { localStorage.removeItem(NOTES_GEOM_KEY); } catch (e) { /* rien */ } applyNotesGeometry(panel, true); });
+  const resetGeom = () => { try { localStorage.removeItem(NOTES_GEOM_KEY); } catch (e) { /* rien */ } applyNotesGeometry(panel, true); fitNotesPanel(); fitMoodleSide(); };
+  bar.addEventListener("dblclick", (e) => { if (!e.target.closest("button")) resetGeom(); });
+  resetBtn.addEventListener("click", (e) => { e.stopPropagation(); resetGeom(); });
+  closeBtn.addEventListener("click", (e) => { e.stopPropagation(); panel.classList.remove("open"); });
   // Redimensionnement par le coin (resize: both) : appui dans les 22 px du coin bas droit, taille mémorisée au relâchement.
   panel.addEventListener("pointerdown", (e) => {
     const r = panel.getBoundingClientRect();
@@ -3330,14 +3424,18 @@ function renderNotesPanelNow() {
   } else {
     if (ueV.total) {
       const avgBar = document.createElement("div"); avgBar.className = "notes-avg";
-      avgBar.innerHTML = `<span class="na-lbl">UE validées ›</span><span class="na-val">${ueCountHtml(ueV)}</span>`;
+      avgBar.classList.toggle("is-open", ueDropdownOpen);
+      avgBar.innerHTML = `<span class="na-lbl">UE validées <span class="na-arrow" aria-hidden="true">${ueDropdownOpen ? "▾" : "▸"}</span></span><span class="na-val">${ueCountHtml(ueV)}</span>`;
       if (generalAverage() != null) avgBar.dataset.avg = fmtNote(generalAverage()); /* non affichée : sert aux tests */
       avgBar.setAttribute("role", "button"); avgBar.tabIndex = 0; avgBar.style.cursor = "pointer";
-      avgBar.setAttribute("aria-label", `${ueCountLabel(ueV)} : afficher le graphique de toutes les matières`);
-      const openChart = () => { chartScope = "overview"; renderNotesPanel(); const c = $("npContent").querySelector(".np-chart"); if (c) c.scrollIntoView({ block: "start", behavior: "smooth" }); };
-      avgBar.addEventListener("click", openChart);
-      avgBar.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openChart(); } });
+      avgBar.setAttribute("aria-expanded", String(ueDropdownOpen));
+      avgBar.setAttribute("aria-controls", "ueDropdownBody");
+      avgBar.setAttribute("aria-label", `${ueCountLabel(ueV)} : ${ueDropdownOpen ? "masquer" : "afficher"} le graphique des UE validées`);
+      const toggleUeDropdown = () => { ueDropdownOpen = !ueDropdownOpen; renderNotesPanel(); };
+      avgBar.addEventListener("click", toggleUeDropdown);
+      avgBar.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleUeDropdown(); } });
       content.appendChild(avgBar);
+      if (ueDropdownOpen) content.appendChild(inkify(ueValidationChart()));
     }
     const hasComp = UCA_GRADES.competences(releveNotes).years.length > 0;
     if (compView && hasComp) {

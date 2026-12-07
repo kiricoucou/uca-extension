@@ -59,10 +59,10 @@ const CSS = `.ux-back{position:fixed;inset:0;z-index:2147483000;background:rgba(
 .ux-box .ux-list button[aria-pressed="true"]{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
 .ux-past{margin-top:8px;border-left:3px solid #c7d0e0;padding-left:8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .ux-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap}
-.ux-tour-shield{position:fixed;inset:0;z-index:2147482999;background:transparent}
+.ux-tour-shield{position:fixed;inset:0;z-index:2147482999;background:transparent;pointer-events:none}
 .ux-spot{position:fixed;z-index:2147483001;border:3px solid #ffb000;border-radius:12px;box-shadow:0 0 0 5px rgba(255,176,0,.28),0 0 0 9999px rgba(0,0,0,.45);pointer-events:none;transition:left .35s cubic-bezier(.22,1,.36,1),top .35s cubic-bezier(.22,1,.36,1),width .35s cubic-bezier(.22,1,.36,1),height .35s cubic-bezier(.22,1,.36,1)}
 .ux-zoom-target{transform:scale(1.06)!important;transition:transform .25s ease!important;position:relative!important;z-index:2147483001!important}
-.ux-tip{position:fixed;z-index:2147483002;width:min(360px,calc(100vw - 24px))}
+.ux-tip{position:fixed;z-index:2147483002;width:min(400px,calc(100vw - 24px))}
 .ux-prog-wrap{margin-top:10px}
 .ux-prog-meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#4b5563;margin-bottom:4px}
 .ux-prog-bar{height:7px;border-radius:999px;background:#e5e7eb;overflow:hidden}
@@ -300,7 +300,7 @@ function startTour(opts) {
       nav.appendChild(el("span", "ux-nav-l"));
     }
     if (allowSkip) {
-      const skip = el("button", "ux-nav-c", "Ignorer"); skip.type = "button";
+      const skip = el("button", "ux-nav-c", "Quitter le tutoriel"); skip.type = "button";
       skip.addEventListener("click", () => end(false));
       nav.appendChild(skip);
     } else {

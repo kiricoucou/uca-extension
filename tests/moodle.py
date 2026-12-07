@@ -236,9 +236,26 @@ def main():
           u.progress({ done: 2, total: 3, label: 'Réseaux et protocoles de communication' });
           const b = r.querySelector('progress');
           return { bar: [b.value, b.max], count: r.querySelector('.count').textContent, lines: [...r.querySelectorAll('li')].map((l) => l.textContent), img: !!r.querySelector('img') }; }""")
-        check("onglet de lecture : barre de progression à jour", logged["bar"] == [2, 3] and "2 / 3 cours lus (67 %)" == logged["count"], str(logged))
+        check("onglet de lecture : barre de progression à jour", logged["bar"] == [2, 3] and logged["count"].startswith("2 / 3 cours lus (67 %)"), str(logged))
         check("onglet de lecture : journal des cours (lu, échec, en cours), noms jamais interprétés", logged["lines"] == ["✓ Algorithmique — 3 notes", "✗ <img src=x> — erreur 503", "⏳ Lecture : Réseaux et protocoles de communication"] and not logged["img"], str(logged))
         tab.screenshot(path=str(Path(tempfile.gettempdir()) / "uca-moodle-busy.png"))
+        end = tab.evaluate("""async () => { const r = document.getElementById('uca-busy').shadowRoot, u = window.__ucaBusy, out = {};
+          await new Promise((ok) => setTimeout(ok, 1100));
+          u.course({ name: 'Réseaux', status: 'lu', notes: 1 }, { done: 2, total: 20 }); out.eta = r.querySelector('.count').textContent;
+          r.querySelector('button').click(); out.cancel = [u.cancelled, r.querySelector('button').disabled];
+          u.summary('3 notes lues, 1 nouvelle à valider.'); out.end = [r.querySelector('h1').textContent, r.getElementById('d').textContent, r.querySelector('button').hidden];
+          return out; }""")
+        check("onglet de lecture : temps restant estimé", "encore environ" in end["eta"], str(end))
+        check("onglet de lecture : « Annuler la recherche » arrête et se grise", end["cancel"] == [True, True], str(end))
+        check("onglet de lecture : résumé avant fermeture", end["end"][0] == "Recherche annulée" and "1 nouvelle à valider" in end["end"][1] and end["end"][2], str(end))
+        stopped = sw.evaluate("""async () => { const pages = { overview: true };
+          if (typeof UCA_MOODLE_SCAN === 'undefined') importScripts('core/moodle-scan.js');
+          const real = UCA_MOODLE.parseOverview; UCA_MOODLE.parseOverview = () => ({ ok: true, userId: '1', courses: [{ id: '1', name: 'A' }, { id: '2', name: 'B' }] });
+          try { const r = await UCA_MOODLE_SCAN.run({ origin: 'https://moodle.example', sleep: async () => {}, shouldStop: () => true,
+              get: async (p) => ({ url: 'https://moodle.example' + p, status: 200, html: '' }) });
+            return [!!r.cancelled, !!r.data, r.report.read]; }
+          finally { UCA_MOODLE.parseOverview = real; } }""")
+        check("annulation : plus aucun cours n'est lu, la recherche est marquée annulée", stopped == [True, False, 0], str(stopped))
         tab.close()
         notes = sw.evaluate("""() => { const real = self.notify, got = []; self.notify = (id, o) => got.push([id, o.title]);
           moodleBusyTabId = 42; moodleBusyTabActivated({ tabId: 7 }); moodleBusyTabActivated({ tabId: 42 }); moodleBusyDone(); moodleBusyTabActivated({ tabId: 42 });

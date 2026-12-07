@@ -20,6 +20,11 @@ def launch(p, ext=None, **kw):
     ctx = p.chromium.launch_persistent_context(
         tempfile.mkdtemp(), headless=False,
         args=["--headless=new", NO_REAL_SERVERS, f"--disable-extensions-except={ext}", f"--load-extension={ext}"], **kw)
+    # Copie bêta locale (version_name) sans marqueur « copie-dev.txt » : les pages le cherchent et Chromium écrit une erreur
+    # dans la console, comptée à tort par les tests. On répond « absent » sans lecture, seulement dans les tests.
+    if not (Path(ext) / "copie-dev.txt").exists():
+        ctx.add_init_script("""(() => { const real = window.fetch; window.fetch = (u, o) => String(u).includes("/copie-dev.txt")
+            ? Promise.resolve(new Response("", { status: 404 })) : real(u, o); })();""")
     sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker")
     # uca_dev : copie de développement, le contrôle d'intégrité (core/integrity.js) ne la verrouille pas (les fichiers du dépôt diffèrent de la version publiée).
     # Le pont (content-bridge.js) est inerte hors site officiel sans ce drapeau (sécurité) : les tests tournent sur 127.0.0.1.

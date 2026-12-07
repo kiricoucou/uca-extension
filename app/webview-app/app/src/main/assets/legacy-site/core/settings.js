@@ -20,6 +20,7 @@ const DEFAULTS = {
   pinNext: false,         // app seulement : notification « prochain cours » épinglée (mise à jour à l'ouverture)
   taskReminders: true,    // notification la veille à 18 h pour chaque devoir à rendre et chaque examen
   absenceAlert: 0,        // 0 = désactivée ; sinon alerte à N absences non justifiées
+  justifDays: 0,          // délai (jours) pour rendre un justificatif ; 0 = pas de compte à rebours (le règlement diffère)
   statusWatch: false,     // surveille Odin et la connexion toutes les 5 min, notifie panne / retour
   activityKeepDays: 30,   // jours de conservation des notifications non gardées de la cloche (0 = illimité)
   moodleNotes: true,      // cherche les nouvelles notes sur Moodle, activé par défaut (validation par l'utilisateur avant d'entrer dans les moyennes)

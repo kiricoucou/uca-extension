@@ -126,6 +126,11 @@ function buildPanel(panel, ctx) {
   const tasks = sortTasks(ctx.tasks || []);
   const subjects = [...new Set((ctx.events || []).map((e) => root.UCA_TOOLS.subjectOf(e.title)))].sort((a, b) => a.localeCompare(b, "fr"));
 
+  if (root.UCA_EXTRAS) {
+    const book = el("button", "tk-add", "📓 Mon cahier de cours"); book.type = "button"; book.id = "tkNotebook"; book.style.marginBottom = "10px";
+    book.addEventListener("click", () => root.UCA_EXTRAS.openNotebook());
+    panel.appendChild(book);
+  }
   panel.appendChild(el("div", "tk-h", "Nouveau devoir"));
   const form = el("form", "tk-form");
   const title = el("input", "tk-title"); title.type = "text"; title.maxLength = 160; title.placeholder = "Ex. : rendre le TP 3"; title.setAttribute("aria-label", "Intitulé du devoir");

@@ -106,7 +106,7 @@ async function run(env) {
   const resume = cp && userId && cp.userId === userId && cp.host === host && now() - cp.at < CHECKPOINT_MAX_AGE && cp.courses ? cp.courses : {};
   const checkpoint = { userId, host, at: Object.keys(resume).length ? cp.at : startedAt, courses: Object.assign({}, resume) };
   const grades = [], readRows = {}, entries = [];
-  let session = false, streak = 0, stopped = "";
+  let session = false, streak = 0, stopped = "", cancelled = false;
   total = courses.length;
 
   const keep = (course, data) => {
@@ -119,6 +119,7 @@ async function run(env) {
     label = course.name;
     const entry = { id: course.id, name: course.name, status: "non lu", notes: 0, reason: "", attempts: 0, anomalies: [], ignored: [] };
     entries.push(entry);
+    if (!stopped && env.shouldStop && env.shouldStop()) { stopped = "recherche annulée"; cancelled = true; }
     if (session || stopped) { entry.reason = session ? "connexion à Moodle perdue" : stopped; continue; }
     progress();
     const saved = resume[course.id];
@@ -168,6 +169,7 @@ async function run(env) {
   const detail = complete ? null : `${read}/${report.total} cours lus` + (failed ? `, ${failed} en échec` : "") + (anomalies ? `, ${anomalies} ligne(s) illisible(s)` : "") + (fallback ? ", page Notes modifiée (liste de secours)" : "");
   const out = { issue: complete ? null : session ? "session" : read ? "partial" : "error", detail, report, read: readRows, checkpoint: complete ? null : checkpoint,
     listed: !fallback && !truncated ? courses.map((c) => c.id) : null };
+  if (cancelled) out.cancelled = true;   // annulée par l'utilisateur : ni secours, ni message d'erreur
   if (read) out.data = grades;
   return out;
 }

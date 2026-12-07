@@ -169,7 +169,7 @@ window.UCA_CORE = {
      et un design sombre au choix ; la page courante est rechargée dans l'autre design quand le système bascule. */
   initAutoDesign() {
     const mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
-    if (!mq) return;
+    if (!mq || /[?&]apercu=1/.test(location.search)) return;   // aperçu d'un design : jamais remplacé par le thème automatique
     const apply = () => Promise.all([UCA_getSettings(), fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json())]).then(([st, designs]) => {
       if (!st.autoDesign) return;
       const want = designs.find((d) => d.id === (mq.matches ? st.designDark : st.designLight));

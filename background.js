@@ -1112,6 +1112,7 @@ async function moodleInPageScrape(checkpoint) {
     onCheckpoint: (c) => send({ type: "UCA_MOODLE_CHECKPOINT", checkpoint: c }),
     onProgress: (p) => { if (window.__ucaBusy) window.__ucaBusy.progress(p); send({ type: "UCA_MOODLE_PROGRESS", phase: "cours", done: p.done, total: p.total, label: p.label }); },
     onCourse: (entry, p) => { if (window.__ucaBusy) window.__ucaBusy.course(entry, p); },   // même monde isolé que la fenêtre de l'onglet
+    shouldStop: () => !!(window.__ucaBusy && window.__ucaBusy.cancelled),
   });
 }
 
@@ -1143,19 +1144,21 @@ function moodleBusyOverlay() {
   const root = host.attachShadow({ mode: "open" });   // isolé des styles de Moodle
   root.innerHTML = '<style>.bg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,14,24,.82);font-family:system-ui,sans-serif;cursor:not-allowed}'
     + '.box{max-width:460px;background:#fff;color:#141a26;border-radius:16px;padding:28px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);outline:none}'
-    + '.box{width:100%;cursor:default}.ico{font-size:44px;line-height:1}progress{width:100%;height:12px;margin:18px 0 6px;accent-color:#2f6fed}.count{font-size:13px;font-weight:600}'
+    + '.box{width:100%;cursor:default}.ico{font-size:44px;line-height:1}progress{width:100%;height:12px;margin:18px 0 6px;accent-color:#2f6fed}.count{font-size:13px;font-weight:600}button{margin-top:14px;font:600 14px system-ui,sans-serif;padding:8px 18px;border-radius:10px;border:1px solid #8a93a6;background:#fff;color:#141a26;cursor:pointer}button:disabled{opacity:.55;cursor:default}'
     + 'ul{list-style:none;margin:10px 0 0;padding:8px 10px;max-height:168px;overflow-y:auto;background:#f2f4f8;border-radius:8px;text-align:left;font-size:13px;line-height:1.6}li.ok{color:#146c2e}li.ko{color:#c1121f}li.run{color:#34405a;font-weight:600}h1{font-size:22px;margin:14px 0 10px;color:#c1121f}p{font-size:15px;line-height:1.5;margin:0}</style>'
     + '<div class="bg"><div class="box" role="alertdialog" aria-modal="true" aria-labelledby="t" aria-describedby="d" tabindex="-1">'
     + '<div class="ico" aria-hidden="true">✋</div><h1 id="t">Ne touche pas à cette page !</h1>'
     + '<p id="d">L\'extension récupère tes notes Moodle. Ne la ferme pas et ne la recharge pas : retourne sur ton onglet, elle se fermera toute seule.</p>'
     + '<progress aria-label="Progression de la lecture des cours"></progress><div class="count">Recherche de la liste de tes cours…</div>'
-    + '<ul role="log" aria-label="Cours lus" hidden></ul></div></div>';
+    + '<ul role="log" aria-label="Cours lus" hidden></ul><button type="button">Annuler la recherche</button></div></div>';
   document.documentElement.appendChild(host);
   if (document.body) document.body.inert = true;   // ni clic ni clavier sur la page en dessous
   root.querySelector(".box").focus();
   // Progression et journal des cours (appelés par moodleInPageScrape). Les noms viennent de Moodle : textContent uniquement.
   const bar = root.querySelector("progress"), count = root.querySelector(".count"), log = root.querySelector("ul");
-  let line = null;
+  const stop = root.querySelector("button");
+  stop.addEventListener("click", () => { window.__ucaBusy.cancelled = true; stop.disabled = true; stop.textContent = "Annulation…"; });
+  let line = null, since = 0, read = 0;   // temps restant : moyenne des cours réellement lus
   const write = (cls, text) => {
     if (!line) { line = document.createElement("li"); log.appendChild(line); }
     line.className = cls; line.textContent = text; log.hidden = false; log.scrollTop = log.scrollHeight;
@@ -1163,15 +1166,25 @@ function moodleBusyOverlay() {
   const gauge = (done, total) => {
     if (!total) return;
     bar.max = total; bar.value = done;
-    count.textContent = done + " / " + total + " cours lus (" + Math.round((done / total) * 100) + " %)";
+    const left = read && done < total ? Math.ceil(((Date.now() - since) / read) * (total - done) / 1000) : 0;
+    count.textContent = done + " / " + total + " cours lus (" + Math.round((done / total) * 100) + " %)"
+      + (left ? " · encore environ " + (left < 90 ? left + " s" : Math.round(left / 60) + " min") : "");
   };
   window.__ucaBusy = {
-    progress(p) { gauge(p.done, p.total); line = null; write("run", "⏳ Lecture : " + p.label); },
+    cancelled: false,
+    progress(p) { if (!since) since = Date.now(); gauge(p.done, p.total); line = null; write("run", "⏳ Lecture : " + p.label); },
     course(c, p) {
+      if (!c.resumed && c.status !== "non lu") read++;
       gauge(p.done, p.total);
       if (c.status === "lu") write("ok", "✓ " + c.name + " — " + c.notes + (c.notes > 1 ? " notes" : " note") + (c.resumed ? " (déjà lu)" : ""));
       else write("ko", "✗ " + c.name + " — " + (c.reason || "non lu"));
       line = null;
+    },
+    summary(text) {
+      root.querySelector("h1").textContent = this.cancelled ? "Recherche annulée" : "C'est terminé !";
+      root.getElementById("d").textContent = text + " Cette page se ferme toute seule.";
+      root.querySelector(".ico").textContent = this.cancelled ? "✋" : "✅";
+      stop.hidden = true;
     },
   };
   // Filet de sécurité : si l'extension a été arrêtée en route, l'onglet ne reste pas bloqué avec une consigne fausse.
@@ -1183,6 +1196,21 @@ function moodleBusyTabActivated({ tabId }) {
   notify("uca_busy_tab", { type: "basic", iconUrl: chrome.runtime.getURL("icons/icon128.png"), title: "Ne touche pas à cette page !", message: "Récupération de tes notes Moodle en cours. Elle se fermera toute seule.", priority: 2 });
 }
 chrome.tabs.onActivated.addListener(moodleBusyTabActivated);
+/* Résumé affiché dans l'onglet avant sa fermeture : 3 secondes si on le regarde, aucune attente sinon. */
+async function moodleBusySummary(tabId, out) {
+  try {
+    if (!out || (!out.data && !out.cancelled)) return;
+    let text = "Aucune note lue.";
+    if (out.data) {
+      const { uca_moodle, uca_releve_notes } = await chrome.storage.local.get(["uca_moodle", "uca_releve_notes"]);
+      const d = UCA_MOODLE.diff(uca_moodle, out.data, uca_releve_notes, Date.now(), { read: out.read, host: out.report && out.report.host, listed: out.listed });
+      const fresh = d.firstRun ? UCA_MOODLE.list(d.store, "pending").length : d.fresh.length;
+      text = out.data.length + (out.data.length > 1 ? " notes lues" : " note lue") + ", " + (fresh ? fresh + (fresh > 1 ? " nouvelles à valider." : " nouvelle à valider.") : "rien de nouveau.");
+    }
+    await chrome.scripting.executeScript({ target: { tabId }, args: [text], func: (t) => { if (window.__ucaBusy) window.__ucaBusy.summary(t); } });
+    if ((await chrome.tabs.get(tabId)).active) await new Promise((r) => setTimeout(r, 3000));
+  } catch (e) { /* le résumé est un plus : la lecture est déjà faite */ }
+}
 function moodleBusyDone() {
   moodleBusyTabId = null;
   if (typeof chrome.notifications !== "undefined" && chrome.notifications.clear) chrome.notifications.clear("uca_busy_tab");
@@ -1208,6 +1236,7 @@ async function scrapeMoodleViaTab(base) {
     let u; try { u = new URL(fresh.url || ""); } catch (e) { u = null; }
     if (!u || u.origin !== base || /\/login\/|\/cas\//i.test(u.pathname)) { await chrome.tabs.remove(tab.id); return { issue: "session" }; }
     const out = await runMoodleInTab(tab.id, base);
+    await moodleBusySummary(tab.id, out);
     await chrome.tabs.remove(tab.id);
     return out;
   } catch (e) {
@@ -1235,7 +1264,7 @@ async function scrapeMoodlePage() {
     if (!manualSync && !(await hasMoodleSession(b))) { last = last || { issue: "session" }; continue; }
     await moodleProgress({ phase: "onglet", done: 0, total: 0, label: "Lecture de Moodle (" + new URL(b).host + ")…" });
     const r = await scrapeMoodleViaTab(b);
-    if (r.data || r.issue === "session" || r.issue === "serviceDown") return r;
+    if (r.data || r.cancelled || r.issue === "session" || r.issue === "serviceDown") return r;
     last = r.issue === "structure" && last && last.issue !== "permission" ? last : r;
   }
   return last || { issue: "error", detail: "Moodle injoignable" };
@@ -1248,7 +1277,7 @@ async function scrapeMoodle(releve) {
   let best = null;
   for (const mode of order) {
     const r = mode === "page" ? await scrapeMoodlePage() : await scrapeMoodleDirect(releve);
-    if (r.data) return r;
+    if (r.data || r.cancelled) return r;
     if (!best || best.issue === "permission" || (r.issue !== "permission" && r.issue !== "error")) best = r.issue === "permission" && best ? best : r;
     await diag("moodle-" + mode + "-echec", `${r.issue}${r.detail ? " (" + r.detail + ")" : ""}`);
     if (r.issue === "session" || r.issue === "serviceDown") return r;   // inutile d'insister : connexion ou site en cause
@@ -1270,11 +1299,11 @@ async function syncMoodleInner() {
   const r = await scrapeMoodle(before.uca_releve_notes);
   if (r.data) await moodleProgress({ phase: "analyse", done: 1, total: 1, label: "Analyse des notes…" });
   // Recherche incomplète = problème affiché, même si des notes ont été lues. Rapport et point de reprise conservés.
-  await recordScrapeIssue("moodle", r);
+  if (!r.cancelled) await recordScrapeIssue("moodle", r);
   if (r.report) await chrome.storage.local.set({ uca_moodle_report: r.report });
   if (r.checkpoint) await chrome.storage.local.set({ uca_moodle_checkpoint: r.checkpoint });
   else if (r.data) await chrome.storage.local.remove("uca_moodle_checkpoint");
-  result.issue = r.issue || null; result.detail = r.detail || null;
+  result.issue = r.cancelled ? null : r.issue || null; result.detail = r.cancelled ? "recherche annulée" : r.detail || null;
   if (r.report) Object.assign(result, { courses: r.report.total, coursesRead: r.report.read, coursesFailed: r.report.failed, complete: r.report.complete });
   if (!r.data) return result;
   // Relu APRÈS la lecture (longue) : une note validée ou refusée pendant la recherche ne doit pas être écrasée.

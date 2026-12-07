@@ -29,6 +29,7 @@
     "uca_events",
     "uca_last_sync",
     "uca_notes",
+    "uca_notebook",
     "uca_grade_notes",
     "uca_releve_notes",
     "uca_releve_notes_sync",

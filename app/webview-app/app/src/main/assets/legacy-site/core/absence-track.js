@@ -18,13 +18,15 @@ const KEY = "uca_absence_track";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const pad = (n) => String(n).padStart(2, "0");
+/* Odin donne les dates en texte (« 2026-12-01T08:00 »), la démo en millisecondes : les deux sont acceptées. */
+const toMs = (v) => (isNum(v) ? v : typeof v === "string" && v ? Date.parse(v) : NaN);
 
 /* État utile d'un relevé d'absences : compteurs et déclarations (version allégée). */
 function snapshot(abs) {
   const counts = {};
   COUNTERS.forEach((c) => { counts[c.key] = abs && isNum(abs[c.key]) ? abs[c.key] : null; });
   const decl = abs && Array.isArray(abs.declarations)
-    ? abs.declarations.filter((d) => d && isNum(d.debut)).map((d) => ({ debut: d.debut, fin: isNum(d.fin) ? d.fin : d.debut, motif: d.motif ? String(d.motif).slice(0, 160) : "", statut: d.statut || "", statutLibelle: d.statutLibelle ? String(d.statutLibelle).slice(0, 60) : "" }))
+    ? abs.declarations.filter((d) => d && isNum(toMs(d.debut))).map((d) => ({ debut: toMs(d.debut), fin: isNum(toMs(d.fin)) ? toMs(d.fin) : toMs(d.debut), motif: d.motif ? String(d.motif).slice(0, 160) : "", statut: d.statut || "", statutLibelle: d.statutLibelle ? String(d.statutLibelle).slice(0, 60) : "" }))
     : null;
   return { counts, decl };
 }
@@ -117,5 +119,26 @@ function group(entries, mode) {
   return Array.from(map.values()).sort((a, b) => b.sort - a.sort);
 }
 
-root.UCA_ABSTRACK = { KEY, COUNTERS, snapshot, diff, update, group, fmtDate, fmtRange, signed };
+/* Justificatifs encore à rendre, avec le délai choisi par l'étudiant (jours). Deux sources : les déclarations sans décision
+   d'Odin (délai compté après la fin de l'absence) et les hausses du compteur « non justifiées » vues par le suivi (délai
+   compté à partir de la synchro qui l'a vue : Odin ne donne pas la date de ces absences). */
+function deadlines(track, abs, days, now) {
+  if (!abs || !(days > 0)) return [];
+  const DAY = 86400000, out = [];
+  const add = (since, label) => { const until = since + days * DAY; out.push({ since, until, left: Math.ceil((until - now) / DAY), label }); };
+  (abs.declarations || []).forEach((d) => {
+    const end = toMs(d && (d.fin || d.debut));
+    if (isNum(end) && !["justifiee", "attente", "refusee"].includes(d.statut)) add(end, "Absence déclarée du " + fmtDate(toMs(d.debut)));
+  });
+  let rest = Number(abs.nonJustifiees) || 0;
+  const entries = (track && track.entries) || [];
+  for (let i = entries.length - 1; i >= 0 && rest > 0; i--) {
+    const n = Math.min(rest, (entries[i].delta && entries[i].delta.nonJustifiees) || 0);
+    if (n <= 0) continue;
+    rest -= n; add(entries[i].to, (n > 1 ? n + " absences non justifiées vues" : "Absence non justifiée vue") + " le " + fmtDate(entries[i].to));
+  }
+  return out.sort((a, b) => a.until - b.until);
+}
+
+root.UCA_ABSTRACK = { KEY, COUNTERS, snapshot, diff, update, deadlines, group, fmtDate, fmtRange, signed };
 })(typeof self !== "undefined" ? self : window);

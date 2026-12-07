@@ -327,6 +327,25 @@ function nextCourse(evs, now) {
   const next = list[0];
   return next ? wrap(next, false, (startMs(next) - t) / 60000) : null;
 }
+/* Prochain trou d'au moins 30 min entre deux cours d'aujourd'hui (cours annulés et filtrés ignorés).
+   -> { start, end, ongoing } en millisecondes, ou null. */
+function nextGap(evs, now) {
+  const t = now === undefined ? Date.now() : now, day = new Date(t).toDateString();
+  const list = evs.filter((e) => !e.cancelled && passes(e) && new Date(startMs(e)).toDateString() === day).sort((a, b) => startMs(a) - startMs(b));
+  let busyUntil = list.length ? endMs(list[0]) : 0;
+  for (let i = 1; i < list.length; i++) {
+    const s = startMs(list[i]);
+    if (s - busyUntil >= 30 * 60000 && s > t) return { start: busyUntil, end: s, ongoing: busyUntil <= t };
+    busyUntil = Math.max(busyUntil, endMs(list[i]));
+  }
+  return null;
+}
+function nextGapText(gap, now) {
+  if (!gap) return "";
+  const t = now === undefined ? Date.now() : now, hm = (ms) => { const d = new Date(ms); return pad(d.getHours()) + " h " + pad(d.getMinutes()); };
+  if (gap.ongoing) return `Trou en cours : encore ${durationText(Math.max(1, Math.ceil((gap.end - t) / 60000)))} (jusqu'à ${hm(gap.end)})`;
+  return `Prochain trou : ${durationText(Math.round((gap.end - gap.start) / 60000))} à ${hm(gap.start)}`;
+}
 function durationText(min) {
   if (min < 60) return `${min} min`;
   const h = Math.floor(min / 60), m = min % 60;
@@ -370,7 +389,7 @@ function holidaysOf(year) {
 function holidayName(date) { return holidaysOf(date.getFullYear())[`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`] || ""; }
 
 window.UCA_TOOLS = {
-  nextCourse, nextCourseText, holidayName,
+  nextCourse, nextCourseText, nextGap, nextGapText, holidayName,
   TYPES, typeOf, subjectOf, passes, activeCount, buildFilterPanel, buildExportPanel, buildIcs, buildLinksPanel,
   load(cb) {
     chrome.storage.local.get("uca_filters", (d) => { filters = Object.assign({ q: "", types: [], hidden: [], classe: false }, d.uca_filters); cb(); });

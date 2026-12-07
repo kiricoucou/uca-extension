@@ -232,6 +232,10 @@ function openDetail(ev) {
     <textarea id="noteArea" placeholder="Ex: réviser le chapitre 3 avant ce cours..."></textarea>
   `;
   $("noteArea").value = noteVal;
+  const book = document.createElement("button"); book.type = "button"; book.id = "openNotebookBtn"; book.textContent = "📓 Cahier de ce cours";
+  book.style.cssText = "font:inherit;font-weight:700;margin-top:8px;padding:7px 12px;border-radius:8px;border:1px solid var(--border,#bbb);background:transparent;color:inherit;cursor:pointer;";
+  book.addEventListener("click", () => { closeDetailAndSaveNote(); UCA_EXTRAS.openNotebook(ev.title); });
+  $("detailBody").appendChild(book);
   renderSubjectColorPicker(ev);
   $("detailOverlay").classList.add("open");
 }
@@ -475,6 +479,7 @@ function renderTimeGrid(containerId, days) {
       }
       card.addEventListener("click", (e) => { e.stopPropagation(); openDetail(ev); });
       col.appendChild(card);
+      addCourseProgress(card, ev);
     });
     if (sameDay(d, today)) {
       const now = new Date(); const nowH = now.getHours() + now.getMinutes() / 60;
@@ -563,6 +568,7 @@ function renderMobileDay() {
       ${notes[eventKey(ev)] ? D.noteBadge("day") : ""}`;
     card.addEventListener("click", () => openDetail(ev));
     list.appendChild(card);
+    addCourseProgress(card, ev);
   });
   view.appendChild(list);
   el.appendChild(view);
@@ -608,6 +614,7 @@ function renderDayList() {
       card.innerHTML = `<div class="stripe" style="background:${ev.color}"></div><div class="content">${badge}<div class="time">${pad(ev.startH)}:${pad(ev.startM)} <small>${escapeHtml(T("timeSep"))} ${pad(ev.endH)}:${pad(ev.endM)}</small></div><div class="title">${changeBadgeHtml(ev)}${escapeHtml(ev.title)}</div><div class="meta">${metaHtml(ev, "span")}</div></div>`;
       card.addEventListener("click", () => openDetail(ev));
       list.appendChild(card);
+      addCourseProgress(card, ev);
     });
   }
   el.appendChild(list);
@@ -714,6 +721,7 @@ function buildMobileMenu() {
   ((absences && absences.declarations) || []).slice(0, 3).forEach(d => { const n = declarationNode(d); n.classList.add("m-decl"); m.appendChild(n); });
   { const nb = UCA_ACTIVITY.unread(activity, activitySeenAt).length; m.appendChild(menuButton("mi", "🔔 Activité" + (nb ? ` (${nb})` : ""), () => openToolPanel("bellPanel", true))); }
   m.appendChild(menuButton("mi", "📝 Devoirs et examens" + (UCA_TASKS.openCount(tasks) ? ` (${UCA_TASKS.openCount(tasks)})` : ""), () => openToolPanel("tasksPanel", true)));
+  m.appendChild(menuButton("mi", "📓 Mon cahier de cours", () => UCA_EXTRAS.openNotebook()));
   m.appendChild(menuButton("mi", "🔗 Liens utiles (accueil, aide…)", () => openToolPanel("linksPanel", true)));
   m.appendChild(Object.assign(document.createElement("div"), { className: "msep" }));
   m.appendChild(menuButton("mi", "🌐 Moodle UCA", () => window.open(MOODLE_URL, "_blank", "noopener")));
@@ -859,12 +867,36 @@ function renderSyncInfo(iso, importedAt) {
 function renderNextInfo() {
   const info = $("syncInfo"); if (!info) return;
   const old = info.querySelector("#nextInfo"); if (old) old.remove();
+  const oldGap = info.querySelector("#gapInfo"); if (oldGap) oldGap.remove();
   updatePinnedNext();
+  paintCourseProgress();
+  const gapText = UCA_TOOLS.nextGapText(UCA_TOOLS.nextGap(events));
   const text = UCA_TOOLS.nextCourseText(UCA_TOOLS.nextCourse(events));
   if (!text) return;
   const span = document.createElement("span"); span.id = "nextInfo"; span.textContent = text;
   span.style.cssText = "margin-left:14px;font-weight:600;";
   info.appendChild(span);
+  if (!gapText) return;
+  const gap = document.createElement("span"); gap.id = "gapInfo"; gap.textContent = gapText;
+  gap.style.cssText = "margin-left:14px;font-weight:600;";
+  info.appendChild(gap);
+}
+/* Barre de progression en bas du cours en cours (grille, liste, téléphone), rafraîchie avec le prochain cours. */
+function addCourseProgress(card, ev) {
+  const at = (h, m) => new Date(ev.year, ev.month, ev.day, h, m).getTime(), start = at(ev.startH, ev.startM), end = at(ev.endH, ev.endM), now = Date.now();
+  if (ev.cancelled || !(now >= start && now < end)) return;
+  if (getComputedStyle(card).position === "static" && !card.style.position) card.style.position = "relative";
+  const bar = document.createElement("div"); bar.className = "course-progress"; bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", "Avancement du cours");
+  bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", "100"); bar.dataset.start = start; bar.dataset.end = end;
+  bar.style.cssText = "position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(0,0,0,.45);border-top:1px solid rgba(255,255,255,.7);pointer-events:none;";
+  const fill = document.createElement("div"); fill.style.cssText = "height:100%;background:#fff;"; bar.appendChild(fill); card.appendChild(bar);
+  paintCourseProgress(bar);
+}
+function paintCourseProgress(one) {
+  (one ? [one] : document.querySelectorAll(".course-progress")).forEach((bar) => {
+    const p = Math.max(0, Math.min(100, Math.round(((Date.now() - bar.dataset.start) / (bar.dataset.end - bar.dataset.start)) * 100)));
+    bar.setAttribute("aria-valuenow", String(p)); bar.title = "Cours fait à " + p + " %"; bar.firstChild.style.width = p + "%";
+  });
 }
 setInterval(renderNextInfo, 30000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") renderNextInfo(); });
@@ -1009,6 +1041,31 @@ function renderDeclarations() {
   box.appendChild(note);
 }
 
+
+/* Justificatifs à rendre : le délai dépend de la formation, l'étudiant le choisit (rien n'est supposé). */
+function renderJustify() {
+  const panel = $("absencesPanel"); if (!panel || typeof UCA_ABSTRACK === "undefined") return;
+  let box = panel.querySelector(".ap-justif");
+  if (!box) { box = document.createElement("div"); box.className = "ap-justif"; box.style.cssText = "margin-top:12px;text-align:left;font-size:12.5px;"; panel.insertBefore(box, panel.querySelector(".ap-link")); }
+  box.innerHTML = "";
+  if (!absences) return;
+  const label = document.createElement("label"); label.textContent = "Délai de ta formation pour justifier : ";
+  const sel = document.createElement("select"); sel.id = "justifDays"; sel.style.cssText = "font:inherit;";
+  [[0, "non réglé"], [1, "1 jour"], [2, "2 jours"], [3, "3 jours"], [5, "5 jours"], [7, "7 jours"], [15, "15 jours"]].forEach(([v, t]) => sel.add(new Option(t, v, false, Number(settings.justifDays) === v)));
+  sel.addEventListener("click", (e) => e.stopPropagation());
+  sel.addEventListener("change", () => { settings = Object.assign({}, settings, { justifDays: Number(sel.value) }); UCA_saveSettings({ justifDays: Number(sel.value) }); renderJustify(); });
+  label.appendChild(sel); box.appendChild(label);
+  const days = Number(settings.justifDays) || 0; if (!days) return;
+  const list = UCA_ABSTRACK.deadlines(absenceTrack, absences, days, Date.now());
+  if (!list.length) { const e = document.createElement("div"); e.className = "aj-none"; e.textContent = "Aucun justificatif en attente repéré."; box.appendChild(e); return; }
+  list.slice(0, 6).forEach((d) => {
+    const row = document.createElement("div"); row.className = "aj-row"; row.style.cssText = "margin-top:6px;";
+    const chip = document.createElement("span"); chip.className = "aj-left";
+    chip.textContent = d.left > 1 ? `Encore ${d.left} jours` : d.left === 1 ? "Dernier jour" : "Délai dépassé";
+    chip.style.cssText = "display:inline-block;border-radius:6px;padding:0 7px;margin-right:6px;font-weight:700;" + (d.left > 1 ? "background:#ff8a00;color:#1a1200;" : "background:#c1121f;color:#fff;");
+    row.append(chip, document.createTextNode(d.label)); box.appendChild(row);
+  });
+}
 
 /* Historique des absences (suivi à chaque synchro, core/absence-track.js) : changements entre deux synchros, ou totaux par
    semaine, mois et année scolaire. Hausse en orange, baisse en vert, inchangé en gris. */
@@ -1213,6 +1270,7 @@ function renderAbsencesPanel() {
   set("apDeclarees", "declarees"); set("apJustifiees", "justifiees"); set("apNonJustifiees", "nonJustifiees");
   set("apMotifs", "avecMotifs"); set("apJourneesNJ", "journeesNonJustifiees");
   renderDeclarations();
+  renderJustify();
   renderAbsenceHistory();
   $("absencesBtn").innerHTML = D.icon("chart") + '<span class="btn-label">Absences</span>' + (absences && Number(absences.nonJustifiees) > 0 ? ` (${Number(absences.nonJustifiees) | 0})` : "");
   renderAbsenceDot();
@@ -1545,7 +1603,7 @@ function setScale(key, value) {
 .note-val.sc-note-ask,.notes-table td.note.note-val.sc-note-ask,.np-mat .sc-note-ask{color:var(--sc-ask,#a78bfa)!important;font-weight:800}
 .note-val.sc-note-done,.notes-table td.note.note-val.sc-note-done,.np-mat .sc-note-done{color:var(--sc-done,#ff4fd8)!important;font-weight:800}
 .notes-avg .na-lbl,.notes-avg .na-val{white-space:nowrap}
-.ue-count{display:inline-block;white-space:nowrap;font-weight:800;line-height:1.45;padding:0 9px;border-radius:999px;background:#e2e8f0;color:#0f172a;border:1px solid rgba(15,23,42,.14)}.ue-count .ue-ok{color:#166534}.ue-count .ue-ko{color:#e5383b;margin-left:.5em}.ue-count.ue-s-all{background:#dcfce7;border-color:#86efac}.ue-count.ue-s-more{background:#fef9c3;border-color:#fde047}.ue-count.ue-s-eq{background:#ffedd5;border-color:#fdba74}.ue-count.ue-s-less{background:#fee2e2;border-color:#fca5a5}.ue-count.ue-s-all .ue-ok,.ue-count.ue-s-more .ue-ok,.ue-count.ue-s-eq .ue-ok,.ue-count.ue-s-less .ue-ok{color:#166534}.ue-count.ue-s-all .ue-ko,.ue-count.ue-s-more .ue-ko,.ue-count.ue-s-eq .ue-ko,.ue-count.ue-s-less .ue-ko{color:#e5383b}
+.ue-count{display:inline-block;white-space:nowrap;font-weight:800;line-height:1.45;padding:0 9px;border-radius:999px;background:#e2e8f0;color:#0f172a;border:1px solid rgba(15,23,42,.14)}.ue-count .ue-ok{color:#166534}.ue-count .ue-ko{color:#e5383b;margin-left:.5em}.ue-count.ue-s-all{background:#bbf7d0;border:2px solid #16a34a}.ue-count.ue-s-eq{background:#fed7aa;border:2px solid #f97316}.ue-count.ue-s-less{background:#fecaca;border:2px solid #dc2626}.ue-count.ue-s-all .ue-ok,.ue-count.ue-s-eq .ue-ok,.ue-count.ue-s-less .ue-ok{color:#14532d}.ue-count.ue-s-all .ue-ko,.ue-count.ue-s-eq .ue-ko,.ue-count.ue-s-less .ue-ko{color:#a30d17}
 .notes-avg-badge:has(.ue-count){background:transparent!important;border:0!important;padding:0!important;margin-left:4px!important}.notes-avg-badge .ue-count,.notes-avg-inline .ue-count{font-size:.92em;padding:0 7px}.notes-avg-badge .ue-ko{margin-left:.3em}`;
   document.head.appendChild(st);
 })();
@@ -1627,7 +1685,7 @@ const matiereEffectiveNote = UCA_GRADES.matiereNote;
 const ueEffectiveNote = UCA_GRADES.ueNote;
 function generalAverage() { return UCA_GRADES.generalAvg(releveNotes); }
 /* Nombre d'UE validées / non validées, affiché à la place de la moyenne générale. */
-function ueCountState(v) { return v.ko === 0 ? "ue-s-all" : v.ok === v.ko ? "ue-s-eq" : v.ok > v.ko ? "ue-s-more" : "ue-s-less"; }
+function ueCountState(v) { return { green: "ue-s-all", orange: "ue-s-eq", red: "ue-s-less" }[ueTone(v.ok, v.total)]; }
 function ueCountHtml(v) { return `<span class="ue-count ${ueCountState(v)}"><span class="ue-ok" title="UE validées">✓ ${v.ok}</span><span class="ue-ko" title="UE non validées">✗ ${v.ko}</span></span>`; }
 /* Couleur d'un nombre d'UE validées, quel que soit le total (3 ou 20) : toutes = vert, au moins la moitié = orange, moins = rouge. */
 function ueTone(ok, total) { return ok >= total ? "green" : ok * 2 >= total ? "orange" : "red"; }
@@ -3329,6 +3387,12 @@ function renderNotesPanelNow() {
       });
       if (!matieres.length) return;
       const ueRow = ntRow("ue-row", ue.label, ue, "UE|" + ue.label); ueRow.dataset.ue = ue.label; tbody.appendChild(ueRow);
+      const ueAvg = ueEffectiveNote(ue);
+      if (ueAvg != null && ueAvg < 10) {
+        const miss = Math.max(0.01, Math.round((10 - ueAvg) * 100) / 100), hint = npEl("div", "ue-missing", `Il te manque ${fmtNote(miss)} point${miss >= 2 ? "s" : ""} pour valider`);
+        hint.style.cssText = "display:inline-block;margin-top:3px;border-radius:6px;padding:0 7px;font-size:.82em;font-weight:700;background:#c1121f;color:#fff;";
+        const cell = ueRow.querySelector("td.lbl"); cell.append(document.createElement("br"), hint);
+      }
       matieres.forEach((m) => {
         tbody.appendChild(ntRow("matiere-row" + (m.note == null ? " no-grade" : ""), m.label, m, m.label + "|"));
         const seenEvals = new Set();

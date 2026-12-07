@@ -11,7 +11,7 @@ const APP_URL = "https://kiricoucou.github.io/uca-extension/";
 // Lien affiché/scanné pour « ouvrir ou installer l'app » (modale téléphone, bouton Télécharger) :
 // toujours le guide d'installation, peu importe l'état de l'appareil qui scanne.
 const DOWNLOAD_URL = "https://kiricoucou.github.io/uca-extension/install.html";
-const KEYS = ["uca_events", "uca_last_sync", "uca_notes", "uca_grade_notes", "uca_releve_notes", "uca_releve_notes_sync", "uca_absences",
+const KEYS = ["uca_events", "uca_last_sync", "uca_notes", "uca_notebook", "uca_grade_notes", "uca_releve_notes", "uca_releve_notes_sync", "uca_absences",
   "uca_notes_seen", "uca_moodle", "uca_notes_history", "uca_subject_colors", "uca_tasks", "uca_edt_changes", "uca_activity", "uca_activity_seen", "uca_scales", "uca_settings", "uca_filters", "uca_design"];
 const CHUNK = 480;
 const PREFIX = "UCA1";

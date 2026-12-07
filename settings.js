@@ -241,6 +241,24 @@ function control(field, value) {
 }
 
 let DESIGN_OPTIONS = [], DESIGNS = [];
+/* Le vrai agenda du design, avec les données de l'appareil, en lecture seule : rien n'est choisi tant qu'on ne clique pas
+   sur « Utiliser maintenant ». */
+function openDesignPreview(d, from) {
+  const o = el("div", "dp-overlay"); o.id = "dpPreview"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Aperçu : " + (d.name || d.id));
+  o.style.zIndex = "1001";
+  const box = el("div", "dp-box"); box.style.cssText = "display:flex;flex-direction:column;height:92vh;width:min(1200px,96vw);max-width:96vw;";
+  const head = el("div", "dp-head"), back = el("button", "dp-close", "← Retour"); back.type = "button";
+  head.append(el("h2", "", "Aperçu : " + (d.name || d.id)), back);
+  const frame = el("iframe"); frame.title = "Aperçu du design " + (d.name || d.id); frame.src = chrome.runtime.getURL(d.folder + "/agenda.html?apercu=1");
+  frame.tabIndex = -1; frame.style.cssText = "flex:1;width:100%;border:1px solid rgba(127,127,127,.5);border-radius:10px;pointer-events:none;background:#fff;";
+  box.append(head, frame); o.appendChild(box);
+  const shut = () => { window.removeEventListener("keydown", onKey, true); o.remove(); if (document.contains(from)) from.focus(); };
+  const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); shut(); } };
+  window.addEventListener("keydown", onKey, true);
+  back.addEventListener("click", shut);
+  o.addEventListener("click", (e) => { if (e.target === o) shut(); });
+  document.body.appendChild(o); back.focus();
+}
 /* Galerie « Choisir mon thème » : pour chaque design, ses images (agenda, notes, popup, téléphone…) et trois boutons :
    l'utiliser maintenant, le prendre pour le thème clair, le prendre pour le thème sombre. */
 function openDesignPicker(from) {
@@ -279,7 +297,9 @@ function openDesignPicker(from) {
       now.addEventListener("click", () => { chrome.runtime.sendMessage({ type: "UCA_SET_DESIGN", id: d.id }, (res) => { if (res && res.ok) { flashSaved(); shut(); } }); });
       lt.addEventListener("click", () => { save("designLight", d.id); shut(); setTimeout(() => location.reload(), 400); });
       dk.addEventListener("click", () => { save("designDark", d.id); shut(); setTimeout(() => location.reload(), 400); });
-      acts.append(now, lt, dk);
+      const see = el("button", "dp-see", "👁 Voir avec mes cours"); see.type = "button";
+      see.addEventListener("click", () => openDesignPreview(d, see));
+      acts.append(now, see, lt, dk);
       card.append(main, cap, thumbs, title, desc, flags, acts); grid.appendChild(card);
     });
   });

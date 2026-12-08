@@ -13,6 +13,7 @@ instance de test uniquement).
 Capture d'écran dans tests/.out/cas_login_window.png pour relecture visuelle.
 Usage : python -I -X utf8 tests/cas_login_window.py
 """
+import shutil
 import socket
 import ssl
 import subprocess
@@ -77,7 +78,7 @@ def free_port():
 def make_cert(tmp):
     key = tmp / "key.pem"; crt = tmp / "cert.pem"
     subprocess.run(
-        ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(key), "-out", str(crt),
+        [shutil.which("openssl") or r"C:\Program Files\Git\usr\bin\openssl.exe", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(key), "-out", str(crt),
          "-days", "1", "-subj", "/CN=test-local", "-addext",
          "subjectAltName=DNS:ent.uca.fr,DNS:odin.iut.uca.fr"],
         check=True, capture_output=True,

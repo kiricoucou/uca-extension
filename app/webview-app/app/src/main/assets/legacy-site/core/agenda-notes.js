@@ -759,7 +759,7 @@ function simPresetEvals() {
 function simRel() {
   const add = simPresetEvals();
   if (!add.length || !ag.releveNotes || !ag.releveNotes.ue) return ag.releveNotes;
-  return { ...releveNotes, ue: ag.releveNotes.ue.map((ue) => (ue.note != null ? ue : { ...ue, matieres: (ue.matieres || []).map((m) => (m.note != null || !(m.coeff > 0) ? m : { ...m, evals: (m.evals || []).concat(add.map(([label, coeff], i) => ({ label: label + " (simulé)", key: "sim" + i, coeff, note: null, moy: null, maxi: null, mini: null }))) })) })) };
+  return { ...ag.releveNotes, ue: ag.releveNotes.ue.map((ue) => (ue.note != null ? ue : { ...ue, matieres: (ue.matieres || []).map((m) => (m.note != null || !(m.coeff > 0) ? m : { ...m, evals: (m.evals || []).concat(add.map(([label, coeff], i) => ({ label: label + " (simulé)", key: "sim" + i, coeff, note: null, moy: null, maxi: null, mini: null }))) })) })) };
 }
 function simResultText(r, target, label) {
   const f = fmtNote, n = r.pending, ev = `${n} évaluation${n > 1 ? "s" : ""} à venir (coeff ${f(r.coeff)})`;

@@ -136,6 +136,7 @@ class MainActivity : AppCompatActivity() {
         i.removeExtra(NotifStore.EXTRA_FOCUS)
         enterApp()
         if (open == "mail") openSubScreen(MailFragment())
+        if (open == "notifications") openSubScreen(NotificationsFragment())
         if (open == "lieux") bottomNav.selectedItemId = R.id.nav_lieux   // l'agenda se rouvre, et resynchronise tout seul au lancement (action « sync » comprise)
     }
 
@@ -156,7 +157,8 @@ class MainActivity : AppCompatActivity() {
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                 try {
                     val o = org.json.JSONObject(raw)
-                    if (o.has("digest")) BackgroundPage.apply(applicationContext, listOf(org.json.JSONObject().put("type", "UCA_DIGEST").put("now", o.getLong("digest")))) { }
+                    if (o.has("check")) Thread { NotifCheck.runBlocking(applicationContext) }.start()
+                    else if (o.has("digest")) BackgroundPage.apply(applicationContext, listOf(org.json.JSONObject().put("type", "UCA_DIGEST").put("now", o.getLong("digest")))) { }
                     else NotifCheck.apply(applicationContext, o.optString("schedule").ifBlank { null }, o.optJSONObject("absences"), o.optJSONObject("releve")) { }
                 } catch (_: Exception) { }
             }, 3000)

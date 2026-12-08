@@ -26,8 +26,13 @@ object BackgroundPage {
         @JavascriptInterface fun saveBackup(json: String) { UserBackup.save(ctx, json) }
         @JavascriptInterface fun loadBackup(): String = UserBackup.load(ctx)
         @JavascriptInterface fun onEventsUpdated(json: String) {
-            if (!PrefsStore.notifCours(ctx)) return
-            try { UcaEvent.parseList(json).takeIf { it.isNotEmpty() }?.let { CourseReminderScheduler.schedule(ctx, it) } } catch (_: Exception) { }
+            try {
+                val events = UcaEvent.parseList(json)
+                if (events.isEmpty()) return
+                WidgetEventsStore.save(ctx, json)   // lu après un redémarrage, par le mode silencieux et par les widgets
+                if (PrefsStore.notifCours(ctx)) CourseReminderScheduler.schedule(ctx, events)
+                AgendaWidgetProvider.requestUpdate(ctx)
+            } catch (_: Exception) { }
         }
     }
 

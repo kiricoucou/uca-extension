@@ -149,6 +149,12 @@ object UcaSync {
             }
         }
         hidden.webViewClient = object : WebViewClient() {
+            // Page non chargée (pas de réseau) : on ne sait rien. Sans cela, la page d'erreur à l'adresse d'Odin
+            // passait pour une session valable.
+            override fun onReceivedError(view: WebView, request: android.webkit.WebResourceRequest, error: android.webkit.WebResourceError) {
+                if (request.isForMainFrame) finish(null)
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
                 if (isHost(url, "odin.iut.uca.fr")) finish(false)
                 else if (isHost(url, "ent.uca.fr")) confirmLoginPage(view) { isLogin -> if (isLogin) finish(true) }

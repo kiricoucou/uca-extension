@@ -85,14 +85,16 @@ object NotifSystem {
         val titles = listOf(newTitle) + others.mapNotNull { it.notification.extras.getCharSequence("android.title")?.toString() }
         val style = NotificationCompat.InboxStyle()
         titles.take(6).forEach { style.addLine(it) }
-        val open = PendingIntent.getActivity(ctx, SUMMARY_ID, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        // Toucher le groupe replié : la liste des notifications de l'application, où chacune mène à son élément.
+        val open = PendingIntent.getActivity(ctx, SUMMARY_ID,
+            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(WidgetRenderer.EXTRA_OPEN, "notifications"),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         mgr.notify(SUMMARY_ID, NotificationCompat.Builder(ctx, "uca_other".also {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) mgr.createNotificationChannel(NotificationChannel(it, "Autres", NotificationManager.IMPORTANCE_DEFAULT))
         })
             .setSmallIcon(R.drawable.ic_bell).setContentTitle("${titles.size} nouveautés UCA").setStyle(style)
             .setGroup(GROUP).setGroupSummary(true).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
-            .setSilent(quiet).setAutoCancel(true).setContentIntent(open)
+            .setSilent(quiet).setAutoCancel(false).setContentIntent(open)   // false : sinon tout le groupe serait effacé
             .build())
     }
 }

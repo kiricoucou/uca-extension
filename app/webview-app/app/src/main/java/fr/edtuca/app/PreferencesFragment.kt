@@ -62,9 +62,26 @@ class PreferencesFragment : Fragment() {
         try { startActivity(intent) } catch (_: Exception) { toast("Ouvre les réglages Android de l'application pour autoriser les notifications.") }
     }
 
+    private var checkText: TextView? = null
+    private var batteryButton: View? = null
+
+    /** « Dernière vérification : 8 déc. 08:40, tout a été vérifié » et alerte si Android restreint la batterie. */
+    private fun refreshCheckStatus() {
+        val ctx = context ?: return
+        val parts = PrefsStore.lastCheck(ctx).split("|", limit = 2)
+        val at = parts[0].toLongOrNull()
+        val restricted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            (ctx.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isBackgroundRestricted
+        val last = if (at == null) "Aucune vérification en arrière-plan pour l'instant."
+            else "Dernière vérification : " + java.text.SimpleDateFormat("d MMM · HH:mm", java.util.Locale.FRANCE).format(java.util.Date(at)) + ", " + parts.getOrElse(1) { "" } + "."
+        checkText?.text = if (restricted) "$last\nAndroid restreint la batterie de l'application : les notifications peuvent ne pas arriver." else last
+        batteryButton?.visibility = if (restricted) View.VISIBLE else View.GONE
+    }
+
     override fun onResume() {
         super.onResume()
         refreshPermissionButton()
+        refreshCheckStatus()
     }
 
     private val exportData = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
@@ -148,7 +165,8 @@ class PreferencesFragment : Fragment() {
         bindSwitch(root, R.id.switchKeepAlive, PrefsStore.keepAlive(ctx)) { v -> PrefsStore.setKeepAlive(ctx, v); keepText() }
         keepText()
         bindSwitch(root, R.id.switchMail, PrefsStore.notifMail(ctx)) { v -> PrefsStore.setNotifMail(ctx, v) }
-        listOf(R.id.switchNote to "note", R.id.switchEdt to "edt", R.id.switchAbsence to "absence").forEach { (id, type) ->
+        listOf(R.id.switchNote to "note", R.id.switchEdt to "edt", R.id.switchAbsence to "absence",
+            R.id.switchDigest to "digest", R.id.switchExam to "exam", R.id.switchTask to "task").forEach { (id, type) ->
             bindSwitch(root, id, PrefsStore.notifOn(ctx, type)) { v -> PrefsStore.setNotifOn(ctx, type, v) }
         }
         // Autorisation Android : bouton visible tant que le téléphone bloque les notifications de l'application.
@@ -168,6 +186,36 @@ class PreferencesFragment : Fragment() {
             val sw = root.findViewById<View>(id) ?: return@forEach
             ((sw.parent as? View)?.takeIf { it.id != R.id.fragmentContainer } ?: sw).visibility = View.GONE
         }
+
+        bindSwitch(root, R.id.switchShowGrade, PrefsStore.showGrade(ctx)) { v -> PrefsStore.setFlag(ctx, "notif_show_grade", v) }
+        bindSwitch(root, R.id.switchQuietBusy, PrefsStore.quietBusy(ctx)) { v -> PrefsStore.setFlag(ctx, "notif_quiet_busy", v) }
+        bindSwitch(root, R.id.switchQuietFree, PrefsStore.quietFreeDays(ctx)) { v -> PrefsStore.setFlag(ctx, "notif_quiet_free", v) }
+        val btnLead = root.findViewById<android.widget.Button>(R.id.btnReminderLead)
+        val leads = listOf(5, 10, 15, 30)
+        fun leadLabel() = "Rappel avant un cours : ${PrefsStore.reminderLead(ctx)} min"
+        btnLead?.text = leadLabel()
+        btnLead?.setOnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle("Me prévenir avant un cours")
+                .setSingleChoiceItems(leads.map { "$it min avant" }.toTypedArray(), leads.indexOf(PrefsStore.reminderLead(ctx)).coerceAtLeast(0)) { dialog, which ->
+                    PrefsStore.setReminderLead(ctx, leads[which])
+                    if (PrefsStore.notifCours(ctx)) WidgetEventsStore.allEvents(ctx).takeIf { it.isNotEmpty() }?.let { CourseReminderScheduler.schedule(ctx.applicationContext, it) }
+                    btnLead.text = leadLabel()
+                    dialog.dismiss()
+                }.setNegativeButton("Annuler", null).show()
+        }
+
+        checkText = root.findViewById(R.id.txtNotifCheck)
+        batteryButton = root.findViewById(R.id.btnNotifBattery)
+        batteryButton?.setOnClickListener {
+            try { startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", ctx.packageName, null))) }
+            catch (_: Exception) { toast("Ouvre les réglages Android de l'application, rubrique Batterie.") }
+        }
+        root.findViewById<View>(R.id.btnNotifTest)?.setOnClickListener {
+            if (!androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled()) toast("Android bloque les notifications : autorise-les d'abord.")
+            else NotifStore.post(ctx, "test", "Notification d'essai", "Les notifications de l'application fonctionnent.")
+        }
+        refreshCheckStatus()
 
         // Fréquence du contrôle en arrière-plan (application fermée).
         val btnEvery = root.findViewById<android.widget.Button>(R.id.btnNotifEvery)

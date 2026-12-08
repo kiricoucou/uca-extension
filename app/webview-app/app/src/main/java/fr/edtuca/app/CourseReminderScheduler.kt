@@ -20,7 +20,6 @@ import android.os.Build
  * tant qu'on n'a pas de source de données Odin pour elles (voir PLAN.md §7.B).
  */
 object CourseReminderScheduler {
-    const val LEAD_TIME_MINUTES = 15
     private const val WINDOW_MS = 48L * 60 * 60 * 1000
     private const val MAX_ALARMS = 50
 
@@ -32,8 +31,9 @@ object CourseReminderScheduler {
         val now = System.currentTimeMillis()
         // Android plafonne à 500 alarmes par app (IllegalStateException au-delà).
         val upcoming = events.filter { it.startMillis() in now..(now + WINDOW_MS) }.take(MAX_ALARMS)
+        val lead = PrefsStore.reminderLead(context)
         for (ev in upcoming) {
-            val triggerAt = ev.startMillis() - LEAD_TIME_MINUTES * 60_000L
+            val triggerAt = ev.startMillis() - lead * 60_000L
             if (triggerAt <= now) continue
             val requestCode = ("${ev.year}${ev.month}${ev.day}${ev.startH}${ev.startM}${ev.title}").hashCode()
             val intent = Intent(context, ReminderReceiver::class.java).apply {

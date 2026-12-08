@@ -85,6 +85,21 @@ def main():
             check("contrôle suivant sans changement : aucun doublon", not notifs, str(notifs))
             store, notifs, _ = run([{"type": "UCA_SYNC_RESULT", "ok": True, "silent": True, "text": "page vide"}])
             check("page illisible : emploi du temps conservé", len(store.get("uca_events", [])) == 2 and not notifs)
+            # Alertes du soir (calculées sur le téléphone) : veille, examen à J-1, devoir de demain, justificatif ; une seule fois.
+            import datetime
+            now = datetime.datetime.now().replace(hour=18, minute=0, second=0, microsecond=0)
+            soir = int(now.timestamp() * 1000)
+            demain = (now + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+            run([sched([(1, "08:00 - 10:00", "R1.01 Examen Initiation", "Martin Alice", "B1-12"), (1, "10:15 - 12:15", "R1.02 CM Systèmes", "Durand Paul", "Amphi A")])])
+            page = ctx.new_page(); page.goto(base + "legacy-site/notif-bg.html")
+            page.evaluate("(d) => { const s = JSON.parse(localStorage.getItem('uca_store')); s.uca_tasks = [{ id: 'k1', title: 'Rendre le TP', due: d, done: false }]; s.uca_settings = { justifDays: 3 }; s.uca_absences = { declarees: 1, nonJustifiees: 1, declarations: [{ debut: new Date(Date.now() - 2 * 86400000).toISOString(), fin: new Date(Date.now() - 2 * 86400000).toISOString() }] }; localStorage.setItem('uca_store', JSON.stringify(s)); localStorage.removeItem('t_notifs'); }", demain)
+            page.close()
+            _, notifs, _ = run([{"type": "UCA_DIGEST", "now": soir}])
+            kinds = sorted(n["type"] for n in notifs)
+            check("soir : veille, examen demain, devoir demain, justificatif", kinds == ["absence", "digest", "exam", "task"], str(notifs))
+            check("chaque alerte désigne son élément", all(n.get("key") for n in notifs) and next(n for n in notifs if n["type"] == "task")["key"] == "k1", str(notifs))
+            _, notifs, _ = run([{"type": "UCA_DIGEST", "now": soir + 3600000}])
+            check("alertes du soir : pas de doublon", not notifs, str(notifs))
             check("aucune erreur JavaScript", not errors, "; ".join(errors[:3]))
             browser.close()
     finally:

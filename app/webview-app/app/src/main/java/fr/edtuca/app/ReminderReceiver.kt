@@ -23,8 +23,9 @@ class ReminderReceiver : BroadcastReceiver() {
 
         // Le rappel ne vaut que juste avant le cours : si l'alarme arrive très en retard (ou l'heure a changé), on se tait.
         val startAt = intent.getLongExtra("startAt", 0L)
-        val minutes = if (startAt > 0) ((startAt - System.currentTimeMillis() + 30_000L) / 60_000L).toInt() else CourseReminderScheduler.LEAD_TIME_MINUTES
-        if (startAt > 0 && (minutes < 0 || minutes > CourseReminderScheduler.LEAD_TIME_MINUTES + 5)) return
+        val lead = PrefsStore.reminderLead(context)
+        val minutes = if (startAt > 0) ((startAt - System.currentTimeMillis() + 30_000L) / 60_000L).toInt() else lead
+        if (startAt > 0 && (minutes < 0 || minutes > lead + 5)) return
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -49,7 +50,10 @@ class ReminderReceiver : BroadcastReceiver() {
         val text = if (room.isNotBlank()) "$dans · $startLabel · $room" else "$dans · $startLabel"
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setSmallIcon(R.drawable.ic_bell)
+            .addAction(0, "Plan des lieux", PendingIntent.getActivity(context, ("lieux$startAt").hashCode(),
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(WidgetRenderer.EXTRA_OPEN, "lieux"),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             .setContentTitle(title)
             .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

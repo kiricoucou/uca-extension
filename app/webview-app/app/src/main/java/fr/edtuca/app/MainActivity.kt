@@ -135,7 +135,8 @@ class MainActivity : AppCompatActivity() {
         }
         i.removeExtra(NotifStore.EXTRA_FOCUS)
         enterApp()
-        if (open == "mail") openSubScreen(MailFragment())   // l'agenda se rouvre, et resynchronise tout seul au lancement (action « sync » comprise)
+        if (open == "mail") openSubScreen(MailFragment())
+        if (open == "lieux") bottomNav.selectedItemId = R.id.nav_lieux   // l'agenda se rouvre, et resynchronise tout seul au lancement (action « sync » comprise)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -155,7 +156,8 @@ class MainActivity : AppCompatActivity() {
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                 try {
                     val o = org.json.JSONObject(raw)
-                    NotifCheck.apply(applicationContext, o.optString("schedule").ifBlank { null }, o.optJSONObject("absences"), o.optJSONObject("releve")) { }
+                    if (o.has("digest")) BackgroundPage.apply(applicationContext, listOf(org.json.JSONObject().put("type", "UCA_DIGEST").put("now", o.getLong("digest")))) { }
+                    else NotifCheck.apply(applicationContext, o.optString("schedule").ifBlank { null }, o.optJSONObject("absences"), o.optJSONObject("releve")) { }
                 } catch (_: Exception) { }
             }, 3000)
         }

@@ -26,3 +26,14 @@ class NotifDetectTest {
         assertFalse(NotifCheck.isNight(7)); assertFalse(NotifCheck.isNight(21))
     }
 }
+
+class NotifQuietTest {
+    private fun at(day: Int, hour: Int) = java.util.Calendar.getInstance().apply { set(2026, 11, day, hour, 30, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis
+    private val cours = listOf(UcaEvent(2026, 11, 8, 10, 0, 12, 0, "R1", null, null))
+
+    @Test fun pendantUnCours() = org.junit.Assert.assertTrue(NotifSystem.isQuiet(at(8, 10), cours, true, false))
+    @Test fun horsCours() = org.junit.Assert.assertFalse(NotifSystem.isQuiet(at(8, 13), cours, true, false))
+    @Test fun laNuit() = org.junit.Assert.assertTrue(NotifSystem.isQuiet(at(8, 23), cours, true, false))
+    @Test fun jourSansCours() = org.junit.Assert.assertTrue(NotifSystem.isQuiet(at(9, 13), cours, false, true))
+    @Test fun rienDeCoche() = org.junit.Assert.assertFalse(NotifSystem.isQuiet(at(8, 23), cours, false, false))
+}

@@ -84,6 +84,40 @@
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchCours" android:layout_width="wrap_content" android:layout_height="wrap_content" />
                 </LinearLayout>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Résumé de la veille au soir" android:textColor="@color/text" android:textSize="13.5sp" />
+                    <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchDigest" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="Résumé de la veille au soir" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Examen à J-7 et J-1" android:textColor="@color/text" android:textSize="13.5sp" />
+                    <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchExam" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="Examen à J-7 et J-1" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Devoir à rendre demain" android:textColor="@color/text" android:textSize="13.5sp" />
+                    <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchTask" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="Devoir à rendre demain" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Afficher la note dans la notification" android:textColor="@color/text" android:textSize="13.5sp" />
+                    <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchShowGrade" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="Afficher la note dans la notification" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Sans son pendant les cours et la nuit" android:textColor="@color/text" android:textSize="13.5sp" />
+                    <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchQuietBusy" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="Sans son pendant les cours et la nuit" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Sans son les jours sans cours" android:textColor="@color/text" android:textSize="13.5sp" />
+                    <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchQuietFree" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="Sans son les jours sans cours" />
+                </LinearLayout>
+                <Button
+                    android:id="@+id/btnReminderLead"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:minHeight="52dp" android:paddingVertical="8dp"
+                    android:layout_marginTop="8dp"
+                    android:text="Rappel avant un cours"
+                    android:textColor="@color/on_accent"
+                    android:background="@drawable/bg_cta"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
                     <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Cours en ligne" android:textColor="@color/text" android:textSize="13.5sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchCoursLigne" android:layout_width="wrap_content" android:layout_height="wrap_content" />
                 </LinearLayout>
@@ -168,6 +202,28 @@
                     android:textSize="12sp"
                     android:textStyle="bold" />
                 <TextView android:text="NOTIFICATIONS" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/txtNotifCheck" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/text_dim" android:textSize="12.5sp" android:layout_marginTop="6dp" />
+                <Button
+                    android:id="@+id/btnNotifBattery"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:minHeight="52dp" android:paddingVertical="8dp"
+                    android:layout_marginTop="8dp"
+                    android:text="Régler la batterie de l'application"
+                    android:textColor="@color/on_accent"
+                    android:background="@drawable/bg_cta"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+                <Button
+                    android:id="@+id/btnNotifTest"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:minHeight="52dp" android:paddingVertical="8dp"
+                    android:layout_marginTop="8dp"
+                    android:text="Envoyer une notification d'essai"
+                    android:textColor="@color/on_accent"
+                    android:background="@drawable/bg_cta"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
                 <Button
                     android:id="@+id/btnNotifEvery"
                     android:layout_width="match_parent"

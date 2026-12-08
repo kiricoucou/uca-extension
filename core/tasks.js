@@ -184,6 +184,7 @@ function buildPanel(panel, ctx) {
     } else {
       const cb = el("input"); cb.type = "checkbox"; cb.setAttribute("aria-label", "Terminé : " + it.t.title);
       cb.addEventListener("change", () => ctx.save(tasks.map((x) => (x.id === it.t.id ? Object.assign({}, x, { done: true }) : x))));
+      li.dataset.taskId = String(it.t.id);
       li.appendChild(cb);
       main.appendChild(el("div", "tk-name", it.t.title));
       const meta = el("div", "tk-meta");

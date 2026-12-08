@@ -29,11 +29,14 @@ class NotifWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
 
     companion object {
         private const val NAME = "uca-notif-check"
+        private const val DIGEST = "uca-notif-digest"
 
         /** (Re)programme selon la fréquence choisie ; 0 = jamais. */
         fun schedule(context: Context) {
             val minutes = PrefsStore.notifEvery(context)
             val work = WorkManager.getInstance(context)
+            // Alertes du soir : calculées sur le téléphone, donc sans condition de réseau et indépendantes de la fréquence.
+            work.enqueueUniquePeriodicWork(DIGEST, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<DigestWorker>(2, TimeUnit.HOURS).build())
             if (minutes <= 0) { work.cancelUniqueWork(NAME); return }
             val req = PeriodicWorkRequestBuilder<NotifWorker>(minutes.toLong(), TimeUnit.MINUTES)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
@@ -41,6 +44,14 @@ class NotifWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
                 .build()
             work.enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.UPDATE, req)
         }
+    }
+}
+
+/** Fin d'après-midi : veille des cours, examens, devoirs, justificatifs (core/notif-digest.js). */
+class DigestWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
+    override fun doWork(): Result {
+        try { NotifCheck.digestBlocking(applicationContext) } catch (_: Exception) { /* jamais de plantage en arrière-plan */ }
+        return Result.success()
     }
 }
 
@@ -55,7 +66,7 @@ object NotifCheck {
     fun runBlocking(ctx: Context) {
         if (!PrefsStore.isLoggedIn(ctx) || PrefsStore.qaDemo(ctx) || appVisible) return
         if (isNight(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))) return
-        if (PrefsStore.sessionExpired(ctx)) { sessionLost(ctx); return }
+        if (PrefsStore.sessionExpired(ctx)) { PrefsStore.setLastCheck(ctx, "session expirée"); sessionLost(ctx); return }
 
         var expired = false
         var text: String? = null
@@ -63,6 +74,7 @@ object NotifCheck {
         if (expired) {
             PrefsStore.setSessionExpired(ctx, true)
             SessionDiag.log(ctx, "contrôle des nouveautés : session expirée")
+            PrefsStore.setLastCheck(ctx, "session expirée")
             sessionLost(ctx)
             return
         }
@@ -71,9 +83,16 @@ object NotifCheck {
         await(40) { done -> UcaSync.scrapeAbsences(ctx) { absences = it; done() } }
         await(40) { done -> UcaSync.scrapeNotes(ctx) { releve = it; done() } }
         val schedule = text?.takeIf { it != "MAINTENANCE_ERROR" && it.isNotBlank() && UcaSync.containsSchedule(it) }
-        if (schedule == null && absences == null && releve == null) return   // site injoignable : rien n'est changé
+        if (schedule == null && absences == null && releve == null) { PrefsStore.setLastCheck(ctx, "site de l'université injoignable"); return }   // rien n'est changé
         PrefsStore.setLastSessionOk(ctx, System.currentTimeMillis())
+        PrefsStore.setLastCheck(ctx, "tout a été vérifié")
         await(30) { done -> apply(ctx, schedule, absences, releve, done) }
+    }
+
+    fun digestBlocking(ctx: Context) {
+        if (!PrefsStore.isLoggedIn(ctx) || PrefsStore.qaDemo(ctx) || appVisible) return
+        if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) !in 17..21) return
+        await(30) { done -> BackgroundPage.apply(ctx, listOf(JSONObject().put("type", "UCA_DIGEST")), done) }
     }
 
     /** Range les données lues puis annonce les nouveautés. À appeler sur le thread principal. */

@@ -257,7 +257,7 @@ function pointAt(find) {
   notifFollow = setInterval(place, 150);
 }
 // Dans un panneau : les flèches disparaissent dès qu'il est fermé.
-function focusNodes(selector) { pointAt(() => [...document.querySelectorAll(selector)].filter((n) => { const p = n.closest("#notesPanel, #absencesPanel"); return !p || p.classList.contains("open"); })); }
+function focusNodes(selector) { pointAt(() => [...document.querySelectorAll(selector)].filter((n) => { const p = n.closest("#notesPanel, #absencesPanel, #tasksPanel"); return !p || p.classList.contains("open"); })); }
 function focusAbsences() {
   setTimeout(() => focusNodes("#apDeclarees, #apNonJustifiees"), 200);
 }
@@ -1257,6 +1257,7 @@ function loadFromStorage() {
           else if (open === "absences") focusAbsences();
           else if (open === "notes" && keys[0] === "moodle") focusNodes(".np-moodle-card");
           else if (open === "notes" && ag.setFocusGrades) ag.setFocusGrades(keys);
+          else if (open === "tasks") focusNodes(keys.map((k) => '#tasksPanel [data-task-id="' + CSS.escape(k) + '"]').join(",") || "#tasksPanel [data-task-id]");
         }, 150);
       }), 300);
       // Lien d'une notification Moodle : la carte de la note à confirmer est mise en évidence (matière puis coefficient).

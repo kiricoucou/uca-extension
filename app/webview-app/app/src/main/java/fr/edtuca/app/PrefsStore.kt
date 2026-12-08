@@ -186,7 +186,7 @@ object PrefsStore {
 
     /** Interrupteurs d'affichage par catégorie (la liste dans l'application garde tout). */
     fun notifOn(context: Context, type: String): Boolean = when (type) {
-        "note", "edt", "absence" -> prefs(context).getBoolean("notif_$type", true)
+        "note", "edt", "absence", "digest", "exam", "task" -> prefs(context).getBoolean("notif_$type", true)
         "mail" -> notifMail(context)
         else -> true
     }
@@ -197,6 +197,19 @@ object PrefsStore {
     /** « Reconnecte-toi » déjà annoncé pour la session expirée en cours. */
     fun sessionTold(context: Context): Boolean = prefs(context).getBoolean("session_told", false)
     fun setSessionTold(context: Context, v: Boolean) { prefs(context).edit().putBoolean("session_told", v).apply() }
+
+    private fun flag(context: Context, key: String, def: Boolean) = prefs(context).getBoolean(key, def)
+    fun showGrade(context: Context) = flag(context, "notif_show_grade", false)
+    fun quietBusy(context: Context) = flag(context, "notif_quiet_busy", true)
+    fun quietFreeDays(context: Context) = flag(context, "notif_quiet_free", false)
+    /** Délai du rappel avant un cours, en minutes. */
+    fun reminderLead(context: Context): Int = prefs(context).getInt("reminder_lead", 15)
+    fun setReminderLead(context: Context, v: Int) { prefs(context).edit().putInt("reminder_lead", v).apply() }
+    fun setFlag(context: Context, key: String, v: Boolean) { prefs(context).edit().putBoolean(key, v).apply() }
+
+    /** Dernier contrôle en arrière-plan : « instant|résultat », affiché dans les Préférences. */
+    fun lastCheck(context: Context): String = prefs(context).getString("notif_last_check", "") ?: ""
+    fun setLastCheck(context: Context, result: String) { prefs(context).edit().putString("notif_last_check", "${System.currentTimeMillis()}|$result").apply() }
 
     /** La demande d'autorisation des notifications n'est proposée qu'une fois d'elle-même. */
     fun notifAsked(context: Context): Boolean = prefs(context).getBoolean("notif_asked", false)

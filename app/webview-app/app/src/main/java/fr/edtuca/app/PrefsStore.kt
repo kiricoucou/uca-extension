@@ -181,6 +181,17 @@ object PrefsStore {
     fun notifKeepDays(context: Context): Int = prefs(context).getInt("notif_keep_days", 30)
     fun setNotifKeepDays(context: Context, days: Int) { prefs(context).edit().putInt("notif_keep_days", days).apply() }
 
+    /** Interrupteurs d'affichage par catégorie (la liste dans l'application garde tout). */
+    fun notifOn(context: Context, type: String): Boolean = when (type) {
+        "note", "edt", "absence" -> prefs(context).getBoolean("notif_$type", true)
+        "mail" -> notifMail(context)
+        else -> true
+    }
+    fun setNotifOn(context: Context, type: String, v: Boolean) { prefs(context).edit().putBoolean("notif_$type", v).apply() }
+    /** La demande d'autorisation des notifications n'est proposée qu'une fois d'elle-même. */
+    fun notifAsked(context: Context): Boolean = prefs(context).getBoolean("notif_asked", false)
+    fun setNotifAsked(context: Context) { prefs(context).edit().putBoolean("notif_asked", true).apply() }
+
     fun notifMail(context: Context): Boolean = prefs(context).getBoolean("notif_mail", true)
     fun setNotifMail(context: Context, v: Boolean) { prefs(context).edit().putBoolean("notif_mail", v).apply() }
     /** Dernier nombre de mails non lus vu (-1 = jamais relevé : la première fois on ne notifie pas). */
@@ -188,6 +199,9 @@ object PrefsStore {
     fun setMailUnread(context: Context, n: Int) { prefs(context).edit().putInt("mail_unread", n).apply() }
     fun gradeCount(context: Context): Int = prefs(context).getInt("grade_count", -1)
     fun setGradeCount(context: Context, n: Int) { prefs(context).edit().putInt("grade_count", n).apply() }
+    /** Notes déjà vues (« matière|évaluation » -> note), pour savoir lesquelles sont nouvelles. null = jamais relevé. */
+    fun gradeSeen(context: Context): String? = prefs(context).getString("grade_seen", null)
+    fun setGradeSeen(context: Context, json: String) { prefs(context).edit().putString("grade_seen", json).apply() }
 
     /** Adresse de l'export iCalendar d'ADE (classe entière) : seulement des numéros de ressources, aucun jeton. */
     fun adeUrl(context: Context): String? = prefs(context).getString("ade_url", null)

@@ -34,9 +34,15 @@ class ReminderReceiver : BroadcastReceiver() {
             manager.createNotificationChannel(channel)
         }
 
-        val openAppIntent = Intent(context, MainActivity::class.java)
+        // Toucher le rappel : l'agenda s'ouvre sur ce cours, désigné par une flèche. Clé identique à celle de la page.
+        val openAppIntent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (startAt > 0) {
+            val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(startAt))
+            val key = "%s_%02d:%02d_%s".format(java.util.Locale.US, day, startH, startM, title)
+            openAppIntent.putExtra(WidgetRenderer.EXTRA_OPEN, "agenda").putExtra(NotifStore.EXTRA_FOCUS, org.json.JSONArray().put(key).toString())
+        }
         val contentFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        val contentPendingIntent = PendingIntent.getActivity(context, 0, openAppIntent, contentFlags)
+        val contentPendingIntent = PendingIntent.getActivity(context, ("$title$startAt").hashCode(), openAppIntent, contentFlags)
 
         val startLabel = "%02d:%02d".format(startH, startM)
         val dans = if (minutes <= 0) "maintenant" else "dans $minutes min"

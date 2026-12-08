@@ -40,6 +40,8 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
         @Volatile var lastSyncedHash: Int = 0
         /** Panneau à ouvrir au prochain affichage de l'agenda (demandé en touchant un widget) : notes, absences, tasks. */
         @Volatile var pendingOpen: String? = null
+        /** Notes à désigner d'une flèche dans le panneau Notes (notification « Nouvelle note »), tableau JSON. */
+        @Volatile var pendingFocus: String? = null
     }
 
     private lateinit var webView: WebView
@@ -112,7 +114,7 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
     override fun onMoodlePending(count: Int) {
         val ctx = context?.applicationContext ?: return
         NotifStore.post(ctx, "note", if (count > 1) "$count notes Moodle à valider" else "1 note Moodle à valider",
-            "Ouvre la fenêtre Notes de l'agenda pour la valider ou la refuser")
+            "Ouvre la fenêtre Notes de l'agenda pour la valider ou la refuser", org.json.JSONArray().put("moodle").toString())
     }
 
     override fun onCreateView(
@@ -183,6 +185,7 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
             override fun onPageFinished(view: WebView, url: String?) {
                 if (url != null && Uri.parse(url).host == ASSET_HOST) {
                     view.evaluateJavascript(bridgeScript, null)
+                    if (DESIGN_PATH.containsMatchIn(url)) { pendingOpen = null; pendingFocus = null }
                     // Résultat d'une recherche terminée pendant que l'agenda était fermé : livré maintenant.
                     view.postDelayed({ if (isAdded) attachMoodle() }, 1500)
                     applyChosenDesign(view, url)
@@ -191,8 +194,12 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
         }
 
         val demo = PrefsStore.qaDemo(requireContext())
-        val open = pendingOpen?.takeIf { it in WidgetRenderer.PANELS }; pendingOpen = null
-        val query = listOfNotNull(if (demo) "demo=1" else null, open?.let { "open=$it" }).joinToString("&").let { if (it.isEmpty()) "" else "?$it" }
+        // Pas vidé ici : au lancement l'écran est recréé plusieurs fois de suite, et seul le dernier reste affiché.
+        // La demande est oubliée quand la page de l'agenda a réellement chargé (onPageFinished).
+        val open = pendingOpen?.takeIf { it in WidgetRenderer.PANELS || it == "agenda" }
+        val focus = NotifStore.cleanFocus(pendingFocus).takeIf { open != null && it.isNotEmpty() }
+        val query = listOfNotNull(if (demo) "demo=1" else null, open?.let { "open=$it" }, focus?.let { "focus=" + Uri.encode(it) })
+            .joinToString("&").let { if (it.isEmpty()) "" else "?$it" }
         webView.loadUrl("https://$ASSET_HOST/assets/legacy-site/index.html" + query)
 
         // Au lancement de l'écran : resync silencieuse (comme trySilentResync
@@ -294,7 +301,10 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
         syncAbsencesAndNotes(ctx)
     }
 
-    /** Compare le nombre de notes avec le relevé précédent : une nouvelle note crée une notification. */
+    /** 14.0 -> « 14 », 12.5 -> « 12,5 » (écriture française). */
+    private fun fmtGrade(v: Double): String = if (v.isNaN()) "—" else if (v % 1.0 == 0.0) v.toLong().toString() else ("%.2f".format(java.util.Locale.FRANCE, v)).trimEnd('0').trimEnd(',')
+
+    /** Compare le relevé avec le précédent : chaque note nouvelle ou changée est annoncée, et désignée d'une flèche dans l'agenda. */
     private fun notifyNewGrades(ctx: Context, releve: JSONObject) {
         try {
             val seen = HashSet<String>()
@@ -311,11 +321,37 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
                     }
                 }
             }
-            val last = PrefsStore.gradeCount(ctx)
-            if (last in 0 until count) {
-                val n = count - last
-                NotifStore.post(ctx, "note", if (n > 1) "$n nouvelles notes" else "Nouvelle note disponible", "Consulte ton relevé de notes")
+            // Notes nouvelles ou changées depuis le dernier relevé : « matière|évaluation » (mêmes libellés que la page).
+            val now = JSONObject()
+            val labels = HashMap<String, String>()
+            for (i in 0 until ues.length()) {
+                val mats = ues.getJSONObject(i).optJSONArray("matieres") ?: continue
+                for (j in 0 until mats.length()) {
+                    val m = mats.getJSONObject(j)
+                    val evals = m.optJSONArray("evals") ?: continue
+                    for (k in 0 until evals.length()) {
+                        val e = evals.getJSONObject(k)
+                        if (e.isNull("note")) continue
+                        val key = m.optString("label") + "|" + e.optString("label")
+                        if (!now.has(key)) { now.put(key, e.opt("note").toString()); labels[key] = e.optString("label") + " (" + m.optString("label") + ") : " + fmtGrade(e.optDouble("note")) }
+                    }
+                }
             }
+            val prevRaw = PrefsStore.gradeSeen(ctx)
+            val prev = prevRaw?.let { try { JSONObject(it) } catch (_: Exception) { null } }
+            val fresh = if (prev == null) {
+                // Première fois avec le suivi par note : rien d'annoncé, sauf si le nombre de notes a augmenté (ancien suivi).
+                if (PrefsStore.gradeCount(ctx) in 0 until count) emptyList<String>().also {
+                    val n = count - PrefsStore.gradeCount(ctx)
+                    NotifStore.post(ctx, "note", if (n > 1) "$n nouvelles notes" else "Nouvelle note disponible", "Touche pour voir le relevé dans l'agenda")
+                } else emptyList()
+            } else now.keys().asSequence().filter { prev.optString(it, "\u0000") != now.optString(it) }.toList()
+            if (fresh.isNotEmpty()) {
+                val focus = org.json.JSONArray().apply { fresh.take(50).forEach { put(it) } }.toString()
+                if (fresh.size == 1) NotifStore.post(ctx, "note", "Nouvelle note", labels[fresh[0]] ?: "Touche pour la voir", focus)
+                else NotifStore.post(ctx, "note", "${fresh.size} nouvelles notes", fresh.take(3).joinToString(" · ") { labels[it] ?: it } + if (fresh.size > 3) " …" else "", focus)
+            }
+            PrefsStore.setGradeSeen(ctx, now.toString())
             PrefsStore.setGradeCount(ctx, count)
         } catch (_: Exception) { }
     }

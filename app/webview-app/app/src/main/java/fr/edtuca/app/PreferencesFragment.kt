@@ -43,6 +43,30 @@ class PreferencesFragment : Fragment() {
         switchCours.isChecked = granted
     }
 
+    private var permissionButton: View? = null
+    private val permissionOnly = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        refreshPermissionButton()
+        if (!granted) openNotificationSettings()
+    }
+
+    private fun refreshPermissionButton() {
+        val ctx = context ?: return
+        permissionButton?.visibility = if (androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled()) View.GONE else View.VISIBLE
+    }
+
+    private fun openNotificationSettings() {
+        val ctx = context ?: return
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+        else android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", ctx.packageName, null))
+        try { startActivity(intent) } catch (_: Exception) { toast("Ouvre les réglages Android de l'application pour autoriser les notifications.") }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshPermissionButton()
+    }
+
     private val exportData = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val ctx = context ?: return@registerForActivityResult
         if (uri == null) return@registerForActivityResult
@@ -124,6 +148,18 @@ class PreferencesFragment : Fragment() {
         bindSwitch(root, R.id.switchKeepAlive, PrefsStore.keepAlive(ctx)) { v -> PrefsStore.setKeepAlive(ctx, v); keepText() }
         keepText()
         bindSwitch(root, R.id.switchMail, PrefsStore.notifMail(ctx)) { v -> PrefsStore.setNotifMail(ctx, v) }
+        listOf(R.id.switchNote to "note", R.id.switchEdt to "edt", R.id.switchAbsence to "absence").forEach { (id, type) ->
+            bindSwitch(root, id, PrefsStore.notifOn(ctx, type)) { v -> PrefsStore.setNotifOn(ctx, type, v) }
+        }
+        // Autorisation Android : bouton visible tant que le téléphone bloque les notifications de l'application.
+        root.findViewById<View>(R.id.btnNotifPermission)?.setOnClickListener {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && (shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) || !PrefsStore.notifAsked(ctx))) {
+                PrefsStore.setNotifAsked(ctx)
+                permissionOnly.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else openNotificationSettings()
+        }
+        permissionButton = root.findViewById(R.id.btnNotifPermission)
+        refreshPermissionButton()
         bindSwitch(root, R.id.switchCoursLigne, PrefsStore.notifCoursLigne(ctx)) { v -> PrefsStore.setBool(ctx, PrefsStore.K_NOTIF_COURS_LIGNE, v) }
         bindSwitch(root, R.id.switchBiblio, PrefsStore.notifBiblio(ctx)) { v -> PrefsStore.setBool(ctx, PrefsStore.K_NOTIF_BIBLIO, v) }
         bindSwitch(root, R.id.switchResto, PrefsStore.notifResto(ctx)) { v -> PrefsStore.setBool(ctx, PrefsStore.K_NOTIF_RESTO, v) }

@@ -202,11 +202,99 @@ function goToEvent(ev) {
     calArrowTimer = setTimeout(clearCalArrow, 6000);
   }, 150);
 }
+/* ---------- Flèches d'une notification touchée ---------- */
+const FOCUS_CSS = ".notif-focus{outline:3px solid #f59e0b!important;outline-offset:2px}"
+  + ".notif-arrow{position:fixed;z-index:2147483000;pointer-events:none;font-size:30px;line-height:1;font-weight:900;color:#f59e0b;text-shadow:0 1px 4px rgba(0,0,0,.65);animation:ucaNotifArrow .7s ease-in-out infinite}"
+  + "@keyframes ucaNotifArrow{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}"
+  + "#notifBar{position:fixed;left:8px;right:8px;top:8px;z-index:2147483000;max-width:520px;margin:0 auto;background:var(--surface,#fff);color:var(--text,#111);border:2px solid #f59e0b;border-radius:14px;padding:8px 10px;box-shadow:0 8px 28px rgba(0,0,0,.35);font:600 13px/1.35 system-ui,sans-serif;max-height:38vh;overflow:auto}"
+  + "#notifBar button{display:block;width:100%;text-align:left;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;padding:8px 6px;min-height:40px;cursor:pointer}"
+  + "#notifBar button[aria-current=true]{background:color-mix(in srgb,#f59e0b 24%,transparent)}"
+  + "#notifBar .nb-close{width:auto;float:right;padding:2px 10px;min-height:32px;font-size:16px}"
+  + "@media (prefers-reduced-motion:reduce){.notif-arrow{animation:none}}";
+let notifArrows = [], notifFollow = 0;
+function clearNotifArrows() {
+  clearInterval(notifFollow);
+  notifArrows.forEach((a) => { a.arrow.remove(); a.node.classList.remove("notif-focus"); });
+  notifArrows = [];
+}
+/* find() rend les éléments à désigner. Il est rappelé quand l'agenda se redessine (synchro, horloge) : les flèches suivent. */
+function pointAt(find) {
+  if (!document.getElementById("notifFocusStyle")) { const st = document.createElement("style"); st.id = "notifFocusStyle"; st.textContent = FOCUS_CSS; document.head.appendChild(st); }
+  clearNotifArrows();
+  let scrolled = false;
+  const attach = (nodes) => {
+    notifArrows.forEach((a) => a.arrow.remove()); notifArrows = [];
+    nodes.forEach((node) => {
+      const arrow = document.createElement("div"); arrow.className = "notif-arrow"; arrow.textContent = "⬇"; arrow.setAttribute("aria-hidden", "true");
+      document.body.appendChild(arrow); notifArrows.push({ node, arrow });
+    });
+  };
+  const place = () => {
+    const nodes = find();
+    if (nodes.length !== notifArrows.length || nodes.some((n, i) => notifArrows[i].node !== n)) { attach(nodes); scrolled = false; }
+    if (!scrolled && nodes[0] && nodes[0].getBoundingClientRect().width) { scrolled = true; nodes[0].scrollIntoView({ block: "center", inline: "center" }); }
+    notifArrows.forEach(({ node, arrow }) => {
+      node.classList.add("notif-focus");
+      const r = node.getBoundingClientRect();
+      arrow.hidden = !r.width || r.bottom < 0 || r.top > innerHeight;
+      arrow.style.left = Math.max(4, Math.min(innerWidth - 34, r.left + Math.min(r.width / 2, 40) - 14)) + "px";
+      arrow.style.top = Math.max(2, r.top - 30) + "px";
+    });
+  };
+  place();
+  notifFollow = setInterval(place, 150);
+}
+// Dans un panneau : les flèches disparaissent dès qu'il est fermé.
+function focusNodes(selector) { pointAt(() => [...document.querySelectorAll(selector)].filter((n) => { const p = n.closest("#notesPanel, #absencesPanel"); return !p || p.classList.contains("open"); })); }
+function focusAbsences() {
+  setTimeout(() => focusNodes("#apDeclarees, #apNonJustifiees"), 200);
+}
+/* Clé d'un cours : « AAAA-MM-JJ_HH:MM_titre ». Un cours annulé ou déplacé n'est plus à cette place : le bandeau le cite
+   et la flèche désigne son jour. Plusieurs changements : tous listés, ceux du jour affiché ont chacun leur flèche. */
+function focusCourses(keys) {
+  const list = keys.map((k) => { const m = /^(\d{4})-(\d{2})-(\d{2})_(\d{2}:\d{2})_([\s\S]*)$/.exec(k); return m ? { key: k, date: new Date(+m[1], +m[2] - 1, +m[3]), time: m[4], title: m[5] } : null; })
+    .filter(Boolean).sort((a, b) => a.key.localeCompare(b.key));
+  if (!list.length) return;
+  const old = document.getElementById("notifBar"); if (old) old.remove();
+  const bar = document.createElement("div"); bar.id = "notifBar"; bar.setAttribute("role", "region"); bar.setAttribute("aria-label", "Cours cités par la notification");
+  const close = document.createElement("button"); close.type = "button"; close.className = "nb-close"; close.textContent = "✕"; close.setAttribute("aria-label", "Fermer");
+  close.addEventListener("click", () => { bar.remove(); clearNotifArrows(); });
+  const head = document.createElement("div"); head.textContent = list.length > 1 ? list.length + " cours concernés" : "Cours concerné";
+  bar.append(close, head);
+  const LABELS = (window.UCA_EDTDIFF && UCA_EDTDIFF.LABELS) || {};
+  const show = (item) => {
+    bar.querySelectorAll("button[data-key]").forEach((b) => b.setAttribute("aria-current", String(b.dataset.key === item.key)));
+    goToDate(item.date);
+    setTimeout(() => {
+      const day = dateKey(item.date);
+      const wanted = new Set(list.map((x) => x.key));
+      pointAt(() => {
+        const nodes = [...document.querySelectorAll(".view.active [data-key]")].filter((n) => wanted.has(n.dataset.key));
+        const mine = nodes.find((n) => n.dataset.key === item.key);
+        if (mine) return [mine].concat(nodes.filter((n) => n !== mine));
+        if (!sameDay(refDate, item.date)) return nodes;   // l'utilisateur est parti sur un autre jour
+        const column = document.querySelector('.view.active [data-date="' + day + '"]') || document.querySelector(".view.active .m-strip-day.selected");
+        return column ? [column].concat(nodes) : nodes;
+      });
+    }, 250);
+  };
+  list.forEach((item) => {
+    const change = edtChanges.get(item.key) || cancelledChanges.get(item.key);
+    const b = document.createElement("button"); b.type = "button"; b.dataset.key = item.key;
+    b.textContent = (change && LABELS[change.type] ? LABELS[change.type] + " : " : "") + item.title + " — "
+      + item.date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) + " " + item.time;
+    b.addEventListener("click", () => show(item));
+    bar.appendChild(b);
+  });
+  document.body.appendChild(bar);
+  show(list[0]);
+}
+
 /* Un devoir mène au cours de sa matière le jour du rendu (ou au premier cours de la matière après), sinon au jour du rendu. */
 function goToTask(t) {
   const due = UCA_TASKS.parseDue(t.due);
   if (due === null) return;
-  const d = new Date(due), key = dateKey(d.getFullYear(), d.getMonth(), d.getDate());
+  const d = new Date(due), key = dateKey(d);
   const same = t.subject ? events.filter((e) => !e.cancelled && UCA_TOOLS.subjectOf(e.title) === t.subject).sort((a, b) => (a.date + pad(a.startH)).localeCompare(b.date + pad(b.startH))) : [];
   const ev = same.find((e) => e.date === key) || same.find((e) => e.date >= key);
   if (ev) goToEvent(ev); else goToDate(d);
@@ -1144,7 +1232,18 @@ function loadFromStorage() {
       autoViewApplied = true;
       const params = new URLSearchParams(location.search);
       if (params.get("view") && availableViews().includes(params.get("view"))) { settings = Object.assign({}, settings, { startView: params.get("view") }); }
-      if (params.get("open")) setTimeout(() => openToolPanel(params.get("open") + "Panel", isMobileUI()), 300);
+      const open = params.get("open");
+      if (open && open !== "agenda") setTimeout(() => openToolPanel(open + "Panel", isMobileUI()), 300);
+      // Notification touchée : une flèche sur chaque élément annoncé (fonctionne aussi session expirée : données gardées).
+      if (params.get("focus") || open === "absences") setTimeout(() => {
+        let keys = [];
+        try { keys = JSON.parse(params.get("focus") || "[]"); } catch (_) { keys = []; }
+        keys = (Array.isArray(keys) ? keys : []).filter((k) => typeof k === "string").slice(0, 50);
+        if (open === "agenda") focusCourses(keys);
+        else if (open === "absences") { if (params.get("focus") !== null) focusAbsences(); }
+        else if (open === "notes" && keys[0] === "moodle") focusNodes(".np-moodle-card");
+        else if (open === "notes" && ag.setFocusGrades) ag.setFocusGrades(keys);
+      }, 450);
       // Lien d'une notification Moodle : la carte de la note à confirmer est mise en évidence (matière puis coefficient).
       if (params.get("moodle")) setTimeout(() => {
         const card = Array.from(document.querySelectorAll(".np-moodle-card")).find((c) => c.dataset.moodleId === params.get("moodle"));

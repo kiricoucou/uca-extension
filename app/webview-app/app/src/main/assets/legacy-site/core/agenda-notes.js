@@ -432,6 +432,37 @@ function scaleBlock(key, ev, label, inTable) {
   return [title, ask];
 }
 
+/* Notes désignées par une notification « Nouvelle note » (lien ?open=notes&focus=…) : une flèche par note,
+   gardées tant que le panneau Notes reste ouvert (le relevé peut être redessiné par la synchro). */
+let focusGrades = new Set();
+(function injectFocusStyle() {
+  const st = document.createElement("style");
+  st.textContent = ".notes-table tr.grade-focus>td{background:color-mix(in srgb,#f59e0b 22%,transparent)!important}"
+    + ".notes-table tr.grade-focus>td.lbl{box-shadow:inset 4px 0 0 #f59e0b}"
+    + ".grade-focus-arrow{display:inline-block;margin-right:6px;color:#f59e0b;font-weight:900;font-size:1.15em;line-height:1;animation:ucaFocusArrow 1s ease-in-out infinite}"
+    + "@keyframes ucaFocusArrow{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}"
+    + "@media (prefers-reduced-motion:reduce){.grade-focus-arrow{animation:none}}";
+  document.head.appendChild(st);
+})();
+function isFocusGrade(seenKey, label) {
+  if (!focusGrades.size || !seenKey) return false;
+  const mat = seenKey.slice(0, seenKey.indexOf("|"));
+  return focusGrades.has(seenKey) || focusGrades.has(mat + "|" + label);
+}
+function setFocusGrades(list) {
+  focusGrades = new Set((Array.isArray(list) ? list : []).map((k) => String(k)).filter((k) => k.includes("|")).slice(0, 50));
+  if (!focusGrades.size || !$("notesPanel")) return 0;
+  if (!$("notesPanel").classList.contains("open")) ag.openToolPanel("notesPanel", isMobileUI());
+  renderNotesPanel();
+  // Le panneau peut se remettre en haut pendant son ouverture (feuille sur téléphone) : on revient sur la note si besoin.
+  [150, 600, 1200].forEach((ms) => setTimeout(() => {
+    const first = document.querySelector("#npContent tr.grade-focus");
+    if (!first) return;
+    const b = first.getBoundingClientRect();
+    if (b.top < 0 || b.bottom > innerHeight || ms === 150) first.scrollIntoView({ block: "center", behavior: ms === 150 ? "smooth" : "auto" });
+  }, ms));
+  return document.querySelectorAll("#npContent tr.grade-focus").length;
+}
 function ntRow(cls, label, row, seenKey) {
   const tr = document.createElement("tr");
   tr.className = cls + " clickable-grade-row";
@@ -447,6 +478,13 @@ function ntRow(cls, label, row, seenKey) {
     const line = npEl("div"); line.style.cssText = "display:flex;gap:8px;align-items:center;justify-content:space-between;";
     const text = npEl("div"); text.style.cssText = "min-width:0;"; text.append(...lblTd.childNodes);
     line.append(text, mark); lblTd.appendChild(line);
+  }
+  if (cls.startsWith("eval-row") && isFocusGrade(seenKey, label)) {
+    tr.classList.add("grade-focus");
+    const arrow = npEl("span", "grade-focus-arrow", "➜");
+    arrow.setAttribute("aria-hidden", "true");
+    lblTd.insertBefore(arrow, lblTd.firstChild);
+    tr.setAttribute("aria-label", "Nouvelle note : " + label);
   }
   tr.appendChild(lblTd);
   tr.appendChild(ntCell(fmtNote(row.coeff), "num"));
@@ -2385,6 +2423,12 @@ if ($("notesPanel")) {
   new MutationObserver(() => { if (!$("notesPanel").classList.contains("open") && moodleSideOpen) { moodleSideOpen = false; moodleSideView = "done"; renderMoodleSide(); } })
     .observe($("notesPanel"), { attributes: true, attributeFilter: ["class"] });
 }
+if ($("notesPanel")) {
+  // Panneau refermé : les flèches de la notification ont servi.
+  new MutationObserver(() => { if (focusGrades.size && !$("notesPanel").classList.contains("open")) focusGrades = new Set(); })
+    .observe($("notesPanel"), { attributes: true, attributeFilter: ["class"] });
+}
+window.UCA_FOCUS_GRADES = setFocusGrades;
 if (/[?&]openNotes=1/.test(location.search)) {
   setTimeout(() => { if ($("notesBtn")) $("notesBtn").click(); }, 300);
 }
@@ -2393,7 +2437,7 @@ if (/[?&]openAbsences=1/.test(location.search)) {
 }
 
   return {
-    upcomingExams, moodleProgressActive, paintMoodleProgress, renderNotesPanel, renderMoodleSide,
+    upcomingExams, setFocusGrades, moodleProgressActive, paintMoodleProgress, renderNotesPanel, renderMoodleSide,
     applyNotesGeometry, notesManaged, moodleCandidateOrigin, runMoodleSearch, buildMoodleIssueNode,
     MOODLE_ISSUE_TEXT, MDL_BLUE, mdlSolid, MOODLE_BTN_CSS,
   };

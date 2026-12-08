@@ -511,7 +511,8 @@ function recordScheduleChanges(parsed) {
     const entries = diff.activityEntries(found, now);
     out.uca_activity = addActivity(all, entries);
     const coming = entries.filter((e) => !e.past);
-    if (coming.length) bridge.notifyChanges(JSON.stringify(coming.map((e) => ({ type: "edt", title: e.title, text: e.text }))));
+    // key : le cours concerné (id « edt|instant|rang|clé »), pour que le toucher de la notification le désigne dans l'agenda.
+    if (coming.length) bridge.notifyChanges(JSON.stringify(coming.map((e) => ({ type: "edt", title: e.title, text: e.text, key: e.id.split("|").slice(3).join("|") }))));
   }
   local.set(out);
 }

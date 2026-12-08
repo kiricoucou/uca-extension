@@ -100,8 +100,8 @@ class MainActivity : AppCompatActivity() {
 
         // Vérification automatique des mises à jour GitHub dès le lancement
         checkGithubUpdate()
-        // Un widget de l'écran d'accueil a lancé l'app : ouvrir l'écran demandé.
-        if (savedInstanceState == null) handleWidgetIntent(intent)
+        // Un widget de l'écran d'accueil ou une notification a lancé l'app : ouvrir l'écran demandé.
+        if (savedInstanceState == null) { postTestNotification(intent); handleWidgetIntent(intent) }
     }
 
     private fun paintBadge(root: View) {
@@ -129,14 +129,49 @@ class MainActivity : AppCompatActivity() {
         i.removeExtra(WidgetRenderer.EXTRA_OPEN); i.removeExtra(WidgetRenderer.EXTRA_ACTION)   // pas rejoué si l'écran est recréé
         if (!PrefsStore.isLoggedIn(this)) return   // l'écran de connexion est déjà affiché
         if (action == "login") { startLogin(); return }
-        if (open != null && open in WidgetRenderer.PANELS) AgendaFragment.pendingOpen = open
-        enterApp()   // l'agenda se rouvre, et resynchronise tout seul au lancement (action « sync » comprise)
+        if (open != null && (open in WidgetRenderer.PANELS || open == "agenda")) {
+            AgendaFragment.pendingOpen = open
+            AgendaFragment.pendingFocus = i.getStringExtra(NotifStore.EXTRA_FOCUS)
+        }
+        i.removeExtra(NotifStore.EXTRA_FOCUS)
+        enterApp()
+        if (open == "mail") openSubScreen(MailFragment())   // l'agenda se rouvre, et resynchronise tout seul au lancement (action « sync » comprise)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        postTestNotification(intent)
         handleWidgetIntent(intent)
+    }
+
+    /** Version de TEST (.qa) seulement : « --es uca_test_notif {type,title,text,focus} » publie une vraie notification. */
+    private fun postTestNotification(i: android.content.Intent?) {
+        if (!packageName.endsWith(".qa")) return
+        val raw = i?.getStringExtra("uca_test_notif") ?: return
+        i.removeExtra("uca_test_notif")
+        try {
+            val o = org.json.JSONObject(raw)
+            NotifStore.post(this, o.getString("type"), o.getString("title"), o.optString("text"), NotifStore.cleanFocus(o.optJSONArray("focus")?.toString()))
+        } catch (_: Exception) { }
+    }
+
+    private val askNotifications = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) android.widget.Toast.makeText(this, "Notifications refusées : tu peux les activer dans Préférences.", android.widget.Toast.LENGTH_LONG).show()
+    }
+
+    /** Android 13+ : explique à quoi servent les notifications puis demande l'autorisation, une seule fois. */
+    private fun offerNotifications() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return
+        if (isAppBlockedForUpdate || !PrefsStore.isLoggedIn(this) || PrefsStore.notifAsked(this)) return
+        if (androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()) return
+        PrefsStore.setNotifAsked(this)
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Activer les notifications ?")
+            .setMessage("Pour être prévenu d'une nouvelle note, d'un changement de cours, d'une absence, d'un mail ou du prochain cours.\n\nChaque type se règle ensuite dans Préférences.")
+            .setPositiveButton("Activer") { _, _ -> askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+            .setNegativeButton("Plus tard", null)
+            .show()
     }
 
     override fun onResume() {
@@ -150,6 +185,7 @@ class MainActivity : AppCompatActivity() {
         }
         NotifStore.onChange = { refreshBadge() }
         refreshBadge()
+        offerNotifications()
         checkSessionIfNeeded()
         checkLiveUpdate()
         MailWatcher.check(this)
@@ -493,12 +529,12 @@ class MainActivity : AppCompatActivity() {
 
     private var sessionPulse: android.animation.ObjectAnimator? = null
 
-    /** Le design Lumen a sa barre Liste / Jour / Semaine / Mois en bas de l'agenda : le bandeau se place au-dessus. */
+    /** L'agenda a ses onglets Agenda / Notes / Devoirs / Cahier en bas (et Lumen sa barre de vues en plus) : le bandeau se place au-dessus. */
     fun placeSessionBanner() {
         val banner = findViewById<View>(R.id.sessionBanner) ?: return
-        val aboveTabs = PrefsStore.design(this) == "lumen" && supportFragmentManager.findFragmentById(R.id.fragmentContainer) is AgendaFragment
+        val onAgenda = supportFragmentManager.findFragmentById(R.id.fragmentContainer) is AgendaFragment
         val params = banner.layoutParams as? android.view.ViewGroup.MarginLayoutParams ?: return
-        val bottom = ((if (aboveTabs) 160 else 76) * resources.displayMetrics.density).toInt()
+        val bottom = ((if (!onAgenda) 76 else if (PrefsStore.design(this) == "lumen") 220 else 140) * resources.displayMetrics.density).toInt()
         if (params.bottomMargin != bottom) { params.bottomMargin = bottom; banner.layoutParams = params }
     }
 
@@ -566,6 +602,7 @@ class MainActivity : AppCompatActivity() {
     /** Appelé par GateFragment juste après un login CAS réussi. */
     fun onLoggedIn() {
         enterApp()
+        offerNotifications()
     }
 
     /** Appelé depuis Préférences et Compte : rien n'est effacé sans un choix explicite. */

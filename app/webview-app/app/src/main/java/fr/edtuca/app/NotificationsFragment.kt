@@ -38,7 +38,8 @@ class NotificationsFragment : Fragment() {
         // Rendre chaque notification cliquable vers son détail exact
         root.findViewById<View>(R.id.rowNotifNotes)?.setOnClickListener {
             parentFragmentManager.popBackStack()
-            bottomNav.selectedItemId = R.id.nav_etudes
+            AgendaFragment.pendingOpen = "notes"
+            act.showAgenda()
         }
 
         root.findViewById<View>(R.id.rowNotifEdt)?.setOnClickListener {
@@ -120,7 +121,12 @@ class NotificationsFragment : Fragment() {
                         NotifStore.markRead(ctx, it0)
                         parentFragmentManager.popBackStack()
                         if (it0.type == "mail") act.openSubScreen(MailFragment())
-                        else bottomNav.selectedItemId = if (it0.type == "edt" || it0.type == "absence") R.id.nav_agenda else R.id.nav_etudes
+                        else {
+                            // Toujours l'agenda (données gardées sur le téléphone) : marche aussi quand la session est expirée.
+                            AgendaFragment.pendingOpen = NotifStore.targetOf(it0.type)
+                            AgendaFragment.pendingFocus = it0.focus
+                            act.showAgenda()
+                        }
                     }
                 }
                 row.addView(TextView(ctx).apply {

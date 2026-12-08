@@ -202,6 +202,18 @@ function goToEvent(ev) {
     calArrowTimer = setTimeout(clearCalArrow, 6000);
   }, 150);
 }
+/* Rubrique protégée par le verrou par code (Notes, Absences, Devoirs) : le code d'abord, puis run(). */
+function withLock(kind, run) {
+  const V = window.UCA_VERROU;
+  if (!V) { run(); return; }
+  chrome.storage.local.get(V.KEY, (d) => {
+    const st = V.sanitize(d && d[V.KEY]);
+    if (!st.enabled || !st.locks[kind] || V.isUnlockedSession()) { run(); return; }
+    V.promptCodeModal({ title: "🔒 Zone verrouillée", subtitle: "Cette rubrique est protégée par ton code de sécurité.",
+      onSuccess: () => { V.setUnlockedSession(true); V.applyLockBadges(); run(); } });
+  });
+}
+
 /* ---------- Flèches d'une notification touchée ---------- */
 const FOCUS_CSS = ".notif-focus{outline:3px solid #f59e0b!important;outline-offset:2px}"
   + ".notif-arrow{position:fixed;z-index:2147483000;pointer-events:none;font-size:30px;line-height:1;font-weight:900;color:#f59e0b;text-shadow:0 1px 4px rgba(0,0,0,.65);animation:ucaNotifArrow .7s ease-in-out infinite}"
@@ -1233,17 +1245,20 @@ function loadFromStorage() {
       const params = new URLSearchParams(location.search);
       if (params.get("view") && availableViews().includes(params.get("view"))) { settings = Object.assign({}, settings, { startView: params.get("view") }); }
       const open = params.get("open");
-      if (open && open !== "agenda") setTimeout(() => openToolPanel(open + "Panel", isMobileUI()), 300);
-      // Notification touchée : une flèche sur chaque élément annoncé (fonctionne aussi session expirée : données gardées).
-      if (params.get("focus") || open === "absences") setTimeout(() => {
-        let keys = [];
-        try { keys = JSON.parse(params.get("focus") || "[]"); } catch (_) { keys = []; }
-        keys = (Array.isArray(keys) ? keys : []).filter((k) => typeof k === "string").slice(0, 50);
-        if (open === "agenda") focusCourses(keys);
-        else if (open === "absences") { if (params.get("focus") !== null) focusAbsences(); }
-        else if (open === "notes" && keys[0] === "moodle") focusNodes(".np-moodle-card");
-        else if (open === "notes" && ag.setFocusGrades) ag.setFocusGrades(keys);
-      }, 450);
+      // Notification touchée : le panneau visé, puis une flèche sur chaque élément annoncé (même session expirée).
+      // Le verrou par code s'applique aussi ici : un lien ne doit pas ouvrir une rubrique protégée sans le code.
+      if (open) setTimeout(() => withLock(open, () => {
+        if (open !== "agenda") openToolPanel(open + "Panel", isMobileUI());
+        if (params.get("focus") !== null) setTimeout(() => {
+          let keys = [];
+          try { keys = JSON.parse(params.get("focus")); } catch (_) { keys = []; }
+          keys = (Array.isArray(keys) ? keys : []).filter((k) => typeof k === "string").slice(0, 50);
+          if (open === "agenda") focusCourses(keys);
+          else if (open === "absences") focusAbsences();
+          else if (open === "notes" && keys[0] === "moodle") focusNodes(".np-moodle-card");
+          else if (open === "notes" && ag.setFocusGrades) ag.setFocusGrades(keys);
+        }, 150);
+      }), 300);
       // Lien d'une notification Moodle : la carte de la note à confirmer est mise en évidence (matière puis coefficient).
       if (params.get("moodle")) setTimeout(() => {
         const card = Array.from(document.querySelectorAll(".np-moodle-card")).find((c) => c.dataset.moodleId === params.get("moodle"));

@@ -69,6 +69,20 @@ def main():
                 pg.goto(f"{base}/{design['folder']}/agenda.html?open=notes&focus=%7Bmalformé"); pg.wait_for_timeout(1000)
                 check(f"{did} {tag} : paramètre mal formé sans erreur", not errors, "; ".join(errors[:2]))
                 pg.close()
+            # Verrou par code sur les Notes : le lien d'une notification demande le code, rien n'est affiché avant.
+            sw.evaluate("""async () => { const salt = 'a'.repeat(32); const km = await crypto.subtle.importKey('raw', new TextEncoder().encode('432198'), 'PBKDF2', false, ['deriveBits']);
+              const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: Uint8Array.from(salt.match(/../g), h => parseInt(h, 16)), iterations: 100000, hash: 'SHA-256' }, km, 256);
+              const hash = [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
+              await chrome.storage.local.set({ uca_verrou: { enabled: true, hash, salt, locks: { notes: true } } }); }""")
+            pg = ctx.new_page()
+            pg.goto(f"{base}/{designs()[0]['folder']}/agenda.html" + q(ONE)); pg.wait_for_timeout(2000)
+            locked = pg.evaluate("() => ({ modal: !!document.getElementById('verrouOverlay'), open: document.getElementById('notesPanel').classList.contains('open'), arrows: document.querySelectorAll('.grade-focus-arrow').length })")
+            check(f"{tag} : Notes verrouillées, le lien d'une notification demande le code sans rien afficher", locked["modal"] and not locked["open"] and locked["arrows"] == 0, str(locked))
+            pg.fill("#verrouCodeInput", "432198"); pg.click("#verrouOkBtn"); pg.wait_for_timeout(1500)
+            after = pg.evaluate("() => ({ open: document.getElementById('notesPanel').classList.contains('open'), arrows: document.querySelectorAll('.grade-focus-arrow').length })")
+            check(f"{tag} : après le code, Notes ouvertes avec la flèche", after["open"] and after["arrows"] == 1, str(after))
+            pg.close()
+            sw.evaluate("() => chrome.storage.local.remove(['uca_verrou', 'uca_verrou_fails'])")
             ctx.close()
     print(f"\n{sum(results)}/{len(results)} vérifications OK")
     sys.exit(0 if all(results) else 1)

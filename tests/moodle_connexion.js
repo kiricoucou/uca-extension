@@ -40,7 +40,7 @@ function browser(withWindows) {
     chrome, URL, Date, console, manualSync: false, moodleBases: () => [BASE], diag: async () => {},
     syncMoodleQuietly: async () => { log.push(["search"]); },
     // Ajoutés au bloc en 1.48.0 : session Moodle lue, verrou « Mise à jour obligatoire », compte secondaire.
-    hasMoodleSession: async () => true, updateLocked: false, isSecondaryProfile: async () => false, syncInProgress: false };
+    hasMoodleSession: async () => true, updateLocked: false, isSecondaryProfile: async () => false, syncInProgress: false, verrouExemptTabs: new Set() };
   vm.createContext(context);
   vm.runInContext(block, context);
   const click = () => new Promise((resolve) => listeners.message({ type: "UCA_MOODLE_LOGIN" }, {}, resolve));

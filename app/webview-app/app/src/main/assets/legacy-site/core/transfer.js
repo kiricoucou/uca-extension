@@ -12,7 +12,7 @@ const APP_URL = "https://kiricoucou.github.io/uca-extension/";
 // toujours le guide d'installation, peu importe l'état de l'appareil qui scanne.
 const DOWNLOAD_URL = "https://kiricoucou.github.io/uca-extension/install.html";
 const KEYS = ["uca_events", "uca_last_sync", "uca_notes", "uca_notebook", "uca_notebook_colors", "uca_grade_notes", "uca_releve_notes", "uca_releve_notes_sync", "uca_absences",
-  "uca_notes_seen", "uca_moodle", "uca_notes_history", "uca_subject_colors", "uca_tasks", "uca_edt_changes", "uca_activity", "uca_activity_seen", "uca_scales", "uca_settings", "uca_filters", "uca_design"];
+  "uca_notes_seen", "uca_notes_viewed", "uca_moodle", "uca_notes_history", "uca_subject_colors", "uca_tasks", "uca_edt_changes", "uca_activity", "uca_activity_seen", "uca_scales", "uca_settings", "uca_filters", "uca_design"];
 const CHUNK = 480;
 const PREFIX = "UCA1";
 
@@ -181,7 +181,7 @@ function validate(snap) {
   // Un fichier ou un lien vient de l'extérieur : ces champs sont repris tels quels dans le HTML de l'agenda.
   // Taille bornée et réglages/notes de la bonne forme (objet ou liste), jamais une valeur détournée.
   if (JSON.stringify(snap.data).length > 8 * 1024 * 1024) throw bad();
-  for (const k of ["uca_settings", "uca_scales", "uca_filters", "uca_notes_seen", "uca_grade_notes", "uca_subject_colors", "uca_releve_notes"]) {
+  for (const k of ["uca_settings", "uca_scales", "uca_filters", "uca_notes_seen", "uca_notes_viewed", "uca_grade_notes", "uca_subject_colors", "uca_releve_notes"]) {
     const v = snap.data[k]; if (v !== undefined && v !== null && (typeof v !== "object" || Array.isArray(v))) throw bad();
   }
   for (const k of ["uca_absences", "uca_tasks", "uca_edt_changes", "uca_activity", "uca_notes_history"]) {
@@ -238,7 +238,7 @@ async function applyImport(snap) {
     out.uca_grade_notes = merged;
   }
   // Courbe, dates d'apparition des notes, notes de cours et devoirs : un import complète, il n'efface rien.
-  const mine = await chrome.storage.local.get(["uca_notes_history", "uca_notes_seen", "uca_notes", "uca_tasks"]);
+  const mine = await chrome.storage.local.get(["uca_notes_history", "uca_notes_seen", "uca_notes_viewed", "uca_notes", "uca_tasks"]);
   if (root.UCA_GRADES && root.UCA_GRADES.mergeHistory) {
     if (mine.uca_notes_history || out.uca_notes_history) out.uca_notes_history = root.UCA_GRADES.mergeHistory(mine.uca_notes_history, out.uca_notes_history);
     if (mine.uca_notes_seen && out.uca_notes_seen) out.uca_notes_seen = root.UCA_GRADES.mergeSeen(mine.uca_notes_seen, out.uca_notes_seen);

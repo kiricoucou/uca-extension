@@ -11,6 +11,17 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.49.0 — app Android 1.4.46 : notifications complètes, cahier de cours, verrou par code
+
+- **Notifications Android, application fermée :** nouvelle note, changement de cours, absence, mail, prochain cours, veille au soir, examen à J-7 et J-1, devoir du lendemain. Chaque type se règle ; toucher une notification mène à l'élément, désigné par une flèche.
+- **Nouvelle note :** pastille rouge sur le menu et sur Notes ; la toucher mène à la note, désignée par une flèche animée. Le détail d'une note dit à quelle synchronisation elle a été ajoutée.
+- **Cahier de cours :** mise en forme (gras, italique, couleurs, tailles), images, plein écran, export PDF et Markdown, bouton sur le cours en cours.
+- **Verrou par code (facultatif) :** protège Notes, Absences, Devoirs ou Liens, et peut bloquer l'ENT, le Mail ou Moodle ; essais limités, code de 6 caractères minimum.
+- **Examens et notes :** flèches de période d'examens, coefficient quand le relevé le donne, classement des matières, comparaison des semestres, copie de la semaine en texte.
+- **Barre d'outils :** annuler, remettre d'origine, séparateurs, raccourcis clavier. **Mise à jour :** taille annoncée, reprise du téléchargement, vérification de la place libre, page « Mon installation ».
+- **Agenda en ligne :** désormais réservé à l'iPhone et à l'iPad ; sur ordinateur et Android, le lien mène à la page d'installation.
+- **Mise à jour :** obligatoire, comme d'habitude ; tes données sont gardées.
+
 ## 1.48.2 — app Android 1.4.45 : vue Mois propre, mise à jour Android plus claire, application de bureau 1.1.2
 
 - **Pourquoi cette version :** dans la vue Mois, le petit texte « +2 autres » d'une journée chargée pouvait passer à la ligne et déborder de la case ; et l'écran de mise à jour de l'application Android affichait des informations techniques (« Commit : main », date brute).

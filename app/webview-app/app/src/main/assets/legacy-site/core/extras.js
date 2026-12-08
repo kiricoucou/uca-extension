@@ -5,12 +5,12 @@
 "use strict";
 const NOTEBOOK = "uca_notebook", TOUR = "uca_tour_done", NEWS_SEEN = "uca_news_seen";
 /* À changer à chaque version : id différent = la fenêtre s'affiche une fois. */
-const NEWS = { id: "1.49-beta", items: [
-  "Cahier de cours : une page par matière, avec recherche (menu Devoirs ou fiche d'un cours).",
-  "Cours en cours : barre d'avancement, et ton prochain trou de la journée.",
-  "Notes : « il te manque X points » sur les UE non validées, couleurs selon le nombre d'UE validées.",
-  "Absences : compte à rebours du justificatif (règle le délai de ta formation).",
-  "Moodle : temps restant, bouton « Annuler la recherche » et résumé à la fin.",
+const NEWS = { id: "1.49", items: [
+  "Nouvelle note : pastille rouge sur le menu et sur Notes ; la toucher mène droit à la note, avec une flèche.",
+  "Détail d'une note : la synchronisation à laquelle elle a été ajoutée.",
+  "App Android : notifications même application fermée, réglables par type dans Préférences.",
+  "Cahier de cours : mise en forme, images, plein écran, export PDF et Markdown.",
+  "Verrou par code (facultatif, Paramètres → Sécurité) pour Notes, Absences, Devoirs, Liens et sites UCA.",
 ] };
 const STEPS = [
   { sel: "#syncBtn", title: "Synchroniser avec Odin", text: "Ce bouton récupère ton emploi du temps, tes notes et tes absences depuis Odin (ou te reconnecte à l'ENT si ta session a expiré).", preventNav: true },

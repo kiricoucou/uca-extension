@@ -216,8 +216,9 @@ function withLock(kind, run) {
 
 /* ---------- Flèches d'une notification touchée ---------- */
 const FOCUS_CSS = ".notif-focus{outline:3px solid #f59e0b!important;outline-offset:2px}"
-  + ".notif-arrow{position:fixed;z-index:2147483000;pointer-events:none;font-size:30px;line-height:1;font-weight:900;color:#f59e0b;text-shadow:0 1px 4px rgba(0,0,0,.65);animation:ucaNotifArrow .7s ease-in-out infinite}"
-  + "@keyframes ucaNotifArrow{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}"
+  + ".notif-arrow{position:fixed;z-index:2147483000;pointer-events:none;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:linear-gradient(135deg,#ffb020,#f2650a);color:#fff;font-size:19px;line-height:1;font-weight:900;box-shadow:0 3px 10px rgba(0,0,0,.45);animation:ucaNotifIn .5s cubic-bezier(.2,1.6,.4,1) both,ucaNotifArrow .9s ease-in-out .5s infinite}"
+  + "@keyframes ucaNotifIn{from{opacity:0;transform:translateY(-26px) scale(.4)}to{opacity:1;transform:translateY(0) scale(1)}}"
+  + "@keyframes ucaNotifArrow{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}"
   + "#notifBar{position:fixed;left:8px;right:8px;top:8px;z-index:2147483000;max-width:520px;margin:0 auto;background:var(--surface,#fff);color:var(--text,#111);border:2px solid #f59e0b;border-radius:14px;padding:8px 10px;box-shadow:0 8px 28px rgba(0,0,0,.35);font:600 13px/1.35 system-ui,sans-serif;max-height:38vh;overflow:auto}"
   + "#notifBar button{display:block;width:100%;text-align:left;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;padding:8px 6px;min-height:40px;cursor:pointer}"
   + "#notifBar button[aria-current=true]{background:color-mix(in srgb,#f59e0b 24%,transparent)}"
@@ -249,6 +250,7 @@ function pointAt(find) {
       node.classList.add("notif-focus");
       const r = node.getBoundingClientRect();
       arrow.hidden = !r.width || r.bottom < 0 || r.top > innerHeight;
+      if (arrow.hidden) return;
       arrow.style.left = Math.max(4, Math.min(innerWidth - 34, r.left + Math.min(r.width / 2, 40) - 14)) + "px";
       arrow.style.top = Math.max(2, r.top - 30) + "px";
     });
@@ -1346,7 +1348,7 @@ const syncBtn = $("syncBtn");
 const ag = {
   D, T, $, pad, dateKey, sameDay, addDays, startOfWeek, capitalize, todayDate, monthShort,
   escapeHtml, eventKey, isMobileUI, availableViews, toast, eventsOnDate, getFiveDayDays, getSixDayDays,
-  colorOf, togglePanel, fitPanelHeight, navigate, switchView, closeAllSheets, clearCalArrow,
+  colorOf, togglePanel, fitPanelHeight, navigate, switchView, closeAllSheets, clearCalArrow, withLock,
   goToDate, goToEvent, goToTask, render, closeRoomBig, closeDetailAndSaveNote, closeMobileMenu,
   toggleExamPeriod, setReleve, applyScope, connectClass, triggerSync, npEl, SCRAPE_ISSUE_TEXT,
   scrapeIssueNode, syncBtn, MOODLE_URL, MAIL_URL,

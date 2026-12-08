@@ -468,7 +468,7 @@ window.addEventListener("message", (ev) => {
     else {
       recordNewAbsences(readAll().uca_absences, msg.absences);
       trackAbsencesApp(readAll(), msg.absences);
-      local.set({ uca_absences: msg.absences, uca_absences_sync: msg.sync });
+      local.set({ uca_absences: msg.absences, uca_absences_sync: msg.sync || new Date().toISOString() });
     }
   } else if (msg.type === "UCA_NOTES_RESULT" && msg.ok) {
     if (!msg.releve && typeof msg.text === "string") {
@@ -478,7 +478,8 @@ window.addEventListener("message", (ev) => {
     if (!msg.ok) { /* page non chargée : ancien relevé conservé */ } else {
     // Sans les notes « vues » de l'extension, l'app ne saurait pas quelles notes sont nouvelles
     // (pas d'orange) : elles voyagent avec le relevé.
-    const out = { uca_releve_notes: msg.releve, uca_releve_notes_sync: msg.sync };
+    // L'app Android n'envoie pas de date : c'est l'instant de cette synchronisation.
+    const out = { uca_releve_notes: msg.releve, uca_releve_notes_sync: msg.sync || new Date().toISOString() };
     const all = readAll(), grades = window.UCA_GRADES;
     if (msg.notesSeen) {
       // Relevé venu de l'extension : on complète ce que l'appareil sait déjà, sans le remplacer.

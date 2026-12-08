@@ -1065,7 +1065,7 @@ async function syncNotesQuietly() {
     await recordNotesSeen(releve);
     const sync = new Date().toISOString();
     await chrome.storage.local.set({ uca_releve_notes: releve, uca_releve_notes_sync: sync });
-    const { uca_notes_seen, uca_notes_history } = await chrome.storage.local.get(["uca_notes_seen", "uca_notes_history"]);
+    const { uca_notes_seen, uca_notes_history } = await chrome.storage.local.get(["uca_notes_seen", "uca_notes_viewed", "uca_notes_history"]);
     const history = await recordAverageHistory(releve);
     broadcast({ type: "UCA_NOTES_RESULT", ok: true, releve, sync, notesSeen: uca_notes_seen || {}, notesHistory: history || uca_notes_history || [] });
   }
@@ -1668,7 +1668,7 @@ async function doLogout(mode) {
    et on oublie la session CAS du navigateur (une seule session ENT à la fois) : la prochaine synchro redemande l'identifiant.
    Aucun cookie ni mot de passe n'est conservé. */
 const PROFILE_KEYS = ["uca_events", "uca_last_sync", "uca_notes", "uca_grade_notes", "uca_absences", "uca_absences_sync", "uca_absence_track",
-  "uca_releve_notes", "uca_releve_notes_sync", "uca_notes_seen", "uca_moodle", "uca_moodle_all", "uca_moodle_report", "uca_moodle_checkpoint",
+  "uca_releve_notes", "uca_releve_notes_sync", "uca_notes_seen", "uca_notes_viewed", "uca_moodle", "uca_moodle_all", "uca_moodle_report", "uca_moodle_checkpoint",
   "uca_moodle_progress", "uca_notes_history", "uca_tasks", "uca_absence_alert", "uca_edt_changes", "uca_activity", "uca_activity_seen",
   "uca_activity_dismissed", "uca_scales", "uca_class_events", "uca_my_groups", "uca_class_sync", "uca_ade_url", "uca_scrape_issues",
   "uca_app_imported_at", "uca_app_exported_at"];

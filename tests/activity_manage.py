@@ -67,6 +67,7 @@ def main():
 
     with sync_playwright() as p:
         ctx, sw, base = launch(p, viewport={"width": 1400, "height": 900})
+        time.sleep(4)   # l'extension écrit les annonces au démarrage : on attend, sinon cette écriture écrase les données déposées
         try:
             for d in designs():
                 sw.evaluate("([a, dis]) => chrome.storage.local.set({ uca_activity: a, uca_activity_dismissed: dis, uca_activity_seen: 0 })", [seed_entries(), ANN_DISMISS])

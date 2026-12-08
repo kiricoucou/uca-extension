@@ -299,9 +299,37 @@ function openGradeDetailModal(label, row, seenKey, opts) {
     const sub = npEl("div", "gdm-sub", parent); sub.title = parent; sub.style.cssText = "font-size:12.5px;color:var(--text-dim);margin:0 0 8px;overflow-wrap:break-word;";
     $("gdmBody").prepend(sub);
   }
+  if (seenKey) addGradeDates($("gdmBody"), seenKey, row);
   if (seenKey) addGradeNoteEditor($("gdmBody"), seenKey, label, !!(opts && opts.editNote));
+  if (seenKey) markGradesViewed([seenKey]);
   fitGradeTitle(); requestAnimationFrame(fitGradeTitle);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitGradeTitle);
+}
+/* « Ajoutée à la synchronisation du lundi 8 décembre 2026 à 9 h 12 » : l'instant où l'appareil a vu la note apparaître
+   (Odin ne donne pas la date de saisie), puis la dernière synchronisation du relevé. */
+function frWhen(ms) {
+  const d = new Date(ms);
+  return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " à " + d.getHours() + " h " + pad(d.getMinutes());
+}
+function addGradeDates(body, key, row) {
+  const note = row.rawNote !== undefined ? row.rawNote : row.note;
+  const box = npEl("div", "gdm-dates");
+  box.style.cssText = "margin:0 0 12px;border:1px solid var(--border);border-radius:12px;padding:9px 12px;font-size:12.5px;line-height:1.5;";
+  if (note != null) {
+    const seen = ag.notesSeen[key];
+    const known = seen && seen.at && Number(seen.note) === Number(note);
+    box.appendChild(npEl("div", "gdm-added", known ? "🕒 Ajoutée à la synchronisation du " + frWhen(seen.at)
+      : "🕒 Déjà présente à la première synchronisation : date d'ajout inconnue"));
+  }
+  // Juste sous la note, sans avoir à défiler.
+  const grid = [...body.children].find((n) => n.style && n.style.display === "grid");
+  body.insertBefore(box, grid || null);
+  chrome.storage.local.get(["uca_releve_notes_sync", "uca_last_sync"], (d) => {
+    const raw = (d && (d.uca_releve_notes_sync || d.uca_last_sync)) || "";
+    const at = typeof raw === "number" ? raw : Date.parse(raw);
+    if (Number.isFinite(at)) { const line = npEl("div", "gdm-sync", "Dernière synchronisation : " + frWhen(at)); line.style.cssText = "color:var(--text-dim);"; box.appendChild(line); }
+    if (!box.childElementCount) box.remove();
+  });
 }
 function addGradeNoteEditor(body, key, label, focus) {
   const box = npEl("div", "gdm-note"); box.style.cssText = "margin-top:12px;border:1px solid var(--border);border-radius:12px;padding:10px 12px;";
@@ -437,17 +465,99 @@ function scaleBlock(key, ev, label, inTable) {
 let focusGrades = new Set();
 (function injectFocusStyle() {
   const st = document.createElement("style");
-  st.textContent = ".notes-table tr.grade-focus>td{background:color-mix(in srgb,#f59e0b 22%,transparent)!important}"
+  st.textContent = ".notes-table tr.grade-focus>td{background:color-mix(in srgb,#f59e0b 22%,transparent)!important;animation:ucaFocusRow 1.4s ease-in-out 3}"
     + ".notes-table tr.grade-focus>td.lbl{box-shadow:inset 4px 0 0 #f59e0b}"
-    + ".grade-focus-arrow{display:inline-block;margin-right:6px;color:#f59e0b;font-weight:900;font-size:1.15em;line-height:1;animation:ucaFocusArrow 1s ease-in-out infinite}"
-    + "@keyframes ucaFocusArrow{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}"
-    + "@media (prefers-reduced-motion:reduce){.grade-focus-arrow{animation:none}}";
+    + "@keyframes ucaFocusRow{0%,100%{filter:none}50%{filter:brightness(1.28) saturate(1.3)}}"
+    + ".grade-focus-arrow{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-right:7px;vertical-align:middle;border-radius:50%;"
+    + "background:linear-gradient(135deg,#ffb020,#f2650a);color:#fff;box-shadow:0 2px 6px rgba(242,101,10,.45);animation:ucaFocusIn .55s cubic-bezier(.2,1.6,.4,1) both,ucaFocusArrow 1.1s ease-in-out .55s infinite,ucaFocusHalo 1.8s ease-out .55s infinite}"
+    + ".grade-focus-arrow svg{width:13px;height:13px;display:block}"
+    + "@keyframes ucaFocusIn{from{opacity:0;transform:translateX(-18px) scale(.4)}to{opacity:1;transform:translateX(0) scale(1)}}"
+    + "@keyframes ucaFocusArrow{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}"
+    + "@keyframes ucaFocusHalo{0%{box-shadow:0 0 0 0 rgba(245,158,11,.65)}70%,100%{box-shadow:0 0 0 11px rgba(245,158,11,0)}}"
+    + ".uca-new-badge{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#d92d20;color:#fff;"
+    + "font:800 11.5px/1 system-ui,sans-serif;box-shadow:0 0 0 2px var(--surface,#fff);margin-left:6px;vertical-align:middle;cursor:pointer;animation:ucaBadgeIn .45s cubic-bezier(.2,1.7,.4,1) both,ucaBadgeHalo 2s ease-out .5s 4}"
+    + "#menuBtn,#tbBurger,#ucaMobileTabs .uca-mtab{position:relative}"
+    + "#menuBtn>.uca-new-badge,#tbBurger>.uca-new-badge{position:absolute;top:-5px;right:-5px;margin:0}"
+    // Zone de toucher élargie vers l'extérieur seulement : le centre du bouton doit rester le bouton.
+    + "#menuBtn>.uca-new-badge::after,#tbBurger>.uca-new-badge::after{content:'';position:absolute;top:-10px;right:-10px;bottom:-1px;left:-1px}"
+    + "#ucaMobileTabs .uca-new-badge::after{content:'';position:absolute;inset:-4px}"
+    + "#ucaMobileTabs .uca-mtab>.uca-new-badge{position:absolute;top:2px;left:calc(50% + 6px);margin:0}"
+    + "@keyframes ucaBadgeIn{from{transform:scale(0)}to{transform:scale(1)}}"
+    + "@keyframes ucaBadgeHalo{0%{box-shadow:0 0 0 0 rgba(217,45,32,.7)}70%,100%{box-shadow:0 0 0 9px rgba(217,45,32,0)}}"
+    + "@media (prefers-reduced-motion:reduce){.grade-focus-arrow,.uca-new-badge,.notes-table tr.grade-focus>td{animation:none}}";
   document.head.appendChild(st);
 })();
 function isFocusGrade(seenKey, label) {
   if (!focusGrades.size || !seenKey) return false;
   const mat = seenKey.slice(0, seenKey.indexOf("|"));
   return focusGrades.has(seenKey) || focusGrades.has(mat + "|" + label);
+}
+/* Nouvelles notes pas encore regardées : pastille rouge avec leur nombre sur le menu et sur « Notes ». La toucher (ou ouvrir
+   les Notes) mène à la nouvelle note, désignée par la flèche ; la pastille disparaît ensuite. */
+const VIEWED = "uca_notes_viewed", NEW_DAYS = 14;
+let viewedGrades = null;   // null tant que le stockage n'est pas lu : jamais de pastille à tort
+chrome.storage.local.get(VIEWED, (d) => { viewedGrades = (d && d[VIEWED]) || {}; paintNewBadge(); });
+chrome.storage.onChanged.addListener((c, area) => { if (area === "local" && c[VIEWED]) { viewedGrades = c[VIEWED].newValue || {}; paintNewBadge(); } });
+function unreadGrades() {
+  if (!viewedGrades) return [];
+  const out = [], limit = Date.now() - NEW_DAYS * 86400000;
+  ((ag.releveNotes && ag.releveNotes.ue) || []).forEach((ue) => (ue.matieres || []).forEach((m) => (m.evals || []).forEach((ev) => {
+    const key = m.label + "|" + (ev.key || ev.label), seen = ag.notesSeen[key], note = ev.rawNote !== undefined ? ev.rawNote : ev.note;
+    if (note == null || !seen || !seen.at || seen.at < limit || Number(seen.note) !== Number(note)) return;
+    if (viewedGrades[key] !== seen.at && !out.includes(key)) out.push(key);
+  })));
+  return out;
+}
+function markGradesViewed(keys) {
+  if (!viewedGrades || !keys.length) return;
+  const next = Object.assign({}, viewedGrades);
+  keys.forEach((k) => { if (ag.notesSeen[k]) next[k] = ag.notesSeen[k].at; });
+  viewedGrades = next;
+  chrome.storage.local.set({ [VIEWED]: next });
+  paintNewBadge();
+}
+function paintNewBadge() {
+  const n = unreadGrades().length;
+  const items = [...document.querySelectorAll("#mobileMenu .mi, #tbMenu li button")].filter((b) => /\bnotes\b/i.test(b.textContent));
+  [$("notesBtn"), $("menuBtn"), document.getElementById("tbBurger"), document.querySelector('#ucaMobileTabs [data-mtab="notes"]'), ...items].forEach((host) => {
+    if (!host) return;
+    let badge = host.querySelector(":scope > .uca-new-badge");
+    if (!n) { if (badge) badge.remove(); return; }
+    const text = n > 99 ? "99+" : String(n), label = n > 1 ? n + " nouvelles notes" : "1 nouvelle note";
+    if (!badge) {
+      badge = npEl("span", "uca-new-badge"); badge.setAttribute("role", "status");
+      // Écouteur propre à la pastille : sans lui, un téléphone reporte le doigt sur le bouton qui la porte.
+      badge.addEventListener("click", () => {});
+      host.appendChild(badge);
+    }
+    if (badge.textContent !== text) { badge.textContent = text; badge.title = label; badge.setAttribute("aria-label", label); }
+  });
+}
+// Les menus et la barre sont reconstruits à la volée : la pastille est remise régulièrement (sans effet si elle y est déjà).
+setInterval(paintNewBadge, 700);
+function showUnreadGrades() {
+  const keys = unreadGrades();
+  if (!keys.length) return;
+  setFocusGrades(keys);
+  setTimeout(() => markGradesViewed(keys), 600);
+}
+// Toucher la pastille : droit sur la nouvelle note (le code est demandé si les Notes sont verrouillées).
+document.addEventListener("click", (e) => {
+  if (!e.target || !e.target.closest || !e.target.closest(".uca-new-badge")) return;
+  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+  ag.withLock("notes", () => {
+    closeMobileMenu();
+    if (!$("notesPanel").classList.contains("open")) ag.openToolPanel("notesPanel", isMobileUI());
+    setTimeout(showUnreadGrades, 120);
+  });
+}, true);
+if ($("notesPanel")) {
+  let wasOpen = false;
+  new MutationObserver(() => {
+    const open = $("notesPanel").classList.contains("open");
+    if (open && !wasOpen) setTimeout(() => { if ($("notesPanel").classList.contains("open") && !focusGrades.size) showUnreadGrades(); }, 250);
+    wasOpen = open;
+  }).observe($("notesPanel"), { attributes: true, attributeFilter: ["class"] });
 }
 function setFocusGrades(list) {
   focusGrades = new Set((Array.isArray(list) ? list : []).map((k) => String(k)).filter((k) => k.includes("|")).slice(0, 50));
@@ -481,7 +591,8 @@ function ntRow(cls, label, row, seenKey) {
   }
   if (cls.startsWith("eval-row") && isFocusGrade(seenKey, label)) {
     tr.classList.add("grade-focus");
-    const arrow = npEl("span", "grade-focus-arrow", "➜");
+    const arrow = npEl("span", "grade-focus-arrow");
+    arrow.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 5.5 19.5 12 13 18.5"/></svg>';
     arrow.setAttribute("aria-hidden", "true");
     lblTd.insertBefore(arrow, lblTd.firstChild);
     tr.setAttribute("aria-label", "Nouvelle note : " + label);

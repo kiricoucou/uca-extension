@@ -275,7 +275,7 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
         UcaSync.scrapeNotes(ctx) { releve ->
             if (isAdded && releve != null) {
                 deliver(mapOf("type" to "UCA_NOTES_RESULT", "ok" to true, "releve" to releve))
-                notifyNewGrades(ctx, releve)
+                NotifDetect.notifyGrades(ctx, releve)
             }
         }
         // 3. Profil étudiant
@@ -299,61 +299,6 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
     private fun syncNotesQuietly() {
         val ctx = context ?: return
         syncAbsencesAndNotes(ctx)
-    }
-
-    /** 14.0 -> « 14 », 12.5 -> « 12,5 » (écriture française). */
-    private fun fmtGrade(v: Double): String = if (v.isNaN()) "—" else if (v % 1.0 == 0.0) v.toLong().toString() else ("%.2f".format(java.util.Locale.FRANCE, v)).trimEnd('0').trimEnd(',')
-
-    /** Compare le relevé avec le précédent : chaque note nouvelle ou changée est annoncée, et désignée d'une flèche dans l'agenda. */
-    private fun notifyNewGrades(ctx: Context, releve: JSONObject) {
-        try {
-            val seen = HashSet<String>()
-            var count = 0
-            val ues = releve.optJSONArray("ue") ?: return
-            for (i in 0 until ues.length()) {
-                val mats = ues.getJSONObject(i).optJSONArray("matieres") ?: continue
-                for (j in 0 until mats.length()) {
-                    val m = mats.getJSONObject(j)
-                    val evals = m.optJSONArray("evals") ?: continue
-                    for (k in 0 until evals.length()) {
-                        val e = evals.getJSONObject(k)
-                        if (!e.isNull("note") && seen.add(m.optString("label") + "|" + e.optString("label"))) count++
-                    }
-                }
-            }
-            // Notes nouvelles ou changées depuis le dernier relevé : « matière|évaluation » (mêmes libellés que la page).
-            val now = JSONObject()
-            val labels = HashMap<String, String>()
-            for (i in 0 until ues.length()) {
-                val mats = ues.getJSONObject(i).optJSONArray("matieres") ?: continue
-                for (j in 0 until mats.length()) {
-                    val m = mats.getJSONObject(j)
-                    val evals = m.optJSONArray("evals") ?: continue
-                    for (k in 0 until evals.length()) {
-                        val e = evals.getJSONObject(k)
-                        if (e.isNull("note")) continue
-                        val key = m.optString("label") + "|" + e.optString("label")
-                        if (!now.has(key)) { now.put(key, e.opt("note").toString()); labels[key] = e.optString("label") + " (" + m.optString("label") + ") : " + fmtGrade(e.optDouble("note")) }
-                    }
-                }
-            }
-            val prevRaw = PrefsStore.gradeSeen(ctx)
-            val prev = prevRaw?.let { try { JSONObject(it) } catch (_: Exception) { null } }
-            val fresh = if (prev == null) {
-                // Première fois avec le suivi par note : rien d'annoncé, sauf si le nombre de notes a augmenté (ancien suivi).
-                if (PrefsStore.gradeCount(ctx) in 0 until count) emptyList<String>().also {
-                    val n = count - PrefsStore.gradeCount(ctx)
-                    NotifStore.post(ctx, "note", if (n > 1) "$n nouvelles notes" else "Nouvelle note disponible", "Touche pour voir le relevé dans l'agenda")
-                } else emptyList()
-            } else now.keys().asSequence().filter { prev.optString(it, "\u0000") != now.optString(it) }.toList()
-            if (fresh.isNotEmpty()) {
-                val focus = org.json.JSONArray().apply { fresh.take(50).forEach { put(it) } }.toString()
-                if (fresh.size == 1) NotifStore.post(ctx, "note", "Nouvelle note", labels[fresh[0]] ?: "Touche pour la voir", focus)
-                else NotifStore.post(ctx, "note", "${fresh.size} nouvelles notes", fresh.take(3).joinToString(" · ") { labels[it] ?: it } + if (fresh.size > 3) " …" else "", focus)
-            }
-            PrefsStore.setGradeSeen(ctx, now.toString())
-            PrefsStore.setGradeCount(ctx, count)
-        } catch (_: Exception) { }
     }
 
     /** Récupère l'emploi du temps de la classe (ADE) et le livre à la page, qui le lit et l'enregistre. */

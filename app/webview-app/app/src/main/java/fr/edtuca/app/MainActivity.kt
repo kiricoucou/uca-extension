@@ -148,6 +148,17 @@ class MainActivity : AppCompatActivity() {
     /** Version de TEST (.qa) seulement : « --es uca_test_notif {type,title,text,focus} » publie une vraie notification. */
     private fun postTestNotification(i: android.content.Intent?) {
         if (!packageName.endsWith(".qa")) return
+        // « --es uca_bg {schedule,absences,releve} » : joue le contrôle en arrière-plan avec ces données, sans réseau.
+        i?.getStringExtra("uca_bg")?.let { raw ->
+            i.removeExtra("uca_bg")
+            moveTaskToBack(true)
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                try {
+                    val o = org.json.JSONObject(raw)
+                    NotifCheck.apply(applicationContext, o.optString("schedule").ifBlank { null }, o.optJSONObject("absences"), o.optJSONObject("releve")) { }
+                } catch (_: Exception) { }
+            }, 3000)
+        }
         val raw = i?.getStringExtra("uca_test_notif") ?: return
         i.removeExtra("uca_test_notif")
         try {
@@ -183,6 +194,7 @@ class MainActivity : AppCompatActivity() {
         } else if (apkInstallPending) {
             showRelaunchInstall()   // retour de l'installateur (annulé ou refusé) : le bouton est de nouveau disponible
         }
+        NotifCheck.appVisible = true
         NotifStore.onChange = { refreshBadge() }
         refreshBadge()
         offerNotifications()
@@ -447,6 +459,7 @@ class MainActivity : AppCompatActivity() {
         android.webkit.CookieManager.getInstance().flush()
         periodicHandler.removeCallbacks(periodicCheck)
         super.onPause()
+        NotifCheck.appVisible = false
     }
 
     private var lastSessionCheck = 0L

@@ -167,7 +167,10 @@ object PrefsStore {
 
     /** Session CAS expirée : l'app reste consultable (données déjà synchronisées), un bandeau propose de se reconnecter. */
     fun sessionExpired(context: Context): Boolean = prefs(context).getBoolean("session_expired", false)
-    fun setSessionExpired(context: Context, value: Boolean) { prefs(context).edit().putBoolean("session_expired", value).apply() }
+    fun setSessionExpired(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("session_expired", value).apply()
+        if (!value) setSessionTold(context, false)   // reconnecté : la prochaine expiration sera annoncée
+    }
 
     /** Maintien de la session : contrôle silencieux toutes les 30 min (WorkManager), avec les cookies que la WebView garde déjà.
      *  Aucun mot de passe n'est stocké ; la durée réelle reste décidée par le CAS de l'UCA et par la confiance 2FA choisie à la connexion. */
@@ -188,6 +191,13 @@ object PrefsStore {
         else -> true
     }
     fun setNotifOn(context: Context, type: String, v: Boolean) { prefs(context).edit().putBoolean("notif_$type", v).apply() }
+    /** Fréquence du contrôle en arrière-plan, en minutes (0 = jamais). */
+    fun notifEvery(context: Context): Int = prefs(context).getInt("notif_every", 60)
+    fun setNotifEvery(context: Context, minutes: Int) { prefs(context).edit().putInt("notif_every", minutes).apply() }
+    /** « Reconnecte-toi » déjà annoncé pour la session expirée en cours. */
+    fun sessionTold(context: Context): Boolean = prefs(context).getBoolean("session_told", false)
+    fun setSessionTold(context: Context, v: Boolean) { prefs(context).edit().putBoolean("session_told", v).apply() }
+
     /** La demande d'autorisation des notifications n'est proposée qu'une fois d'elle-même. */
     fun notifAsked(context: Context): Boolean = prefs(context).getBoolean("notif_asked", false)
     fun setNotifAsked(context: Context) { prefs(context).edit().putBoolean("notif_asked", true).apply() }

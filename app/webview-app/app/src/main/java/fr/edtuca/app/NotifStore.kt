@@ -123,7 +123,8 @@ object NotifStore {
             // Toucher la notification mène à l'élément cité, désigné par une flèche (même session expirée).
             val intent = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val target = targetOf(type)
-            if (target != null) intent.putExtra(WidgetRenderer.EXTRA_OPEN, target).putExtra(EXTRA_FOCUS, focus)
+            if (type == "session") intent.putExtra(WidgetRenderer.EXTRA_ACTION, "login")
+            else if (target != null) intent.putExtra(WidgetRenderer.EXTRA_OPEN, target).putExtra(EXTRA_FOCUS, focus)
             else intent.putExtra(WidgetRenderer.EXTRA_OPEN, type)
             val open = PendingIntent.getActivity(ctx, (type + title).hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val n = NotificationCompat.Builder(ctx, CHANNEL)

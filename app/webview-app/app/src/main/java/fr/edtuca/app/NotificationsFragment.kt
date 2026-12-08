@@ -121,6 +121,7 @@ class NotificationsFragment : Fragment() {
                         NotifStore.markRead(ctx, it0)
                         parentFragmentManager.popBackStack()
                         if (it0.type == "mail") act.openSubScreen(MailFragment())
+                        else if (it0.type == "session") act.startLogin()
                         else {
                             // Toujours l'agenda (données gardées sur le téléphone) : marche aussi quand la session est expirée.
                             AgendaFragment.pendingOpen = NotifStore.targetOf(it0.type)

@@ -31,6 +31,7 @@ class UpdateWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params)
                 .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, req)
             SessionKeeper.schedule(context)
+            NotifWorker.schedule(context)
         }
     }
 }

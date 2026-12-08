@@ -169,6 +169,22 @@ class PreferencesFragment : Fragment() {
             ((sw.parent as? View)?.takeIf { it.id != R.id.fragmentContainer } ?: sw).visibility = View.GONE
         }
 
+        // Fréquence du contrôle en arrière-plan (application fermée).
+        val btnEvery = root.findViewById<android.widget.Button>(R.id.btnNotifEvery)
+        val everyChoices = listOf(30 to "toutes les 30 min", 60 to "toutes les heures", 180 to "toutes les 3 heures", 0 to "jamais")
+        fun everyLabel() = "Vérifier application fermée : " + (everyChoices.firstOrNull { it.first == PrefsStore.notifEvery(ctx) }?.second ?: "toutes les heures")
+        btnEvery?.text = everyLabel()
+        btnEvery?.setOnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle("Vérifier les nouveautés (pause de 22 h à 7 h)")
+                .setSingleChoiceItems(everyChoices.map { it.second }.toTypedArray(), everyChoices.indexOfFirst { it.first == PrefsStore.notifEvery(ctx) }.coerceAtLeast(0)) { dialog, which ->
+                    PrefsStore.setNotifEvery(ctx, everyChoices[which].first)
+                    NotifWorker.schedule(ctx.applicationContext)
+                    btnEvery.text = everyLabel()
+                    dialog.dismiss()
+                }.setNegativeButton("Annuler", null).show()
+        }
+
         // Durée de conservation des notifications (les « gardées » ne sont jamais supprimées).
         val btnKeep = root.findViewById<android.widget.Button>(R.id.btnNotifKeep)
         val keepChoices = listOf(7 to "7 jours", 14 to "14 jours", 30 to "30 jours", 90 to "90 jours", 0 to "Illimitée")

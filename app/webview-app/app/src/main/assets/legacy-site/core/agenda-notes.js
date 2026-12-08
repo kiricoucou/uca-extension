@@ -115,7 +115,7 @@ function noteAgeClass(seenKey, note) {
 }
 (function injectNoteScale() {
   const st = document.createElement("style");
-  st.textContent = ".notes-table td.note.note-week{color:#4d9fff!important;font-weight:800}.notes-table td.note.note-fortnight{color:#14b8a6!important;font-weight:800}.notes-table td.note.note-old{color:#e5383b!important}.notes-table td.note.note-val.note-low.note-low.note-low{color:#e5383b!important;font-weight:800}.event-card .ev-note{bottom:7px!important;right:8px!important;line-height:1.15!important;font-size:calc(15px * var(--s,1))!important;overflow:visible!important;z-index:2}.event-card:has(.ev-note){padding-bottom:max(var(--pb,0px),4px)}.day-note{line-height:1.2;padding:2px 3px;overflow:visible}";
+  st.textContent = ".notes-table td.note.note-week{color:#4d9fff!important;font-weight:800}.notes-table td.note.note-fortnight{color:#14b8a6!important;font-weight:800}.notes-table td.note.note-old{color:#f87171!important}.notes-table td.note.note-val.note-low.note-low.note-low{color:#f87171!important;font-weight:800}.event-card .ev-note{bottom:7px!important;right:8px!important;line-height:1.15!important;font-size:calc(15px * var(--s,1))!important;overflow:visible!important;z-index:2}.event-card:has(.ev-note){padding-bottom:max(var(--pb,0px),4px)}.day-note{line-height:1.2;padding:2px 3px;overflow:visible}";
   document.head.appendChild(st);
 })();
 /* Date précise à laquelle l'extension a vu la note apparaître (infobulle au survol) ; vide si la note était déjà là au premier relevé. */
@@ -465,7 +465,7 @@ function scaleBlock(key, ev, label, inTable) {
 let focusGrades = new Set();
 (function injectFocusStyle() {
   const st = document.createElement("style");
-  st.textContent = ".notes-table tr.grade-focus>td{background:color-mix(in srgb,#f59e0b 22%,transparent)!important;animation:ucaFocusRow 1.4s ease-in-out 3}"
+  st.textContent = ".notes-table tr.grade-focus>td{background:transparent}"
     + ".notes-table tr.grade-focus>td.lbl{box-shadow:inset 4px 0 0 #f59e0b}"
     + "@keyframes ucaFocusRow{0%,100%{filter:none}50%{filter:brightness(1.28) saturate(1.3)}}"
     + ".grade-focus-arrow{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-right:7px;vertical-align:middle;border-radius:50%;"

@@ -137,6 +137,7 @@ if (typeof document !== "undefined" && typeof chrome !== "undefined" && chrome.r
       if (document.getElementById("ucaBeta")) return;
       const b = document.createElement("div");
       b.id = "ucaBeta"; b.textContent = "BÊTA (dev)";
+      b.setAttribute("role", "region"); b.setAttribute("aria-label", "Version bêta");
       b.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:2147483647;pointer-events:none;padding:3px 9px;border-radius:999px;background:#b45309;color:#fff;font:700 11px/1.4 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)";
       document.body.appendChild(b);
     };

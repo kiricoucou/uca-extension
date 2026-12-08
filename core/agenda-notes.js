@@ -412,8 +412,9 @@ function setScale(key, value) {
 .note-val.sc-note-done,.notes-table td.note.note-val.sc-note-done,.np-mat .sc-note-done{color:var(--sc-done,#ff4fd8)!important;font-weight:800}
 .notes-avg{transition:background-color .15s ease}
 .notes-avg:hover,.notes-avg:focus-visible{background:color-mix(in srgb,var(--accent,#18b7b0) 10%,transparent);outline:none}
-.notes-avg .na-lbl,.notes-avg .na-val{white-space:nowrap}
-.notes-avg .na-arrow{display:inline-block;margin-left:4px;font-size:1.05em}
+.notes-avg .na-lbl,.notes-avg .na-val{white-space:nowrap!important}
+.notes-avg .na-lbl{display:inline}
+.notes-avg .na-arrow{display:inline;margin-left:4px;font-size:inherit}
 .np-ue-dropdown{padding:8px 0 12px;border-bottom:1px solid var(--border,rgba(128,128,128,.28));margin-bottom:4px}
 .np-ue-dropdown .np-ue-hint{padding:2px 16px 6px;font-size:.82em;opacity:.85}
 .np-ue-dropdown .np-ue-sub{padding:4px 16px 2px;font-size:.88em;font-weight:800}

@@ -214,14 +214,14 @@ function setLabel(el, a) {
     ico.textContent = a.icon;
     pictures().forEach((p) => { p.style.display = "none"; });
   } else if (ico) { ico.remove(); pictures().forEach((p) => { p.style.display = ""; }); }
-  const textNode = () => target.querySelector(":scope > span:not(.tb-ico):not(.notes-avg-badge)") || Array.from(target.childNodes).find((n) => n.nodeType === 3 && n.textContent.trim());
+  const textNode = () => target.querySelector(":scope > span:not(.tb-ico):not(.notes-avg-badge):not(.uca-new-badge):not(.notes-avg-inline)") || Array.from(target.childNodes).find((n) => n.nodeType === 3 && n.textContent.trim());
   if (!wantLabel && target.dataset.tbText !== undefined) {
     const added = target.querySelector(":scope > .tb-lbl"); if (added) added.remove(); else { const n = textNode(); if (n) n.textContent = target.dataset.tbText; }
     delete target.dataset.tbText; target.title = JSON.parse(target.dataset.tbOrig).title;
   }
   if (wantLabel) {
     if (target.dataset.tbText === undefined) { const n = textNode(); target.dataset.tbText = n ? n.textContent : ""; }
-    const span = target.querySelector(":scope > span:not(.tb-ico):not(.notes-avg-badge)");
+    const span = target.querySelector(":scope > span:not(.tb-ico):not(.notes-avg-badge):not(.uca-new-badge):not(.notes-avg-inline)");
     if (span) span.textContent = a.label;
     else {
       const t = Array.from(target.childNodes).find((n) => n.nodeType === 3 && n.textContent.trim());

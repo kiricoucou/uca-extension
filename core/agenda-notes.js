@@ -115,7 +115,7 @@ function noteAgeClass(seenKey, note) {
 }
 (function injectNoteScale() {
   const st = document.createElement("style");
-  st.textContent = ".notes-table td.note.note-week{color:#4d9fff!important;font-weight:800}.notes-table td.note.note-fortnight{color:#14b8a6!important;font-weight:800}.notes-table td.note.note-old{color:#e5383b!important}.event-card .ev-note{bottom:7px!important;right:8px!important;line-height:1.15!important;font-size:calc(15px * var(--s,1))!important;overflow:visible!important;z-index:2}.event-card:has(.ev-note){padding-bottom:max(var(--pb,0px),4px)}.day-note{line-height:1.2;padding:2px 3px;overflow:visible}";
+  st.textContent = ".notes-table td.note.note-week{color:#4d9fff!important;font-weight:800}.notes-table td.note.note-fortnight{color:#14b8a6!important;font-weight:800}.notes-table td.note.note-old{color:#e5383b!important}.notes-table td.note.note-val.note-low.note-low.note-low{color:#e5383b!important;font-weight:800}.event-card .ev-note{bottom:7px!important;right:8px!important;line-height:1.15!important;font-size:calc(15px * var(--s,1))!important;overflow:visible!important;z-index:2}.event-card:has(.ev-note){padding-bottom:max(var(--pb,0px),4px)}.day-note{line-height:1.2;padding:2px 3px;overflow:visible}";
   document.head.appendChild(st);
 })();
 /* Date précise à laquelle l'extension a vu la note apparaître (infobulle au survol) ; vide si la note était déjà là au premier relevé. */
@@ -137,7 +137,7 @@ function paintNotesLegend() {
   const ages = [["note-new", "Orange", `moins de ${days(n)}`], ["note-recent", "Jaune", `moins de ${days(2 * n)}`]];
   if (2 * n < 7) ages.push(["note-week", "Bleu", "moins de 7 jours"]);
   if (2 * n < 15) ages.push(["note-fortnight", "Turquoise", "moins de 15 jours"]);
-  ages.push(["note-old", "Rouge", "plus ancienne, ou date inconnue"]);
+  ages.push(["note-old", "Rouge", "plus ancienne, date inconnue, ou note sous 5/20"]);
   document.querySelectorAll(".notes-legend").forEach((box) => {
     box.textContent = "";
     box.style.cssText = "display:flex;flex-direction:column;align-items:stretch;gap:5px;white-space:normal;flex:1 1 100%;margin:8px 14px 6px;line-height:1.35;";
@@ -478,6 +478,8 @@ let focusGrades = new Set();
     + "font:800 11.5px/1 system-ui,sans-serif;box-shadow:0 0 0 2px var(--surface,#fff);margin-left:6px;vertical-align:middle;cursor:pointer;animation:ucaBadgeIn .45s cubic-bezier(.2,1.7,.4,1) both,ucaBadgeHalo 2s ease-out .5s 4}"
     + "#menuBtn,#tbBurger,#ucaMobileTabs .uca-mtab{position:relative}"
     + "#menuBtn>.uca-new-badge,#tbBurger>.uca-new-badge{position:absolute;top:-5px;right:-5px;margin:0}"
+  + "#tbMenu li button{position:relative}"
+  + "#tbMenu li button>.uca-new-badge{position:absolute;right:10px;top:50%;transform:translateY(-50%);margin:0}"
     // Zone de toucher élargie vers l'extérieur seulement : le centre du bouton doit rester le bouton.
     + "#menuBtn>.uca-new-badge::after,#tbBurger>.uca-new-badge::after{content:'';position:absolute;top:-10px;right:-10px;bottom:-1px;left:-1px}"
     + "#ucaMobileTabs .uca-new-badge::after{content:'';position:absolute;inset:-4px}"
@@ -589,7 +591,7 @@ function ntRow(cls, label, row, seenKey) {
     const text = npEl("div"); text.style.cssText = "min-width:0;"; text.append(...lblTd.childNodes);
     line.append(text, mark); lblTd.appendChild(line);
   }
-  if (cls.startsWith("eval-row") && isFocusGrade(seenKey, label)) {
+  if (isFocusGrade(seenKey, label)) {
     tr.classList.add("grade-focus");
     const arrow = npEl("span", "grade-focus-arrow");
     arrow.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 5.5 19.5 12 13 18.5"/></svg>';
@@ -600,7 +602,9 @@ function ntRow(cls, label, row, seenKey) {
   tr.appendChild(lblTd);
   tr.appendChild(ntCell(fmtNote(row.coeff), "num"));
   const ageCls = noteAgeClass(seenKey, row.rawNote !== undefined ? row.rawNote : row.note);
-  const noteTd = ntCell(fmtNote(row.note), "num note note-val" + ageCls);
+  // Sous 5/20 : rouge. Une note sur un autre barème encore à confirmer n'est pas jugée.
+  const judged = row.note != null && (!row.max || row.max === 20 || row.scaled || row.choice === 20);
+  const noteTd = ntCell(fmtNote(row.note), "num note note-val" + ageCls + (judged && Number(row.note) < 5 ? " note-low" : ""));
   if (ageCls) noteTd.title = noteDateTitle(seenKey) || noteAgeTitle(ageCls);
   // Note dont le barème peut changer (sur 20 ou sur N) : violette tant que l'étudiant n'a pas répondu, rose ensuite.
   if (cls.startsWith("eval-row") && row.max && row.max !== 20 && (row.note != null || row.rawNote != null)) {
@@ -848,13 +852,13 @@ function prioritiesBlock(getTarget) {
   return { node, update };
 }
 
-/* Couleur d'une note sur 20 : vert ≥ 14, jaune de 10 à 14, orange sous 10. */
-function gradeColor(v) { return v >= 14 ? "#2fd68f" : v >= 10 ? "#ffd23f" : "#ff8c1a"; }
+/* Couleur d'une note sur 20 : vert ≥ 14, jaune de 10 à 14, orange de 5 à 10, rouge sous 5. */
+function gradeColor(v) { return v >= 14 ? "#2fd68f" : v >= 10 ? "#ffd23f" : v >= 5 ? "#ff8c1a" : "#e5383b"; }
 /* Légende des couleurs du graphique des notes : même seuils que gradeColor. */
 function gradeLegend() {
   const box = npEl("div", "grade-legend"); box.setAttribute("role", "list");
   box.style.cssText = "display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 16px 2px;font-size:12.5px;line-height:1.3;";
-  [[gradeColor(15), 1, "14 et plus : très bien"], [gradeColor(12), 1, "de 10 à 14 : correct"], [gradeColor(5), 1, "moins de 10 : à améliorer"], ["currentColor", .35, "moyenne de la classe"], ["#a78bfa", 1, "violet : barème à choisir (sur 20 ou sur N)"], ["#ff4fd8", 1, "rose : barème choisi"]].forEach(([c, op, txt]) => {
+  [[gradeColor(15), 1, "14 et plus : très bien"], [gradeColor(12), 1, "de 10 à 14 : correct"], [gradeColor(7), 1, "de 5 à 10 : à améliorer"], [gradeColor(4), 1, "moins de 5 : très faible"], ["currentColor", .35, "moyenne de la classe"], ["#a78bfa", 1, "violet : barème à choisir (sur 20 ou sur N)"], ["#ff4fd8", 1, "rose : barème choisi"]].forEach(([c, op, txt]) => {
     const it = npEl("span", ""); it.setAttribute("role", "listitem"); it.style.cssText = "display:inline-flex;align-items:center;gap:6px;";
     const sw = npEl("i", ""); sw.setAttribute("aria-hidden", "true"); sw.style.cssText = `width:12px;height:12px;border-radius:3px;background:${c};opacity:${op};flex:none;`;
     it.append(sw, document.createTextNode(txt)); box.appendChild(it);
@@ -1392,7 +1396,7 @@ function overviewChart() {
 }
 /* ---- Compétences (UE) : moyenne de chaque UE, seuil de validation à 10, par semestre et par année ---- */
 let compView = false, ueDropdownOpen = false, rankingView = false;
-function compBarColor(v) { return v == null ? "currentColor" : v >= 10 ? "#2fd68f" : "#ff8c1a"; }
+function compBarColor(v) { return v == null ? "currentColor" : v >= 10 ? "#2fd68f" : v >= 5 ? "#ff8c1a" : "#e5383b"; }
 function yearChart(yr) {
   const ues = yr.ues, n = ues.length, W = Math.max(300, 44 + n * 70), H = 220, L = 28, T = 30, B = 62;
   const gw = (W - L - 10) / n, bw = Math.min(30, gw * .55), y = (v) => T + (H - T - B) * (1 - v / 20);

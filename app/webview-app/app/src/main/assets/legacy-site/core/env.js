@@ -7,6 +7,19 @@
 if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id) return;
 
 const ROOT = new URL("..", document.currentScript.src).href;
+/* Agenda en ligne (site public) : réservé à l'iPhone et à l'iPad, qui n'ont pas d'autre application. Sur ordinateur et sur
+   Android, le lien renvoie à la page d'installation. La démo reste visible dans le cadre de la page d'accueil. Les applications
+   Android et de bureau (pont AndroidUCA) et l'extension ne sont pas concernées. */
+if (location.hostname === "kiricoucou.github.io" && !window.AndroidUCA) {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const agendaPage = /\/(app\/[^/]*|designs\/[^/]+\/agenda\.html|choose\.html|settings\.html|raccourcis\.html)$/.test(location.pathname);
+  const framedDemo = /[?&]demo=1(?:&|$)/.test(location.search) && window.top !== window;
+  if (agendaPage && !ios && !framedDemo) {
+    document.documentElement.style.visibility = "hidden";
+    location.replace(ROOT + "appli.html");
+    return;
+  }
+}
 /* Démo du site (?demo=1, dans un cadre de la page d'accueil) : données factices (core/demo.js) dans un stockage de
    session à part, jamais celui de l'app ; aucune navigation hors de la démo ; la synchro est simulée. */
 const DEMO = /[?&]demo=1(?:&|$)/.test(location.search);

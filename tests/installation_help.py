@@ -60,7 +60,9 @@ def main():
             check("la fiche est à droite du menu (bureau)", card[0] and card[1], str(card))
             with pg.expect_download() as dl:
                 pg.click("#osDl")
-            check("clic sur le bouton : téléchargement sous le nom avec la version (install-linux-v2.1.sh)", dl.value.suggested_filename == "install-linux-v2.1.sh", dl.value.suggested_filename)
+            ver = next(l.split("=", 1)[1].strip().strip('"') for l in (ROOT / "extension/install-linux.sh").read_text(encoding="utf-8").splitlines() if l.startswith("INSTALLER_VERSION="))
+            expected_linux = f"install-linux-v{ver}.sh"
+            check(f"clic sur le bouton : téléchargement sous le nom avec la version ({expected_linux})", dl.value.suggested_filename == expected_linux, dl.value.suggested_filename)
             # clavier
             pg.focus("#osBtn"); pg.keyboard.press("ArrowDown"); pg.wait_for_timeout(100)
             check("clavier : flèche bas ouvre le menu", pg.is_visible("#osList"))

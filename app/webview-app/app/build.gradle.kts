@@ -20,8 +20,8 @@ android {
         applicationId = "fr.edtuca.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 33
-        versionName = "1.4.46"
+        versionCode = 34
+        versionName = "1.4.47"
     }
 
     signingConfigs {

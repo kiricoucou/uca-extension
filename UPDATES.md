@@ -11,6 +11,16 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.49.1 — app Android 1.4.47 : emploi du temps de la classe entière via ADE, sécurité renforcée
+
+- **Classe entière (CM, TD, TP) :** import depuis ADE (edt.uca.fr) via la page « Mon planning » et son flux RSS, converti en lien ICS gardé dans l'extension et l'application. Fenêtre ADE protégée contre les clics, avec barre de progression de 0 à 100 %.
+- **Deux boutons dans Filtres :** « Synchroniser » relit directement le lien ICS enregistré, sans connexion à ADE, et liste tous les changements (cours nouveaux, déplacés, supprimés, salle ou enseignant modifiés, ou « Rien n'a changé ») ; « Forcer la resynchronisation via ADE » repasse par ADE et remplace le lien.
+- **Filtres de classe :** choix multiple par type (CM, TD, TP) et par groupe, tout est affiché par défaut ; ton emploi du temps perso reste visible quand la classe n'est pas chargée.
+- **Saisie à la main :** numéro de projet ADE et lien ICS modifiables sans resynchroniser.
+- **Suivi des absences :** graphique d'évolution (un point par synchronisation, aperçu au-dessus du bouton « Voir le graphique », détail complet par point).
+- **Notes :** le bouton « Classement » devient « Classement de mes matières ».
+- **Sécurité :** échanges en HTTPS uniquement (l'accès http à Odin est retiré), politique de sécurité du contenu de l'extension, et sur Android stockage chiffré (clé AES-256 liée à l'appareil) pour le lien, l'identité et les données locales.
+
 ## 1.49.0 — app Android 1.4.46 : notifications complètes, cahier de cours, verrou par code
 
 - **Notifications Android, application fermée :** nouvelle note, changement de cours, absence, mail, prochain cours, veille au soir, examen à J-7 et J-1, devoir du lendemain. Chaque type se règle ; toucher une notification mène à l'élément, désigné par une flèche.

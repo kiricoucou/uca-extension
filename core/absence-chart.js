@@ -150,7 +150,8 @@ const CSS = `
 .abc-d-when{font-weight:800;font-size:15px}
 .abc-d-sub{font-size:12px;color:var(--text-dim,#888);margin-bottom:8px}
 .abc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:6px 0}
-.abc-cell{border-left:4px solid var(--c);padding:4px 10px;border-radius:6px;background:rgba(128,128,128,.08)}
+.abc-cell{position:relative;padding:4px 10px 4px 22px;border-radius:6px;background:rgba(128,128,128,.08)}
+.abc-cell::before{content:"";position:absolute;left:8px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--c)}
 .abc-c-label{font-size:12px;color:var(--text-dim,#888)}
 .abc-c-val{font-size:22px;font-weight:800;line-height:1.1}
 .abc-c-delta{font-size:11.5px;color:var(--text-dim,#888)}

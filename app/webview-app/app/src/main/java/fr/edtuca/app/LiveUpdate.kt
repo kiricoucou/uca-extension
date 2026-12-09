@@ -43,6 +43,13 @@ object LiveUpdate {
 
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
+    @Volatile private var liveRootCache: File? = null
+    @Volatile private var liveRootChecked: Boolean = false
+
+    fun invalidateCache() {
+        liveRootCache = null
+        liveRootChecked = false
+    }
 
     sealed class Result {
         object UpToDate : Result()
@@ -64,14 +71,26 @@ object LiveUpdate {
 
     /** Dossier des pages mises à jour s'il est valable pour cette version native, sinon null (et nettoyé). */
     fun liveRoot(ctx: Context): File? {
+        if (liveRootChecked) return liveRootCache
         val dir = liveDir(ctx)
-        if (!dir.isDirectory) return null
+        if (!dir.isDirectory) {
+            liveRootCache = null
+            liveRootChecked = true
+            return null
+        }
         val ok = try {
             val meta = JSONObject(File(dir, "ota.json").readText())
             meta.getInt("base_version_code") == versionCode(ctx) &&
                 GithubUpdateManager.compareSemver(meta.getString("bundle_version"), versionName(ctx)) > 0
         } catch (_: Exception) { false }
-        if (!ok) { dir.deleteRecursively(); return null }
+        if (!ok) {
+            dir.deleteRecursively()
+            liveRootCache = null
+            liveRootChecked = true
+            return null
+        }
+        liveRootCache = dir
+        liveRootChecked = true
         return dir
     }
 
@@ -212,6 +231,7 @@ object LiveUpdate {
         if (!staging.renameTo(live)) { old.renameTo(live); return Result.Failed("remplacement impossible") }
         old.deleteRecursively()
         PrefsStore.setInstalledBundleVersion(ctx, version)
+        invalidateCache()
         return Result.Applied(version)
     }
 

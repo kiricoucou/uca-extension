@@ -78,15 +78,16 @@ class MainActivity : AppCompatActivity() {
 
         bottomNav.setOnItemSelectedListener { item ->
             if (isAppBlockedForUpdate) return@setOnItemSelectedListener false
-            val frag: Fragment = when (item.itemId) {
-                R.id.nav_home -> HomeFragment()
-                R.id.nav_etudes -> EtudesFragment()
-                R.id.nav_agenda -> AgendaFragment()
-                R.id.nav_lieux -> LieuxFragment()
-                R.id.nav_compte -> CompteFragment()
+            val tag = "tab_${item.itemId}"
+            val factory: () -> Fragment = when (item.itemId) {
+                R.id.nav_home -> ({ HomeFragment() })
+                R.id.nav_etudes -> ({ EtudesFragment() })
+                R.id.nav_agenda -> ({ AgendaFragment() })
+                R.id.nav_lieux -> ({ LieuxFragment() })
+                R.id.nav_compte -> ({ CompteFragment() })
                 else -> return@setOnItemSelectedListener false
             }
-            showTab(frag)
+            showTab(tag, factory)
             true
         }
 
@@ -113,11 +114,19 @@ class MainActivity : AppCompatActivity() {
             if (unread > 0) "Notifications : $unread non lue(s)" else "Notifications"
     }
 
+    private fun activeFragment(): Fragment? =
+        supportFragmentManager.fragments.lastOrNull { it.isAdded && !it.isHidden }
+            ?: supportFragmentManager.findFragmentById(R.id.fragmentContainer)
+
+    private fun agendaTab(): AgendaFragment? =
+        (supportFragmentManager.findFragmentByTag("tab_${R.id.nav_agenda}") as? AgendaFragment)
+            ?: agendaTab()
+
     /** Remet la pastille à jour sur l'écran affiché (barre native, ou cloche de la page de l'agenda). */
     fun refreshBadge() {
-        val current = supportFragmentManager.findFragmentById(R.id.fragmentContainer) ?: return
+        val current = activeFragment() ?: return
         current.view?.let { paintBadge(it) }
-        (current as? AgendaFragment)?.showUnread(NotifStore.unread(this))
+        agendaTab()?.showUnread(NotifStore.unread(this))
     }
 
     /** Un widget de l'écran d'accueil a été touché : ouvrir l'écran demandé, se reconnecter ou resynchroniser. */
@@ -239,14 +248,17 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var lastGithubCheck = 0L
+
     /**
      * Interroge GitHub pour détecter si une nouvelle version a été pushée sur main.
      */
     fun checkGithubUpdate(onChecked: ((Boolean) -> Unit)? = null) {
-        // Version de TEST (.qa) seulement : « adb shell am start -n fr.edtuca.app.qa/fr.edtuca.app.MainActivity --es uca_pretend_apk 1.4.37:27 »
-        // affiche l'écran de mise à jour avec le vrai version.json, comme sur un téléphone resté en 1.4.37. Ignoré par la vraie app.
+        val now = System.currentTimeMillis()
         val pretend = intent?.getStringExtra("uca_pretend_apk")?.split(":")?.takeIf { packageName.endsWith(".qa") && it.size == 2 }
             ?.let { (n, c) -> c.toIntOrNull()?.let { n to it } }
+        if (onChecked == null && pretend == null && now - lastGithubCheck < 2 * 60 * 1000L) return
+        lastGithubCheck = now
         GithubUpdateManager.checkForUpdate(this, pretend) { updateInfo ->
             if (updateInfo != null && updateInfo.isUpdateAvailable) {
                 showBlockingUpdateScreen(updateInfo)
@@ -316,7 +328,7 @@ class MainActivity : AppCompatActivity() {
                         }
                         showSessionBanner(PrefsStore.isLoggedIn(this) && PrefsStore.sessionExpired(this))
                         Toast.makeText(this, "✅ My UCA est à jour (v${updateInfo.latestVersion}) !", Toast.LENGTH_SHORT).show()
-                        (supportFragmentManager.findFragmentById(R.id.fragmentContainer) as? AgendaFragment)?.reloadWebView()
+                        agendaTab()?.reloadWebView()
                     },
                     onError = { err ->
                         layoutDownloadProgress.visibility = View.GONE
@@ -462,6 +474,7 @@ class MainActivity : AppCompatActivity() {
         // La session CAS (cookies de la WebView) doit survivre à la fermeture de l'app : on force l'écriture sur le disque.
         android.webkit.CookieManager.getInstance().flush()
         periodicHandler.removeCallbacks(periodicCheck)
+        sessionPulse?.cancel(); sessionPulse = null
         super.onPause()
         NotifCheck.appVisible = false
     }
@@ -482,7 +495,7 @@ class MainActivity : AppCompatActivity() {
             when (result) {
                 is LiveUpdate.Result.Applied -> {
                     Toast.makeText(this, "Application mise à jour (${result.version})", Toast.LENGTH_LONG).show()
-                    (supportFragmentManager.findFragmentById(R.id.fragmentContainer) as? AgendaFragment)?.reloadWebView()
+                    agendaTab()?.reloadWebView()
                     onDone?.invoke("Mise à jour ${result.version} installée.")
                 }
                 is LiveUpdate.Result.UpToDate -> onDone?.invoke("Application à jour.")
@@ -497,7 +510,7 @@ class MainActivity : AppCompatActivity() {
             PrefsStore.setLoggedIn(this, true)
             SessionDiag.log(this, "connexion réussie")
             clearSessionExpired()
-            (supportFragmentManager.findFragmentById(R.id.fragmentContainer) as? AgendaFragment)?.resyncNow()
+            agendaTab()?.resyncNow()
         }
     }
 
@@ -549,7 +562,7 @@ class MainActivity : AppCompatActivity() {
     /** L'agenda a ses onglets Agenda / Notes / Devoirs / Cahier en bas (et Lumen sa barre de vues en plus) : le bandeau se place au-dessus. */
     fun placeSessionBanner() {
         val banner = findViewById<View>(R.id.sessionBanner) ?: return
-        val onAgenda = supportFragmentManager.findFragmentById(R.id.fragmentContainer) is AgendaFragment
+        val onAgenda = activeFragment() is AgendaFragment
         val params = banner.layoutParams as? android.view.ViewGroup.MarginLayoutParams ?: return
         val bottom = ((if (!onAgenda) 76 else if (PrefsStore.design(this) == "lumen") 220 else 140) * resources.displayMetrics.density).toInt()
         if (params.bottomMargin != bottom) { params.bottomMargin = bottom; banner.layoutParams = params }
@@ -585,14 +598,14 @@ class MainActivity : AppCompatActivity() {
         SessionDiag.log(this, "session déclarée expirée (bandeau affiché)")
         PrefsStore.setSessionExpired(this, true)
         showSessionBanner(true)   // sans effet tant que l'écran de mise à jour est affiché
-        (supportFragmentManager.findFragmentById(R.id.fragmentContainer) as? AgendaFragment)?.notifySessionExpired(true)
+        agendaTab()?.notifySessionExpired(true)
     }
 
     fun clearSessionExpired() {
         if (!PrefsStore.sessionExpired(this)) return
         PrefsStore.setSessionExpired(this, false)
         showSessionBanner(false)
-        (supportFragmentManager.findFragmentById(R.id.fragmentContainer) as? AgendaFragment)?.notifySessionExpired(false)
+        agendaTab()?.notifySessionExpired(false)
     }
 
     /** Vérifie la session au retour dans l'app (au plus toutes les 5 minutes). */
@@ -691,29 +704,50 @@ class MainActivity : AppCompatActivity() {
     private fun enterApp() {
         if (isAppBlockedForUpdate) return
         bottomNav.visibility = View.VISIBLE
-        showTab(AgendaFragment())
-        bottomNav.selectedItemId = R.id.nav_agenda
+        if (bottomNav.selectedItemId != R.id.nav_agenda) bottomNav.selectedItemId = R.id.nav_agenda
+        else showTab("tab_${R.id.nav_agenda}") { AgendaFragment() }
     }
 
     /** Revient à l'onglet Agenda, rechargé (après un changement de design, par exemple). */
     fun showAgenda() {
-        // Réaffecter l'onglet déjà sélectionné recharge aussi l'écran.
-        bottomNav.selectedItemId = R.id.nav_agenda
+        if (supportFragmentManager.backStackEntryCount > 0) {
+            supportFragmentManager.popBackStack(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
+            bottomNav.visibility = View.VISIBLE
+        }
+        if (bottomNav.selectedItemId != R.id.nav_agenda) {
+            bottomNav.selectedItemId = R.id.nav_agenda
+        }
+        agendaTab()?.reloadWebView()
     }
 
-    private fun showTab(fragment: Fragment) {
+    private fun showTab(tag: String, factory: () -> Fragment) {
         if (isAppBlockedForUpdate) return
-        supportFragmentManager.popBackStack(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.fragmentContainer, fragment)
-            .commit()
+        if (supportFragmentManager.backStackEntryCount > 0) {
+            supportFragmentManager.popBackStack(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        }
+        val tx = supportFragmentManager.beginTransaction()
+        supportFragmentManager.fragments.forEach { f ->
+            if (f.isAdded && f.tag != tag && !f.isHidden) {
+                tx.hide(f)
+            }
+        }
+        val existing = supportFragmentManager.findFragmentByTag(tag)
+        if (existing != null) {
+            tx.show(existing)
+        } else {
+            tx.add(R.id.fragmentContainer, factory(), tag)
+        }
+        tx.commit()
     }
 
-    /** Ouvre un écran secondaire (Messagerie, Notifications, Préférences...) par-dessus l'onglet courant. */
+    /** Ouvre un écran secondaire (Messagerie, Notifications, Préférences...) par-dessus l'onglet courant sans détruire la WebView. */
     fun openSubScreen(fragment: Fragment) {
         if (isAppBlockedForUpdate) return
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.fragmentContainer, fragment)
+        val tx = supportFragmentManager.beginTransaction()
+        supportFragmentManager.fragments.forEach { f ->
+            if (f.isAdded && !f.isHidden) tx.hide(f)
+        }
+        tx.add(R.id.fragmentContainer, fragment)
             .addToBackStack(null)
             .commit()
     }
@@ -724,12 +758,12 @@ class MainActivity : AppCompatActivity() {
             return
         }
         if (supportFragmentManager.backStackEntryCount > 0) {
-            val site = supportFragmentManager.findFragmentById(R.id.fragmentContainer) as? WebPageFragment
+            val site = activeFragment() as? WebPageFragment
             if (site != null && site.goBackInPage()) return
             supportFragmentManager.popBackStack()
             return
         }
-        val page = supportFragmentManager.findFragmentById(R.id.fragmentContainer) as? AgendaFragment
+        val page = activeFragment() as? AgendaFragment
         if (page != null) page.handleBackInPage { leaveApp() } else leaveApp()
     }
 

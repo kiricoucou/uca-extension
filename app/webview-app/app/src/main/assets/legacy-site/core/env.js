@@ -72,7 +72,18 @@ function writeAll(all) {
 const CORRUPT = STORE + "_illisible";
 const DATA_KEYS = ["uca_events", "uca_releve_notes", "uca_notes_history", "uca_notes", "uca_grade_notes", "uca_tasks", "uca_moodle", "uca_settings"];
 function parseStore(raw) { try { const o = JSON.parse(raw); return o && typeof o === "object" && !Array.isArray(o) ? o : null; } catch (e) { return null; } }
-function hasUserData(o) { return !!o && DATA_KEYS.some((k) => o[k] !== undefined && o[k] !== null); }
+function hasUserData(o) {
+  if (!o) return false;
+  if (Array.isArray(o.uca_events) && o.uca_events.length > 0) return true;
+  if (o.uca_releve_notes && Array.isArray(o.uca_releve_notes.ue) && o.uca_releve_notes.ue.length > 0) return true;
+  return ["uca_notes_history", "uca_notes", "uca_grade_notes", "uca_tasks", "uca_moodle"].some((k) => {
+    const v = o[k];
+    if (!v) return false;
+    if (Array.isArray(v)) return v.length > 0;
+    if (typeof v === "object") return Object.keys(v).length > 0;
+    return true;
+  });
+}
 function nativeBackup() { return !DEMO && window.AndroidUCA && typeof window.AndroidUCA.saveBackup === "function" ? window.AndroidUCA : null; }
 function restoreIfNeeded() {
   if (DEMO) return;

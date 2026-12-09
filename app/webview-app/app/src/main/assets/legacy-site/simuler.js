@@ -256,7 +256,11 @@
       uTr.className = "ue-row";
       uTr.setAttribute("data-ue", ue.label);
       const badge = uNote == null ? "" : uNote >= 10 ? " (Validée)" : ` (Manque ${fmt(10 - uNote)})`;
-      uTr.innerHTML = `<td>${ue.label}${badge}</td><td class="num">${fmt(ue.coeff)}</td><td class="num">${fmt(uNote)}</td><td class="num">—</td>`;
+      const uLbl = document.createElement("td"); uLbl.textContent = ue.label + badge;
+      const uCoeff = document.createElement("td"); uCoeff.className = "num"; uCoeff.textContent = fmt(ue.coeff);
+      const uNoteTd = document.createElement("td"); uNoteTd.className = "num"; uNoteTd.textContent = fmt(uNote);
+      const uMoyTd = document.createElement("td"); uMoyTd.className = "num"; uMoyTd.textContent = "—";
+      uTr.append(uLbl, uCoeff, uNoteTd, uMoyTd);
       if (uc) Array.from(uTr.children).forEach((td) => { td.style.background = uc.bg; td.style.color = uc.fg; td.style.fontWeight = "800"; });
       tbody.appendChild(uTr);
 

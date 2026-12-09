@@ -51,8 +51,16 @@ class HomeFragment : Fragment() {
         return root
     }
 
+    companion object {
+        private val statusExecutor = java.util.concurrent.Executors.newFixedThreadPool(3)
+        @Volatile private var lastStatusAt = 0L
+    }
+
     /** Statut réel des services, vérifié depuis le téléphone (mêmes sites et mêmes seuils que core/status.js de l'app web). */
     private fun checkStatus(root: View) {
+        val now = System.currentTimeMillis()
+        if (now - lastStatusAt < 60_000L) return
+        lastStatusAt = now
         val sites = listOf(
             R.id.statusOdin to "https://odin.iut.uca.fr/", R.id.statusCas to "https://ent.uca.fr/",
             R.id.statusMoodle to "https://moodle.uca.fr/", R.id.statusMail to "https://mail.uca.fr/zimbra/",
@@ -62,7 +70,7 @@ class HomeFragment : Fragment() {
         sites.forEach { (id, url) ->
             val tv = root.findViewById<TextView>(id) ?: return@forEach
             tv.text = "● Vérification…"; tv.setTextColor(0xFF60A5FA.toInt())
-            Thread {
+            statusExecutor.execute {
                 val t0 = System.currentTimeMillis()
                 val state = try {
                     val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
@@ -76,7 +84,7 @@ class HomeFragment : Fragment() {
                     tv.text = when (state) { "ok" -> "● Répond"; "slow" -> "● Lent"; else -> "● Injoignable" }
                     tv.setTextColor(when (state) { "ok" -> 0xFF6EE7A0.toInt(); "slow" -> 0xFFFFB454.toInt(); else -> 0xFFFF6B6B.toInt() })
                 }
-            }.start()
+            }
         }
     }
 }

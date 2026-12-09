@@ -38,6 +38,7 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
         val nativeSyncExecutor: java.util.concurrent.ExecutorService =
             java.util.concurrent.Executors.newSingleThreadExecutor()
         @Volatile var lastSyncedHash: Int = 0
+        @Volatile var lastAutoResyncAt: Long = 0L
         /** Panneau à ouvrir au prochain affichage de l'agenda (demandé en touchant un widget) : notes, absences, tasks. */
         @Volatile var pendingOpen: String? = null
         /** Notes à désigner d'une flèche dans le panneau Notes (notification « Nouvelle note »), tableau JSON. */
@@ -200,11 +201,16 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
         val focus = NotifStore.cleanFocus(pendingFocus).takeIf { open != null && it.isNotEmpty() }
         val query = listOfNotNull(if (demo) "demo=1" else null, open?.let { "open=$it" }, focus?.let { "focus=" + Uri.encode(it) })
             .joinToString("&").let { if (it.isEmpty()) "" else "?$it" }
-        webView.loadUrl("https://$ASSET_HOST/assets/legacy-site/index.html" + query)
+        val chosen = PrefsStore.design(requireContext())?.takeIf { d -> PrefsStore.DESIGNS.any { it.id == d } }
+        val startPage = if (chosen != null) "designs/$chosen/agenda.html" else "index.html"
+        webView.loadUrl("https://$ASSET_HOST/assets/legacy-site/$startPage" + query)
 
-        // Au lancement de l'écran : resync silencieuse (comme trySilentResync
-        // côté extension), sans ouvrir de fenêtre de connexion.
-        if (!demo) doResync(silent = true)
+        // Au lancement de l'écran : resync silencieuse avec cooldown de 3 min pour éviter les appels répétés.
+        val now = System.currentTimeMillis()
+        if (!demo && now - lastAutoResyncAt > 3 * 60 * 1000L) {
+            lastAutoResyncAt = now
+            doResync(silent = true)
+        }
 
         return root
     }
@@ -255,6 +261,7 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
                 }
                 else -> {
                     PrefsStore.setLoggedIn(requireContext(), true)
+                    CookieManager.getInstance().flush()
                     (requireActivity() as MainActivity).clearSessionExpired()
                     deliver(mapOf("type" to "UCA_SESSION_STATE", "expired" to false))
                     deliver(mapOf("type" to "UCA_SYNC_RESULT", "ok" to true, "text" to text, "silent" to silent))
@@ -435,7 +442,12 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
     fun reloadWebView() {
         if (!isAdded) return
         requireActivity().runOnUiThread {
-            if (isAdded) webView.reload()
+            if (isAdded && ::webView.isInitialized) {
+                webView.clearCache(false)
+                val chosen = PrefsStore.design(requireContext())?.takeIf { d -> PrefsStore.DESIGNS.any { it.id == d } }
+                if (chosen != null) webView.loadUrl("https://$ASSET_HOST/assets/legacy-site/designs/$chosen/agenda.html")
+                else webView.reload()
+            }
         }
     }
 

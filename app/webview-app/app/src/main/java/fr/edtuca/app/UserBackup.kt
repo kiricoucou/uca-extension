@@ -50,10 +50,19 @@ object UserBackup {
     private fun dailyFiles(ctx: Context): List<File> =
         dir(ctx).listFiles { f -> f.name.startsWith(DAILY_PREFIX) && f.name.endsWith(".json") }?.sortedByDescending { it.name } ?: emptyList()
 
+    private val saveExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    @Volatile private var latestInMemory: String? = null
+
     /** Une copie vide ou illisible ne remplace jamais une copie qui contient des données. */
-    @Synchronized
     fun save(ctx: Context, json: String) {
         if (json.length > MAX_CHARS || storeOf(json) == null) return
+        latestInMemory = json
+        val appCtx = ctx.applicationContext
+        saveExecutor.execute { saveSync(appCtx, json) }
+    }
+
+    @Synchronized
+    private fun saveSync(ctx: Context, json: String) {
         try {
             val current = File(dir(ctx), CURRENT)
             // Avant la première écriture du jour, l'état précédent est mis de côté.
@@ -67,6 +76,7 @@ object UserBackup {
     /** La copie la plus récente qui contient des données, ou une chaîne vide. */
     @Synchronized
     fun load(ctx: Context): String {
+        latestInMemory?.let { if (storeOf(it) != null) return it }
         for (f in listOf(File(dir(ctx), CURRENT)) + dailyFiles(ctx)) {
             val text = readPlain(f)
             if (storeOf(text) != null) return text!!

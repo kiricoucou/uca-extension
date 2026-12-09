@@ -52,9 +52,10 @@ def poisoned_seed():
 def permissions_check():
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
     hosts = manifest.get("host_permissions", [])
+    check("host_permissions : aucune adresse http:// (tout est chiffré)", not any(h.startswith("http://") and not h.startswith("http://127.0.0.1") for h in hosts), str(hosts))
     check("host_permissions : pas de <all_urls>", "<all_urls>" not in hosts and not any(h in ("*://*/*", "https://*/*", "http://*/*") for h in hosts), str(hosts))
     check("host_permissions : seulement les domaines attendus", set(hosts) <= {
-        "https://ent.uca.fr/*", "https://odin.iut.uca.fr/*", "http://odin.iut.uca.fr/*", "https://moodle2026.uca.fr/*", "https://moodle2027.uca.fr/*", "https://moodle2028.uca.fr/*", "https://edt.uca.fr/*", "https://raw.githubusercontent.com/*"
+        "https://ent.uca.fr/*", "https://odin.iut.uca.fr/*", "https://moodle2026.uca.fr/*", "https://moodle2027.uca.fr/*", "https://moodle2028.uca.fr/*", "https://edt.uca.fr/*", "https://raw.githubusercontent.com/*"
     }, str(hosts))
 
 

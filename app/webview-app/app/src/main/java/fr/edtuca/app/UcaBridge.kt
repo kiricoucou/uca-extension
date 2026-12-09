@@ -12,6 +12,9 @@ interface UcaSyncRequestListener {
     fun onEventsUpdated(json: String)
     fun onDesignChanged(id: String)
     fun handleClassRequest()
+    fun handleClassUrl(url: String)
+    fun handleClassQuick()
+    fun handleClassForce()
     fun onWidgetData(json: String)
     fun handleMoodleRequest(manual: Boolean)
     fun handleMoodleLogin()
@@ -32,11 +35,33 @@ class UcaBridge(private val host: Activity, private val listener: UcaSyncRequest
     }
 
     /** Le filtre « Emploi du temps personnel » est décoché sans données de classe : la page demande à les récupérer. */
+    /** Lien iCalendar saisi à la main (Filtres > classe) : refusé s'il n'est pas un export edt.uca.fr. */
+    @JavascriptInterface
+    fun setClassUrl(url: String) {
+        host.runOnUiThread { listener.handleClassUrl(url) }
+    }
+
+    /** Numéro de projet ADE saisi à la main (année universitaire). */
+    @JavascriptInterface
+    fun setAdeProject(project: Int) {
+        if (project in 1..999) PrefsStore.setAdeProject(host.applicationContext, project)
+    }
+
+    /** « Synchroniser » : requête directe au lien ICS déjà gardé, sans connexion à ADE. */
+    @JavascriptInterface
+    fun syncClassQuick() { host.runOnUiThread { listener.handleClassQuick() } }
+
+    /** « Forcer la resynchronisation via ADE » : oublie le lien gardé, repasse par la connexion ADE. */
+    @JavascriptInterface
+    fun forceClassResync() { host.runOnUiThread { listener.handleClassForce() } }
+
     @JavascriptInterface
     fun requestClass() {
         host.runOnUiThread { listener.handleClassRequest() }
     }
 
+    /** Formation choisie dans la liste : l'adresse d'export est déjà construite. */
+    /** Lecture d'un export ADE pour la détection de la formation (la page ne peut pas le lire elle-même : CORS). */
     @JavascriptInterface
     fun onDesignChanged(id: String) {
         host.runOnUiThread { listener.onDesignChanged(id) }
@@ -70,6 +95,13 @@ class UcaBridge(private val host: Activity, private val listener: UcaSyncRequest
     fun notifyMoodle(count: Int) {
         if (count in 1..400) host.runOnUiThread { listener.onMoodlePending(count) }
     }
+
+    /** Chiffrement du stockage de la page (SecureStore.kt) : clé dans le Keystore, jamais lisible par la page. */
+    @JavascriptInterface
+    fun secureEncrypt(plain: String): String = SecureStore.encrypt(plain) ?: ""
+
+    @JavascriptInterface
+    fun secureDecrypt(blob: String): String = SecureStore.decrypt(blob) ?: ""
 
     /** Garde des données (UserBackup.kt). Appels synchrones : la restauration doit finir avant que la page lise ses données. */
     @JavascriptInterface

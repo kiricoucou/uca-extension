@@ -19,8 +19,8 @@ import org.json.JSONObject
 
 /**
  * Connexion visible à ADE (edt.uca.fr) : la session CAS de l'app ne survit pas toujours à un redémarrage, et la découverte de
- * l'adresse de la classe a besoin d'une session. L'utilisateur tape lui-même ses codes sur la page officielle du CAS ; dès
- * que la page ADE est affichée, l'adresse d'export est lue puis gardée (elle ne contient aucun jeton), et l'écran se ferme.
+ * lecture du planning (myplanning.jsp) a besoin d'une session. L'utilisateur tape lui-même ses codes sur la page officielle du
+ * CAS ; dès que la page ADE est affichée, l'écran se ferme et la lecture du planning reprend en arrière-plan.
  */
 class AdeConnectFragment : Fragment() {
     companion object { const val RESULT = "ade_connect" }
@@ -29,8 +29,7 @@ class AdeConnectFragment : Fragment() {
     private var web: WebView? = null
     private var started = false
     private var done = false
-    private var pickHinted = false
-
+    
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val root = inflater.inflate(R.layout.fragment_mail, container, false)
         root.findViewById<TextView>(R.id.topbarTitle).text = "Connexion à ADE"
@@ -60,49 +59,12 @@ class AdeConnectFragment : Fragment() {
                 loading.visibility = View.GONE
                 CookieManager.getInstance().flush()   // la session CAS doit survivre à un arrêt brutal de l'app
                 val u = android.net.Uri.parse(url ?: return)
-                if (!started && u.host == "edt.uca.fr" && (u.path ?: "").contains("myplanning")) {
-                    started = true
-                    ClassSync.report(20, "Page ADE chargée…")
-                    Toast.makeText(requireContext(), "Récupération de l'emploi du temps de la classe…", Toast.LENGTH_SHORT).show()
-                    v.evaluateJavascript(ClassSync.DISCOVER_JS, null)
-                    poll(240)
-                }
+                // Connecté : la page d'ADE s'affiche. La lecture du planning se refait aussitôt, en arrière-plan (ClassSync.readPlanning).
+                if (!started && u.host == "edt.uca.fr") { started = true; Toast.makeText(requireContext(), "Connecté à ADE : lecture de ton planning…", Toast.LENGTH_SHORT).show(); finish(true) }
             }
         }
         view.loadUrl(ClassSync.ADE_CAS)
         return root
-    }
-
-    private fun poll(tries: Int) {
-        val v = web ?: return
-        if (done) return
-        v.evaluateJavascript("(function(){return window.__ucaAde ? JSON.stringify(window.__ucaAde) : '';})()") { raw ->
-            val s = try { JSONObject("{\"v\":$raw}").getString("v") } catch (_: Exception) { "" }
-            if (s.isNotEmpty()) {
-                val res = try { JSONObject(s) } catch (_: Exception) { null }
-                val url = ClassSync.normalize(res?.optString("href"))
-                if (url == null && res?.optString("error") == "ressource" && tries > 1) {
-                    // Aucune classe sélectionnée dans ADE : on le dit une fois, puis on réessaie jusqu'à ce que l'utilisateur ait choisi la sienne.
-                    if (!pickHinted && isAdded) { pickHinted = true; Toast.makeText(requireContext(), "Choisis ta classe dans la liste d'ADE : l'app lit ensuite le lien toute seule.", Toast.LENGTH_LONG).show() }
-                    ClassSync.report(-1)
-                    handler.postDelayed({
-                        val w = web
-                        if (!done && w != null) { w.evaluateJavascript("window.__ucaAdeStarted=false;window.__ucaAde=null;" + ClassSync.DISCOVER_JS, null); poll(tries - 8) }
-                    }, 8000)
-                    return@evaluateJavascript
-                }
-                if (url != null && isAdded) { PrefsStore.setAdeUrl(requireContext().applicationContext, url); ClassSync.userRequested = true; ClassSync.report(75, "Adresse de la classe trouvée"); finish(true) }
-                else {
-                    ClassSync.report(-1)
-                    if (isAdded) Toast.makeText(requireContext(), res?.optString("error")?.ifBlank { null } ?: "Adresse de la classe introuvable", Toast.LENGTH_LONG).show()
-                    finish(false)
-                }
-            } else if (tries <= 1) {
-                ClassSync.report(-1)
-                if (isAdded) Toast.makeText(requireContext(), "ADE ne répond pas, réessaie plus tard.", Toast.LENGTH_LONG).show()
-                finish(false)
-            } else { ClassSync.report(20 + minOf(45, (240 - tries) * 45 / 240), "Recherche de l'export iCalendar dans ADE…"); handler.postDelayed({ poll(tries - 1) }, 1000) }
-        }
     }
 
     private fun finish(ok: Boolean) {

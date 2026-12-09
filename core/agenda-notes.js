@@ -723,10 +723,20 @@ function examsButtonBlock() {
   const arrow = npEl("span", "", "›"); arrow.setAttribute("aria-hidden", "true"); arrow.style.cssText = "font-weight:800;flex:none;";
   b.appendChild(arrow);
   b.addEventListener("click", (e) => { e.stopPropagation(); ag.openToolPanel("tasksPanel", isMobileUI(), { back: true }); });
-  const ep = npEl("button", "", ag.examArrowsMode ? "🎯 Masquer les flèches d'examens" : "🎯 Période d'examens"); ep.type = "button"; ep.id = "notesExamPeriodBtn";
+  const row = npEl("div", "np-exam-sim-row");
+  row.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;";
+  const ep = npEl("button", "", ag.examArrowsMode ? "🎯 Masquer les flèches" : "🎯 Période d'examens"); ep.type = "button"; ep.id = "notesExamPeriodBtn";
   ep.style.cssText = MOODLE_BTN_CSS + "display:flex;width:100%;max-width:100%;align-items:center;justify-content:center;box-sizing:border-box;";
   ep.addEventListener("click", (e) => { e.stopPropagation(); toggleExamPeriod(); });
-  box.append(b, ep);
+  const sim = npEl("button", "", "🧮 Simuler ma moyenne"); sim.type = "button"; sim.id = "openSimulerBtn";
+  sim.style.cssText = MOODLE_BTN_CSS + "display:flex;width:100%;max-width:100%;align-items:center;justify-content:center;box-sizing:border-box;";
+  sim.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const u = (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.getURL) ? chrome.runtime.getURL("simuler.html") : "../../simuler.html";
+    window.location.href = u;
+  });
+  row.append(ep, sim);
+  box.append(b, row);
   return box;
 }
 
@@ -2437,9 +2447,17 @@ function renderNotesPanelNow() {
     }
     if (compView && hasComp) {
       const back = npEl("button", "np-comp-btn", "← Retour aux notes"); back.type = "button"; back.id = "compBack";
-      back.style.cssText = "margin:8px 16px;color:inherit;background:transparent;border:1px solid currentColor;padding:6px 12px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;min-height:32px;";
+      back.style.cssText = "margin:0;color:inherit;background:transparent;border:1px solid currentColor;padding:6px 12px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;min-height:32px;";
       back.addEventListener("click", () => { compView = false; renderNotesPanel(true); });
-      content.appendChild(inkify(Object.assign(npEl("div", ""), {}))); content.lastChild.appendChild(back);
+      const simC = npEl("button", "np-comp-btn", "🧮 Simuler mes compétences"); simC.type = "button"; simC.id = "simCompBtn";
+      simC.style.cssText = "margin:0;color:inherit;background:transparent;border:1px solid currentColor;padding:6px 12px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;min-height:32px;";
+      simC.addEventListener("click", () => {
+        const u = (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.getURL) ? chrome.runtime.getURL("simuler.html?vue=competences") : "../../simuler.html?vue=competences";
+        window.location.href = u;
+      });
+      const cBar = npEl("div", ""); cBar.style.cssText = "margin:8px 16px;display:flex;flex-wrap:wrap;gap:8px;";
+      cBar.append(back, simC);
+      content.appendChild(inkify(cBar));
       content.appendChild(inkify(npEl("div", "fp-h", "Mes compétences (UE)")));
       content.appendChild(inkify(competencesView()));
       fitNotesPanel();
@@ -2460,7 +2478,7 @@ function renderNotesPanelNow() {
         btnRow.appendChild(eye);
       }
       if (hasGraded) {
-        const rk = npEl("button", "np-comp-btn", "🏆 Classement"); rk.type = "button"; rk.id = "rankingBtn";
+        const rk = npEl("button", "np-comp-btn", "🏆 Classement de mes matières"); rk.type = "button"; rk.id = "rankingBtn";
         rk.setAttribute("aria-label", "Classement des matières de la plus faible à la meilleure");
         rk.style.cssText = "margin:0;color:inherit;background:transparent;border:1px solid currentColor;padding:6px 12px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;min-height:32px;";
         rk.addEventListener("click", () => { rankingView = true; compView = false; renderNotesPanel(true); });

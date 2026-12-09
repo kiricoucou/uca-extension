@@ -50,6 +50,25 @@ function looksLikeServiceError(text) {
 }
 
 /* Notifications : absentes de Firefox pour Android (l'extension y fonctionne, sans alertes système). */
+/* Où mène une notification Windows quand on la clique (ouverture de l'agenda). Les rappels portent le cours ou le devoir
+   dans leur nom ; pour les autres, la cible est gardée à part (le service worker peut être arrêté entre-temps). */
+const NOTIF_TARGETS = "uca_notif_targets";
+const targetQuery = (open, keys) => `?open=${open}&focus=${encodeURIComponent(JSON.stringify(keys))}`;
+async function notificationQuery(id) {
+  if (id.startsWith("uca_rem|")) return targetQuery("agenda", [id.slice(8).replace(/#lead=\d+$/, "")]);
+  if (id.startsWith("uca_exm|")) return targetQuery("agenda", [id.slice(8)]);
+  if (id.startsWith("uca_tsk|")) return targetQuery("tasks", [id.slice(8)]);
+  if (id.startsWith("uca_absence|")) return targetQuery("absences", ["absences"]);
+  if (id.startsWith("uca_moodle_all|")) return targetQuery("notes", ["moodle"]);
+  if (id.startsWith("uca_moodle|")) return `?open=notes&moodle=${encodeURIComponent(id.slice(11))}`;
+  const saved = (await chrome.storage.local.get(NOTIF_TARGETS))[NOTIF_TARGETS] || {};
+  return saved[id] || "";
+}
+async function rememberTarget(id, open, keys) {
+  const saved = (await chrome.storage.local.get(NOTIF_TARGETS))[NOTIF_TARGETS] || {};
+  const entries = Object.entries(saved).slice(-19).concat([[id, targetQuery(open, keys.slice(0, 20))]]);
+  await chrome.storage.local.set({ [NOTIF_TARGETS]: Object.fromEntries(entries) });
+}
 function notify(id, options) {
   if (typeof chrome.notifications === "undefined" || !chrome.notifications.create) return;
   try { chrome.notifications.create(id, options); } catch (e) { /* une notification ratée ne doit jamais casser une synchro */ }
@@ -639,64 +658,213 @@ async function fullLogin(privateWindow) {
 }
 
 /* ============ Emploi du temps de la classe (ADE, edt.uca.fr) ============
-   L'export iCalendar d'ADE donne tous les cours de la classe, sans cookie ; seule l'adresse (numéros de ressources de la classe)
-   se découvre une fois, après connexion : une mini fenêtre CAS comme pour Odin ouvre ADE, clique « Exporter » puis
-   « Générer URL » et lit l'adresse. Elle est gardée (uca_ade_url) ; ensuite chaque synchro relit l'export sans se reconnecter. */
+   Ton planning ADE (/direct/myplanning.jsp?projectId=N) montre déjà TOUTE la classe (tous les TD et TP). Une mini fenêtre CAS
+   (comme pour Odin) l'ouvre avec ta session ; la page génère elle-même le lien iCalendar (« Exporter » > « Générer URL »), qu'on
+   lit. Ce lien ne contient aucun jeton, seulement les numéros de ressources de la classe : il est gardé (uca_ade_url), puis
+   chaque synchro relit l'export en HTTPS sans cookie ni nouvelle connexion. N = projet de l'année (ADE_PROJECT_ID) ; si
+   l'année a changé, les deux suivants sont essayés. Aucune liste de formations n'est stockée ni affichée. */
 const ADE_CAS_URL = "https://ent.uca.fr/cas/login?service=" + encodeURIComponent("http://edt.uca.fr/direct/myplanning.jsp");
+const ADE_PROJECT_ID = 4;   // 2026-2027 ; à passer à 5 pour 2027-2028 (les numéros de projet suivants sont aussi essayés)
 
-/* Exécutée DANS la page ADE (injectée par executeScript, donc autonome) : trouve le bouton d'export, génère l'adresse et la renvoie. */
+/* Bouclier : pendant que l'extension pilote la page ADE, tout clic ou touche RÉEL de l'utilisateur est bloqué (les clics de
+   l'extension sont des événements non « de confiance » : ils passent). Une carte explique d'attendre ; la fenêtre se ferme seule.
+   Fonction autonome (injectée par executeScript). */
+function adeShieldPage() {
+  if (document.getElementById("ucaAdeShield")) return true;
+  const root = document.createElement("div"); root.id = "ucaAdeShield"; root.setAttribute("role", "alertdialog");
+  root.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(12,22,40,.78);cursor:progress;";
+  const card = document.createElement("div");
+  card.style.cssText = "width:min(86vw,540px);padding:22px 26px;border-radius:16px;background:#fff;color:#14213d;font:600 16px/1.5 system-ui,sans-serif;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.45)";
+  const h = document.createElement("div"); h.textContent = "Extension UCA : récupération en cours"; h.style.cssText = "font-size:19px;font-weight:800;margin-bottom:8px";
+  const p = document.createElement("div"); p.textContent = "Ne touche à rien sur cette page. Elle se fermera toute seule.";
+  const label = document.createElement("div"); label.id = "ucaAdeShieldLabel"; label.textContent = "Ouverture de ton planning ADE…"; label.style.cssText = "margin-top:14px;font-size:14px;font-weight:700;color:#1a56b0";
+  const track = document.createElement("div"); track.id = "ucaAdeShieldTrack"; track.setAttribute("role", "progressbar"); track.setAttribute("aria-valuemin", "0"); track.setAttribute("aria-valuemax", "100"); track.setAttribute("aria-valuenow", "20"); track.setAttribute("aria-label", "Progression de la récupération");
+  track.style.cssText = "margin-top:8px;height:16px;border-radius:999px;background:#dbe4f3;overflow:hidden";
+  const fill = document.createElement("div"); fill.id = "ucaAdeShieldFill"; fill.style.cssText = "height:100%;width:20%;border-radius:999px;background:linear-gradient(90deg,#1a73e8,#26a69a);transition:width .35s ease";
+  track.appendChild(fill);
+  const pct = document.createElement("div"); pct.id = "ucaAdeShieldPct"; pct.textContent = "20 %"; pct.style.cssText = "margin-top:6px;font-size:22px;font-weight:800;color:#14213d";
+  const hint = document.createElement("div"); hint.textContent = "Durée habituelle : 10 à 30 secondes."; hint.style.cssText = "margin-top:2px;font-size:12.5px;font-weight:500;color:#5b6577";
+  card.append(h, p, label, track, pct, hint); root.appendChild(card);
+  const block = (e) => { if (e.isTrusted) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } };
+  ["mousedown", "mouseup", "click", "dblclick", "contextmenu", "wheel", "touchstart", "touchend", "keydown", "keyup", "keypress"].forEach((t) => window.addEventListener(t, block, { capture: true, passive: false }));
+  document.documentElement.appendChild(root);
+  return true;
+}
+
+/* Met à jour la barre du bouclier (jamais en arrière). Autonome (injectée par executeScript). */
+function adeShieldProgress(value, text) {
+  const fill = document.getElementById("ucaAdeShieldFill"); if (!fill) return false;
+  const now = Number(document.getElementById("ucaAdeShieldTrack").getAttribute("aria-valuenow")) || 0;
+  const v = Math.max(now, Math.min(100, Math.round(value)));
+  fill.style.width = v + "%";
+  document.getElementById("ucaAdeShieldTrack").setAttribute("aria-valuenow", String(v));
+  document.getElementById("ucaAdeShieldPct").textContent = v + " %";
+  if (text) document.getElementById("ucaAdeShieldLabel").textContent = text;
+  return true;
+}
+
+/* Exécutée DANS la page ADE (injectée par executeScript, donc autonome) : trouve le bouton d'export, génère l'adresse et la
+   renvoie. Sur index.jsp la barre d'outils (imprimer, exporter, flux, config) est sous la liste des ressources, à gauche ;
+   elle n'est donc pas repérée par sa position (qui change selon la page) mais par sa forme : un groupe d'au moins deux
+   boutons-icônes `table.x-btn.x-btn-icon` proches les uns des autres, l'exportation étant toujours le deuxième du groupe. */
 async function adePageDiscover() {
-    const until = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { const v = fn(); if (v) return v; await sleep(250); } return null; };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));   // indispensable ici : la page ADE ne voit pas les fonctions de ce fichier
+  const until = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { const v = fn(); if (v) return v; await sleep(250); } return null; };
   const visible = (e) => !!e && !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
   const byText = (re) => [...document.querySelectorAll("button")].find((b) => re.test(b.textContent || "") && visible(b));
-  const close = async () => { const b = byText(/^(Fermer|Annuler)$/i); if (b) { b.click(); await sleep(300); } };
-  const bar = await until(() => {
-    const l = [...document.querySelectorAll("table.x-btn.x-btn-icon")].filter((t) => { const r = t.getBoundingClientRect(); return visible(t) && r.top < 60 && r.left > innerWidth * 0.6; })
-      .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
-    return l.length >= 2 ? l : null;
-  }, 25000);
+  const noResource = () => /sélectionner une ressource/i.test(document.body.innerText || "");
+  const close = async () => { const b = byText(/^(Fermer|Annuler|Ok)$/i); if (b) { b.click(); await sleep(300); } };
+  const toolbarGroup = () => {
+    const icons = [...document.querySelectorAll("table.x-btn.x-btn-icon")].filter(visible)
+      .map((t) => ({ t, r: t.getBoundingClientRect() })).sort((a, b) => a.r.left - b.r.left || a.r.top - b.r.top);
+    for (let i = 0; i < icons.length; i++) {
+      const groupe = [icons[i]];
+      for (let j = i + 1; j < icons.length; j++) {
+        const prev = groupe[groupe.length - 1].r, cur = icons[j].r;
+        if (Math.abs(cur.top - prev.top) < 10 && cur.left - prev.left < 60) groupe.push(icons[j]); else break;
+      }
+      if (groupe.length >= 2) return groupe.map((g) => g.t);
+    }
+    return null;
+  };
+  // Barre de progression du bouclier (même logique que adeShieldProgress : fonction autonome, jamais en arrière).
+  const prog = (value, text) => {
+    const fill = document.getElementById("ucaAdeShieldFill"), track = document.getElementById("ucaAdeShieldTrack"); if (!fill || !track) return;
+    const v = Math.max(Number(track.getAttribute("aria-valuenow")) || 0, Math.min(100, Math.round(value)));
+    fill.style.width = v + "%"; track.setAttribute("aria-valuenow", String(v));
+    const pct = document.getElementById("ucaAdeShieldPct"), lab = document.getElementById("ucaAdeShieldLabel");
+    if (pct) pct.textContent = v + " %"; if (lab && text) lab.textContent = text;
+  };
+  // Attente de la barre d'outils d'ADE (jusqu'à 25 s) : la barre avance doucement de 25 % à 45 % pendant que la page se dessine.
+  const waitStart = Date.now();
+  const bar = await until(() => { prog(25 + Math.min(20, (Date.now() - waitStart) / 1250), "Chargement du planning ADE…"); return toolbarGroup(); }, 25000);
   if (!bar) return { error: "barre d'outils introuvable" };
-  for (const t of bar.slice(1)) {          // le premier bouton est « Imprimer » : jamais cliqué
-    const btn = t.querySelector("button"); if (!btn) continue;
-    btn.click();
-    const gen = await until(() => byText(/Générer URL/i), 2500);
-    if (!gen) { await close(); continue; }
-    gen.click();
-    const a = await until(() => [...document.querySelectorAll("#logdetail a")].find((x) => /anonymous_cal/.test(x.href)), 8000);
-    const href = a ? a.href : null;
-    await close();
-    if (href) return { href };
+  prog(50, "Planning chargé : lecture du flux de la classe…");
+  // ADE affiche parfois « The call failed on the server » (erreur interne passagère) : on ferme la boîte et on recommence (3 essais).
+  const failed = () => /call failed on the server/i.test(document.body.innerText || "");
+  // Le lien iCalendar peut s'afficher comme lien, dans un champ de saisie ou en simple texte (webcal:// accepté, ramené en https).
+  const findLink = () => {
+    const a = [...document.querySelectorAll("a")].find((x) => /anonymous_cal/.test(x.href));
+    let raw = a ? a.href : null;
+    if (!raw) { const i = [...document.querySelectorAll("input,textarea")].find((x) => /anonymous_cal/.test(x.value || "")); raw = i ? i.value : null; }
+    if (!raw) { const m = /(?:https?|webcals?):\/\/[^\s"'<>]*anonymous_cal\.jsp[^\s"'<>]*/.exec(document.body.innerText || ""); raw = m ? m[0] : null; }
+    return raw ? raw.trim().replace(/^webcals?:/i, "https:") : null;
+  };
+  // Flux RSS (icône 3) : « Ok » dans le dialogue « Flux RSS » fait ouvrir par ADE (window.open) l'adresse du flux, qui porte les
+  // numéros de ressources de la classe affichée : /direct/gwtdirectplanning/rss?projectId=4&resources=2419,1092,16432&… On capture cette
+  // adresse (aucun onglet ne s'ouvre) et on en tire le lien iCalendar public. Renvoie le lien, "x" (aucune ressource), "e" (erreur
+  // serveur d'ADE) ou null (dialogue inattendu).
+  const rssLink = async () => {
+    const t = bar[2]; const btn = t && t.querySelector("button"); if (!btn) return null;
+    let captured = null; const realOpen = window.open;
+    window.open = function (u) { captured = String(u); return null; };
+    try {
+      btn.click();
+      const ok = await until(() => (/Flux RSS/i.test(document.body.innerText || "") && byText(/^Ok$/i)) || (noResource() ? "x" : null) || (failed() ? "e" : null), 4000);
+      if (ok === "x" || ok === "e") { await close(); return ok; }
+      if (!ok) return null;
+      prog(62, "Flux RSS demandé à ADE…");
+      ok.click();
+      const got = await until(() => captured || (noResource() ? "x" : null) || (failed() ? "e" : null), 8000);
+      if (got === "x" || got === "e") { await close(); return got; }
+      if (!got) { const cancel = byText(/^Annuler$/i); if (cancel) cancel.click(); return null; }
+      const u = new URL(got, "https://edt.uca.fr/"), res = u.searchParams.get("resources"), pid = u.searchParams.get("projectId");
+      if (!/^\d+(,\d+){0,30}$/.test(res || "") || !/^\d{1,6}$/.test(pid || "")) return null;
+      prog(75, "Lien de la classe trouvé");
+      return `https://edt.uca.fr/jsp/custom/modules/plannings/anonymous_cal.jsp?resources=${res}&projectId=${pid}&calType=ical`;
+    } finally { window.open = realOpen; }
+  };
+  // Repli : l'icône « Exporter » (puis « Configuration ») avec « Générer URL » ; le lien peut s'afficher comme lien, champ ou texte.
+  const order = [bar[1], bar[3]].filter(Boolean);
+  for (let essai = 1; essai <= 3; essai++) {
+    const viaRss = await rssLink();
+    if (viaRss === "x") return { error: "ressource" };
+    if (typeof viaRss === "string" && viaRss.startsWith("https://")) return { href: viaRss };
+    for (const t of order) {
+      const btn = t.querySelector("button"); if (!btn) continue;
+      btn.click();
+      const gen = await until(() => findLink() || byText(/Générer URL/i) || (noResource() ? "x" : null) || (failed() ? "e" : null), 2500);
+      if (gen === "x") { await close(); return { error: "ressource" }; }
+      if (gen === "e") { await close(); break; }
+      if (!gen) { await close(); continue; }
+      if (typeof gen === "string") { await close(); return { href: gen }; }   // le lien est déjà affiché
+      gen.click();
+      const a = await until(() => findLink() || (noResource() ? "x" : null) || (failed() ? "e" : null), 8000);
+      if (a === "x") { await close(); return { error: "ressource" }; }
+      if (a === "e") { await close(); break; }
+      await close();
+      if (a) return { href: a };
+    }
+    await sleep(1500 * essai);
   }
   return { error: "export iCalendar introuvable" };
 }
 
+/* Injecte un script dans la page ADE en le rejouant si la page se recharge pendant l'exécution (« Frame with ID 0 was removed » :
+   le CAS puis ADE redirigent plusieurs fois). Le bouclier est reposé avant chaque essai ; 4 essais au plus. */
+async function adeExec(tabId, func) {
+  let last = null;
+  for (let i = 0; i < 4; i++) {
+    try {
+      await chrome.scripting.executeScript({ target: { tabId }, func: adeShieldPage, world: "MAIN" });
+      const [r] = await chrome.scripting.executeScript({ target: { tabId }, func, world: "MAIN" });   // monde principal : c'est le window.open d'ADE qu'on capte
+      return r;
+    } catch (e) {
+      last = e;
+      if (!/frame|removed|no tab|context|receiving end|cannot access|closed|navigat/i.test(String((e && e.message) || e))) throw e;
+      await sleep(1500);
+      try { await waitForComplete(tabId, 30000); } catch (_) { /* on réessaie quand même */ }
+    }
+  }
+  throw last;
+}
+
+/* Progression de la récupération de la classe (0 à 100 %) : montrée dans la barre du bouclier de la fenêtre ADE et dans le panneau
+   « Filtres » de l'agenda. L'étape ne recule jamais. */
+let adeProgressTab = null;
+function classProgress(stage, pct, label) {
+  broadcast({ type: "UCA_CLASS_PROGRESS", stage, pct, label });
+  if (adeProgressTab != null) chrome.scripting.executeScript({ target: { tabId: adeProgressTab }, world: "MAIN", func: adeShieldProgress, args: [pct, label] }).catch(() => {});
+}
+
 async function adeDiscover() {
-  broadcast({ type: "UCA_CLASS_PROGRESS", stage: "login-opening" });
+  classProgress("login-opening", 3, "Ouverture de la fenêtre ADE…");
   const useWindow = typeof chrome.windows !== "undefined" && !!chrome.windows.create && !!chrome.windows.onRemoved;
   let surface, tab;
-  if (useWindow) { surface = await chrome.windows.create({ url: ADE_CAS_URL, type: "popup", width: 480, height: 700 }); tab = surface.tabs[0]; }
+  if (useWindow) { surface = await chrome.windows.create({ url: ADE_CAS_URL, type: "popup", width: 1200, height: 800 }); tab = surface.tabs[0]; }
   else { tab = await chrome.tabs.create({ url: ADE_CAS_URL, active: true }); surface = { id: tab.id }; }
-  if (tab && tab.id != null) verrouExemptTabs.add(tab.id);
+  if (tab && tab.id != null) { verrouExemptTabs.add(tab.id); adeProgressTab = tab.id; }
   const removed = useWindow ? chrome.windows.onRemoved : chrome.tabs.onRemoved;
   let closedByUser = false;
   const onClosed = (id) => { if (id === surface.id) closedByUser = true; };
   removed.addListener(onClosed);
   try {
-    broadcast({ type: "UCA_CLASS_PROGRESS", stage: "login-waiting" });
+    classProgress("login-waiting", 8, "Connexion : tape tes identifiants si ADE les demande…");
     await waitForUrlContains(tab.id, "edt.uca.fr", LOGIN_WAIT_MS);
     await waitForComplete(tab.id, 30000);
-    broadcast({ type: "UCA_CLASS_PROGRESS", stage: "scraping" });
-    const [res] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: adePageDiscover });
-    const found = res && res.result;
+    classProgress("scraping", 20, "Ouverture de ton planning ADE…");
+    let found = null;
+    const { uca_ade_project } = await chrome.storage.local.get("uca_ade_project");   // réglé à la main dans Filtres > classe
+    const first = Number.isInteger(uca_ade_project) && uca_ade_project >= 1 && uca_ade_project <= 999 ? uca_ade_project : ADE_PROJECT_ID;
+    for (const pid of [first, first + 1, first + 2]) {
+      await chrome.tabs.update(tab.id, { url: `https://edt.uca.fr/direct/myplanning.jsp?projectId=${pid}` });
+      await sleep(1500);
+      await waitForComplete(tab.id, 30000);
+      const res = await adeExec(tab.id, adePageDiscover);   // bouclier posé avant chaque essai ; rejoué si la page se recharge
+      found = res && res.result;
+      if (found && found.href) break;
+    }
     const url = found && found.href ? UCA_ADE.normalizeAdeUrl(found.href) : null;
-    if (!url) throw new Error((found && found.error) || "Adresse de l'emploi du temps de la classe introuvable");
+    if (!url) throw new Error("Lien de l'emploi du temps de la classe introuvable dans ton planning ADE.");
     await chrome.storage.local.set({ uca_ade_url: url });
+    classProgress("link", 80, "Lien lu : téléchargement de l'emploi du temps…");
     return url;
   } catch (e) {
     if (closedByUser) { const err = new Error("Fenêtre de connexion fermée."); err.cancelled = true; throw err; }
     throw e;
   } finally {
     removed.removeListener(onClosed);
+    adeProgressTab = null;
     try { await chrome.tabs.remove(tab.id); } catch (_) {}
   }
 }
@@ -707,35 +875,69 @@ async function syncClassSchedule(opts) {
   if (await isSecondaryProfile()) return null;
   let { uca_ade_url } = await chrome.storage.local.get("uca_ade_url");
   uca_ade_url = uca_ade_url && UCA_ADE.normalizeAdeUrl(uca_ade_url);
+  if (opts && opts.force) uca_ade_url = null;   // « Forcer la resynchronisation via ADE » : on repasse par ADE même si un lien est gardé
   if (!uca_ade_url) {
     if (!(opts && opts.discover)) return null;
     uca_ade_url = await adeDiscover();
-  }
+  } else classProgress("start", 10, "Demande du lien ICS enregistré à ADE…");
   const last = new Date(Date.now() + 150 * 86400000);
   const lastDate = last.getFullYear() + "-" + pad(last.getMonth() + 1) + "-" + pad(last.getDate());
-  const res = await fetch(UCA_ADE.adeRangeUrl(uca_ade_url, UCA_ADE.academicYearStart(), lastDate), { credentials: "omit", cache: "no-store" });
-  if (!res.ok) throw new Error("ADE a répondu " + res.status);
-  const text = await res.text();
-  if (!/BEGIN:VCALENDAR/.test(text)) throw new Error("Réponse ADE inattendue");
+  classProgress("download", 84, "Téléchargement de l'emploi du temps de la classe…");
+  const text = await UCA_ADE.fetchIcs(UCA_ADE.adeRangeUrl(uca_ade_url, UCA_ADE.academicYearStart(), lastDate));
+  classProgress("parse", 94, "Lecture des cours de la classe…");
   const classEvents = UCA_ADE.parseAdeIcs(text);
   if (!classEvents.length) throw new Error("Aucun cours dans l'export ADE");
-  const { uca_events } = await chrome.storage.local.get("uca_events");
+  const { uca_events, uca_class_events: previousClass } = await chrome.storage.local.get(["uca_events", "uca_class_events"]);
+  const record = UCA_EDTDIFF.classRecord(previousClass || [], classEvents, Date.now());   // tout ce qui a changé depuis la synchro précédente
   const groups = UCA_ADE.deriveMyGroups(uca_events || [], classEvents);
   const personal = groups.length ? UCA_ADE.fillPast(uca_events || [], UCA_ADE.personalFromClass(classEvents, groups)) : (uca_events || []);
-  await chrome.storage.local.set({ uca_class_events: classEvents, uca_my_groups: groups, uca_class_sync: new Date().toISOString(), uca_events: personal });
+  await chrome.storage.local.set({ uca_class_events: classEvents, uca_my_groups: groups, uca_class_sync: new Date().toISOString(), uca_class_diff: record, uca_events: personal });
   await diag("ade-ok", `${classEvents.length} cours · ${groups.length} groupe(s)`);
-  broadcast({ type: "UCA_CLASS_RESULT", ok: true, count: classEvents.length, groups });
-  return { count: classEvents.length, groups };
+  classProgress("done", 100, "Terminé");
+  broadcast({ type: "UCA_CLASS_RESULT", ok: true, count: classEvents.length, groups, changes: record.changes.length, first: record.first });
+  return { count: classEvents.length, groups, changes: record.changes.length };
 }
 
 let classSyncInProgress = false;
+/* Formation choisie dans la liste : l'adresse d'export se construit toute seule, aucune connexion à ADE. */
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (!msg || msg.type !== "UCA_CLASS_SET") return false;
+  // Lien saisi à la main : seules les pages de l'extension (agenda) peuvent l'envoyer, jamais un script de contenu ni une autre extension.
+  if (!sender || sender.id !== chrome.runtime.id || (sender.tab && !String(sender.url || "").startsWith(chrome.runtime.getURL("")))) return false;
+  const fail = (error) => broadcast({ type: "UCA_CLASS_RESULT", ok: false, error });
+  const url = UCA_ADE.normalizeAdeUrl(msg.url);
+  if (!url) { fail("Adresse ADE refusée"); return false; }
+  if (updateLocked) { fail(LOCK_MESSAGE); return false; }
+  if (classSyncInProgress) { fail("Une récupération est déjà en cours, réessaie dans un instant."); return false; }
+  classSyncInProgress = true;
+  chrome.storage.local.set({ uca_ade_url: url })
+    .then(() => syncClassSchedule())
+    .then((r) => { if (!r) fail("Réservé au compte principal"); })
+    .catch((err) => fail(String((err && err.message) || err)))
+    .finally(() => { classSyncInProgress = false; });
+  return false;
+});
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (!msg || msg.type !== "UCA_CLASS_CONNECT") return false;
   if (classSyncInProgress) return false;
   if (updateLocked) { broadcast({ type: "UCA_CLASS_RESULT", ok: false, error: LOCK_MESSAGE }); return false; }
   classSyncInProgress = true;
-  syncClassSchedule({ discover: true })
+  syncClassSchedule({ discover: true, force: true })
     .catch((err) => broadcast({ type: "UCA_CLASS_RESULT", ok: false, error: String((err && err.message) || err), cancelled: !!(err && err.cancelled) }))
+    .finally(() => { classSyncInProgress = false; });
+  return false;
+});
+/* « Synchroniser » : requête directe au lien ICS déjà gardé, sans connexion à ADE ; les changements sont comparés et gardés (uca_class_diff). */
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (!msg || msg.type !== "UCA_CLASS_SYNC") return false;
+  if (!sender || sender.id !== chrome.runtime.id || (sender.tab && !String(sender.url || "").startsWith(chrome.runtime.getURL("")))) return false;
+  const fail = (error) => broadcast({ type: "UCA_CLASS_RESULT", ok: false, error });
+  if (updateLocked) { fail(LOCK_MESSAGE); return false; }
+  if (classSyncInProgress) { fail("Une récupération est déjà en cours, réessaie dans un instant."); return false; }
+  classSyncInProgress = true;
+  syncClassSchedule({})
+    .then((r) => { if (!r) fail("Aucun lien d'emploi du temps enregistré : utilise « Forcer la resynchronisation via ADE »."); })
+    .catch((err) => fail(String((err && err.message) || err)))
     .finally(() => { classSyncInProgress = false; });
   return false;
 });
@@ -1670,7 +1872,7 @@ async function doLogout(mode) {
 const PROFILE_KEYS = ["uca_events", "uca_last_sync", "uca_notes", "uca_grade_notes", "uca_absences", "uca_absences_sync", "uca_absence_track",
   "uca_releve_notes", "uca_releve_notes_sync", "uca_notes_seen", "uca_notes_viewed", "uca_moodle", "uca_moodle_all", "uca_moodle_report", "uca_moodle_checkpoint",
   "uca_moodle_progress", "uca_notes_history", "uca_tasks", "uca_absence_alert", "uca_edt_changes", "uca_activity", "uca_activity_seen",
-  "uca_activity_dismissed", "uca_scales", "uca_class_events", "uca_my_groups", "uca_class_sync", "uca_ade_url", "uca_scrape_issues",
+  "uca_activity_dismissed", "uca_notif_targets", "uca_scales", "uca_class_events", "uca_class_diff", "uca_my_groups", "uca_class_sync", "uca_ade_url", "uca_scrape_issues",
   "uca_app_imported_at", "uca_app_exported_at"];
 const profileSlot = (id) => "uca_profile_data_" + id;
 function cleanProfileName(n, fallback) { return String(n == null ? "" : n).replace(/\s+/g, " ").trim().slice(0, 40) || fallback; }
@@ -1914,7 +2116,7 @@ if (typeof chrome.notifications !== "undefined" && chrome.notifications.onClicke
   if (!id.startsWith("uca_")) return;
   if (id === "uca_busy_tab") { chrome.notifications.clear(id); return; }   // simple avertissement : rien à ouvrir
   const design = await currentDesign();
-  chrome.tabs.create({ url: chrome.runtime.getURL(design ? `${design.folder}/agenda.html` : "choose.html?tab=1") });
+  chrome.tabs.create({ url: chrome.runtime.getURL(design ? `${design.folder}/agenda.html${await notificationQuery(id)}` : "choose.html?tab=1") });
   chrome.notifications.clear(id);
 });
 
@@ -2049,7 +2251,9 @@ async function notifyEdtChanges(all) {
   const design = await currentDesign();
   const lines = list.slice(0, 4).map((c) => `${CHANGE_LABELS_BG[c.type]} : ${c.ev.title} (${fmtEvShort(c.ev)})${c.details && c.details.length && c.type !== "added" && c.type !== "cancelled" ? " — " + c.details.join(" ; ") : ""}`);
   if (list.length > 4) lines.push(`… et ${list.length - 4} autre(s)`);
-  notify("uca_edt|" + Date.now(), {
+  const id = "uca_edt|" + Date.now();
+  await rememberTarget(id, "agenda", list.map((c) => c.key));
+  notify(id, {
     type: "basic",
     iconUrl: chrome.runtime.getURL(`${design ? design.folder + "/icons" : "icons"}/icon128.png`),
     title: list.length === 1 ? "Emploi du temps modifié" : `${list.length} changements d'emploi du temps`,
@@ -2061,13 +2265,15 @@ async function notifyEdtChanges(all) {
 async function notifyNewGrades(list) {
   const fmtG = (n) => String(n).replace(".", ",");
   const at = Date.now();
-  await logActivity(list.map((g, i) => ({ id: `grade|${at}|${i}`, at, kind: "grade", type: "grade", title: "Nouvelle note", text: `${g.label} : ${fmtG(g.note)}` })));
+  await logActivity(list.map((g, i) => ({ id: `grade|${at}|${i}`, at, kind: "grade", type: "grade", title: "Nouvelle note", text: `${g.label} : ${fmtG(g.note)}`, focus: g.key })));
   if (manualSync) return;
   const settings = await UCA_getSettings();
   if (!settings.notifyNewGrades) return;
   const design = await currentDesign();
   const fmt = (n) => String(n).replace(".", ",");
-  notify("uca_grade|" + Date.now(), {
+  const id = "uca_grade|" + Date.now();
+  await rememberTarget(id, "notes", list.map((g) => g.key).filter(Boolean));
+  notify(id, {
     type: "basic",
     iconUrl: chrome.runtime.getURL(`${design ? design.folder + "/icons" : "icons"}/icon128.png`),
     title: list.length === 1 ? `Nouvelle note : ${fmt(list[0].note)}` : `${list.length} nouvelles notes`,

@@ -18,7 +18,7 @@ OPTIONAL = {"notesAvg", "moreBtn", "morePanel", "moreWrap", "updateOverlay", "up
             "bellBtn", "bellPanel", "bellWrap", "appSendBtn", "codeChip", "updNowBtn",
             "moodleAgo", "moodleDoneToggle", "moodleSide", "moodleTrashBtn", "chartOverlay", "chartZoomBtn", "compBack",
             "importLinkOverlay", "tasksBackBtn", "sessionSwitcherBtn", "sessionSwitcherPanel", "sessionSwitcherWrap", "sessionSwitcherLabel",
-            "openRoomBigBtn", "roomBigOverlay", "uxNotebook", "verrouOverlay"}  # créés par le core (setupTasksUI, setupBellUI, bloc Notes Moodle, cahier, verrou)
+            "openRoomBigBtn", "roomBigOverlay", "uxNotebook", "verrouOverlay", "classMissing"}  # créés par le core (setupTasksUI, setupBellUI, bloc Notes Moodle, cahier, verrou)
 VIEW_IDS = {"dayView", "threeDayView", "fiveDayView", "sixDayView", "weekView", "monthView"}
 
 
@@ -41,6 +41,9 @@ def main():
             present = set(re.findall(r'\bid="([\w-]+)"', html))
             missing = sorted(required - present)
             scripts = re.findall(r'<script src="([^"]+)"', html)
+            # theme.js (mode clair ou sombre) s'exécute dans <head>, avant l'affichage : il doit y être, et ne compte pas dans l'ordre.
+            themed = "../../core/theme.js" in scripts and html.index("core/theme.js") < html.index("</head>")
+            scripts = [x for x in scripts if x != "../../core/theme.js"]
             order_ok = scripts[-2:] == ["design.js", f"../../core/{page.replace('.html', '.js')}"] and "../../core/shared.js" in scripts
             if page == "popup.html":
                 order_ok = order_ok and "../../core/settings.js" in scripts
@@ -51,6 +54,7 @@ def main():
             for shot in d.get("screenshots", []):
                 if not (ROOT / shot["src"]).exists():
                     missing.append("capture " + shot["src"])
+            order_ok = order_ok and themed
             status = "OK " if not missing and order_ok else "ERR"
             failures += status == "ERR"
             print(f"{status} {d['id']:<14} {page:<12} " + (f"manque : {', '.join(missing)}" if missing else "")

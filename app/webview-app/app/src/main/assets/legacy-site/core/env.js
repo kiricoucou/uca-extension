@@ -36,8 +36,36 @@ function migrateDesign(all) {
   if (st && typeof st === "object") ["designLight", "designDark"].forEach((k) => { if (st[k] === "bulletin") st[k] = "lumen"; });
   return all;
 }
-function readAll() { try { return migrateDesign(JSON.parse(mem.getItem(STORE) || "{}")); } catch (e) { return {}; } }
-function writeAll(all) { mem.setItem(STORE, JSON.stringify(all)); scheduleBackup(); }
+/* ---------- Chiffrement au repos (App Android) ----------
+   Le stockage de la page est chiffré en AES-256-GCM par une clé non exportable du Keystore Android (SecureStore.kt) : le
+   texte écrit dans localStorage commence par "uca1:". Hors de l'app (navigateur, démo), rien ne change. Les anciennes
+   données en clair sont relues puis chiffrées à la première écriture. Si la clé a disparu, le contenu chiffré est mis de
+   côté tel quel (jamais effacé) et la copie de l'app, chiffrée par la même clé, ne le remplace pas : la synchro refait les données. */
+const SECURE_PREFIX = "uca1:";
+function secureBridge() { const a = window.AndroidUCA; return !DEMO && a && typeof a.secureEncrypt === "function" && typeof a.secureDecrypt === "function" ? a : null; }
+let plainCache = { raw: null, plain: null };
+/* Texte clair du stockage, ou null si illisible (contenu chiffré avec une clé disparue). */
+function plainOf(raw) {
+  if (raw == null) return null;
+  if (raw.indexOf(SECURE_PREFIX) !== 0) return raw;
+  if (plainCache.raw === raw) return plainCache.plain;
+  const b = secureBridge(); let plain = null;
+  try { plain = b ? (b.secureDecrypt(raw) || null) : null; } catch (e) { plain = null; }
+  plainCache = { raw, plain };
+  return plain;
+}
+function sealForStorage(plain) {
+  const b = secureBridge(); if (!b) return plain;
+  try { const enc = b.secureEncrypt(plain); if (enc && enc.indexOf(SECURE_PREFIX) === 0) { plainCache = { raw: enc, plain }; return enc; } } catch (e) { /* repli ci-dessous */ }
+  return plain;
+}
+function readAll() { try { return migrateDesign(JSON.parse(plainOf(mem.getItem(STORE)) || "{}")); } catch (e) { return {}; } }
+function writeAll(all) {
+  // Contenu chiffré mais illisible : on ne l'écrase pas sans l'avoir mis de côté (la copie d'origine reste récupérable).
+  const cur = mem.getItem(STORE);
+  if (cur && cur.indexOf(SECURE_PREFIX) === 0 && plainOf(cur) == null) { try { mem.setItem(STORE + "_illisible", cur); } catch (e) { /* stockage plein */ } }
+  mem.setItem(STORE, sealForStorage(JSON.stringify(all))); scheduleBackup();
+}
 /* ---------- Garde des données ----------
    App Android : chaque écriture est recopiée dans un fichier de l'application (UserBackup.kt). Si le stockage de la page
    est vide ou illisible au démarrage, la copie est remise en place avant que quoi que ce soit ne le lise ou l'écrase. */
@@ -48,15 +76,15 @@ function hasUserData(o) { return !!o && DATA_KEYS.some((k) => o[k] !== undefined
 function nativeBackup() { return !DEMO && window.AndroidUCA && typeof window.AndroidUCA.saveBackup === "function" ? window.AndroidUCA : null; }
 function restoreIfNeeded() {
   if (DEMO) return;
-  const raw = mem.getItem(STORE);
+  const raw = mem.getItem(STORE), plain = plainOf(raw);
   // Contenu illisible : mis de côté tel quel, pour qu'une écriture suivante ne le fasse pas disparaître.
-  if (raw && !parseStore(raw)) { try { mem.setItem(CORRUPT, raw); } catch (e) { /* stockage plein */ } }
+  if (raw && !parseStore(plain)) { try { mem.setItem(CORRUPT, raw); } catch (e) { /* stockage plein */ } }
   const bridge = nativeBackup();
-  if (!bridge || hasUserData(parseStore(raw))) return;
+  if (!bridge || hasUserData(parseStore(plain))) return;
   try {
     const saved = parseStore(bridge.loadBackup() || "");
     if (!saved || !hasUserData(parseStore(saved.store))) return;
-    mem.setItem(STORE, saved.store);
+    mem.setItem(STORE, sealForStorage(saved.store));
     Object.keys(saved.extra || {}).forEach((k) => { if (k.indexOf("uca_") === 0 && localStorage.getItem(k) === null) localStorage.setItem(k, String(saved.extra[k])); });
     window.UCA_APP.restored = true;
   } catch (e) { /* copie absente ou illisible : démarrage normal */ }
@@ -67,7 +95,7 @@ function backupNow() {
   const bridge = nativeBackup();
   if (!bridge) return;
   try {
-    const raw = mem.getItem(STORE);
+    const raw = plainOf(mem.getItem(STORE));
     if (!hasUserData(parseStore(raw))) return;
     const extra = {};
     Object.keys(localStorage).forEach((k) => { if (k.indexOf("uca_") === 0 && k.indexOf("uca_store") !== 0) extra[k] = localStorage.getItem(k); });
@@ -76,6 +104,7 @@ function backupNow() {
 }
 function scheduleBackup() { if (nativeBackup() && !backupTimer) backupTimer = setTimeout(backupNow, 800); }
 restoreIfNeeded();
+{ const cur = mem.getItem(STORE); if (cur && cur.indexOf(SECURE_PREFIX) !== 0 && secureBridge() && parseStore(cur)) mem.setItem(STORE, sealForStorage(cur)); }
 scheduleBackup();
 window.addEventListener("pagehide", backupNow);
 document.addEventListener("visibilitychange", () => { if (document.hidden) backupNow(); });
@@ -446,9 +475,11 @@ window.addEventListener("message", (ev) => {
     if (cls.length) {
       const all = readAll(), mine = all.uca_events || [];
       const groups = UCA_ADE.deriveMyGroups(mine, cls);
-      local.set({ uca_class_events: cls, uca_my_groups: groups, uca_class_sync: new Date().toISOString(),
+      // Tout ce qui a changé depuis la synchro précédente, gardé pour l'affichage (Filtres > classe).
+      const record = window.UCA_EDTDIFF && UCA_EDTDIFF.classRecord ? UCA_EDTDIFF.classRecord(all.uca_class_events || [], cls, Date.now()) : null;
+      local.set({ uca_class_events: cls, uca_my_groups: groups, uca_class_sync: new Date().toISOString(), uca_class_diff: record,
         uca_events: groups.length ? UCA_ADE.fillPast(mine, UCA_ADE.personalFromClass(cls, groups)) : mine });
-      msg.ok = true; msg.count = cls.length; msg.groups = groups;
+      msg.ok = true; msg.count = cls.length; msg.groups = groups; msg.changes = record ? record.changes.length : 0; msg.first = record ? record.first : false;
     } else if (msg.ok) { msg.ok = false; msg.error = "Aucun cours dans l'export ADE"; }
   }
   if (msg.type === "UCA_SYNC_RESULT" && msg.ok) {

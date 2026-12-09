@@ -4,7 +4,7 @@
 "use strict";
 
 const TYPES = ["CM", "TD", "TP", "Examen", "Autre"];
-let filters = { q: "", types: [], hidden: [], classe: false };   // classe : vue « toute la classe » (filtre personnel décoché)
+let filters = { q: "", types: [], hidden: [], classe: false, cTypes: [], cGroups: [] };   // classe : vue « toute la classe » (filtre personnel décoché)
 let onChange = () => {};
 
 function pad(n) { return String(n).padStart(2, "0"); }
@@ -21,9 +21,92 @@ function subjectOf(title) {
   if (code) return code[0].replace(/\s/g, "").toUpperCase();
   return title.replace(/\b(CM|TDA?|TPA?|Examen)\b/gi, "").replace(/[:\-–]\s*$/, "").replace(/\s+/g, " ").trim() || title;
 }
-function activeCount() { return (filters.classe ? 1 : 0) + (filters.q ? 1 : 0) + (filters.types.length ? 1 : 0) + (filters.hidden.length ? 1 : 0); }
+/* Réglages à la main de l'emploi du temps de la classe : utiles si la récupération automatique échoue, sans se connecter à ADE.
+   - Numéro de projet ADE : celui de l'année universitaire (2026-2027 = 4).
+   - Lien iCalendar : à copier depuis ADE (« Exporter » > « Générer URL ») ou depuis le planning d'un camarade. */
+function manualClassSection(opts) {
+  const box = el("details", "fp-manual");
+  box.appendChild(el("summary", "", "Renseigner à la main (sans connexion à ADE)"));
+  const field = (label, hint, input) => { const w = el("label", "fp-manual-field"); w.append(el("b", "", label), input, el("small", "", hint)); return w; };
+  const project = el("input"); project.type = "number"; project.min = "1"; project.max = "999"; project.id = "adeProject"; project.value = "4";
+  chrome.storage.local.get("uca_ade_project").then((d) => { if (d && Number.isInteger(d.uca_ade_project)) project.value = String(d.uca_ade_project); }).catch(() => {});
+  const link = el("input"); link.type = "url"; link.id = "adeLink"; link.placeholder = "https://edt.uca.fr/jsp/custom/modules/plannings/anonymous_cal.jsp?resources=…"; link.autocomplete = "off"; link.spellcheck = false;
+  const msg = el("div", "fp-empty"); msg.setAttribute("role", "status");
+  const apply = el("button", "fp-reset", "Appliquer"); apply.type = "button"; apply.id = "adeApply";
+  apply.addEventListener("click", () => {
+    const res = opts.onManual ? opts.onManual({ project: Number(project.value), link: link.value.trim() }) : { ok: false, error: "Indisponible" };
+    msg.textContent = res.ok ? res.message : res.error;
+  });
+  box.append(
+    field("Numéro de projet ADE", "L'année en cours : 2026-2027 = 4. À changer à la rentrée suivante.", project),
+    field("Lien iCalendar de la classe (facultatif)", "Seul un lien edt.uca.fr d'ADE est accepté ; il ne contient aucun mot de passe.", link),
+    apply, msg);
+  return box;
+}
+
+/* Ce qui a changé à la dernière synchronisation de la classe : TOUS les changements sont listés (rien n'est omis), par groupe. */
+const CLASS_GROUPS = [
+  { id: "added", label: "Cours nouveaux", test: (c) => c.type === "added" },
+  { id: "moved", label: "Cours déplacés", test: (c) => c.type === "moved" },
+  { id: "cancelled", label: "Cours supprimés", test: (c) => c.type === "cancelled" },
+  { id: "changed", label: "Cours modifiés (salle, enseignant, horaire…)", test: (c) => !["added", "moved", "cancelled"].includes(c.type) },
+];
+function whenText(ms) { const d = new Date(ms); return d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + " à " + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+function evText(e) {
+  const day = new Date(e.year, e.month, e.day).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+  return day + " " + pad(e.startH) + ":" + pad(e.startM) + "–" + pad(e.endH) + ":" + pad(e.endM) + (e.room ? " · salle " + e.room : "") + (e.teacher ? " · " + e.teacher : "");
+}
+function classChangesNode(rec) {
+  const box = el("div", "fp-changes"); box.id = "classChanges"; box.setAttribute("aria-live", "polite");
+  if (!rec || !Array.isArray(rec.changes)) { box.appendChild(el("div", "fp-changes-none", "Pas encore de comparaison : la prochaine synchronisation indiquera ce qui a changé.")); return box; }
+  if (rec.first) { box.appendChild(el("div", "fp-changes-none", "Première synchronisation (" + whenText(rec.at) + ") : " + rec.total + " cours chargés. Les changements seront listés dès la prochaine.")); return box; }
+  if (!rec.changes.length) { box.appendChild(el("div", "fp-changes-none ok", "Rien n'a changé depuis la synchronisation précédente. Vérifié le " + whenText(rec.at) + " : " + rec.total + " cours.")); return box; }
+  box.appendChild(el("div", "fp-changes-head", rec.changes.length + " changement" + (rec.changes.length > 1 ? "s" : "") + " détecté" + (rec.changes.length > 1 ? "s" : "") + " le " + whenText(rec.at)));
+  CLASS_GROUPS.forEach((g) => {
+    const list = rec.changes.filter(g.test); if (!list.length) return;
+    const sec = el("div", "fp-ch-sec fp-ch-" + g.id); sec.appendChild(el("div", "fp-ch-title", g.label + " (" + list.length + ")"));
+    list.forEach((c) => {
+      const it = el("div", "fp-ch-item");
+      it.appendChild(el("div", "fp-ch-name", c.ev.title + (c.ev.group ? " · " + c.ev.group : "")));
+      if (c.type === "added" || c.type === "cancelled") it.appendChild(el("div", "fp-ch-line", evText(c.ev)));
+      else { it.appendChild(el("div", "fp-ch-line", "Maintenant : " + evText(c.ev))); (c.details || []).forEach((d) => it.appendChild(el("div", "fp-ch-det", d))); }
+      sec.appendChild(it);
+    });
+    box.appendChild(sec);
+  });
+  return box;
+}
+
+/* Barre de progression de la récupération de la classe : 0 à 100 %, avec l'étape en cours. */
+function progressNode(pr) {
+  const pct = Math.max(0, Math.min(100, Math.round((pr && pr.pct) || 0)));
+  const box = el("div", "fp-progress"); box.id = "classProgress";
+  box.appendChild(el("div", "fp-progress-label", (pr && pr.label) || "Récupération en cours…"));
+  const track = el("div", "fp-progress-track"); track.setAttribute("role", "progressbar"); track.setAttribute("aria-valuemin", "0"); track.setAttribute("aria-valuemax", "100"); track.setAttribute("aria-valuenow", String(pct)); track.setAttribute("aria-label", "Progression de la récupération de la classe");
+  const fill = el("div", "fp-progress-fill"); fill.style.width = pct + "%"; track.appendChild(fill);
+  box.append(track, el("div", "fp-progress-num", pct + " %"), el("div", "fp-progress-hint", "Durée habituelle : 10 à 30 secondes. Ne touche pas à la fenêtre ADE."));
+  return box;
+}
+
+function activeCount() { return (filters.classe ? 1 : 0) + (filters.q ? 1 : 0) + (filters.types.length ? 1 : 0) + (filters.hidden.length ? 1 : 0) + (filters.classe && (filters.cTypes.length || filters.cGroups.length) ? 1 : 0); }
+/* Type d'un cours de la classe : d'abord le groupe (« 1ATP3 » = TP, « 1ATDB » = TD), puis le titre ; un groupe de promotion seul
+   (« 1A ») ou le mot « cours » = CM. */
+function classTypeOf(ev) {
+  const g = String(ev.group || ""), t = String(ev.title || "");
+  if (/TP/i.test(g)) return "TP";
+  if (/TD/i.test(g)) return "TD";
+  if (/\bTP[A-Z0-9]*\b/i.test(t)) return "TP";
+  if (/\bTD[A-Z0-9]*\b/i.test(t)) return "TD";
+  if (/\b(CM|cours)\b/i.test(t)) return "CM";
+  if (/\b(examen|DS|partiel)\b/i.test(t)) return "Examen";
+  return g ? "CM" : "Autre";
+}
 function passes(ev) {
-  // Vue classe : comme si tout était coché (tous les types, toutes les matières) ; seule la recherche reste active.
+  // Vue classe : tout est affiché par défaut ; les choix multiples (type, groupe) et la recherche restreignent. Les filtres personnels ne s'appliquent pas.
+  if (filters.classe) {
+    if (filters.cTypes.length && !filters.cTypes.includes(classTypeOf(ev))) return false;
+    if (filters.cGroups.length && !filters.cGroups.includes(String(ev.group || ""))) return false;
+  }
   if (!filters.classe && filters.types.length && !filters.types.includes(typeOf(ev.title))) return false;
   if (!filters.classe && filters.hidden.includes(subjectOf(ev.title))) return false;
   if (filters.q) {
@@ -44,8 +127,12 @@ function injectFilterStyle() {
 .fp-scope-row{border:1.5px solid var(--border,rgba(128,128,128,.35))}
 .fp-scope-row.on{border-color:var(--accent,#00bfa5);background:var(--accent-tint,rgba(0,191,165,.12))}
 .fp-scope-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fp-class-btn{display:block;width:100%;margin-top:6px}.fp-changes{margin:10px 0;font-size:13px}.fp-changes-head{font-weight:800;margin-bottom:6px}.fp-changes-none{padding:8px 10px;border-radius:8px;border:1px dashed var(--border,rgba(128,128,128,.4));opacity:.85}.fp-changes-none.ok{border-style:solid;border-color:#188038;color:#188038;opacity:1;font-weight:600}.fp-ch-sec{margin:8px 0}.fp-ch-title{font-weight:800;padding:3px 8px;border-radius:6px;background:rgba(128,128,128,.15)}.fp-ch-added .fp-ch-title{background:rgba(24,128,56,.2)}.fp-ch-cancelled .fp-ch-title{background:rgba(217,48,37,.2)}.fp-ch-moved .fp-ch-title{background:rgba(242,153,0,.25)}.fp-ch-item{padding:6px 8px;border-bottom:1px solid var(--border,rgba(128,128,128,.25))}.fp-ch-name{font-weight:700}.fp-ch-line{opacity:.9}.fp-ch-det{opacity:.85;padding-left:10px;border-left:3px solid var(--accent,#00bfa5);margin-top:2px}
+.fp-progress{margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--border,rgba(128,128,128,.35))}.fp-progress-label{font-size:13px;font-weight:700;margin-bottom:6px}.fp-progress-track{height:12px;border-radius:999px;background:rgba(128,128,128,.25);overflow:hidden}.fp-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#1a73e8,#26a69a);transition:width .35s ease}.fp-progress-num{margin-top:4px;font-size:18px;font-weight:800}.fp-progress-hint{font-size:11.5px;opacity:.7}
+.fp-manual{margin-top:8px;font-size:13px}.fp-manual summary{cursor:pointer;font-weight:700;padding:6px 2px}.fp-manual-field{display:flex;flex-direction:column;gap:3px;margin:8px 0}.fp-manual-field input{padding:8px 10px;border-radius:8px;border:1px solid var(--border,rgba(128,128,128,.4));background:transparent;color:inherit;font:inherit}.fp-manual-field small{opacity:.7}
 .fp-scope-txt small{opacity:.75;font-size:12px;line-height:1.25}
-.fp-chip{min-height:40px;padding:0 16px}`;
+.fp-chip{min-height:40px;padding:0 16px}
+.fp-empty.fp-class-missing{color:#fff!important;background:#c62828;border-radius:10px;padding:10px 12px;margin:8px 0;text-align:center;font-weight:700;opacity:1!important}`;
   document.head.appendChild(st);
 }
 
@@ -65,20 +152,58 @@ function buildFilterPanel(panel, allEvents, opts) {
     return row;
   };
   scope.appendChild(choice("scopePersonal", !filters.classe, "Emploi du temps personnel", "Le tien, d'Odin, avec les filtres de ton groupe (par défaut).", false));
-  scope.appendChild(choice("scopeClass", !!filters.classe, "Emploi du temps de la classe", "Tous les groupes, via le lien ADE (connexion nécessaire).", true));
+  scope.appendChild(choice("scopeClass", !!filters.classe, "Emploi du temps de la classe", "Tous les groupes de ta formation, via ADE.", true));
   if (filters.classe && !opts.classCount) {
-    const hint = el("div", "fp-empty", opts.classBusy ? "Connexion à l'emploi du temps de la classe…" : (opts.classError || "L'emploi du temps de la classe n'est pas encore récupéré."));
+    const hint = el("div", "fp-empty" + (opts.classBusy ? "" : " fp-class-missing"), opts.classBusy ? "Connexion à l'emploi du temps de la classe…" : "Emploi du temps de la classe non chargé" + (opts.classError ? " : " + opts.classError : "."));
+    if (!opts.classBusy) hint.setAttribute("role", "alert");
     const go = el("button", "fp-reset", "Récupérer l'emploi du temps de la classe"); go.type = "button"; go.id = "classConnect"; go.disabled = !!opts.classBusy;
     go.addEventListener("click", () => opts.onConnect && opts.onConnect());
     scope.append(hint, go);
   } else if (filters.classe && opts.classGroups && opts.classGroups.length) {
     scope.appendChild(el("div", "fp-empty", "Tes groupes (trouvés via Odin) : " + opts.classGroups.join(", ")));
   }
+  if (filters.classe && opts.classCount) {
+    // Deux boutons l'un sous l'autre : « Synchroniser » (lien ICS déjà gardé, sans connexion ; compare et montre les changements)
+    // puis « Forcer la resynchronisation via ADE » (connexion ADE, nouveau lien).
+    const sync = el("button", "fp-reset fp-class-btn", "Synchroniser"); sync.type = "button"; sync.id = "classSync"; sync.disabled = !!opts.classBusy;
+    sync.title = "Demande directement le lien ICS déjà enregistré, sans connexion à ADE, et affiche ce qui a changé.";
+    sync.addEventListener("click", () => opts.onSync && opts.onSync());
+    const force = el("button", "fp-reset fp-class-btn", "Forcer la resynchronisation via ADE"); force.type = "button"; force.id = "classForce"; force.disabled = !!opts.classBusy;
+    force.title = "Ouvre ADE (connexion si besoin), récupère un nouveau lien ICS et le remplace, puis importe.";
+    force.addEventListener("click", () => opts.onConnect && opts.onConnect());
+    scope.append(sync, force);
+  }
+  if (filters.classe && opts.classBusy) scope.appendChild(progressNode(opts.classProgress));
+  if (filters.classe && opts.classCount) scope.appendChild(classChangesNode(opts.classDiff));
+  if (filters.classe) scope.appendChild(manualClassSection(opts));
   panel.appendChild(scope);
-  if (filters.classe) {                 // en vue classe, les filtres de type et de matière n'ont pas lieu d'être
+  if (filters.classe) {                 // vue classe : choix multiples par type et par groupe (rien de coché = tout est affiché)
     const search0 = el("input", "fp-search"); search0.type = "search"; search0.placeholder = "Rechercher une matière, un prof, une salle…"; search0.value = filters.q;
     search0.addEventListener("input", () => { filters.q = search0.value.trim(); save(); });
     panel.appendChild(search0);
+    const cls = opts.classEvents || [];
+    if (cls.length) {
+      const chipRow = (title, values, key, label) => {
+        panel.appendChild(el("div", "fp-h", title));
+        const row = el("div", "fp-chips");
+        values.forEach((v) => {
+          const c = el("button", "fp-chip" + (filters[key].includes(v) ? " on" : ""), label ? label(v) : v); c.type = "button"; c.dataset.value = v;
+          c.addEventListener("click", () => { filters[key] = filters[key].includes(v) ? filters[key].filter((x) => x !== v) : filters[key].concat(v); c.classList.toggle("on"); save(); });
+          row.appendChild(c);
+        });
+        panel.appendChild(row);
+      };
+      const typesPresent = TYPES.filter((t) => cls.some((e) => classTypeOf(e) === t));
+      const groups = [...new Set(cls.map((e) => String(e.group || "")).filter(Boolean))]
+        .sort((a, b) => (/TP/i.test(a) - /TP/i.test(b)) || (/TD/i.test(a) - /TD/i.test(b)) || a.localeCompare(b, "fr", { numeric: true }));
+      chipRow("Type de cours", typesPresent, "cTypes");
+      if (groups.length) chipRow("Groupes (TD, TP…)", groups, "cGroups");
+      panel.appendChild(el("div", "fp-empty", "Rien de coché = tout est affiché. Coche plusieurs choix pour les combiner."));
+      const foot0 = el("div", "fp-foot");
+      const reset0 = el("button", "fp-reset", "Tout afficher"); reset0.type = "button"; reset0.id = "classFilterReset";
+      reset0.addEventListener("click", () => { filters.cTypes = []; filters.cGroups = []; filters.q = ""; save(); buildFilterPanel(panel, allEvents, opts); });
+      foot0.appendChild(reset0); panel.appendChild(foot0);
+    }
     return;
   }
   const search = el("input", "fp-search"); search.type = "search"; search.placeholder = "Rechercher une matière, un prof, une salle…";
@@ -113,7 +238,7 @@ function buildFilterPanel(panel, allEvents, opts) {
   panel.appendChild(list);
   const foot = el("div", "fp-foot");
   const reset = el("button", "fp-reset", "Tout afficher"); reset.type = "button";
-  reset.addEventListener("click", () => { filters = { q: "", types: [], hidden: [], classe: false }; save(); buildFilterPanel(panel, allEvents, opts); });
+  reset.addEventListener("click", () => { filters = { q: "", types: [], hidden: [], classe: false, cTypes: [], cGroups: [] }; save(); buildFilterPanel(panel, allEvents, opts); });
   foot.appendChild(reset);
   panel.appendChild(foot);
 }
@@ -425,7 +550,7 @@ window.UCA_TOOLS = {
   nextCourse, nextCourseText, nextGap, nextGapText, holidayName,
   TYPES, typeOf, subjectOf, passes, activeCount, buildFilterPanel, buildExportPanel, buildIcs, buildLinksPanel,
   load(cb) {
-    chrome.storage.local.get("uca_filters", (d) => { filters = Object.assign({ q: "", types: [], hidden: [], classe: false }, d.uca_filters); cb(); });
+    chrome.storage.local.get("uca_filters", (d) => { filters = Object.assign({ q: "", types: [], hidden: [], classe: false, cTypes: [], cGroups: [] }, d.uca_filters); cb(); });
   },
   onChange(fn) { onChange = fn; },
   isClassMode() { return !!filters.classe; },

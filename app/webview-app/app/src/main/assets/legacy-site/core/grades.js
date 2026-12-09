@@ -156,7 +156,7 @@ function markSeen(previous, releve, now) {
     if (seen[key] && seen[key].note === note) return;
     const legacy = migrating && !seen[key] && (key.startsWith("UE|") || / #\d+$/.test(key));
     seen[key] = { note, at: legacy ? 0 : at };
-    if (at && !legacy) fresh.push({ label, note });
+    if (at && !legacy) fresh.push({ label, note, key });
   };
   ((releve && releve.ue) || []).forEach((ue) => {
     mark("UE|" + ue.label, ue.note, ue.label);

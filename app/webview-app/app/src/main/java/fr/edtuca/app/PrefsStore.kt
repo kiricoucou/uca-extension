@@ -83,6 +83,9 @@ object PrefsStore {
         prefs(context).edit().putString(KEY_INSTALLED_BUNDLE_VER, ver).apply()
     }
 
+    /** Identité de l'étudiant et formation : chiffrées au repos (SecureStore) ; les anciennes valeurs en clair sont encore lues. */
+    private fun secureGet(context: Context, key: String): String? = prefs(context).getString(key, null)?.let { SecureStore.readable(it) }
+
     private const val KEY_STUDENT_NAME = "student_name"
     private const val KEY_STUDENT_ID = "student_id"
     private const val KEY_STUDENT_EMAIL = "student_email"
@@ -91,22 +94,22 @@ object PrefsStore {
     private const val KEY_STUDENT_GROUP = "student_group"
 
     fun studentName(context: Context): String =
-        prefs(context).getString(KEY_STUDENT_NAME, "") ?: ""
+        secureGet(context, KEY_STUDENT_NAME) ?: ""
 
     fun studentId(context: Context): String =
-        prefs(context).getString(KEY_STUDENT_ID, "") ?: ""
+        secureGet(context, KEY_STUDENT_ID) ?: ""
 
     fun studentEmail(context: Context): String =
-        prefs(context).getString(KEY_STUDENT_EMAIL, "") ?: ""
+        secureGet(context, KEY_STUDENT_EMAIL) ?: ""
 
     fun studentFormation(context: Context): String =
-        prefs(context).getString(KEY_STUDENT_FORMATION, "") ?: ""
+        secureGet(context, KEY_STUDENT_FORMATION) ?: ""
 
     fun studentBirth(context: Context): String =
-        prefs(context).getString(KEY_STUDENT_BIRTH, "") ?: ""
+        secureGet(context, KEY_STUDENT_BIRTH) ?: ""
 
     fun studentGroup(context: Context): String =
-        prefs(context).getString(KEY_STUDENT_GROUP, "") ?: ""
+        secureGet(context, KEY_STUDENT_GROUP) ?: ""
 
     fun setStudentProfile(
         context: Context,
@@ -118,12 +121,12 @@ object PrefsStore {
         group: String? = null
     ) {
         val editor = prefs(context).edit()
-        name?.let { editor.putString(KEY_STUDENT_NAME, it) }
-        id?.let { editor.putString(KEY_STUDENT_ID, it) }
-        email?.let { editor.putString(KEY_STUDENT_EMAIL, it) }
-        formation?.let { editor.putString(KEY_STUDENT_FORMATION, it) }
-        birth?.let { editor.putString(KEY_STUDENT_BIRTH, it) }
-        group?.let { editor.putString(KEY_STUDENT_GROUP, it) }
+        name?.let { editor.putString(KEY_STUDENT_NAME, SecureStore.encrypt(it) ?: it) }
+        id?.let { editor.putString(KEY_STUDENT_ID, SecureStore.encrypt(it) ?: it) }
+        email?.let { editor.putString(KEY_STUDENT_EMAIL, SecureStore.encrypt(it) ?: it) }
+        formation?.let { editor.putString(KEY_STUDENT_FORMATION, SecureStore.encrypt(it) ?: it) }
+        birth?.let { editor.putString(KEY_STUDENT_BIRTH, SecureStore.encrypt(it) ?: it) }
+        group?.let { editor.putString(KEY_STUDENT_GROUP, SecureStore.encrypt(it) ?: it) }
         editor.apply()
     }
 
@@ -227,8 +230,12 @@ object PrefsStore {
     fun setGradeSeen(context: Context, json: String) { prefs(context).edit().putString("grade_seen", json).apply() }
 
     /** Adresse de l'export iCalendar d'ADE (classe entière) : seulement des numéros de ressources, aucun jeton. */
-    fun adeUrl(context: Context): String? = prefs(context).getString("ade_url", null)
-    fun setAdeUrl(context: Context, url: String?) { prefs(context).edit().apply { if (url == null) remove("ade_url") else putString("ade_url", url) }.apply() }
+    fun adeUrl(context: Context): String? = secureGet(context, "ade_url")
+    fun setAdeUrl(context: Context, url: String?) { prefs(context).edit().apply { if (url == null) remove("ade_url") else putString("ade_url", SecureStore.encrypt(url) ?: url) }.apply() }
+
+    /** Projet ADE de l'année : réglable à la main (Filtres > classe), sinon celui du code (ClassSync.ADE_PROJECT_ID). */
+    fun adeProject(context: Context): Int = prefs(context).getInt("ade_project", ClassSync.ADE_PROJECT_ID).takeIf { it in 1..999 } ?: ClassSync.ADE_PROJECT_ID
+    fun setAdeProject(context: Context, project: Int) { if (project in 1..999) prefs(context).edit().putInt("ade_project", project).apply() }
 
     fun clearStudentProfile(context: Context) {
         setAdeUrl(context, null)

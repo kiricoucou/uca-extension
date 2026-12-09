@@ -21,6 +21,7 @@ function sanitize(list) {
     id: clip(e.id, 160), at: Number(e.at), kind: e.kind, type: clip(e.type, 20),
     title: clip(e.title, 200), text: clip(e.text, 400),
     day: /^\d{4}-\d{2}-\d{2}$/.test(e.day || "") ? e.day : "", past: !!e.past, kept: !!e.kept,
+    ...(e.focus ? { focus: clip(e.focus, 300) } : {}),   // note désignée (« matière|évaluation »)
   }));
 }
 
@@ -82,6 +83,7 @@ function addStyle() {
 .act-panel .act-day{padding:8px 14px 2px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-dim);}
 .act-panel .act-item{display:flex;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);padding:9px 14px;font:inherit;cursor:default;white-space:normal;box-sizing:border-box;min-width:0;height:auto!important;min-height:0!important;border-radius:0!important;box-shadow:none!important;align-items:flex-start;}
 .act-panel button.act-item{cursor:pointer;}
+.act-panel .act-item.go{cursor:pointer;}
 .act-panel .act-item:hover{background:var(--surface-2,rgba(128,128,128,.08));}
 .act-panel .act-ic{flex:none;width:22px;text-align:center;}
 .act-panel .act-tx{flex:1;min-width:0;}
@@ -102,7 +104,7 @@ function addStyle() {
   document.head.appendChild(st);
 }
 
-/* opts : { log, seenAt, now, onOpenDay(day), onChange(nouveauJournal, idsSupprimes) } */
+/* opts : { log, seenAt, now, onOpen(entrée), onOpenDay(day), onChange(nouveauJournal, idsSupprimes) } */
 function buildPanel(panel, opts) {
   addStyle();
   const o = opts || {}, all = sanitize(o.log), seenAt = Number(o.seenAt) || 0, now = o.now === undefined ? Date.now() : o.now;
@@ -143,8 +145,9 @@ function buildPanel(panel, opts) {
     const d = new Date(e.at); d.setHours(0, 0, 0, 0);
     const label = (() => { const diff = Math.round((new Date(now).setHours(0, 0, 0, 0) - d.getTime()) / 86400000); return diff <= 0 ? "Aujourd'hui" : diff === 1 ? "Hier" : d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); })();
     if (label !== lastDay) { list.appendChild(el("div", "act-day", label)); lastDay = label; }
-    const clickable = !!(e.day && o.onOpenDay) || e.kind === "announcement";
+    const clickable = !!o.onOpen || !!(e.day && o.onOpenDay) || e.kind === "announcement";
     const row = el("div", "act-item" + (e.past ? " past" : "") + (e.at > seenAt && !e.past ? " new" : "") + (e.kept ? " kept" : ""));
+    if (clickable) row.classList.add("go");
     row.appendChild(el("div", "act-ic", ICONS[e.type] || ICONS[e.kind] || "•"));
     const tx = el("div", "act-tx" + (clickable ? " go" : ""));
     if (clickable) {
@@ -153,12 +156,14 @@ function buildPanel(panel, opts) {
       const handleClick = () => {
         if (e.kind === "announcement" && window.UCA_ANNONCES) {
           window.UCA_ANNONCES.show(e.id.replace(/^ann\|/, ""));
+        } else if (o.onOpen) {
+          o.onOpen(e);
         } else if (e.day && o.onOpenDay) {
           o.onOpenDay(e.day);
         }
       };
-      tx.onclick = handleClick;
-      tx.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); handleClick(); } };
+      row.onclick = handleClick;   // toute la ligne, icône comprise ; « Garder » et « Supprimer » arrêtent le clic
+      tx.onkeydown = (ev) => { if (ev.target === tx && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); handleClick(); } };
     }
     const b = el("b", "", e.title);
     if (e.past) b.appendChild(el("i", "act-tag", "passé"));

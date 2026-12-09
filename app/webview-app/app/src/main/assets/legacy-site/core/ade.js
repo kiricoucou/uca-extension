@@ -21,6 +21,27 @@ function normalizeAdeUrl(raw) {
   return `https://${ADE_HOST}${ADE_PATH}?resources=${resources}&projectId=${projectId}&calType=ical${cfg ? "&displayConfigId=" + cfg : ""}`;
 }
 
+/* Télécharge un export ADE de façon stricte : https uniquement, seul edt.uca.fr, aucun cookie, pas de Referer, pas de redirection
+   (une redirection serait refusée au lieu d'être suivie vers un autre serveur), pas de cache, taille bornée, contenu vérifié. */
+async function fetchIcs(url) {
+  let u;
+  try { u = new URL(String(url)); } catch (e) { throw new Error("Adresse ADE refusée"); }
+  if (u.protocol !== "https:" || u.hostname !== ADE_HOST || u.pathname !== ADE_PATH || u.username || u.password || u.port) throw new Error("Adresse ADE refusée");
+  let res;
+  for (let essai = 1; ; essai++) {   // ADE renvoie parfois une erreur 5xx passagère : 3 essais, puis on abandonne
+    res = await fetch(u.href, { credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", redirect: "error", mode: "cors" });
+    if (res.ok || res.status < 500 || essai >= 3) break;
+    await new Promise((r) => setTimeout(r, 1500 * essai));
+  }
+  if (!res.ok) throw new Error("ADE a répondu " + res.status);
+  const len = Number(res.headers.get("content-length") || 0);
+  if (len > 6000000) throw new Error("Réponse ADE trop grande");
+  const text = await res.text();
+  if (text.length > 6000000) throw new Error("Réponse ADE trop grande");
+  if (!/BEGIN:VCALENDAR/.test(text)) throw new Error("Réponse ADE inattendue");
+  return text;
+}
+
 /* Adresse de l'export entre deux jours (AAAA-MM-JJ). */
 function adeRangeUrl(base, firstDate, lastDate) { return `${base}&firstDate=${firstDate}&lastDate=${lastDate}`; }
 
@@ -91,6 +112,7 @@ function personalFromClass(classEvents, groups) {
   return (classEvents || []).filter((c) => !c.group || mine.has(c.group) || wholeYear.has(c.group));
 }
 
+
 /* Complète le passé : les jours passés absents de l'emploi du temps personnel sont reconstitués à partir de la classe.
    Les jours déjà connus (Odin) ne sont jamais touchés. */
 function fillPast(personal, fromClass, now) {
@@ -100,5 +122,5 @@ function fillPast(personal, fromClass, now) {
   return (personal || []).concat(add).sort((a, b) => (a.date + pad(a.startH) + pad(a.startM)).localeCompare(b.date + pad(b.startH) + pad(b.startM)));
 }
 
-root.UCA_ADE = { ADE_HOST, ADE_PAGE, normalizeAdeUrl, adeRangeUrl, academicYearStart, parseAdeIcs, deriveMyGroups, personalFromClass, fillPast };
+root.UCA_ADE = { ADE_HOST, ADE_PAGE, normalizeAdeUrl, fetchIcs, adeRangeUrl, academicYearStart, parseAdeIcs, deriveMyGroups, personalFromClass, fillPast };
 })(self);

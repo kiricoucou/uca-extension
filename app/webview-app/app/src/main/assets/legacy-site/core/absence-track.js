@@ -81,13 +81,30 @@ function update(track, abs, now) {
   const known = COUNTERS.some((c) => snap.counts[c.key] !== null);
   if (!known) return track || null;
   if (!track || !track.last || !track.last.counts) {
-    return { v: 1, start: { at: now, counts: snap.counts, decl: snap.decl ? snap.decl.length : null }, last: { at: now, counts: snap.counts, decl: snap.decl }, entries: [] };
+    return { v: 1, start: { at: now, counts: snap.counts, decl: snap.decl ? snap.decl.length : null }, last: { at: now, counts: snap.counts, decl: snap.decl }, entries: [], points: [{ at: now, counts: snap.counts, decl: snap.decl ? snap.decl.length : null }] };
   }
   const at = Math.max(now, track.last.at);   // jamais d'intervalle à l'envers (horloge changée)
   const entry = diff(track.last, snap, track.last.at, at);
   const entries = Array.isArray(track.entries) ? track.entries.slice() : [];
   if (entry) entries.push(entry);
-  return { v: 1, start: track.start || { at: track.last.at, counts: track.last.counts, decl: null }, last: { at, counts: snap.counts, decl: snap.decl }, entries };
+  // Un point par synchronisation (même sans changement) : c'est ce qui dessine le graphique de l'évolution des absences.
+  const points = series(track).slice();
+  points.push({ at, counts: snap.counts, decl: snap.decl ? snap.decl.length : null });
+  while (points.length > MAX_POINTS) points.splice(1, 1);   // on garde toujours le tout premier point
+  return { v: 1, start: track.start || { at: track.last.at, counts: track.last.counts, decl: null }, last: { at, counts: snap.counts, decl: snap.decl }, entries, points };
+}
+
+const MAX_POINTS = 3000;
+/* Points du graphique : un par synchronisation. Un suivi plus ancien (sans `points`) est reconstitué : relevé de départ, un point
+   par changement détecté, puis le dernier relevé. */
+function series(track) {
+  if (!track) return [];
+  if (Array.isArray(track.points) && track.points.length) return track.points;
+  const pts = [];
+  if (track.start && track.start.counts) pts.push({ at: track.start.at, counts: track.start.counts, derived: true });
+  (track.entries || []).forEach((e) => { if (e && e.after) pts.push({ at: e.to, counts: e.after, derived: true }); });
+  if (track.last && track.last.counts && (!pts.length || pts[pts.length - 1].at < track.last.at)) pts.push({ at: track.last.at, counts: track.last.counts, derived: true });
+  return pts;
 }
 
 /* ------------------------------ affichage ------------------------------ */
@@ -140,5 +157,5 @@ function deadlines(track, abs, days, now) {
   return out.sort((a, b) => a.until - b.until);
 }
 
-root.UCA_ABSTRACK = { KEY, COUNTERS, snapshot, diff, update, deadlines, group, fmtDate, fmtRange, signed };
+root.UCA_ABSTRACK = { KEY, COUNTERS, snapshot, diff, update, series, deadlines, group, fmtDate, fmtRange, signed };
 })(typeof self !== "undefined" ? self : window);

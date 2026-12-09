@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Simulateur de moyenne et compétences — Emploi du temps UCA</title>
+  <style>
+    :root{
+      --bg:#f5f7fb;--surface:#ffffff;--text:#16181d;--dim:#5f6368;--border:#dde2ea;
+      --accent:#0b57d0;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;
+    }
+    @media (prefers-color-scheme:dark){
+      :root{--bg:#12151c;--surface:#1b202b;--text:#eef1f6;--dim:#9aa3b2;--border:#2d3444;--accent:#4d9fff;}
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+    header.sim-hdr{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border)}
+    .sim-burger-wrap{position:relative}
+    .sim-btn{font:inherit;font-weight:700;padding:7px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+    .sim-btn.primary{background:var(--accent);color:#fff;border-color:transparent}
+    .sim-btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--border))}
+    .sim-btn:hover{filter:brightness(1.05)}
+    .sim-menu{position:absolute;top:calc(100% + 6px);left:0;min-width:230px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);padding:6px;display:none;flex-direction:column;gap:2px;z-index:60}
+    .sim-menu.open{display:flex}
+    .sim-menu a{padding:9px 12px;border-radius:8px;color:var(--text);text-decoration:none;font-weight:600;display:flex;align-items:center;gap:8px}
+    .sim-menu a:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+    .sim-title{margin:0;font-size:17px;font-weight:800;flex:1 1 auto;min-width:180px}
+    .sim-badge{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+    main{max-width:1160px;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+    .sim-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+    .sim-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px}
+    .sim-kpi-lbl{font-size:12px;color:var(--dim);font-weight:700;text-transform:uppercase}
+    .sim-kpi-val{font-size:26px;font-weight:900;margin-top:4px}
+    .sim-kpi-sub{font-size:12.5px;color:var(--dim);margin-top:2px}
+    .sim-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+    .sim-chart-wide{grid-column:1 / -1}
+    .sim-chart-box h2,.sim-table-card h2{margin:0 0 10px;font-size:15px;font-weight:800}
+    .sim-svg-wrap{overflow-x:auto}
+    .sim-svg-wrap svg{max-width:100%;height:auto;display:block}
+    .sim-add-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding:10px 12px;border-radius:10px;border:1px dashed var(--border);margin-bottom:12px}
+    .sim-field{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--dim)}
+    .sim-field input,.sim-field select{font:inherit;font-size:13.5px;padding:6px 9px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text)}
+    table.sim-tbl{width:100%;border-collapse:separate;border-spacing:6px 4px;font-size:13.5px}
+    table.sim-tbl th,table.sim-tbl td{padding:9px 12px;border-radius:10px;text-align:left;background:var(--surface);border:1px solid var(--border)}
+    table.sim-tbl th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--dim);background:var(--bg)}
+    table.sim-tbl th.num,table.sim-tbl td.num{text-align:center;white-space:nowrap;min-width:92px}
+    tr.eval-row td.lbl{padding-left:22px;font-weight:500}
+    .sim-pill{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--accent);color:#fff;margin-left:6px}
+    .sim-del{font:inherit;font-size:12px;padding:2px 7px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--bad);cursor:pointer;margin-left:6px}
+    .sim-inline-in{width:64px;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;text-align:center}
+    .sim-inline-txt{padding:3px 7px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:12.5px}
+    .sim-click{cursor:pointer}
+    .sim-flash{outline:3px solid var(--accent);outline-offset:2px}
+    .ue-ok{color:var(--ok);font-weight:800}.ue-ko{color:var(--bad);font-weight:800}
+    .sim-empty{padding:24px;text-align:center;color:var(--dim)}
+  </style>
+</head>
+<body>
+  <header class="sim-hdr">
+    <div class="sim-burger-wrap">
+      <button type="button" class="sim-btn" id="simBurgerBtn" aria-expanded="false" aria-controls="simMenu">☰ Menu</button>
+      <nav class="sim-menu" id="simMenu" aria-label="Navigation principale">
+        <a id="navAgenda" href="choose.html">📅 Retour à l'agenda</a>
+        <a href="settings.html">⚙️ Paramètres</a>
+        <a href="raccourcis.html">⌨️ Raccourcis</a>
+        <a href="mon-installation.html">🩺 Mon installation</a>
+        <a href="aide.html">❓ Aide</a>
+      </nav>
+    </div>
+    <h1 class="sim-title">Simulateur de moyenne &amp; compétences</h1>
+    <span class="sim-badge">Simulation locale — rien n'est enregistré</span>
+    <button type="button" class="sim-btn danger" id="simResetBtn">↺ Réinitialiser</button>
+  </header>
+
+  <main>
+    <section class="sim-kpis" aria-label="Résumé simulé">
+      <div class="sim-card">
+        <div class="sim-kpi-lbl">Moyenne générale simulée</div>
+        <div class="sim-kpi-val" id="kpiAvg">—</div>
+        <div class="sim-kpi-sub" id="kpiAvgDiff">Aucune modification simulée</div>
+      </div>
+      <div class="sim-card">
+        <div class="sim-kpi-lbl">UE validées</div>
+        <div class="sim-kpi-val" id="kpiUe">—</div>
+        <div class="sim-kpi-sub" id="kpiUeSub">—</div>
+      </div>
+      <div class="sim-card">
+        <div class="sim-kpi-lbl">Contrôles ajoutés</div>
+        <div class="sim-kpi-val" id="kpiAdded">0</div>
+        <div class="sim-kpi-sub">Les vraies notes Odin/Moodle restent intactes</div>
+      </div>
+    </section>
+
+    <section class="sim-charts" aria-label="Graphiques">
+      <div class="sim-card sim-chart-box sim-chart-wide">
+        <h2>Moyennes par matière (toi vs classe)</h2>
+        <div class="sim-svg-wrap" id="chartMatieres"></div>
+      </div>
+      <div class="sim-card sim-chart-box">
+        <h2>Compétences / UE (seuil à 10)</h2>
+        <div class="sim-svg-wrap" id="chartCompetences"></div>
+      </div>
+      <div class="sim-card sim-chart-box">
+        <h2>Évolution de la moyenne générale</h2>
+        <div class="sim-svg-wrap" id="chartHistory"></div>
+      </div>
+    </section>
+
+    <section class="sim-card sim-table-card" aria-label="Tableau des notes et ajouts simulés">
+      <h2>Ajouter un contrôle simulé</h2>
+      <form class="sim-add-bar" id="simAddForm">
+        <label class="sim-field" style="flex:2 1 200px">Matière
+          <select id="simMatSelect"></select>
+        </label>
+        <label class="sim-field" style="flex:1 1 150px">Nom du contrôle
+          <input id="simEvalName" type="text" placeholder="Ex. : DS final" maxlength="60">
+        </label>
+        <label class="sim-field" style="flex:2 1 180px">Description (facultatif)
+          <input id="simEvalDesc" type="text" placeholder="Ex. : Rattrapage chapitre 3" maxlength="100">
+        </label>
+        <label class="sim-field">Note (/20)
+          <input id="simEvalNote" type="number" min="0" max="20" step="0.25" value="15" required>
+        </label>
+        <label class="sim-field">Coeff
+          <input id="simEvalCoeff" type="number" min="0.5" max="20" step="0.5" value="2" required>
+        </label>
+        <button type="submit" class="sim-btn primary">+ Ajouter</button>
+      </form>
+      <div style="overflow-x:auto" id="simTableWrap"></div>
+    </section>
+  </main>
+
+  <script src="core/env.js"></script>
+  <script src="core/grades.js"></script>
+  <script src="core/moodle.js"></script>
+  <script src="core/shared.js"></script>
+  <script src="simuler.js"></script>
+</body>
+</html>

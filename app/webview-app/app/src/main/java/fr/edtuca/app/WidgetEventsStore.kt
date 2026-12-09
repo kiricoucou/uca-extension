@@ -17,7 +17,7 @@ object WidgetEventsStore {
     fun save(context: Context, json: String) {
         if (json.length > MAX_JSON_LEN) return
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-            .edit().putString(KEY_JSON, json).apply()
+            .edit().putString(KEY_JSON, SecureStore.encrypt(json) ?: json).apply()
     }
 
     fun clear(context: Context) {
@@ -26,13 +26,13 @@ object WidgetEventsStore {
 
     /** Tous les cours en cache (vide si rien). Sert de repli aux widgets tant que la page n'a pas envoyé son résumé. */
     fun allEvents(context: Context): List<UcaEvent> {
-        val json = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY_JSON, null) ?: return emptyList()
+        val json = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY_JSON, null)?.let { SecureStore.readable(it) } ?: return emptyList()
         return try { UcaEvent.parseList(json) } catch (e: Exception) { emptyList() }
     }
 
     /** Cours en cours ou à venir le plus proche, ou null si rien en cache / rien à venir. */
     fun nextEvent(context: Context): UcaEvent? {
-        val json = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY_JSON, null)
+        val json = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY_JSON, null)?.let { SecureStore.readable(it) }
             ?: return null
         val events = try { UcaEvent.parseList(json) } catch (e: Exception) { return null }
         val now = System.currentTimeMillis()

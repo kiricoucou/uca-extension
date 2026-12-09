@@ -48,7 +48,7 @@ object WidgetDataStore {
 
     fun save(context: Context, json: String) {
         if (json.length > MAX_JSON_LEN) return
-        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString(KEY, json).apply()
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString(KEY, SecureStore.encrypt(json) ?: json).apply()
     }
 
     fun clear(context: Context) {
@@ -57,7 +57,7 @@ object WidgetDataStore {
 
     /** Dernier résumé ; à défaut, les cours déjà en cache (ancien widget « Prochain cours »). */
     fun load(context: Context, now: Long): WSnapshot? {
-        val json = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY, null)
+        val json = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY, null)?.let { SecureStore.readable(it) }
         val parsed = json?.let { WidgetModel.parse(it) }
         if (parsed != null) return parsed
         val events = WidgetEventsStore.allEvents(context)

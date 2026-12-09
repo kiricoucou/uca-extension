@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://kiricoucou.github.io https://odin.iut.uca.fr https://ent.uca.fr https://moodle.uca.fr https://mail.uca.fr; frame-src 'self'; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://edt.uca.fr https://raw.githubusercontent.com https://kiricoucou.github.io https://odin.iut.uca.fr https://ent.uca.fr https://moodle.uca.fr https://mail.uca.fr; frame-src 'self'; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Emploi du temps UCA</title>
 <link rel="icon" type="image/png" href="icons/icon32.png">
@@ -518,6 +518,21 @@ html.uca-app .footer-link{display:none;}
 }
 
 </style>
+<style>
+/* Mode clair ou sombre choisi dans les Paramètres (core/theme.js). */
+:root[data-theme="light"]{color-scheme:light;--bg:#f2f6f6;--surface:#ffffff;--border:#d3dfe0;--text:#12201f;--text-dim:#4f6265;--accent:#0a7570;--accent2:#0c807a;--accent-light:rgba(10,117,112,.11);--on-accent:#ffffff;--danger:#c0392b;--danger-solid:#c0392b;--success:#17703f;--warn-bg:#7a5b12;--shadow:0 1px 3px rgba(18,52,50,.12),0 4px 14px rgba(18,52,50,.08);--shadow-lg:0 8px 28px rgba(18,52,50,.18);}
+:root[data-theme="light"] .notes-table td{color:var(--text);}
+:root[data-theme="light"] .notes-table td.note{color:#c62828;}
+:root[data-theme="light"] .notes-table td.note.note-new{color:#b34700!important;}
+:root[data-theme="light"] .notes-table td.note.note-recent{color:#7a6100!important;}
+:root[data-theme="light"] .lg-recent{background:#c9a400;}
+:root[data-theme="light"] .notes-legend{color:var(--text-dim);}
+:root[data-theme="light"] .notes-avg .na-val{color:#17703f;}
+:root[data-theme="light"] .ap-status.justifiee{color:#17703f;border-color:#17703f;}
+:root[data-theme="light"] .ap-status.refusee{color:#b3261e;border-color:#b3261e;}
+:root[data-theme="light"] .ap-status.attente{color:#8a5200;border-color:#8a5200;}
+</style>
+<script src="../../core/theme.js"></script>
 </head>
 <body>
 <header>
@@ -628,6 +643,7 @@ html.uca-app .footer-link{display:none;}
 <script src="../../core/activity.js"></script>
 <script src="../../core/edtdiff.js"></script>
 <script src="../../core/absence-track.js"></script>
+<script src="../../core/absence-chart.js"></script>
 <script src="../../core/shareimage.js"></script>
 <script src="../../vendor/qrcode.js"></script>
 <script src="../../core/transfer.js"></script>

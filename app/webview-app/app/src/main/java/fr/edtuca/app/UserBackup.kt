@@ -38,6 +38,9 @@ object UserBackup {
         if (DATA_KEYS.any { store.has(it) && !store.isNull(it) }) store else null
     } catch (_: Exception) { null }
 
+    /** Lit un fichier de copie : déchiffré s'il l'est, tel quel s'il date d'avant le chiffrement. */
+    private fun readPlain(f: File): String? = try { if (f.isFile) SecureStore.readable(f.readText()) else null } catch (_: Exception) { null }
+
     private fun writeAtomically(target: File, text: String) {
         val tmp = File(target.parentFile, target.name + ".tmp")
         FileOutputStream(tmp).use { it.write(text.toByteArray(Charsets.UTF_8)); it.fd.sync() }
@@ -55,8 +58,8 @@ object UserBackup {
             val current = File(dir(ctx), CURRENT)
             // Avant la première écriture du jour, l'état précédent est mis de côté.
             val today = File(dir(ctx), DAILY_PREFIX + SimpleDateFormat("yyyyMMdd", Locale.US).format(Date()) + ".json")
-            if (!today.exists() && current.isFile && storeOf(current.readText()) != null) current.copyTo(today)
-            writeAtomically(current, json)
+            if (!today.exists() && current.isFile && storeOf(readPlain(current)) != null) current.copyTo(today)
+            writeAtomically(current, SecureStore.encrypt(json) ?: json)
             dailyFiles(ctx).drop(DAILY_KEPT).forEach { it.delete() }
         } catch (_: Exception) { }
     }
@@ -65,7 +68,7 @@ object UserBackup {
     @Synchronized
     fun load(ctx: Context): String {
         for (f in listOf(File(dir(ctx), CURRENT)) + dailyFiles(ctx)) {
-            val text = try { if (f.isFile) f.readText() else null } catch (_: Exception) { null }
+            val text = readPlain(f)
             if (storeOf(text) != null) return text!!
         }
         return ""

@@ -3,7 +3,7 @@
 "use strict";
 window.UCA_AG_PARTS = window.UCA_AG_PARTS || {};
 window.UCA_AG_PARTS.panels = function (ag) {
-  const { D, T, $, pad, dateKey, addDays, startOfWeek, todayDate, escapeHtml, eventKey, isMobileUI, availableViews, toast, getFiveDayDays, getSixDayDays, togglePanel, navigate, switchView, goToDate, goToEvent, goToTask, render, applyScope, connectClass, toggleExamPeriod, npEl, syncBtn, closeOnOutsideClick, applyNotesGeometry, notesManaged, upcomingExams, MOODLE_BTN_CSS, renderNotesPanel } = ag;
+  const { D, T, $, pad, dateKey, addDays, startOfWeek, todayDate, escapeHtml, eventKey, isMobileUI, availableViews, toast, getFiveDayDays, getSixDayDays, togglePanel, navigate, switchView, goToDate, goToEvent, goToTask, render, applyScope, connectClass, syncClassQuick, setClassManual, toggleExamPeriod, npEl, syncBtn, closeOnOutsideClick, applyNotesGeometry, notesManaged, upcomingExams, MOODLE_BTN_CSS, renderNotesPanel } = ag;
 
 /* ============================= Filtres / export =============================
    Panneau déroulant sur ordinateur ; sur téléphone, feuille en bas d'écran. */
@@ -235,9 +235,43 @@ function renderBellButton() {
   if (n) { const c = document.createElement("span"); c.className = "filter-count"; c.textContent = n > 99 ? "99+" : String(n); btn.append(" ", c); }
   btn.setAttribute("aria-label", n ? `Activité, ${n} nouveau${n > 1 ? "x" : ""}` : "Activité");
 }
+/* Note citée par une entrée ancienne (sans « focus ») : retrouvée dans le relevé d'après son texte « libellé : valeur ». */
+function gradeKeyFromText(text) {
+  const label = String(text || "").slice(0, String(text || "").lastIndexOf(" : "));
+  if (!label) return "";
+  const cut = label.lastIndexOf(" — "), name = cut < 0 ? "" : label.slice(0, cut), subject = cut < 0 ? label : label.slice(cut + 3);
+  for (const ue of (ag.releveNotes && ag.releveNotes.ue) || []) {
+    if (!name && ue.label === subject) return "UE|" + ue.label;
+    for (const m of ue.matieres || []) {
+      if (m.label !== subject) continue;
+      if (!name) return m.label + "|";
+      const ev = (m.evals || []).find((x) => x.label.replace(/\s*\(sur[^)]*\)/i, "") === name);
+      if (ev) return m.label + "|" + (ev.key || ev.label);
+    }
+  }
+  return "";
+}
+/* Toucher une entrée de la cloche : droit sur la note, les absences ou le cours cité, désigné par une flèche. */
+function openActivity(p, e) {
+  p.classList.remove("open"); if ($("ucaSheetBackdrop")) $("ucaSheetBackdrop").hidden = true;
+  const panel = (kind, run) => setTimeout(() => ag.withLock(kind, () => {
+    if (!$(kind + "Panel").classList.contains("open")) openToolPanel(kind + "Panel", isMobileUI());
+    setTimeout(run, 150);
+  }), 0);
+  if (e.kind === "grade") panel("notes", () => {
+    if (e.id.startsWith("moodle|")) ag.focusNodes(".np-moodle-card");
+    else ag.setFocusGrades([e.focus || gradeKeyFromText(e.text)]);
+  });
+  else if (e.kind === "absence") panel("absences", () => ag.focusAbsences());
+  else {
+    const key = e.id.split("|").slice(3).join("|");
+    if (/^\d{4}-\d{2}-\d{2}_/.test(key)) setTimeout(() => ag.focusCourses([key]), 0);
+    else if (e.day) { const [y, m, d] = e.day.split("-").map(Number); goToDate(new Date(y, m - 1, d)); }
+  }
+}
 function buildBellPanel(p) {
   UCA_ACTIVITY.buildPanel(p, { log: ag.activity, seenAt: ag.activitySeenAt,
-    onOpenDay: (day) => { const [y, m, d] = day.split("-").map(Number); p.classList.remove("open"); if ($("ucaSheetBackdrop")) $("ucaSheetBackdrop").hidden = true; goToDate(new Date(y, m - 1, d)); },
+    onOpen: (e) => openActivity(p, e),
     onChange: (next, removed) => {
       ag.activity = next;
       chrome.storage.local.get("uca_activity_dismissed", (d) => {
@@ -274,7 +308,7 @@ const TOOL_PANELS = {
   bellPanel: { wrap: "bellWrap", build: (p) => buildBellPanel(p) },
   notesPanel: { wrap: "notesWrap", build: () => {} },
   absencesPanel: { wrap: "absencesWrap", build: () => {} },
-  filterPanel: { wrap: "filterWrap", build: (p) => UCA_TOOLS.buildFilterPanel(p, ag.personalEvents, { classCount: ag.classEvents.length, classGroups: ag.classGroups, classBusy: ag.classBusy, classError: ag.classError, onConnect: connectClass }) },
+  filterPanel: { wrap: "filterWrap", build: (p) => UCA_TOOLS.buildFilterPanel(p, ag.personalEvents, { classCount: ag.classEvents.length, classEvents: ag.classEvents, classGroups: ag.classGroups, classBusy: ag.classBusy, classProgress: ag.classProgress, classDiff: ag.classDiff, classError: ag.classError, onConnect: connectClass, onSync: syncClassQuick, onManual: setClassManual }) },
   exportPanel: { wrap: "exportWrap", build: (p) => UCA_TOOLS.buildExportPanel(p, { tasks: ag.tasks, shareImage: { day: () => ({ date: new Date(ag.refDate), events: ag.events.filter(UCA_TOOLS.passes) }), week: () => ({ days: Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(ag.refDate), i)), events: ag.events.filter(UCA_TOOLS.passes) }) }, allEvents: ag.events, weekDays: displayedDays, eventKey, reminderMinutes: ag.settings.reminderMinutes, reminderLeads: UCA_reminderLeads(ag.settings), onPhone: window.UCA_APP ? null : openPhoneModal, shareLink: window.UCA_APP ? null : () => UCA_TRANSFER.makeShareLink(), canShare: window.UCA_APP ? null : UCA_TRANSFER.canShare, sendLink: UCA_TRANSFER.shareLink }) },
   linksPanel: { wrap: "linksWrap", build: (p) => UCA_TOOLS.buildLinksPanel(p) },
   sessionSwitcherPanel: { wrap: "sessionSwitcherWrap", build: (p) => buildSessionSwitcherPanel(p) },
@@ -330,38 +364,18 @@ function layoutTasksAndNotes() {
   if (!tasksEl || !notesEl) return;
   const both = tasksEl.classList.contains("open") && notesEl.classList.contains("open") && !tasksEl.classList.contains("as-sheet") && notesManaged(notesEl);
   if (!both) {
-    if (notesEl.dataset.besideTasks) {
-      delete notesEl.dataset.besideTasks;
+    if (tasksEl.dataset.besideNotes) {
+      delete tasksEl.dataset.besideNotes;
       tasksEl.style.left = ""; tasksEl.style.right = "";
-      // Les Notes retrouvent exactement la place et la taille qu'elles avaient avant.
-      ag.notesProgrammaticAt = performance.now();
-      (notesEl._beforeTasks || []).forEach(([name, value, priority]) => { if (value) notesEl.style.setProperty(name, value, priority); else notesEl.style.removeProperty(name); });
-      notesEl._beforeTasks = null;
-      notesEl._lastW = notesEl.offsetWidth; notesEl._lastH = notesEl.offsetHeight;
     }
     return;
   }
-  if (!notesEl.dataset.besideTasks) {
-    notesEl.dataset.besideTasks = "1";
-    notesEl._beforeTasks = SIDE_PROPS.map((n) => [n, notesEl.style.getPropertyValue(n), notesEl.style.getPropertyPriority(n)]);
-  }
-  const vw = window.innerWidth;
-  // Positions « posées » (offsetLeft / offsetWidth) : une animation d'ouverture ne les fausse pas.
-  const place = () => { const host = tasksEl.offsetParent ? tasksEl.offsetParent.getBoundingClientRect().left : 0; return { left: host + tasksEl.offsetLeft, width: tasksEl.offsetWidth, host }; };
-  let t = place();
-  // Pas assez de place à droite : la liste des devoirs vient se coller au bord gauche.
-  if (vw - (t.left + t.width + SIDE_GAP) - 8 < NOTES_MIN_W || t.left < 8) {
-    tasksEl.style.right = "auto"; tasksEl.style.left = Math.round(8 - t.host) + "px";
-    t = place();
-  }
-  const left = Math.round(t.left + t.width + SIDE_GAP), room = vw - left - 8;
-  if (room < NOTES_MIN_W) return;                       // écran trop étroit : on laisse la liste au-dessus
-  const width = Math.min(room, Math.max(NOTES_MIN_W, Math.max(notesEl.offsetWidth, 560)));
-  ag.notesProgrammaticAt = performance.now();               // déplacement fait par le code : rien n'est mémorisé
-  notesEl.style.left = left + "px";
-  notesEl.style.setProperty("width", width + "px", "important"); notesEl.style.setProperty("max-width", width + "px", "important");
-  notesEl.style.setProperty("min-width", NOTES_MIN_W + "px", "important");
-  notesEl._lastW = notesEl.offsetWidth; notesEl._lastH = notesEl.offsetHeight;
+  tasksEl.dataset.besideNotes = "1";
+  const nr = notesEl.getBoundingClientRect();
+  const host = tasksEl.offsetParent ? tasksEl.offsetParent.getBoundingClientRect().left : 0;
+  const targetLeft = Math.min(window.innerWidth - tasksEl.offsetWidth - 8, Math.round(nr.right + SIDE_GAP));
+  tasksEl.style.right = "auto";
+  tasksEl.style.left = Math.round(Math.max(8, targetLeft) - host) + "px";
 }
 function scheduleTasksLayout() { requestAnimationFrame(layoutTasksAndNotes); setTimeout(layoutTasksAndNotes, 260); }
 ["tasksPanel", "notesPanel"].forEach((id) => {

@@ -23,6 +23,8 @@ object BackgroundPage {
 
     private class Bridge(private val ctx: Context) {
         @JavascriptInterface fun notifyChanges(json: String) { NotifStore.postChanges(ctx, json) }
+        @JavascriptInterface fun secureEncrypt(plain: String): String = SecureStore.encrypt(plain) ?: ""
+        @JavascriptInterface fun secureDecrypt(blob: String): String = SecureStore.decrypt(blob) ?: ""
         @JavascriptInterface fun saveBackup(json: String) { UserBackup.save(ctx, json) }
         @JavascriptInterface fun loadBackup(): String = UserBackup.load(ctx)
         @JavascriptInterface fun onEventsUpdated(json: String) {

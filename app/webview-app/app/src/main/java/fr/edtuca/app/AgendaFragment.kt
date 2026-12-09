@@ -215,8 +215,11 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
         val shown = DESIGN_PATH.find(url)?.groupValues?.get(1) ?: return
         if (shown == wanted) return
         view.evaluateJavascript(
-            "(function(){try{var s=JSON.parse(localStorage.getItem('uca_store')||'{}');s.uca_design='" + wanted + "';" +
-                "localStorage.setItem('uca_store',JSON.stringify(s));}catch(e){}" +
+            "(function(){try{var A=window.AndroidUCA,r=localStorage.getItem('uca_store')||'{}';" +
+                "if(r.indexOf('uca1:')===0)r=(A&&A.secureDecrypt?A.secureDecrypt(r):'')||'';" +
+                "if(r){var s=JSON.parse(r);s.uca_design='" + wanted + "';var o=JSON.stringify(s);" +
+                "var e=A&&A.secureEncrypt?A.secureEncrypt(o):'';" +
+                "localStorage.setItem('uca_store',e||o);}}catch(e){}" +
                 "location.replace('/assets/legacy-site/designs/" + wanted + "/agenda.html'+location.search+location.hash);})()", null)
     }
 
@@ -313,23 +316,39 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
                     deliver(mapOf("type" to "UCA_CLASS_ICS", "ok" to false, "error" to "Connecte-toi à ADE dans la fenêtre qui s'ouvre."))
                     (requireActivity() as MainActivity).openSubScreen(AdeConnectFragment())
                 }
-                error == ClassSync.NEED_PICK -> {
-                    // ADE n'a aucune classe sélectionnée : fenêtre ADE visible où l'utilisateur choisit sa classe une fois.
-                    deliver(mapOf("type" to "UCA_CLASS_ICS", "ok" to false, "error" to "Choisis ta classe dans la fenêtre ADE qui s'ouvre."))
-                    (requireActivity() as MainActivity).openSubScreen(AdeConnectFragment())
-                }
                 error != null -> deliver(mapOf("type" to "UCA_CLASS_ICS", "ok" to false, "error" to error))
-                else -> deliver(mapOf("type" to "UCA_CLASS_ICS", "ok" to false, "error" to "Rien à récupérer pour l'instant : synchronise d'abord ton emploi du temps."))
+                else -> deliver(mapOf("type" to "UCA_CLASS_ICS", "ok" to false, "error" to "Aucun lien d'emploi du temps enregistré : utilise « Forcer la resynchronisation via ADE »."))
             }
         }
     }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
-        parentFragmentManager.setFragmentResultListener(AdeConnectFragment.RESULT, this) { _, b -> if (b.getBoolean("ok")) syncClass(discover = false) }
+        parentFragmentManager.setFragmentResultListener(AdeConnectFragment.RESULT, this) { _, b -> if (b.getBoolean("ok")) { ClassSync.userRequested = true; syncClass(discover = true) } }
     }
 
     override fun handleClassRequest() { if (isAdded) { ClassSync.userRequested = true; syncClass(discover = true) } }
+
+    override fun handleClassQuick() {
+        if (!isAdded) return
+        ClassSync.userRequested = true
+        syncClass(discover = false)
+    }
+
+    override fun handleClassForce() {
+        val ctx = context?.applicationContext ?: return
+        PrefsStore.setAdeUrl(ctx, null)   // on oublie le lien gardé : la connexion ADE en lit un nouveau
+        ClassSync.userRequested = true
+        syncClass(discover = true)
+    }
+
+    override fun handleClassUrl(url: String) {
+        val ctx = context?.applicationContext ?: return
+        val clean = ClassSync.normalize(url) ?: return deliver(mapOf("type" to "UCA_CLASS_ICS", "ok" to false, "error" to "Adresse ADE refusée"))
+        PrefsStore.setAdeUrl(ctx, clean)
+        ClassSync.userRequested = true
+        syncClass(discover = false)
+    }
 
     /** Resynchronise tout de suite (après une reconnexion). */
     fun resyncNow() { if (isAdded) doResync(silent = false) }

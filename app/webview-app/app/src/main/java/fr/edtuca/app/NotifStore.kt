@@ -33,7 +33,7 @@ object NotifStore {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("uca_prefs", Context.MODE_PRIVATE)
 
     private fun readAll(ctx: Context): List<Item> {
-        val arr = try { JSONArray(prefs(ctx).getString(KEY, "[]")) } catch (_: Exception) { JSONArray() }
+        val arr = try { JSONArray(prefs(ctx).getString(KEY, null)?.let { SecureStore.readable(it) } ?: "[]") } catch (_: Exception) { JSONArray() }
         return (0 until arr.length()).mapNotNull { i ->
             arr.optJSONObject(i)?.let { Item(it.optString("type"), it.optString("title"), it.optString("text"), it.optLong("at"), it.optBoolean("read"), it.optBoolean("kept"), it.optString("focus")) }
         }
@@ -46,7 +46,7 @@ object NotifStore {
 
     private fun save(ctx: Context, items: List<Item>) {
         val arr = JSONArray(); items.forEach { arr.put(toJson(it)) }
-        prefs(ctx).edit().putString(KEY, arr.toString()).apply()
+        prefs(ctx).edit().putString(KEY, arr.toString().let { SecureStore.encrypt(it) ?: it }).apply()
         changed()
     }
 

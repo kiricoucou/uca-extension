@@ -14,6 +14,7 @@ const DEFAULTS = {
   notifyNewGrades: true,  // notification quand une nouvelle note apparaît
   shareLinkHours: 48,     // durée de validité d'un lien de partage chiffré (core/transfer.js)
   compactCards: false,    // blocs de cours sans le nom de l'enseignant (visible dans le détail)
+  themeMode: "",          // mode clair ou sombre : "" (comme le design), "light", "dark" ou "system" (core/theme.js)
   autoDesign: false,      // le design suit le thème clair/sombre du système
   designLight: "studio",
   designDark: "anime",

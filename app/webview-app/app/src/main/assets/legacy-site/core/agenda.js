@@ -24,13 +24,44 @@ let subjectColors = {};
 let tasks = [];
 let sessionIsExpired = false;
 /* Emploi du temps personnel (Odin) et emploi du temps de la classe (ADE) : `events` désigne celui qui est affiché. */
-let personalEvents = [], classEvents = [], classGroups = [], classBusy = false, classError = "";
+let personalEvents = [], classEvents = [], classGroups = [], classBusy = false, classError = "", classProgress = { pct: 0, label: "" }, classDiff = null;
 function applyScope() { events = UCA_TOOLS.isClassMode() && classEvents.length ? classEvents : personalEvents; }
-function connectClass() {
-  classBusy = true; classError = "";
-  if (window.AndroidUCA && window.AndroidUCA.requestClass) window.AndroidUCA.requestClass();
+/* « Récupérer l'emploi du temps de la classe » : l'extension (ou l'app) ouvre ton planning ADE (myplanning.jsp), qui montre déjà
+   toute la classe, et lit le lien iCalendar qu'ADE y génère. Aucune liste de formations. */
+function connectClass() {   // « Forcer la resynchronisation via ADE » : connexion ADE, nouveau lien ICS
+  classBusy = true; classError = ""; classProgress = { pct: 1, label: "Démarrage…" };
+  const app = window.AndroidUCA;
+  if (app && app.forceClassResync) app.forceClassResync();
+  else if (app && app.requestClass) app.requestClass();
   else chrome.runtime.sendMessage({ type: "UCA_CLASS_CONNECT" }, () => void chrome.runtime.lastError);
   if ($("filterPanel") && $("filterPanel").classList.contains("open")) ag.TOOL_PANELS.filterPanel.build($("filterPanel"));
+}
+/* « Synchroniser » : requête directe au lien ICS déjà enregistré, sans connexion à ADE ; les changements sont comparés et affichés. */
+function syncClassQuick() {
+  classBusy = true; classError = ""; classProgress = { pct: 1, label: "Demande du lien ICS enregistré…" };
+  const app = window.AndroidUCA;
+  if (app && app.syncClassQuick) app.syncClassQuick();
+  else chrome.runtime.sendMessage({ type: "UCA_CLASS_SYNC" }, () => void chrome.runtime.lastError);
+  if ($("filterPanel") && $("filterPanel").classList.contains("open")) ag.TOOL_PANELS.filterPanel.build($("filterPanel"));
+}
+/* Saisie à la main (Filtres > classe) : numéro de projet et/ou lien iCalendar. Rien n'est envoyé ailleurs qu'à edt.uca.fr. */
+function setClassManual({ project, link }) {
+  const app = window.AndroidUCA;
+  const msgs = [];
+  if (Number.isInteger(project) && project >= 1 && project <= 999) {
+    chrome.storage.local.set({ uca_ade_project: project });
+    if (app && app.setAdeProject) app.setAdeProject(project);
+    msgs.push("Projet " + project + " enregistré.");
+  } else if (project) return { ok: false, error: "Numéro de projet invalide (1 à 999)." };
+  if (link) {
+    const url = UCA_ADE.normalizeAdeUrl(link);
+    if (!url) return { ok: false, error: "Lien refusé : il faut un lien d'export iCalendar de edt.uca.fr (avec resources=… et projectId=…)." };
+    classBusy = true; classError = "";
+    if (app && app.setClassUrl) app.setClassUrl(url);
+    else chrome.runtime.sendMessage({ type: "UCA_CLASS_SET", url }, () => void chrome.runtime.lastError);
+    msgs.push("Lien accepté : récupération en cours…");
+  }
+  return { ok: true, message: msgs.join(" ") || "Rien à appliquer." };
 }
 let simScope = "", simTarget = 10, chartScope = "overview", simPreset = "none", simCustomN = 2, simCustomCoeff = 1;
 let notesSeen = {};
@@ -819,6 +850,25 @@ function render() {
   const target = VIEW_CONTAINERS[currentView];
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === target));
   renderExamArrows();
+  showClassMissing();
+}
+/* Vue « classe » choisie mais rien de récupéré : l'agenda garde ton emploi du temps personnel, bien visible. Une petite barre
+   en bas (jamais au milieu de l'écran) le signale, avec un bouton pour lancer la récupération ; la croix la ferme. */
+let classMissingDismissed = false;
+function showClassMissing() {
+  let box = $("classMissing");
+  if (!UCA_TOOLS.isClassMode() || classEvents.length) { if (box) box.remove(); classMissingDismissed = false; return; }
+  if (box || classMissingDismissed) return;
+  box = document.createElement("div"); box.id = "classMissing"; box.setAttribute("role", "status");
+  box.style.cssText = "position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:10px;max-width:min(94vw,520px);padding:8px 8px 8px 14px;border-radius:12px;background:rgba(40,40,44,.96);color:#fff;border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 20px rgba(0,0,0,.35);font:600 13px/1.3 system-ui,sans-serif;";
+  const text = document.createElement("span"); text.textContent = "Classe non chargée : ton emploi du temps personnel reste affiché.";
+  const go = document.createElement("button"); go.type = "button"; go.textContent = "Récupérer";
+  go.style.cssText = "flex:none;padding:6px 12px;border:0;border-radius:8px;background:#26a69a;color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer";
+  go.addEventListener("click", () => { box.remove(); connectClass(); });
+  const x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.setAttribute("aria-label", "Fermer");
+  x.style.cssText = "flex:none;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer";
+  x.addEventListener("click", () => { classMissingDismissed = true; box.remove(); });
+  box.append(text, go, x); document.body.appendChild(box);
 }
 /* Mode « Période d'examens » : affiche une flèche par examen visible (en éventail sur la vue Mois). */
 function clearExamArrows() { document.querySelectorAll(".exam-arrow").forEach((n) => n.remove()); }
@@ -1211,7 +1261,7 @@ async function updatePinnedNext() {
   } catch (e) { /* notification indisponible : sans conséquence */ }
 }
 function loadFromStorage() {
-  chrome.storage.local.get(["uca_events", "uca_class_events", "uca_my_groups", "uca_last_sync", "uca_notes", "uca_grade_notes", "uca_absences", "uca_absence_track", "uca_releve_notes", "uca_session_expired", "uca_notes_seen", "uca_settings", "uca_edt_changes", "uca_app_imported_at", "uca_scrape_issues", "uca_notes_history", "uca_subject_colors", "uca_tasks", "uca_activity", "uca_activity_seen", "uca_scales", "uca_moodle", "uca_moodle_progress", "uca_moodle_report", "uca_last_backup", "uca_backup_epoch"], (data) => {
+  chrome.storage.local.get(["uca_events", "uca_class_events", "uca_class_diff", "uca_my_groups", "uca_last_sync", "uca_notes", "uca_grade_notes", "uca_absences", "uca_absence_track", "uca_releve_notes", "uca_session_expired", "uca_notes_seen", "uca_settings", "uca_edt_changes", "uca_app_imported_at", "uca_scrape_issues", "uca_notes_history", "uca_subject_colors", "uca_tasks", "uca_activity", "uca_activity_seen", "uca_scales", "uca_moodle", "uca_moodle_progress", "uca_moodle_report", "uca_last_backup", "uca_backup_epoch"], (data) => {
     lastBackupAt = Number(data.uca_last_backup) || 0;
     backupEpoch = Number(data.uca_backup_epoch) || 0;
     if (!lastBackupAt && !backupEpoch) {
@@ -1229,6 +1279,7 @@ function loadFromStorage() {
     activity = UCA_ACTIVITY.sanitize(data.uca_activity); activitySeenAt = Number(data.uca_activity_seen) || 0; renderBellButton();
     personalEvents = (data.uca_events || []).map(ev => ({ ...ev, color: colorOf(ev.title) }));
     classEvents = (data.uca_class_events || []).map(ev => ({ ...ev, color: colorOf(ev.title) }));
+    classDiff = data.uca_class_diff || null;
     classGroups = data.uca_my_groups || [];
     applyScope();
     notes = data.uca_notes || {};
@@ -1348,9 +1399,9 @@ const syncBtn = $("syncBtn");
 const ag = {
   D, T, $, pad, dateKey, sameDay, addDays, startOfWeek, capitalize, todayDate, monthShort,
   escapeHtml, eventKey, isMobileUI, availableViews, toast, eventsOnDate, getFiveDayDays, getSixDayDays,
-  colorOf, togglePanel, fitPanelHeight, navigate, switchView, closeAllSheets, clearCalArrow, withLock,
+  colorOf, togglePanel, fitPanelHeight, navigate, switchView, closeAllSheets, clearCalArrow, withLock, focusCourses, focusNodes, focusAbsences,
   goToDate, goToEvent, goToTask, render, closeRoomBig, closeDetailAndSaveNote, closeMobileMenu,
-  toggleExamPeriod, setReleve, applyScope, connectClass, triggerSync, npEl, SCRAPE_ISSUE_TEXT,
+  toggleExamPeriod, setReleve, applyScope, connectClass, syncClassQuick, setClassManual, triggerSync, npEl, SCRAPE_ISSUE_TEXT,
   scrapeIssueNode, syncBtn, MOODLE_URL, MAIL_URL,
 };
 {
@@ -1376,6 +1427,8 @@ const ag = {
     classEvents: [() => classEvents, (v) => { classEvents = v; }],
     classGroups: [() => classGroups, (v) => { classGroups = v; }],
     classBusy: [() => classBusy, (v) => { classBusy = v; }],
+    classProgress: [() => classProgress, (v) => { classProgress = v; }],
+    classDiff: [() => classDiff, (v) => { classDiff = v; }],
     classError: [() => classError, (v) => { classError = v; }],
     simScope: [() => simScope, (v) => { simScope = v; }],
     simTarget: [() => simTarget, (v) => { simTarget = v; }],
@@ -1536,9 +1589,14 @@ chrome.runtime.onMessage.addListener((msg) => {
     const label = T("stage_" + msg.stage);
     if (label) toast(label);
     UCA_CORE.loginHelp(msg.stage === "login-waiting");
+  } else if (msg.type === "UCA_CLASS_PROGRESS") {
+    if (classBusy && typeof msg.pct === "number") {
+      classProgress = { pct: Math.max(classProgress.pct, msg.pct), label: msg.label || classProgress.label };
+      if ($("filterPanel") && $("filterPanel").classList.contains("open")) ag.TOOL_PANELS.filterPanel.build($("filterPanel"));
+    }
   } else if (msg.type === "UCA_CLASS_RESULT") {
-    classBusy = false;
-    if (msg.ok) { classError = ""; toast("Emploi du temps de la classe récupéré (" + msg.count + " cours).", "ok"); }
+    classBusy = false; classProgress = { pct: 0, label: "" };
+    if (msg.ok) { classError = ""; toast("Emploi du temps de la classe synchronisé (" + msg.count + " cours) : " + (msg.first ? "première synchronisation." : msg.changes ? msg.changes + " changement" + (msg.changes > 1 ? "s" : "") + ", voir Filtres." : "rien n'a changé."), "ok"); }
     else { classError = msg.cancelled ? "Connexion annulée." : (msg.error || "Échec"); toast("Emploi du temps de la classe : " + classError, "warn"); }
     if ($("filterPanel") && $("filterPanel").classList.contains("open")) ag.TOOL_PANELS.filterPanel.build($("filterPanel"));
   } else if (msg.type === "UCA_SYNC_RESULT") {
@@ -1615,6 +1673,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.uca_edt_changes) { setEdtChanges(changes.uca_edt_changes.newValue); render(); }
   // Réinitialisation (ou son annulation) depuis Paramètres, dans un autre onglet : reflète tout de suite.
   if (changes.uca_events) { personalEvents = (changes.uca_events.newValue || []).map(ev => ({ ...ev, color: colorOf(ev.title) })); applyScope(); render(); renderNextInfo(); }
+  if (changes.uca_class_diff) { classDiff = changes.uca_class_diff.newValue || null; if ($("filterPanel") && $("filterPanel").classList.contains("open")) ag.TOOL_PANELS.filterPanel.build($("filterPanel")); }
   if (changes.uca_class_events) { classEvents = (changes.uca_class_events.newValue || []).map(ev => ({ ...ev, color: colorOf(ev.title) })); classBusy = false; applyScope(); render(); }
   if (changes.uca_my_groups) { classGroups = changes.uca_my_groups.newValue || []; }
   if (changes.uca_notes) { notes = changes.uca_notes.newValue || {}; render(); }

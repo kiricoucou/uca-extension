@@ -110,6 +110,9 @@ function renderAbsenceHistory() {
   let box = panel.querySelector(".ap-hist");
   if (!box) { box = document.createElement("div"); box.className = "ap-hist"; panel.insertBefore(box, panel.querySelector(".ap-link")); }
   box.innerHTML = "";
+  // Aperçu du graphique, juste au-dessus du bouton « Voir le graphique » ; tous deux placés avant l'historique.
+  const oldGraph = panel.querySelector(".ap-graph"); if (oldGraph) oldGraph.remove();
+  if (typeof UCA_ABSCHART !== "undefined") panel.insertBefore(UCA_ABSCHART.block(ag.absenceTrack), box);
   const t = ag.absenceTrack, entries = t && Array.isArray(t.entries) ? t.entries : [];
   box.appendChild(ahLine("ah-head", `Historique des absences${entries.length ? " (" + entries.length + ")" : ""}`));
   if (!t || !t.last) { box.appendChild(ahLine("ah-empty", "Le suivi commence à la prochaine synchronisation : chaque différence d'absences sera notée ici, avec la date et l'heure.")); return; }

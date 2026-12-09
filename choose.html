@@ -25,6 +25,10 @@ h1{font-size:17px;font-weight:600;margin:0 0 4px;}
 body.page h1{font-size:26px;}
 .lead{color:var(--text-dim);font-size:13px;margin:0 0 16px;}
 body.page .lead{font-size:15px;margin-bottom:24px;}
+.modes{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 16px;}
+.modes b{font-size:13px;margin-right:4px;}
+.modes button{font:inherit;font-size:13px;min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;}
+.modes button[aria-pressed=true]{background:var(--focus);color:var(--on-focus);border-color:transparent;font-weight:700;}
 .cards{display:grid;grid-template-columns:1fr;gap:16px;}
 body.page .cards{grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:24px;}
 .card{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:16px;background:var(--surface);overflow:hidden;}
@@ -66,11 +70,13 @@ body.page .cards{grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:24
 .lightbox .nav.prev{left:16px;}
 .lightbox .nav.next{right:16px;}
 </style>
+<script src="core/theme.js"></script>
 </head>
 <body>
 <main>
   <h1>Choisis ton design</h1>
   <p class="lead">Même extension, mêmes fonctionnalités : seul l'affichage change. Fais défiler les captures, puis choisis. Tu pourras changer plus tard avec le bouton « Design ».</p>
+  <div class="modes" id="modes" role="group" aria-label="Mode clair ou sombre"></div>
   <div class="cards" id="cards"></div>
   <div class="error" id="error" hidden></div>
 </main>

@@ -144,6 +144,26 @@ function render(designs, currentId) {
   });
 }
 
+/* Mode clair ou sombre, valable pour tous les designs : appliqué tout de suite à cette page (core/theme.js). */
+function modeButtons() {
+  const box = document.getElementById("modes");
+  chrome.storage.local.get("uca_settings", ({ uca_settings }) => {
+    const current = (uca_settings || {}).themeMode || "";
+    box.textContent = "";
+    const label = document.createElement("b"); label.textContent = "Affichage :"; box.appendChild(label);
+    [["", "Comme le design"], ["light", "☀️ Clair"], ["dark", "🌙 Sombre"], ["system", "Comme l'appareil"]].forEach(([value, text]) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.dataset.mode = value;
+      b.setAttribute("aria-pressed", String(value === current));
+      b.addEventListener("click", () => chrome.storage.local.get("uca_settings", (d) => {
+        if (window.UCA_THEME) UCA_THEME.set(value);
+        chrome.storage.local.set({ uca_settings: Object.assign({}, d.uca_settings, { themeMode: value }) }, modeButtons);
+      }));
+      box.appendChild(b);
+    });
+  });
+}
+modeButtons();
+
 Promise.all([
   fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json()),
   chrome.storage.local.get("uca_design"),

@@ -50,13 +50,14 @@ function compareEvents(o, e) {
   return { type, kinds: [...kinds], details, before: eventSnapshot(o) };
 }
 
-function diffEvents(prev, next) {
+function diffEvents(prev, next, opts) {
   if (!prev.length || !next.length) return [];
   const t = new Date();
   const today = dateKey(t.getFullYear(), t.getMonth(), t.getDate());
   const span = (evs) => evs.reduce((r, e) => [e.date < r[0] ? e.date : r[0], e.date > r[1] ? e.date : r[1]], [evs[0].date, evs[0].date]);
   const [p0, p1] = span(prev), [n0, n1] = span(next);
-  const lo = [p0, n0, today].sort()[2], hi = [p1, n1].sort()[0];
+  // opts.all : toute la période commune (emploi du temps de la classe : passé compris) ; sinon seulement à partir d'aujourd'hui.
+  const lo = opts && opts.all ? [p0, n0].sort()[1] : [p0, n0, today].sort()[2], hi = [p1, n1].sort()[0];
   if (lo > hi) return [];
   const inRange = (e) => e.date >= lo && e.date <= hi;
   const P = prev.filter(inRange), N = next.filter(inRange);
@@ -86,6 +87,18 @@ function diffEvents(prev, next) {
   return out;
 }
 
+/* Changements de l'emploi du temps de la CLASSE entre deux synchros, prêts à être gardés et affichés : tous les changements sont
+   listés (aucun n'est omis), triés par date. Le premier relevé n'en a pas (rien à comparer). */
+const CLASS_ORDER = { moved: 0, room: 1, time: 2, title: 3, teacher: 4, info: 5, added: 6, cancelled: 7 };
+function classSnap(e) { return e ? { date: e.date, year: e.year, month: e.month, day: e.day, startH: e.startH, startM: e.startM, endH: e.endH, endM: e.endM, title: e.title, room: e.room || "", teacher: e.teacher || "", group: e.group || "" } : null; }
+function classRecord(prev, next, now) {
+  const first = !prev || !prev.length;
+  const found = first ? [] : diffEvents(prev, next, { all: true });
+  const changes = found.map((c) => ({ type: c.type, kinds: c.kinds || [c.type], details: c.details || [], ev: classSnap(c.ev), before: c.before ? classSnap(c.before) : null }))
+    .sort((a, b) => (a.ev.date + String(a.ev.startH).padStart(2, "0") + String(a.ev.startM).padStart(2, "0")).localeCompare(b.ev.date + String(b.ev.startH).padStart(2, "0") + String(b.ev.startM).padStart(2, "0")) || CLASS_ORDER[a.type] - CLASS_ORDER[b.type]);
+  return { at: now, first, total: next.length, previousTotal: prev ? prev.length : 0, changes };
+}
+
 /* Entrées du journal d'activité (la cloche) pour une liste de changements. */
 function activityEntries(found, now) {
   return found.filter((c) => c.ev).map((c, i) => ({
@@ -95,5 +108,5 @@ function activityEntries(found, now) {
   }));
 }
 
-root.UCA_EDTDIFF = { diffEvents, activityEntries, eventKey, LABELS: CHANGE_LABELS_BG };
+root.UCA_EDTDIFF = { diffEvents, classRecord, activityEntries, eventKey, LABELS: CHANGE_LABELS_BG };
 })(typeof self !== "undefined" ? self : globalThis);

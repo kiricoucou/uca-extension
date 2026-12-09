@@ -14,6 +14,15 @@
       "border": "#2a2e37",
       "onAccent": "#05211f"
     },
+    "previewAlt": {
+      "background": "#f2f6f6",
+      "surface": "#ffffff",
+      "accent": "#0a7570",
+      "text": "#12201f",
+      "textDim": "#4f6265",
+      "border": "#d3dfe0",
+      "onAccent": "#ffffff"
+    },
     "screenshots": [
       {
         "src": "designs/anime/previews/1-semaine.jpg",
@@ -57,6 +66,15 @@
       "border": "#dadce0",
       "onAccent": "#ffffff"
     },
+    "previewAlt": {
+      "background": "#131314",
+      "surface": "#1e1f20",
+      "accent": "#a8c7fa",
+      "text": "#e3e3e3",
+      "textDim": "#a8abaf",
+      "border": "#333537",
+      "onAccent": "#062e6f"
+    },
     "screenshots": [
       {
         "src": "designs/professionnel/previews/1-semaine.jpg",
@@ -99,6 +117,15 @@
       "textDim": "#6e6658",
       "border": "#e2d5b8",
       "onAccent": "#ffffff"
+    },
+    "previewAlt": {
+      "background": "#191712",
+      "surface": "#24211a",
+      "accent": "#9db3f2",
+      "text": "#efe8d8",
+      "textDim": "#b9b09c",
+      "border": "#3f392d",
+      "onAccent": "#121a33"
     },
     "screenshots": [
       {
@@ -146,6 +173,15 @@
       "border": "#d1d1d6",
       "onAccent": "#ffffff"
     },
+    "previewAlt": {
+      "background": "#000000",
+      "surface": "#1c1c1e",
+      "accent": "#0a84ff",
+      "text": "#ffffff",
+      "textDim": "#aeaeb2",
+      "border": "#38383a",
+      "onAccent": "#ffffff"
+    },
     "screenshots": [
       {
         "src": "designs/lumen/previews/1-semaine.jpg",
@@ -189,6 +225,15 @@
       "border": "#ececf1",
       "onAccent": "#ffffff"
     },
+    "previewAlt": {
+      "background": "#131316",
+      "surface": "#1c1d21",
+      "accent": "#8fd0e0",
+      "text": "#ececf1",
+      "textDim": "#a2a6b0",
+      "border": "#2e3036",
+      "onAccent": "#06232b"
+    },
     "screenshots": [
       {
         "src": "designs/studio/previews/1-semaine.jpg",
@@ -231,6 +276,15 @@
       "textDim": "#aaa391",
       "border": "#3a362f",
       "onAccent": "#1a1400"
+    },
+    "previewAlt": {
+      "background": "#f5f2ea",
+      "surface": "#ffffff",
+      "accent": "#7a5200",
+      "text": "#1c1a16",
+      "textDim": "#5f594c",
+      "border": "#ddd6c5",
+      "onAccent": "#ffffff"
     },
     "screenshots": [
       {

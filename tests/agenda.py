@@ -142,7 +142,7 @@ def main():
             check(f"{did} : bouton « Ouvrir les examens à venir » dans la fenêtre Notes", ag.locator("#examsOpenBtn").count() == 1 and "examens à venir" in ag.locator("#examsOpenBtn").inner_text())
             ag.locator("#examsOpenBtn").click(); ag.wait_for_timeout(400)
             tb, nb = ag.locator("#tasksPanel").bounding_box(), ag.locator("#notesPanel").bounding_box()
-            check(f"{did} : le bouton ouvre le panneau des examens, la fenêtre Notes reste à sa droite sans chevauchement", ag.locator("#notesPanel.open").count() == 1 and ag.locator("#tasksPanel").is_visible() and "DS2" in ag.locator("#tasksPanel").inner_text() and bool(tb) and bool(nb) and nb["x"] >= tb["x"] + tb["width"] - 0.5, f"{tb} {nb}")
+            check(f"{did} : le bouton ouvre le panneau des examens à droite de la fenêtre Notes sans chevauchement", ag.locator("#notesPanel.open").count() == 1 and ag.locator("#tasksPanel").is_visible() and "DS2" in ag.locator("#tasksPanel").inner_text() and bool(tb) and bool(nb) and tb["x"] >= nb["x"] + nb["width"] - 0.5, f"{tb} {nb}")
             ag.keyboard.press("t"); ag.wait_for_timeout(300)
             if ag.locator("#notesPanel.open").count():
                 ag.locator("#notesBtn").click(); ag.wait_for_timeout(250)

@@ -22,6 +22,7 @@
     // emploi du temps de la classe et absences : propres à chaque compte, jamais mélangés
     "uca_ade_url",
     "uca_class_events",
+    "uca_class_diff",
     "uca_class_sync",
     "uca_my_groups",
     "uca_absences_sync",

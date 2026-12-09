@@ -13,6 +13,8 @@ const SECTIONS = [
       options: [[1, "1 jour"], [2, "2 jours"], [3, "3 jours"], [5, "5 jours"], [7, "7 jours"]] },
   ] },
   { title: "Design automatique", fields: [
+    { key: "themeMode", type: "select", label: "Mode clair ou sombre", hint: "Le sombre repose les yeux le soir. Il s'applique à tous les designs, à la page de choix du design et aux Paramètres.",
+      options: [["", "Comme le design"], ["light", "☀️ Clair"], ["dark", "🌙 Sombre"], ["system", "Comme l'appareil"]] },
     { key: "autoDesign", type: "switch", label: "Suivre le thème clair/sombre du système", hint: "Le design change tout seul quand ton ordinateur ou ton téléphone passe du clair au sombre. Quand c'est activé, il remplace le design choisi à la main." },
     { key: "designLight", type: "select", label: "Design en thème clair", optionsFrom: "designs", options: [] },
     { key: "designDark", type: "select", label: "Design en thème sombre", optionsFrom: "designs", options: [] },
@@ -62,18 +64,26 @@ function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.
 /* Paramètres suit le design déjà choisi (extension et app) : couleurs reprises de
    designs.json (préparées pour les pages app/app.css, voir core/env.js, réutilisées ici
    avec les noms de variables de settings.html). */
-chrome.storage.local.get("uca_design", ({ uca_design }) => {
-  if (!uca_design) return;
-  fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json()).then((designs) => {
-    const p = (designs.find((d) => d.id === uca_design) || {}).preview;
-    if (!p) return;
-    const root = document.documentElement.style;
-    [["--bg", "background"], ["--surface", "surface"], ["--border", "border"], ["--text", "text"],
-      ["--text-dim", "textDim"], ["--focus", "accent"], ["--on-focus", "onAccent"]].forEach(([cssVar, key]) => {
-      if (p[key]) root.setProperty(cssVar, p[key]);
-    });
-  }).catch(() => {});
-});
+function paintDesignColors() {
+  chrome.storage.local.get("uca_design", ({ uca_design }) => {
+    if (!uca_design) return;
+    fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json()).then((designs) => {
+      const design = designs.find((d) => d.id === uca_design);
+      if (!design) return;
+      // Mode forcé (clair ou sombre) opposé à la palette habituelle du design : on prend sa palette « previewAlt ».
+      const want = window.UCA_THEME ? UCA_THEME.wanted() : "";
+      const dark = (c) => parseInt(c.slice(1, 3), 16) + parseInt(c.slice(3, 5), 16) + parseInt(c.slice(5, 7), 16) < 384;
+      const p = want && design.previewAlt && dark(design.preview.background) !== (want === "dark") ? design.previewAlt : design.preview;
+      const root = document.documentElement.style;
+      [["--bg", "background"], ["--surface", "surface"], ["--border", "border"], ["--text", "text"],
+        ["--text-dim", "textDim"], ["--focus", "accent"], ["--on-focus", "onAccent"]].forEach(([cssVar, key]) => {
+        if (p[key]) root.setProperty(cssVar, p[key]);
+      });
+    }).catch(() => {});
+  });
+}
+paintDesignColors();
+document.addEventListener("uca-theme", paintDesignColors);
 
 let savedTimer = 0;
 function flashSaved() {

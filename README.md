@@ -6,6 +6,8 @@ Non officielle, non affiliée à l'Université Clermont Auvergne. Aucune donnée
 
 **📥 Installer :** [l'extension (ordinateur, Chrome/Edge)](#tutoriel-dinstallation) · [l'app (téléphone)](https://kiricoucou.github.io/uca-extension/install.html)
 
+**🌐 Site (GitHub Pages) :** [Accueil](https://kiricoucou.github.io/uca-extension/) · [Télécharger](https://kiricoucou.github.io/uca-extension/telecharger/) · [Extension](https://kiricoucou.github.io/uca-extension/extension/) · [Installer l'app](https://kiricoucou.github.io/uca-extension/install.html) · [Aide](https://kiricoucou.github.io/uca-extension/aide.html) · [Nouveautés](https://kiricoucou.github.io/uca-extension/nouveautes.html) · [Mise à jour](https://kiricoucou.github.io/uca-extension/mise-a-jour.html) · [Statut](https://kiricoucou.github.io/uca-extension/statut.html) · [Confidentialité](https://kiricoucou.github.io/uca-extension/confidentialite.html)
+
 Faite pour rendre l'emploi du temps plus simple à lire au quotidien, avec un affichage qui s'adapte à chaque étudiant : quatre designs au choix, vue jour/semaine/mois, filtres, rappels, et tout ce qui est listé ci-dessous.
 
 ## Captures d'écran

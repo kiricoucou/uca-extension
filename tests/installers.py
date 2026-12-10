@@ -4,6 +4,7 @@ MYUCA_CFGDIR pour Windows ; UCA_YES / UCA_NO_OPEN / UCA_BASE_URL pour Linux et m
 
 Usage : python -I -X utf8 tests/installers.py        (Windows : les 3 ; ailleurs : Linux et macOS seulement, via bash)
 """
+import re
 import json
 import os
 import shutil
@@ -110,12 +111,35 @@ def test_mac(tmp):
     check("mac : Firefox Developer Edition : .xpi dans le profil", any((prof / "Profiles" / "p1" / "extensions").glob("*.xpi")))
 
 
+def test_mac_safari(tmp):
+    bash = find_bash()
+    if not bash:
+        return
+    home = tmp / "shome"; (home / "Applications" / "Safari.app").mkdir(parents=True)
+    bind = tmp / "sbin"; bind.mkdir(); log = tmp / "safari-calls.log"
+    for c in ("osascript", "open", "pbcopy"):
+        (bind / c).write_text(f'#!/bin/sh\necho "{c} $*" >> "{log.as_posix()}"\n'); (bind / c).chmod(0o755)
+    env = dict(os.environ, HOME=home.as_posix(), PATH=bind.as_posix() + os.pathsep + os.environ["PATH"], UCA_YES="1", UCA_BASE_URL=URL, UCA_FAKE_OS="Darwin")
+    r = subprocess.run([bash, (ROOT / "extension" / "installer-mac.command").as_posix()], env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+    dest = home / "Desktop" / "extension_uca_safari"
+    check("mac, Safari seul : installateur termine sans erreur", r.returncode == 0, (r.stdout + r.stderr)[-300:])
+    check("mac, Safari seul : paquet Safari installé", (dest / "manifest.json").exists() and (dest / "store-build.txt").exists())
+    check("mac, Safari seul : Safari ouvert, étapes affichées", "-a Safari" in (log.read_text() if log.exists() else "") and "extension temporaire" in r.stdout, r.stdout[-300:])
+    man = dest / "manifest.json"
+    if not man.exists():
+        return
+    man.write_text(re.sub(r'("version": )"[\d.]+"', r'\1"1.0.0"', man.read_text(encoding="utf-8")), encoding="utf-8")
+    env.update(UCA_URL_SAFARI=URL + "/extension/uca-extension-safari.zip", UCA_NOINSTALL="1", UCA_NOLAUNCH="1")
+    r2 = subprocess.run([bash, (ROOT / "extension" / "maj-extension.command").as_posix(), "--yes", dest.as_posix()], env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
+    check("mac, Safari : le pilote met à jour avec le paquet Safari", r2.returncode == 0 and '"1.0.0"' not in man.read_text(encoding="utf-8") and '"persistent"' in man.read_text(encoding="utf-8"), (r2.stdout + r2.stderr)[-400:])
+
+
 def main():
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(ROOT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1.2)
     tmp = Path(tempfile.mkdtemp(prefix="uca-inst-"))
     try:
-        for fn in (test_windows, test_linux, test_mac):
+        for fn in (test_windows, test_linux, test_mac, test_mac_safari):
             sub = tmp / fn.__name__; sub.mkdir()
             fn(sub)
     finally:

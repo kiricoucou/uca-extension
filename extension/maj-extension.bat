@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 chcp 65001 >nul
 rem  Version du pilote : a monter a chaque changement de ce script (elle figure dans le nom du fichier telecharge).
-set "MYUCA_PILOT_VERSION=2.9"
+set "MYUCA_PILOT_VERSION=3.0"
 title Mise a jour de l'extension My UCA - pilote %MYUCA_PILOT_VERSION%
 rem ----------------------------------------------------------------------------------------------
 rem  Met a jour l'extension "My UCA" (Chrome, Edge, Brave, Vivaldi, Firefox) chargee en mode developpeur.

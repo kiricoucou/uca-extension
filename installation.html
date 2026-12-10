@@ -267,7 +267,7 @@ dialog.dlg h3{margin:0 0 6px;font-size:21px}dialog.dlg p{margin:0 0 16px;color:v
       mac: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
       linux: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7.5 9 3 3-3 3M13 15h4"/></svg>'
     };
-    var INSTALLER_VERSIONS = {"windows": "1.3", "mac": "1.3", "linux": "2.3"};   // écrit par tests/gen_extension_page.py d'après les installateurs publiés
+    var INSTALLER_VERSIONS = {"windows": "1.3", "mac": "1.4", "linux": "2.3"};   // écrit par tests/gen_extension_page.py d'après les installateurs publiés
     var INST_KEY = { 'installer-windows': 'windows', 'installer-mac': 'mac', 'install-linux': 'linux' };
     /* Nom de téléchargement avec la version : installer-windows-v1.0.bat, installer-mac-v1.0.command, install-linux-v2.0.sh */
     function vname(f) { return f.replace(/^(installer-windows|installer-mac|install-linux)\.(\w+)$/, function (m, b, e) { return b + '-v' + (INSTALLER_VERSIONS[INST_KEY[b]] || '') + '.' + e; }); }
@@ -278,7 +278,7 @@ dialog.dlg h3{margin:0 0 6px;font-size:21px}dialog.dlg p{margin:0 0 16px;color:v
         desc: 'Une fenêtre te guide : choix des dossiers et des navigateurs (Chrome, Edge, Brave, Firefox), barre de progression, puis il prépare tout. Aucun droit administrateur nécessaire.',
         btn: 'Télécharger l\'installateur Windows', next: ['#installateur-3', 'Ensuite : étape 3, autoriser l\'exécution'] },
       { id: 'mac', name: 'macOS', sub: 'Mac, Apple silicon ou Intel', title: 'Installateur macOS', file: 'installer-mac.command', size: '11 Ko',
-        desc: 'Le plus simple : ouvre l\'app Terminal, colle la ligne ci-dessous, puis Entrée (rien à télécharger, pas de blocage macOS). Sinon, télécharge le script et lance-le avec bash. Tu choisis ensuite les dossiers dans Finder. Les captures plus bas montrent Windows : les étapes sont les mêmes.',
+        desc: 'Le plus simple : ouvre l\'app Terminal, colle la ligne ci-dessous, puis Entrée (rien à télécharger, pas de blocage macOS). Sinon, télécharge le script et lance-le avec bash. Tu choisis ensuite les dossiers dans Finder. Safari : installation temporaire, à refaire après chaque fermeture. Les captures plus bas montrent Windows : les étapes sont les mêmes.',
         cmd: '<code style="user-select:all;overflow-wrap:anywhere">bash &lt;(curl -fsSL https://kiricoucou.github.io/uca-extension/extension/installer-mac.command)</code>', run: 'Pour lancer le fichier téléchargé : <code style="user-select:all;overflow-wrap:anywhere">bash ~/Downloads/installer-mac.command</code>',
         btn: 'Télécharger l\'installateur macOS', next: null },
       { id: 'linux', name: 'Linux', sub: 'Ubuntu, Debian, Fedora…', title: 'Installateur Linux', file: 'install-linux.sh', size: '21 Ko',

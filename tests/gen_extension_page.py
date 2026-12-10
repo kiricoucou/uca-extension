@@ -36,13 +36,13 @@ BODY = """<body>
 
   <div class="hero">
     <div>
-      <div class="tag"><i></i>Chrome · Edge · Brave · <span id="ver">dernière version</span></div>
+      <div class="tag"><i></i>Chrome · Edge · Brave · Firefox · Safari · <span id="ver">dernière version</span></div>
       <h1>L'extension,<br><span>en un ZIP.</span></h1>
-      <p class="lead">Télécharge le fichier, décompresse-le, ajoute-le à Chrome en mode développeur : ton emploi du temps, tes notes et tes absences de l'UCA, sans compte et sans serveur tiers.</p>
+      <p class="lead">Télécharge le fichier, décompresse-le, ajoute-le à ton navigateur : ton emploi du temps, tes notes et tes absences de l'UCA, sans compte et sans serveur tiers.</p>
       <div class="cta">
-        <a class="dl" id="dlTop" href="@ZIP@" download>
+        <a class="dl" id="dlTop" href="@ZIP@" download data-zip-choix>
           @DL@
-          <span>Télécharger le ZIP<small id="size">Chrome, Edge, Brave · <span class="sz" data-sz="zip">?</span></small></span>
+          <span>Télécharger le ZIP<small id="size">Choisis ton navigateur · <span class="sz" data-sz="zip">?</span></small></span>
         </a>
         <a class="ghost" href="#installer">Comment l'ajouter ?</a>
       </div>
@@ -168,9 +168,56 @@ BODY = """<body>
     <div class="final">
       <h2>Prêt ?</h2>
       <p class="sub" style="margin:0 auto 6px">Gratuit, sans pub, sans compte à créer.</p>
-      <div class="cta"><a class="dl" href="@ZIP@" download>@DL@<span>Télécharger le ZIP<small><span class="sz" data-sz="zip">?</span></small></span></a></div>
+      <div class="cta"><a class="dl" href="@ZIP@" download data-zip-choix>@DL@<span>Télécharger le ZIP<small><span class="sz" data-sz="zip">?</span></small></span></a></div>
     </div>
   </section>
+
+  <dialog id="zipChoix" aria-labelledby="zipChoixT">
+    <style>
+      #zipChoix{border:0;border-radius:22px;padding:24px;width:min(420px,calc(100vw - 32px));background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border),0 24px 60px -20px rgba(0,0,0,.6)}
+      #zipChoix::backdrop{background:rgba(0,0,0,.6)}
+      #zipChoix h2{margin:0 0 4px;font-size:21px}#zipChoix p{margin:6px 0;color:var(--dim);font-size:14.5px}
+      #zipChoix label{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:700;cursor:pointer}
+      #zipChoix input{width:20px;height:20px;accent-color:var(--accent)}
+      #zipChoix .zc-a{display:flex;gap:10px;margin-top:14px}
+      #zipChoix button{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--border);background:transparent;color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+      #zipChoix button.go{background:var(--accent);border-color:var(--accent);color:var(--on)}
+      #zipChoix button:disabled{opacity:.45;cursor:default}
+    </style>
+    <form method="dialog">
+      <h2 id="zipChoixT">Sur quel navigateur ?</h2>
+      <p>Coche un ou plusieurs navigateurs.</p>
+      <label><input type="checkbox" value="uca-extension-chrome.zip" data-b="chrome">Chrome</label>
+      <label><input type="checkbox" value="uca-extension-chrome.zip" data-b="edge">Edge</label>
+      <label><input type="checkbox" value="uca-extension-chrome.zip" data-b="brave">Brave</label>
+      <label><input type="checkbox" value="uca-extension-chrome.zip" data-b="vivaldi">Vivaldi</label>
+      <label><input type="checkbox" value="uca-extension-firefox.zip" data-b="firefox">Firefox</label>
+      <label><input type="checkbox" value="uca-extension-safari.zip" data-b="safari">Safari (Mac)</label>
+      <p>Chrome, Edge, Brave et Vivaldi utilisent le même fichier. Safari : réglages Développeur, « Ajouter une extension temporaire » (à refaire après chaque fermeture). Autorise les téléchargements multiples si on te le demande.</p>
+      <div class="zc-a"><button value="non">Annuler</button><button class="go" value="oui" id="zipChoixGo">Télécharger</button></div>
+    </form>
+  </dialog>
+  <script>
+  (function () {
+    var d = document.getElementById('zipChoix'), boxes = d.querySelectorAll('input'), go = document.getElementById('zipChoixGo');
+    var ua = navigator.userAgent;
+    var moi = /Firefox/.test(ua) ? 'firefox' : /Edg/.test(ua) ? 'edge' : /Vivaldi/.test(ua) ? 'vivaldi' : navigator.brave ? 'brave' : /Chrome/.test(ua) ? 'chrome' : /Safari/.test(ua) ? 'safari' : 'chrome';
+    boxes.forEach(function (b) { b.checked = b.dataset.b === moi; });
+    function maj() { go.disabled = !d.querySelector('input:checked'); }
+    d.addEventListener('change', maj); maj();
+    document.querySelectorAll('a[data-zip-choix]').forEach(function (a) {
+      a.addEventListener('click', function (e) { if (!d.showModal) return; e.preventDefault(); d.returnValue = ''; d.showModal(); });
+    });
+    d.addEventListener('close', function () {
+      if (d.returnValue !== 'oui') return;
+      var files = [];
+      d.querySelectorAll('input:checked').forEach(function (b) { if (files.indexOf(b.value) < 0) files.push(b.value); });
+      files.forEach(function (f, i) {
+        setTimeout(function () { var a = document.createElement('a'); a.href = f; a.download = f; document.body.appendChild(a); a.click(); a.remove(); }, i * 900);
+      });
+    });
+  })();
+  </script>
 
   <footer>My UCA · extension non officielle · <a href="../confidentialite.html">Confidentialité</a> · <a href="../nouveautes.html">Nouveautés</a></footer>
 </div>
@@ -310,6 +357,8 @@ def main():
     shutil.copyfile(ROOT / "dist" / f"uca-extension-chrome-{ver}.zip", OUT / ZIP)
     subprocess.run([sys.executable, "-I", "-X", "utf8", str(ROOT / "tests" / "build_firefox.py")], check=True, stdout=subprocess.DEVNULL)
     shutil.copyfile(ROOT / "dist" / f"uca-extension-firefox-{ver}.zip", OUT / "uca-extension-firefox.zip")
+    subprocess.run([sys.executable, "-I", "-X", "utf8", str(ROOT / "tests" / "build_safari.py")], check=True, stdout=subprocess.DEVNULL)
+    shutil.copyfile(ROOT / "dist" / f"uca-extension-safari-{ver}.zip", OUT / "uca-extension-safari.zip")
     CRLF = chr(13) + chr(10)
     bat = CRLF.join((ROOT / "tests" / "maj-extension.bat.src").read_text(encoding="utf-8").splitlines()) + CRLF
     (OUT / "maj-extension.bat").write_bytes(bat.encode("utf-8"))
@@ -333,6 +382,9 @@ def main():
         ff = OUT / "uca-extension-firefox.zip"   # les pilotes et installateurs refusent tout paquet non signé
         subprocess.run(["java", j, "sign-ext", str(ff), str(OUT / (ff.name + ".sig")), str(ks)], check=True, stdout=subprocess.DEVNULL)
         subprocess.run(["java", j, "verify-ext", str(ff), str(OUT / (ff.name + ".sig")), str(ks)], check=True, stdout=subprocess.DEVNULL)
+        sf = OUT / "uca-extension-safari.zip"
+        for mode in ("sign-ext", "verify-ext"):
+            subprocess.run(["java", j, mode, str(sf), str(OUT / (sf.name + ".sig")), str(ks)], check=True, stdout=subprocess.DEVNULL)
         # Intégrité : empreinte SHA-256 de chaque fichier des deux paquets, signée (core/integrity.js la lit pour repérer une extension
         # modifiée à la main, même si le numéro de version de manifest.json a été changé).
         import hashlib

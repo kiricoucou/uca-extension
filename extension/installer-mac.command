@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------------------------------------------
-#  Installateur macOS de l'extension My UCA (Chrome, Edge, Brave, Vivaldi, Firefox) : lance-le depuis le Terminal :  bash ~/Downloads/installer-mac.command
+#  Installateur macOS de l'extension My UCA (Safari, Chrome, Edge, Brave, Vivaldi, Firefox) : lance-le depuis le Terminal :  bash ~/Downloads/installer-mac.command
 #  (double-clic possible après  chmod +x installer-mac.command ; un fichier téléchargé n'est pas exécutable par défaut.)
 #
 #  - AUCUN sudo : tout est ecrit dans ton dossier personnel.
@@ -10,7 +10,7 @@
 #  Variables : UCA_YES=1 (reponses par defaut)  UCA_NO_OPEN=1 (n'ouvre rien)  UCA_BASE_URL=... (tests)
 # ----------------------------------------------------------------------------------------------------------------
 # Version de l'installateur : à monter à chaque changement de ce fichier (elle figure dans le nom du fichier téléchargé).
-INSTALLER_VERSION="1.3"
+INSTALLER_VERSION="1.4"
 set -u
 _loc="${UCA_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
 if [ -z "$_loc" ] || case "$_loc" in C|C.*|POSIX) true ;; *) false ;; esac; then
@@ -72,9 +72,9 @@ printf '%s' "$VERSION" | grep -Eq '^[0-9]{1,4}(\.[0-9]{1,5}){1,3}$' || VERSION="
 say "$(T 'Dernière version' 'Latest version') : $VERSION"
 
 # ---------------------------------------------------------------- 4) navigateurs detectes
-IDS=(chrome edge brave vivaldi firefox firefox)
-NAMES=("Google Chrome" "Microsoft Edge" "Brave Browser" "Vivaldi" "Firefox" "Firefox Developer Edition")
-KINDS=(chromium chromium chromium chromium firefox firefox)
+IDS=(chrome edge brave vivaldi firefox firefox safari)
+NAMES=("Google Chrome" "Microsoft Edge" "Brave Browser" "Vivaldi" "Firefox" "Firefox Developer Edition" "Safari")
+KINDS=(chromium chromium chromium chromium firefox firefox safari)
 FOUND=()
 for i in "${!NAMES[@]}"; do
   for d in "/Applications" "$HOME/Applications"; do [ -d "$d/${NAMES[$i]}.app" ] && { FOUND+=("$i"); break; }; done
@@ -84,7 +84,10 @@ SEL=()
 if [ "$YES" = "1" ]; then SEL=("${FOUND[@]}")
 else
   LIST=""; for i in "${FOUND[@]}"; do LIST="$LIST\"${NAMES[$i]}\", "; done; LIST="${LIST%, }"
-  CH="$(osa -e 'set r to choose from list {'"$LIST"'} with title "My UCA" with prompt "Choisis les navigateurs (un ou plusieurs) :" default items {'"$LIST"'} with multiple selections allowed
+  # Safari n'accepte qu'une extension temporaire : coché d'office seulement s'il est le seul navigateur.
+  DEF=""; for i in "${FOUND[@]}"; do [ "${KINDS[$i]}" != "safari" ] && DEF="$DEF\"${NAMES[$i]}\", "; done; DEF="${DEF%, }"
+  [ -z "$DEF" ] && DEF="$LIST"
+  CH="$(osa -e 'set r to choose from list {'"$LIST"'} with title "My UCA" with prompt "Choisis les navigateurs (un ou plusieurs) :" default items {'"$DEF"'} with multiple selections allowed
 if r is false then return ""
 set AppleScript'"'"'s text item delimiters to "|"
 return r as text')"
@@ -92,8 +95,8 @@ return r as text')"
   IFS='|' read -r -a PICK <<< "$CH"
   for n in "${PICK[@]}"; do for i in "${FOUND[@]}"; do [ "${NAMES[$i]}" = "$n" ] && SEL+=("$i"); done; done
 fi
-NEED_C=0; NEED_F=0
-for i in "${SEL[@]}"; do [ "${KINDS[$i]}" = "chromium" ] && NEED_C=1 || NEED_F=1; done
+NEED_C=0; NEED_F=0; NEED_S=0
+for i in "${SEL[@]}"; do case "${KINDS[$i]}" in chromium) NEED_C=1 ;; firefox) NEED_F=1 ;; safari) NEED_S=1 ;; esac; done
 
 # ---------------------------------------------------------------- 5) telechargement et fichiers
 pkg_signed() {   # pkg_signed fichier.zip fichier.sig -> 0 seulement si la signature du projet est valable
@@ -198,16 +201,19 @@ dl_pkg() {   # dl_pkg nom.zip dossier p0 p1
   find "$2" \( -name desktop.ini -o -name Thumbs.db -o -name .DS_Store \) -type f -delete 2>/dev/null   # Chrome refuse ces fichiers dans un dossier d'extension
   bar "$4" "$(T 'Installé dans' 'Installed in') $2"
 }
-DIR_C="$INST/extension_uca_chrome"; DIR_F="$INST/extension_uca_firefox"
+DIR_C="$INST/extension_uca_chrome"; DIR_F="$INST/extension_uca_firefox"; DIR_S="$INST/extension_uca_safari"
 bar 5 "Préparation"
 [ "$NEED_C" = "1" ] && { dl_pkg uca-extension-chrome.zip "$DIR_C" 8 40 || exit 1; }
 [ "$NEED_F" = "1" ] && { dl_pkg uca-extension-firefox.zip "$DIR_F" 45 70 || exit 1; }
+[ "$NEED_S" = "1" ] && { dl_pkg uca-extension-safari.zip "$DIR_S" 70 74 || exit 1; }
+# Safari seul : le pilote de mise à jour retrouve ce dossier ici.
+if [ "$NEED_S" = "1" ] && [ "$NEED_C$NEED_F" = "00" ]; then mkdir -p "$HOME/Library/Application Support/MyUCA" && printf '%s\n' "$DIR_S" > "$HOME/Library/Application Support/MyUCA/dossier-extension.txt"; fi
 
 # ---------------------------------------------------------------- 6) fermeture des navigateurs
 running() { pgrep -x "$1" >/dev/null 2>&1; }
 proc_of() { case "$1" in "Google Chrome") echo "Google Chrome" ;; "Microsoft Edge") echo "Microsoft Edge" ;; "Brave Browser") echo "Brave Browser" ;; *) echo "$1" ;; esac; }
 bar 75 "Fermeture des navigateurs"
-OPEN_NOW=(); for i in "${SEL[@]}"; do running "$(proc_of "${NAMES[$i]}")" && OPEN_NOW+=("${NAMES[$i]}"); done
+OPEN_NOW=(); for i in "${SEL[@]}"; do [ "${KINDS[$i]}" = "safari" ] && continue; running "$(proc_of "${NAMES[$i]}")" && OPEN_NOW+=("${NAMES[$i]}"); done
 if [ "${#OPEN_NOW[@]}" -gt 0 ]; then
   printf '\n'
   [ "$YES" != "1" ] && osa -e 'display dialog "Ferme correctement : '"${OPEN_NOW[*]}"'\n(enregistre ton travail). Clique sur OK : s'"'"'il en reste d'"'"'ouverts, ils seront fermés de force." buttons {"OK"} default button "OK" with title "My UCA"' >/dev/null
@@ -231,7 +237,9 @@ n=0; total="${#SEL[@]}"
 for i in "${SEL[@]}"; do
   n=$((n + 1)); bar $((75 + 24 * n / total)) "Ouverture de ${NAMES[$i]}"
   name="${NAMES[$i]}"
-  if [ "${KINDS[$i]}" = "chromium" ]; then
+  if [ "${KINDS[$i]}" = "safari" ]; then
+    [ "$NO_OPEN" != "1" ] && open -a Safari "$THANKS"
+  elif [ "${KINDS[$i]}" = "chromium" ]; then
     app_ver="$(defaults read "/Applications/$name.app/Contents/Info" CFBundleShortVersionString 2>/dev/null | cut -d. -f1)"
     if [ "${IDS[$i]}" = "chrome" ] && [ "${app_ver:-0}" -ge 137 ] 2>/dev/null; then
       [ "$NO_OPEN" != "1" ] && open -a "$name" --args "chrome://extensions" "$THANKS"
@@ -265,8 +273,14 @@ if [ -n "$GUIDED" ]; then
   MSG="$(T "Dernière étape manuelle (règle du navigateur, impossible à contourner sans droits admin) :\n\nChrome / Firefox standard : page chrome://extensions > Mode développeur > Charger l'extension non empaquetée > Cmd+Maj+G, colle le chemin (déjà copié) : $DIR_C\nFirefox : about:debugging > Charger un module temporaire > $DIR_F/manifest.json.\n\nEdge, Brave, Vivaldi : l'extension est chargée pour cette session ; pour la garder à chaque lancement, fais l'étape ci-dessus une fois." "Final manual step (browser policy):\n\nChrome / standard Firefox: chrome://extensions > Developer mode > Load unpacked > Cmd+Shift+G, paste copied path: $DIR_C\nFirefox: about:debugging > Load Temporary Add-on > $DIR_F/manifest.json.")"
   [ "$YES" != "1" ] && osa -e 'display dialog "'"$MSG"'" buttons {"OK"} default button "OK" with title "'"$(T 'My UCA : dernière étape' 'My UCA: final step')"'"' >/dev/null
 fi
+if [ "$NEED_S" = "1" ]; then
+  printf '%s' "$DIR_S" | pbcopy 2>/dev/null
+  SMSG="$(T "Safari : dernières étapes\n\n1. Safari > Réglages > Avancées : cocher les fonctionnalités pour les développeurs web.\n2. Onglet Développeur : Ajouter une extension temporaire, puis Cmd+Maj+G et coller le chemin (déjà copié).\n3. Onglet Extensions : activer My UCA et autoriser les sites UCA.\n\nApple retire cette extension quand Safari est fermé (ou après 24 h) : refaire l'étape 2." "Safari: final steps\n\n1. Safari > Settings > Advanced: show features for web developers.\n2. Developer tab: Add Temporary Extension, then Cmd+Shift+G and paste the copied path.\n3. Extensions tab: enable My UCA and allow the UCA sites.\n\nApple removes it when Safari quits (or after 24 h): repeat step 2.")"
+  printf '\n%b\n%s\n' "$SMSG" "$DIR_S"
+  [ "$YES" != "1" ] && osa -e 'display dialog "'"$SMSG"'" buttons {"OK"} default button "OK" with title "My UCA : Safari"' >/dev/null
+fi
 # Où l'extension a été installée : chemin copiable / ouvrable, remarque sur les dossiers cachés (Library est masqué sur Mac)
-OPEN_PATH="$INST"; [ "$NEED_C" = "1" ] && OPEN_PATH="$DIR_C"
+OPEN_PATH="$INST"; [ "$NEED_S" = "1" ] && OPEN_PATH="$DIR_S"; [ "$NEED_C" = "1" ] && OPEN_PATH="$DIR_C"
 printf '\n%s : %s\n%s\n' "$(T "Dossier de l'extension" "Extension folder")" "$OPEN_PATH" "$(T "(Dossier introuvable ? Library est masqué : dans le Finder, Cmd+Maj+. affiche les éléments masqués ; ou menu Aller > Aller au dossier, puis colle le chemin.)" "(Folder hidden? In Finder, Cmd+Shift+. shows hidden files.)")"
 if [ "$YES" != "1" ]; then
   CHOICE="$(osa -e 'button returned of (display dialog "Dossier de l'"'"'extension :\n'"$OPEN_PATH"'\n\nIntrouvable ? Library est masqué : dans le Finder, Cmd+Maj+. affiche les éléments masqués." buttons {"Fermer", "Copier le chemin", "Ouvrir le dossier"} default button "Ouvrir le dossier" with title "My UCA")')"

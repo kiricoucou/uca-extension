@@ -7,7 +7,8 @@
   "mac": {
     "1.0": "8fd4bb7a6ab73421bef5d0fceacd11db0ef07a1e2e6d947835c9cfe320139ce1",
     "1.1": "4739a2d75c6c93afdeb0f818e107925b9dfda766f38607ee983fcd47ef75b732",
-    "1.3": "ae605e9959ecca38e2d3d899b3674fcc958385b8f3acbdfb8a47db4cade50b6c"
+    "1.3": "ae605e9959ecca38e2d3d899b3674fcc958385b8f3acbdfb8a47db4cade50b6c",
+    "1.4": "2e1be79af63927b664bd08204bf5eb2a2f2c52e19c90becbf9a662525a618ab3"
   },
   "linux": {
     "2.0": "127af0aca2d3d568c31a7de1e7e6ad7954c798c3b53a051e1acf662910cf1f0c",

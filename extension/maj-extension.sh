@@ -16,7 +16,7 @@
 # (pas de « set -u » : bash 3.2 de macOS refuse les tableaux vides)
 
 # Version du pilote : à monter à chaque changement de ce script (elle figure dans le nom du fichier téléchargé).
-PILOT_VERSION="2.9"
+PILOT_VERSION="3.0"
 _loc="${UCA_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
 if [ -z "$_loc" ] || case "$_loc" in C|C.*|POSIX) true ;; *) false ;; esac; then
   if [ "${UCA_FAKE_OS:-$(uname -s)}" = "Darwin" ] && command -v defaults >/dev/null 2>&1; then
@@ -37,6 +37,7 @@ fi
 
 URL_CHROME="${UCA_URL_CHROME:-https://kiricoucou.github.io/uca-extension/extension/uca-extension-chrome.zip}"
 URL_FF="${UCA_URL_FF:-https://kiricoucou.github.io/uca-extension/extension/uca-extension-firefox.zip}"
+URL_SAFARI="${UCA_URL_SAFARI:-https://kiricoucou.github.io/uca-extension/extension/uca-extension-safari.zip}"
 GECKO="uca-connecteur@site-emploi-du-temps.local"
 OS="${UCA_FAKE_OS:-$(uname -s)}"
 YES="${UCA_YES:-0}"
@@ -73,12 +74,15 @@ vnum() { printf '%s' "$1" | awk -F. '{ printf "%d%06d%06d%06d", 0, $1, $2, $3 }'
 manifest_version() { sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$1/manifest.json" 2>/dev/null | head -n1; }
 is_ext_dir() { [ -f "$1/manifest.json" ] && grep -q '"name"[[:space:]]*:[[:space:]]*"[^"]*UCA' "$1/manifest.json" 2>/dev/null; }
 is_firefox_dir() { grep -q 'browser_specific_settings' "$1/manifest.json" 2>/dev/null; }
+# Paquet Safari : paquet de magasin à arrière-plan non persistant (ni celui de Chrome ni celui de Firefox).
+is_safari_dir() { [ -f "$1/store-build.txt" ] && grep -q '"persistent"' "$1/manifest.json" 2>/dev/null; }
+dir_kind() { if is_safari_dir "$1"; then echo 2; elif is_firefox_dir "$1"; then echo 1; else echo 0; fi; }
 
 CPATH=(); CORIGIN=(); CBROWS=()
 browser_of() { local n="${1%%,*}"; case "$n" in Chrome|Edge|Brave|Vivaldi|Chromium|Firefox) printf '%s' "$n" ;; esac; }
 leaf_browser() {   # extension_uca_chrome / _edge / _firefox ... -> nom du navigateur
   local leaf; leaf="$(basename "$1" | tr 'A-Z' 'a-z')"
-  case "$leaf" in extension_uca_chrome) printf Chrome ;; extension_uca_edge) printf Edge ;; extension_uca_brave) printf Brave ;; extension_uca_vivaldi) printf Vivaldi ;; extension_uca_chromium) printf Chromium ;; extension_uca_firefox) printf Firefox ;; esac
+  case "$leaf" in extension_uca_chrome) printf Chrome ;; extension_uca_edge) printf Edge ;; extension_uca_brave) printf Brave ;; extension_uca_vivaldi) printf Vivaldi ;; extension_uca_chromium) printf Chromium ;; extension_uca_firefox) printf Firefox ;; extension_uca_safari) printf Safari ;; esac
 }
 names_for() {   # $1 dossier  $2 = 1 si Firefox -> « Chrome, Edge »
   local i out="" lb
@@ -651,10 +655,11 @@ check_free_space() {   # $1 = pkg bytes, $2... = dirs
 }
 fetch_pkg() {   # $1 = 1 pour Firefox -> PKGDIR = dossier du paquet décompressé (téléchargé une seule fois par type)
   local ff="$1" url="$URL_CHROME" sub="xc"
+  [ "$ff" = "2" ] && { url="$URL_SAFARI"; sub="xs"; }
   [ "$ff" = "1" ] && { url="$URL_FF"; sub="xf"; }
   if [ -f "$TMP/$sub/manifest.json" ]; then PKGDIR="$TMP/$sub"; return 0; fi
   step "téléchargement"
-  say "$(T "Téléchargement de la mise à jour" "Downloading update") ($([ "$ff" = "1" ] && echo Firefox || echo 'Chrome / Edge / Brave'))..."
+  say "$(T "Téléchargement de la mise à jour" "Downloading update") ($(case "$ff" in 1) echo Firefox ;; 2) echo Safari ;; *) echo 'Chrome / Edge / Brave' ;; esac))..."
   local cache="$CFGDIR/cache" part sigf pkg_len=0 cur_len=0 rc=0 fp=""
   mkdir -p "$cache" 2>/dev/null || cache="$TMP"
   part="$cache/$sub.zip.part"
@@ -768,9 +773,9 @@ if [ -z "$ARGDEST" ] && [ -z "$BROWSER" ]; then
     for i in "${!CPATH[@]}"; do f2=0; is_firefox_dir "${CPATH[$i]}" && f2=1; [ "$f2" != "$d_ff" ] && { TARGETS+=("${CPATH[$i]}"); say "Autre navigateur détecté : ${CPATH[$i]}"; break; }; done
   fi
 fi
-ANY_FF=0; CH_NAMES=""; FIRSTVER=""; NEW=""
+ANY_FF=0; ANY_SAFARI=0; CH_NAMES=""; FIRSTVER=""; NEW=""
 for T in "${TARGETS[@]}"; do
-  ff=0; is_firefox_dir "$T" && ff=1
+  ff="$(dir_kind "$T")"
   OLD="$(manifest_version "$T")"
   if [ -n "${PUB_VER:-}" ] && [ -n "$OLD" ] && [ "$(vnum "$PUB_VER")" -lt "$(vnum "$OLD")" ]; then
     fail "$(T "Refusée : la version publiée ($PUB_VER) est plus ancienne que la version installée ($OLD), même avec --force." "Refused: published version ($PUB_VER) is older than installed version ($OLD), even with --force.")"
@@ -797,7 +802,7 @@ for T in "${TARGETS[@]}"; do
     J_AFTER="$NEW"
     say "OK : $OLD -> $NEW"
   fi
-  if [ "$ff" = "1" ]; then ANY_FF=1; else CH_NAMES="${CH_NAMES:+$CH_NAMES, }$names"; fi
+  if [ "$ff" = "2" ]; then ANY_SAFARI=1; elif [ "$ff" = "1" ]; then ANY_FF=1; else CH_NAMES="${CH_NAMES:+$CH_NAMES, }$names"; fi
   [ -z "$FIRSTVER" ] && FIRSTVER="$(manifest_version "$T")"
 done
 if [ -n "$WANT_VER" ] && [ "$FIRSTVER" != "$WANT_VER" ]; then say "$(T "Remarque : la version attendue était $WANT_VER, le dossier contient maintenant $FIRSTVER." "Note: expected version was $WANT_VER, folder now has $FIRSTVER.")"; fi
@@ -808,6 +813,9 @@ if [ -n "$CH_NAMES" ]; then
 fi
 if [ "$ANY_FF" = "1" ]; then
   say "$(T "Firefox : ouvre about:debugging#/runtime/this-firefox et clique sur « Recharger » sur la carte de l'extension." "Firefox: open about:debugging#/runtime/this-firefox and click \"Reload\" on the extension card.")"
+fi
+if [ "$ANY_SAFARI" = "1" ]; then
+  say "$(T "Safari : Réglages > Développeur > Ajouter une extension temporaire, puis choisis de nouveau le dossier extension_uca_safari." "Safari: Settings > Developer > Add Temporary Extension, then pick the extension_uca_safari folder again.")"
 fi
 HBSTATE=termine; hb_stop termine
 step "terminé"

@@ -279,11 +279,11 @@ dialog.dlg h3{margin:0 0 6px;font-size:21px}dialog.dlg p{margin:0 0 16px;color:v
         btn: 'Télécharger l\'installateur Windows', next: ['#installateur-3', 'Ensuite : étape 3, autoriser l\'exécution'] },
       { id: 'mac', name: 'macOS', sub: 'Mac, Apple silicon ou Intel', title: 'Installateur macOS', file: 'installer-mac.command', size: '11 Ko',
         desc: 'Le plus simple : ouvre l\'app Terminal, colle la ligne ci-dessous, puis Entrée (rien à télécharger, pas de blocage macOS). Sinon, télécharge le script et lance-le avec bash. Tu choisis ensuite les dossiers dans Finder. Les captures plus bas montrent Windows : les étapes sont les mêmes.',
-        cmd: '<code style="user-select:all;overflow-wrap:anywhere">bash &lt;(curl -fsSL https://kiricoucou.github.io/uca-extension/extension/installer-mac.command)</code>',
+        cmd: '<code style="user-select:all;overflow-wrap:anywhere">bash &lt;(curl -fsSL https://kiricoucou.github.io/uca-extension/extension/installer-mac.command)</code>', run: 'Pour lancer le fichier téléchargé : <code style="user-select:all;overflow-wrap:anywhere">bash ~/Downloads/installer-mac.command</code>',
         btn: 'Télécharger l\'installateur macOS', next: null },
       { id: 'linux', name: 'Linux', sub: 'Ubuntu, Debian, Fedora…', title: 'Installateur Linux', file: 'install-linux.sh', size: '21 Ko',
         desc: 'Le plus simple : ouvre un terminal, colle la ligne ci-dessous, puis Entrée (pas besoin de chmod). Il détecte tes navigateurs et installe l\'extension. Les captures plus bas montrent Windows : les étapes sont les mêmes.',
-        cmd: '<code style="user-select:all;overflow-wrap:anywhere">bash &lt;(curl -fsSL https://kiricoucou.github.io/uca-extension/extension/install-linux.sh)</code>',
+        cmd: '<code style="user-select:all;overflow-wrap:anywhere">bash &lt;(curl -fsSL https://kiricoucou.github.io/uca-extension/extension/install-linux.sh)</code>', run: 'Pour lancer le fichier téléchargé : <code style="user-select:all;overflow-wrap:anywhere">bash ~/Downloads/install-linux.sh</code>',
         btn: 'Télécharger l\'installateur Linux', next: null }
     ];
     var ua = navigator.userAgent || '', detected = /Windows/i.test(ua) ? 'windows' : /Mac/i.test(ua) && !/iPhone|iPad/i.test(ua) ? 'mac' : /Linux|X11/i.test(ua) && !/Android/i.test(ua) ? 'linux' : '';
@@ -303,7 +303,7 @@ dialog.dlg h3{margin:0 0 6px;font-size:21px}dialog.dlg p{margin:0 0 16px;color:v
       items().forEach(function (li, k) { li.setAttribute('aria-selected', String(k === i)); });
       label.className = ''; label.innerHTML = '<span style="display:inline-flex;align-items:center;gap:12px"><span class="os-ico">' + ICON[o.id] + '</span>' + o.name + '</span>';
       empty.hidden = true; card.hidden = false;
-      card.innerHTML = '<div class="os-head"><span class="os-ico">' + ICON[o.id] + '</span><h3>' + o.title + '</h3></div><p>' + vtxt(o.desc) + '</p>' + (o.cmd ? '<p>' + o.cmd + '</p>' : '') + '<p class="meta">Fichier : ' + vname(o.file) + ' · ' + o.size + ' · le navigateur peut afficher un avertissement : garde le fichier.</p>'
+      card.innerHTML = '<div class="os-head"><span class="os-ico">' + ICON[o.id] + '</span><h3>' + o.title + '</h3></div><p>' + vtxt(o.desc) + '</p>' + (o.cmd ? '<p>' + o.cmd + '</p>' : '') + (o.run ? '<p>' + vtxt(o.run) + '</p>' : '') + '<p class="meta">Fichier : ' + vname(o.file) + ' · ' + o.size + ' · le navigateur peut afficher un avertissement : garde le fichier.</p>'
         + '<a class="btn-dl" id="osDl" href="extension/' + o.file + '" download="' + vname(o.file) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>' + o.btn + '</a>'
         + (o.next ? '<br><a class="next" href="' + o.next[0] + '">' + o.next[1] + ' ↓</a>' : '');
     }

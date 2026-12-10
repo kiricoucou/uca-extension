@@ -11,6 +11,12 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.49.2 — app Android 1.4.48 : fluidité, démarrage et synchronisation optimisés
+
+- **Fluidité et démarrage :** mise en cache de la clé Keystore, des préférences chiffrées, des notifications et du stockage local, chargement asynchrone de la photo de profil, suppression du flou GPU sur les fenêtres modales Android et mise en pause de la WebView cachée lors du changement d'onglet.
+- **Synchronisation et fiabilité :** détection rapide des erreurs réseau dans `UcaSync`, délais de scrutation réduits, sauvegarde roulante `donnees.prev.json` avant chaque écriture et possibilité de différer une mise à jour quand l'utilisateur est déjà connecté.
+- **Interface mobile :** correction du débordement du bouton « Simuler ma moyenne » dans le panneau Notes.
+
 ## 1.49.1 — app Android 1.4.47 : emploi du temps de la classe entière via ADE, sécurité renforcée
 
 - **Classe entière (CM, TD, TP) :** import depuis ADE (edt.uca.fr) via la page « Mon planning » et son flux RSS, converti en lien ICS gardé dans l'extension et l'application. Fenêtre ADE protégée contre les clics, avec barre de progression de 0 à 100 %.

@@ -278,8 +278,8 @@
     style.textContent = `
       .uca-ann-backdrop {
         position: fixed; inset: 0; z-index: 2147483640;
-        background: rgba(10, 14, 23, 0.75);
-        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        background: ${window.AndroidUCA ? "rgba(10, 14, 23, 0.82)" : "rgba(10, 14, 23, 0.75)"};
+        ${window.AndroidUCA ? "" : "backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);"}
         display: flex; align-items: center; justify-content: center;
         padding: 16px; box-sizing: border-box;
         animation: ucaAnnFadeIn 0.25s ease-out;

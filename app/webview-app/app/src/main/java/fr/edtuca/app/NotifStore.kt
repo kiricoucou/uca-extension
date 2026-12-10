@@ -32,11 +32,14 @@ object NotifStore {
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("uca_prefs", Context.MODE_PRIVATE)
 
+    @Volatile private var cachedItems: List<Item>? = null
+
     private fun readAll(ctx: Context): List<Item> {
+        cachedItems?.let { return it }
         val arr = try { JSONArray(prefs(ctx).getString(KEY, null)?.let { SecureStore.readable(it) } ?: "[]") } catch (_: Exception) { JSONArray() }
         return (0 until arr.length()).mapNotNull { i ->
             arr.optJSONObject(i)?.let { Item(it.optString("type"), it.optString("title"), it.optString("text"), it.optLong("at"), it.optBoolean("read"), it.optBoolean("kept"), it.optString("focus")) }
-        }
+        }.also { cachedItems = it }
     }
 
     /** Écran à prévenir quand la liste change (pastille de la cloche). */
@@ -45,6 +48,7 @@ object NotifStore {
     private fun changed() { onChange?.let { listener -> android.os.Handler(android.os.Looper.getMainLooper()).post(listener) } }
 
     private fun save(ctx: Context, items: List<Item>) {
+        cachedItems = items
         val arr = JSONArray(); items.forEach { arr.put(toJson(it)) }
         prefs(ctx).edit().putString(KEY, arr.toString().let { SecureStore.encrypt(it) ?: it }).apply()
         changed()
@@ -75,7 +79,7 @@ object NotifStore {
     /** Supprime tout sauf les notifications gardées. */
     fun clearExceptKept(ctx: Context) = save(ctx, list(ctx).filter { it.kept })
 
-    fun clear(ctx: Context) { prefs(ctx).edit().remove(KEY).apply(); changed() }
+    fun clear(ctx: Context) { cachedItems = emptyList(); prefs(ctx).edit().remove(KEY).apply(); changed() }
 
     fun markRead(ctx: Context, it0: Item) = update(ctx, it0.at, it0.title) { it.copy(read = true) }
 

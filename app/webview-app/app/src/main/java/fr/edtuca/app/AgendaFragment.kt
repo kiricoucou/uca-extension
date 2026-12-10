@@ -422,6 +422,13 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
         }
     }
 
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (::webView.isInitialized) {
+            if (hidden) webView.onPause() else webView.onResume()
+        }
+    }
+
     override fun onDestroyView() {
         activity?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         UcaMoodle.detach()

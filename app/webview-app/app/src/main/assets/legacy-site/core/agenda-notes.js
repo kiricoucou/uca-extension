@@ -2550,7 +2550,11 @@ $("notesBtn").addEventListener("click", (e) => {
 });
 closeOnOutsideClick("notesPanel", "notesWrap");
 if ($("notesPanel")) {
-  new MutationObserver(() => { reinkNotes(); setTimeout(reinkNotes, 120); setTimeout(reinkNotes, 450); }).observe($("notesPanel"), { attributes: true, attributeFilter: ["class", "style"] });
+  let reinkTimer = 0;
+  new MutationObserver(() => {
+    clearTimeout(reinkTimer);
+    reinkTimer = setTimeout(reinkNotes, 40);
+  }).observe($("notesPanel"), { attributes: true, attributeFilter: ["class"] });
 }
 initNotesPanelChrome();
 if ($("notesPanel")) {

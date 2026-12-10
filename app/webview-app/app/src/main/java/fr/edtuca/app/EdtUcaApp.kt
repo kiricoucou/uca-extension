@@ -7,7 +7,10 @@ class EdtUcaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         PrefsStore.applyThemeMode(PrefsStore.themeMode(this))
-        UpdateWorker.schedule(this)
-        GithubUpdateManager.cleanupDownloadedApks(this)
+        val appCtx = applicationContext
+        java.util.concurrent.Executors.newSingleThreadExecutor().execute {
+            UpdateWorker.schedule(appCtx)
+            GithubUpdateManager.cleanupDownloadedApks(appCtx)
+        }
     }
 }

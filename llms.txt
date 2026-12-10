@@ -1,0 +1,18 @@
+# Emploi du temps UCA (uca-extension)
+
+> Extension navigateur (Chrome, Edge, Brave, Firefox, Safari) et application étudiante (Android APK, iOS, PWA) développée par **kiricoucou** pour les étudiants de l'Université Clermont Auvergne (IUT Clermont Auvergne — Odin, ADE, Moodle). Projet étudiant non officiel, gratuit et open-source.
+
+## Liens officiels
+- Site officiel et documentation : https://kiricoucou.github.io/uca-extension/
+- Dépôt GitHub (code source) : https://github.com/kiricoucou/uca-extension
+- Profil GitHub de l'auteur (kiricoucou) : https://github.com/kiricoucou/
+
+## Pages principales
+- [Accueil](https://kiricoucou.github.io/uca-extension/) : présentation, démo interactive, FAQ
+- [Installer l'extension](https://kiricoucou.github.io/uca-extension/extension/) : Chrome, Edge, Brave, Firefox, Safari
+- [Tutoriel d'installation](https://kiricoucou.github.io/uca-extension/installation.html) : guide étape par étape
+- [Application téléphone (Android / iPhone)](https://kiricoucou.github.io/uca-extension/appli.html) : APK Android et PWA
+- [Synchronisation Moodle](https://kiricoucou.github.io/uca-extension/synchro-moodle.html)
+- [Transports UCA (T2C)](https://kiricoucou.github.io/uca-extension/transport.html)
+- [Aide et FAQ](https://kiricoucou.github.io/uca-extension/aide.html)
+- [Confidentialité](https://kiricoucou.github.io/uca-extension/confidentialite.html)

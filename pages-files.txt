@@ -25,6 +25,7 @@ manifest.json
 version.json
 sitemap.xml
 robots.txt
+llms.txt
 .nojekyll
 app/app.css
 app/import.html

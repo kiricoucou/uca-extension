@@ -21,22 +21,30 @@ class CompteFragment : Fragment() {
         else android.widget.Toast.makeText(ctx, "Image illisible, choisis une autre photo.", android.widget.Toast.LENGTH_SHORT).show()
     }
 
-    /** Affiche la photo choisie en rond, ou l'icône par défaut. */
+    private val photoIo = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    /** Affiche la photo choisie en rond, ou l'icône par défaut sans bloquer le thread UI. */
     private fun showPhoto() {
-        val iv = photoView ?: return
-        val bmp = ProfilePhoto.load(requireContext())
-        if (bmp != null) {
-            iv.setPadding(0, 0, 0, 0)
-            iv.setImageBitmap(bmp)
-            iv.outlineProvider = object : android.view.ViewOutlineProvider() {
-                override fun getOutline(v: View, o: android.graphics.Outline) { o.setOval(0, 0, v.width, v.height) }
+        val ctx = context?.applicationContext ?: return
+        photoIo.execute {
+            val bmp = ProfilePhoto.load(ctx)
+            activity?.runOnUiThread {
+                val iv = photoView ?: return@runOnUiThread
+                if (!isAdded) return@runOnUiThread
+                if (bmp != null) {
+                    iv.setPadding(0, 0, 0, 0)
+                    iv.setImageBitmap(bmp)
+                    iv.outlineProvider = object : android.view.ViewOutlineProvider() {
+                        override fun getOutline(v: View, o: android.graphics.Outline) { o.setOval(0, 0, v.width, v.height) }
+                    }
+                    iv.clipToOutline = true
+                } else {
+                    val pad = (3 * resources.displayMetrics.density).toInt()
+                    iv.setPadding(pad, pad, pad, pad)
+                    iv.setImageResource(R.drawable.ic_person)
+                    iv.clipToOutline = false
+                }
             }
-            iv.clipToOutline = true
-        } else {
-            val pad = (3 * resources.displayMetrics.density).toInt()
-            iv.setPadding(pad, pad, pad, pad)
-            iv.setImageResource(R.drawable.ic_person)
-            iv.clipToOutline = false
         }
     }
 

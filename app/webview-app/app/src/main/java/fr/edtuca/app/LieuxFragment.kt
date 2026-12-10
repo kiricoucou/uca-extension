@@ -135,7 +135,7 @@ class LieuxFragment : Fragment() {
         if (accepted) {
             consentBox.visibility = View.GONE
             mapContainer.visibility = View.VISIBLE
-            loadMap()
+            root.post { if (isAdded) loadMap() }
         } else {
             consentBox.visibility = View.VISIBLE
             mapContainer.visibility = View.GONE

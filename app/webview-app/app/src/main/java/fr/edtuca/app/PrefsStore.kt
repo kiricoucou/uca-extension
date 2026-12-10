@@ -83,8 +83,16 @@ object PrefsStore {
         prefs(context).edit().putString(KEY_INSTALLED_BUNDLE_VER, ver).apply()
     }
 
+    private val secureCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private const val MISSING_SENTINEL = "\u0000__MISSING__"
+
     /** Identité de l'étudiant et formation : chiffrées au repos (SecureStore) ; les anciennes valeurs en clair sont encore lues. */
-    private fun secureGet(context: Context, key: String): String? = prefs(context).getString(key, null)?.let { SecureStore.readable(it) }
+    private fun secureGet(context: Context, key: String): String? {
+        secureCache[key]?.let { return if (it == MISSING_SENTINEL) null else it }
+        val dec = prefs(context).getString(key, null)?.let { SecureStore.readable(it) }
+        secureCache[key] = dec ?: MISSING_SENTINEL
+        return dec
+    }
 
     private const val KEY_STUDENT_NAME = "student_name"
     private const val KEY_STUDENT_ID = "student_id"
@@ -121,12 +129,12 @@ object PrefsStore {
         group: String? = null
     ) {
         val editor = prefs(context).edit()
-        name?.let { editor.putString(KEY_STUDENT_NAME, SecureStore.encrypt(it) ?: it) }
-        id?.let { editor.putString(KEY_STUDENT_ID, SecureStore.encrypt(it) ?: it) }
-        email?.let { editor.putString(KEY_STUDENT_EMAIL, SecureStore.encrypt(it) ?: it) }
-        formation?.let { editor.putString(KEY_STUDENT_FORMATION, SecureStore.encrypt(it) ?: it) }
-        birth?.let { editor.putString(KEY_STUDENT_BIRTH, SecureStore.encrypt(it) ?: it) }
-        group?.let { editor.putString(KEY_STUDENT_GROUP, SecureStore.encrypt(it) ?: it) }
+        name?.let { secureCache[KEY_STUDENT_NAME] = it; editor.putString(KEY_STUDENT_NAME, SecureStore.encrypt(it) ?: it) }
+        id?.let { secureCache[KEY_STUDENT_ID] = it; editor.putString(KEY_STUDENT_ID, SecureStore.encrypt(it) ?: it) }
+        email?.let { secureCache[KEY_STUDENT_EMAIL] = it; editor.putString(KEY_STUDENT_EMAIL, SecureStore.encrypt(it) ?: it) }
+        formation?.let { secureCache[KEY_STUDENT_FORMATION] = it; editor.putString(KEY_STUDENT_FORMATION, SecureStore.encrypt(it) ?: it) }
+        birth?.let { secureCache[KEY_STUDENT_BIRTH] = it; editor.putString(KEY_STUDENT_BIRTH, SecureStore.encrypt(it) ?: it) }
+        group?.let { secureCache[KEY_STUDENT_GROUP] = it; editor.putString(KEY_STUDENT_GROUP, SecureStore.encrypt(it) ?: it) }
         editor.apply()
     }
 
@@ -231,7 +239,10 @@ object PrefsStore {
 
     /** Adresse de l'export iCalendar d'ADE (classe entière) : seulement des numéros de ressources, aucun jeton. */
     fun adeUrl(context: Context): String? = secureGet(context, "ade_url")
-    fun setAdeUrl(context: Context, url: String?) { prefs(context).edit().apply { if (url == null) remove("ade_url") else putString("ade_url", SecureStore.encrypt(url) ?: url) }.apply() }
+    fun setAdeUrl(context: Context, url: String?) {
+        secureCache["ade_url"] = url ?: MISSING_SENTINEL
+        prefs(context).edit().apply { if (url == null) remove("ade_url") else putString("ade_url", SecureStore.encrypt(url) ?: url) }.apply()
+    }
 
     /** Projet ADE de l'année : réglable à la main (Filtres > classe), sinon celui du code (ClassSync.ADE_PROJECT_ID). */
     fun adeProject(context: Context): Int = prefs(context).getInt("ade_project", ClassSync.ADE_PROJECT_ID).takeIf { it in 1..999 } ?: ClassSync.ADE_PROJECT_ID
@@ -239,6 +250,8 @@ object PrefsStore {
 
     fun clearStudentProfile(context: Context) {
         setAdeUrl(context, null)
+        listOf(KEY_STUDENT_NAME, KEY_STUDENT_ID, KEY_STUDENT_EMAIL, KEY_STUDENT_FORMATION, KEY_STUDENT_BIRTH, KEY_STUDENT_GROUP)
+            .forEach { secureCache[it] = MISSING_SENTINEL }
         prefs(context).edit()
             .remove(KEY_STUDENT_NAME).remove(KEY_STUDENT_ID).remove(KEY_STUDENT_EMAIL)
             .remove(KEY_STUDENT_FORMATION).remove(KEY_STUDENT_BIRTH).remove(KEY_STUDENT_GROUP)

@@ -98,12 +98,17 @@ object UcaSync {
         val finish: (String?, Boolean) -> Unit = { text, expired ->
             if (!done) {
                 done = true
+                handler.removeCallbacksAndMessages(hidden)
                 onResult(text, expired)
                 handler.post { hidden.destroy() }
             }
         }
 
         hidden.webViewClient = object : WebViewClient() {
+            override fun onReceivedError(view: WebView, request: android.webkit.WebResourceRequest, error: android.webkit.WebResourceError) {
+                if (request.isForMainFrame) finish(null, false)
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
                 if (isHost(url, "ent.uca.fr")) {
                     // Page du CAS : « expirée » seulement si c'est bien le formulaire de connexion (champ mot de passe).
@@ -113,11 +118,11 @@ object UcaSync {
                 }
                 if (started) return
                 started = true
-                pollForSchedule(hidden, tries = 60, delayMs = 1000, onResult = finish)
+                pollForSchedule(hidden, tries = 50, delayMs = 400, onResult = finish)
             }
         }
         // Les cookies de connexion sont ceux de la WebView de l'app (stockés par Android, jamais lus ni copiés ici).
-        handler.postDelayed({ finish(null, false) }, 70000)
+        handler.postAtTime({ finish(null, false) }, hidden, android.os.SystemClock.uptimeMillis() + 30000)
         hidden.loadUrl(EDT_URL)
     }
 
@@ -216,7 +221,7 @@ object UcaSync {
                 onResult(text, false)
                 return@evaluateJavascript
             }
-            handler.postDelayed({ pollForSchedule(webView, tries - 1, delayMs, onResult) }, delayMs)
+            handler.postAtTime({ pollForSchedule(webView, tries - 1, (delayMs + 100).coerceAtMost(900), onResult) }, webView, android.os.SystemClock.uptimeMillis() + delayMs)
         }
     }
 
@@ -231,12 +236,17 @@ object UcaSync {
         val finish: (JSONObject?) -> Unit = { abs ->
             if (!done) {
                 done = true
+                handler.removeCallbacksAndMessages(hidden)
                 onResult(abs)
                 handler.post { hidden.destroy() }
             }
         }
 
         hidden.webViewClient = object : WebViewClient() {
+            override fun onReceivedError(view: WebView, request: android.webkit.WebResourceRequest, error: android.webkit.WebResourceError) {
+                if (request.isForMainFrame) finish(null)
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
                 if (isHost(url, "ent.uca.fr")) {
                     finish(null)
@@ -244,9 +254,10 @@ object UcaSync {
                 }
                 if (started) return
                 started = true
-                pollForAbsences(hidden, tries = 25, delayMs = 600, onResult = finish)
+                pollForAbsences(hidden, tries = 25, delayMs = 400, onResult = finish)
             }
         }
+        handler.postAtTime({ finish(null) }, hidden, android.os.SystemClock.uptimeMillis() + 20000)
         hidden.loadUrl(ABSENCES_URL)
     }
 
@@ -266,7 +277,7 @@ object UcaSync {
                 }
                 return@evaluateJavascript
             }
-            handler.postDelayed({ pollForAbsences(webView, tries - 1, delayMs, onResult) }, delayMs)
+            handler.postAtTime({ pollForAbsences(webView, tries - 1, delayMs, onResult) }, webView, android.os.SystemClock.uptimeMillis() + delayMs)
         }
     }
 
@@ -379,12 +390,17 @@ object UcaSync {
         val finish: (JSONObject?) -> Unit = { releve ->
             if (!done) {
                 done = true
+                handler.removeCallbacksAndMessages(hidden)
                 onResult(releve)
                 handler.post { hidden.destroy() }
             }
         }
 
         hidden.webViewClient = object : WebViewClient() {
+            override fun onReceivedError(view: WebView, request: android.webkit.WebResourceRequest, error: android.webkit.WebResourceError) {
+                if (request.isForMainFrame) finish(null)
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
                 if (isHost(url, "ent.uca.fr")) {
                     finish(null)
@@ -392,9 +408,10 @@ object UcaSync {
                 }
                 if (started) return
                 started = true
-                pollForNotes(hidden, tries = 25, delayMs = 600, onResult = finish)
+                pollForNotes(hidden, tries = 25, delayMs = 400, onResult = finish)
             }
         }
+        handler.postAtTime({ finish(null) }, hidden, android.os.SystemClock.uptimeMillis() + 20000)
         hidden.loadUrl(NOTES_URL)
     }
 
@@ -406,7 +423,7 @@ object UcaSync {
                 onResult(parseNotesText(text))
                 return@evaluateJavascript
             }
-            handler.postDelayed({ pollForNotes(webView, tries - 1, delayMs, onResult) }, delayMs)
+            handler.postAtTime({ pollForNotes(webView, tries - 1, delayMs, onResult) }, webView, android.os.SystemClock.uptimeMillis() + delayMs)
         }
     }
 

@@ -386,7 +386,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
-        btnDevBypassTest.visibility = if (debuggable) View.VISIBLE else View.GONE
+        val canPostpone = debuggable || PrefsStore.isLoggedIn(this)
+        btnDevBypassTest.visibility = if (canPostpone) View.VISIBLE else View.GONE
+        if (!debuggable && canPostpone) {
+            (btnDevBypassTest as? android.widget.TextView)?.text = "Plus tard (continuer avec mes données)"
+        }
     }
 
     /** APK prêt, installation demandée : si l'utilisateur annule (« Ouvrir avec… », écran d'installation), un bouton permet de relancer la demande tout de suite. */

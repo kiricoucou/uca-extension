@@ -59,12 +59,26 @@ function sealForStorage(plain) {
   try { const enc = b.secureEncrypt(plain); if (enc && enc.indexOf(SECURE_PREFIX) === 0) { plainCache = { raw: enc, plain }; return enc; } } catch (e) { /* repli ci-dessous */ }
   return plain;
 }
-function readAll() { try { return migrateDesign(JSON.parse(plainOf(mem.getItem(STORE)) || "{}")); } catch (e) { return {}; } }
+let storeCache = null; let storeCacheRaw = null;
+function readAll() {
+  try {
+    const raw = mem.getItem(STORE);
+    if (storeCache && storeCacheRaw === raw) return storeCache;
+    const parsed = migrateDesign(JSON.parse(plainOf(raw) || "{}"));
+    storeCacheRaw = raw;
+    storeCache = parsed;
+    return parsed;
+  } catch (e) { return {}; }
+}
 function writeAll(all) {
   // Contenu chiffré mais illisible : on ne l'écrase pas sans l'avoir mis de côté (la copie d'origine reste récupérable).
   const cur = mem.getItem(STORE);
-  if (cur && cur.indexOf(SECURE_PREFIX) === 0 && plainOf(cur) == null) { try { mem.setItem(STORE + "_illisible", cur); } catch (e) { /* stockage plein */ } }
-  mem.setItem(STORE, sealForStorage(JSON.stringify(all))); scheduleBackup();
+  if (cur && cur.indexOf(SECURE_PREFIX) === 0 && plainOf(cur) == null) { try { mem.setItem(CORRUPT, cur); } catch (e) { /* stockage plein */ } }
+  const sealed = sealForStorage(JSON.stringify(all));
+  mem.setItem(STORE, sealed);
+  storeCacheRaw = sealed;
+  storeCache = all;
+  scheduleBackup();
 }
 /* ---------- Garde des données ----------
    App Android : chaque écriture est recopiée dans un fichier de l'application (UserBackup.kt). Si le stockage de la page
@@ -76,7 +90,7 @@ function hasUserData(o) {
   if (!o) return false;
   if (Array.isArray(o.uca_events) && o.uca_events.length > 0) return true;
   if (o.uca_releve_notes && Array.isArray(o.uca_releve_notes.ue) && o.uca_releve_notes.ue.length > 0) return true;
-  return ["uca_notes_history", "uca_notes", "uca_grade_notes", "uca_tasks", "uca_moodle"].some((k) => {
+  return ["uca_notes_history", "uca_notes", "uca_grade_notes", "uca_tasks", "uca_moodle", "uca_cahier"].some((k) => {
     const v = o[k];
     if (!v) return false;
     if (Array.isArray(v)) return v.length > 0;

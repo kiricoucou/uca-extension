@@ -724,12 +724,12 @@ function examsButtonBlock() {
   b.appendChild(arrow);
   b.addEventListener("click", (e) => { e.stopPropagation(); ag.openToolPanel("tasksPanel", isMobileUI(), { back: true }); });
   const row = npEl("div", "np-exam-sim-row");
-  row.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;";
+  row.style.cssText = "display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;width:100%;";
   const ep = npEl("button", "", ag.examArrowsMode ? "🎯 Masquer les flèches" : "🎯 Période d'examens"); ep.type = "button"; ep.id = "notesExamPeriodBtn";
-  ep.style.cssText = MOODLE_BTN_CSS + "display:flex;width:100%;max-width:100%;align-items:center;justify-content:center;box-sizing:border-box;";
+  ep.style.cssText = MOODLE_BTN_CSS + "display:flex;width:100%;max-width:100%;min-width:0;align-items:center;justify-content:center;box-sizing:border-box;white-space:normal;text-align:center;line-height:1.25;";
   ep.addEventListener("click", (e) => { e.stopPropagation(); toggleExamPeriod(); });
   const sim = npEl("button", "", "🧮 Simuler ma moyenne"); sim.type = "button"; sim.id = "openSimulerBtn";
-  sim.style.cssText = MOODLE_BTN_CSS + "display:flex;width:100%;max-width:100%;align-items:center;justify-content:center;box-sizing:border-box;";
+  sim.style.cssText = MOODLE_BTN_CSS + "display:flex;width:100%;max-width:100%;min-width:0;align-items:center;justify-content:center;box-sizing:border-box;white-space:normal;text-align:center;line-height:1.25;";
   sim.addEventListener("click", (e) => {
     e.stopPropagation();
     const u = (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.getURL) ? chrome.runtime.getURL("simuler.html") : "../../simuler.html";

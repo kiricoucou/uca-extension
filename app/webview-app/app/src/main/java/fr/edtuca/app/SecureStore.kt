@@ -24,10 +24,14 @@ object SecureStore {
     private const val IV_LEN = 12
     private const val TAG_BITS = 128
 
+    @Volatile
+    private var cachedKey: SecretKey? = null
+
     @Synchronized
     private fun key(): SecretKey {
+        cachedKey?.let { return it }
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
+        (ks.getKey(ALIAS, null) as? SecretKey)?.let { cachedKey = it; return it }
         fun spec(strongBox: Boolean) = KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
@@ -36,7 +40,7 @@ object SecureStore {
             .apply { if (strongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setIsStrongBoxBacked(true) }
             .build()
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        return try { gen.init(spec(true)); gen.generateKey() } catch (_: Exception) { gen.init(spec(false)); gen.generateKey() }
+        return try { gen.init(spec(true)); gen.generateKey() } catch (_: Exception) { gen.init(spec(false)); gen.generateKey() }.also { cachedKey = it }
     }
 
     fun isEncrypted(s: String?) = s != null && s.startsWith(PREFIX)

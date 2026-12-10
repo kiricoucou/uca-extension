@@ -65,9 +65,11 @@ object UserBackup {
     private fun saveSync(ctx: Context, json: String) {
         try {
             val current = File(dir(ctx), CURRENT)
+            val prev = File(dir(ctx), "donnees.prev.json")
             // Avant la première écriture du jour, l'état précédent est mis de côté.
             val today = File(dir(ctx), DAILY_PREFIX + SimpleDateFormat("yyyyMMdd", Locale.US).format(Date()) + ".json")
             if (!today.exists() && current.isFile && storeOf(readPlain(current)) != null) current.copyTo(today)
+            if (current.isFile && storeOf(readPlain(current)) != null) current.copyTo(prev, overwrite = true)
             writeAtomically(current, SecureStore.encrypt(json) ?: json)
             dailyFiles(ctx).drop(DAILY_KEPT).forEach { it.delete() }
         } catch (_: Exception) { }
@@ -77,7 +79,7 @@ object UserBackup {
     @Synchronized
     fun load(ctx: Context): String {
         latestInMemory?.let { if (storeOf(it) != null) return it }
-        for (f in listOf(File(dir(ctx), CURRENT)) + dailyFiles(ctx)) {
+        for (f in listOf(File(dir(ctx), CURRENT), File(dir(ctx), "donnees.prev.json")) + dailyFiles(ctx)) {
             val text = readPlain(f)
             if (storeOf(text) != null) return text!!
         }

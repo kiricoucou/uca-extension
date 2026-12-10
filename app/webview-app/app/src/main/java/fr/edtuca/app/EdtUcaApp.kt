@@ -6,9 +6,11 @@ import android.app.Application
 class EdtUcaApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        PrefsStore.applyThemeMode(PrefsStore.themeMode(this))
+        SecureStore.init(this)
+       PrefsStore.applyThemeMode(PrefsStore.themeMode(this))
         val appCtx = applicationContext
         java.util.concurrent.Executors.newSingleThreadExecutor().execute {
+            SecureStore.migrateLegacy(appCtx)
             UpdateWorker.schedule(appCtx)
             GithubUpdateManager.cleanupDownloadedApks(appCtx)
         }

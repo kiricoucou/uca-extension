@@ -130,6 +130,8 @@ function backupNow() {
 function scheduleBackup() { if (nativeBackup() && !backupTimer) backupTimer = setTimeout(backupNow, 800); }
 restoreIfNeeded();
 { const cur = mem.getItem(STORE); if (cur && cur.indexOf(SECURE_PREFIX) !== 0 && secureBridge() && parseStore(cur)) mem.setItem(STORE, sealForStorage(cur)); }
+/* Ancien chiffrement (1.4.47 et 1.4.48, lent) : le stockage est réécrit au nouveau format dès l'ouverture. */
+{ const cur = mem.getItem(STORE); if (cur && cur.indexOf(SECURE_PREFIX) === 0 && cur.indexOf(SECURE_PREFIX + "2:") !== 0 && secureBridge()) { const plain = plainOf(cur); if (plain != null) mem.setItem(STORE, sealForStorage(plain)); } }
 scheduleBackup();
 window.addEventListener("pagehide", backupNow);
 document.addEventListener("visibilitychange", () => { if (document.hidden) backupNow(); });

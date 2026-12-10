@@ -11,6 +11,11 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.49.3 — app Android 1.4.49 : application de nouveau rapide
+
+- **Fluidité :** les pages et les onglets Agenda, Notes, Devoirs et Cahier répondent de nouveau tout de suite. Le chiffrement ajouté en 1.4.47 passait toutes les données par la puce de sécurité du téléphone (plusieurs secondes à chaque écriture) ; il est maintenant fait par l'application, avec une clé toujours protégée par le Keystore. Tes données sont converties toutes seules et conservées.
+- **Plantage :** correction d'une boucle sans fin qui pouvait fermer l'application hors de l'onglet Agenda.
+
 ## 1.49.2 — app Android 1.4.48 : fluidité, démarrage et synchronisation optimisés
 
 - **Fluidité et démarrage :** mise en cache de la clé Keystore, des préférences chiffrées, des notifications et du stockage local, chargement asynchrone de la photo de profil, suppression du flou GPU sur les fenêtres modales Android et mise en pause de la WebView cachée lors du changement d'onglet.

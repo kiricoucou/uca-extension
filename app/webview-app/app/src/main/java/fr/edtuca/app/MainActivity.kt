@@ -119,8 +119,7 @@ class MainActivity : AppCompatActivity() {
             ?: supportFragmentManager.findFragmentById(R.id.fragmentContainer)
 
     private fun agendaTab(): AgendaFragment? =
-        (supportFragmentManager.findFragmentByTag("tab_${R.id.nav_agenda}") as? AgendaFragment)
-            ?: agendaTab()
+        supportFragmentManager.findFragmentByTag("tab_${R.id.nav_agenda}") as? AgendaFragment
 
     /** Remet la pastille à jour sur l'écran affiché (barre native, ou cloche de la page de l'agenda). */
     fun refreshBadge() {

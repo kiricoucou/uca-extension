@@ -1,11 +1,11 @@
 {
   "app_name": "My UCA",
-  "version": "1.4.48",
-  "version_code": 35,
-  "bundle_version": "1.4.48",
+  "version": "1.4.49",
+  "version_code": 36,
+  "bundle_version": "1.4.49",
   "commit_sha": "main",
   "branch": "main",
-  "published_at": "2026-12-10T06:35:00Z",
+  "published_at": "2026-12-10T06:52:19Z",
   "min_apk_version_code": 16,
   "raw_base_url": "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/",
   "apk_download_url": "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/EdtUca.apk",
@@ -15,14 +15,22 @@
   "desktop_linux_url": "https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Linux.deb",
   "desktop_macos_url": "https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-macOS.dmg",
   "changelog": [
-    "Fluidité : cache Keystore/préférences/notifications, suppression du flou GPU et navigation instantanée entre onglets.",
-    "Synchronisation Odin : détection rapide des erreurs réseau et fin des blocages de 15 à 70 secondes.",
-    "Fiabilité : sauvegarde roulante avant écriture et accès hors ligne préservé en cas de mise à jour différée.",
-    "Interface mobile : affichage corrigé du bouton « Simuler ma moyenne »."
+    "Application de nouveau rapide : onglets et pages répondent tout de suite.",
+    "Correction d'un plantage hors de l'onglet Agenda.",
+    "Tes données sont conservées."
   ],
-  "ota_version": "1.4.48",
-  "ota_base_version_code": 35,
+  "ota_version": "1.4.49",
+  "ota_base_version_code": 36,
   "history": [
+    {
+      "version": "1.49.3",
+      "app": "1.4.49",
+      "title": "application de nouveau rapide",
+      "items": [
+        "Fluidité : les pages et les onglets Agenda, Notes, Devoirs et Cahier répondent de nouveau tout de suite. Le chiffrement ajouté en 1.4.47 passait toutes les données par la puce de…",
+        "Plantage : correction d'une boucle sans fin qui pouvait fermer l'application hors de l'onglet Agenda."
+      ]
+    },
     {
       "version": "1.49.2",
       "app": "1.4.48",
@@ -109,19 +117,6 @@
         "Comptes supplémentaires : ils lisent l'emploi du temps ; notes, absences et Moodle restent sur le compte principal.",
         "Application web (iPhone, PWA) : section « Comptes » dans l'écran Compte ; chaque compte est rempli par import (lien, QR ou fichier) depuis l'extension.",
         "Mise à jour : automatique pour l'extension et les pages de l'application Android."
-      ]
-    },
-    {
-      "version": "1.47.9",
-      "app": "1.4.41",
-      "title": "bouton « Se déconnecter », UE validées, nouveau design Quai",
-      "items": [
-        "Se déconnecter : nouveau bouton dans les paramètres de l'extension, du site, de l'application web et de l'application Android. On choisit de garder ses données ou de tout supprimer.",
-        "Avec ou sans double authentification : si on garde ses données, une question demande si l'A2F doit être redemandée (connexion à l'ENT fermée) ou non (connexion à l'ENT gardée).",
-        "UE validées à la place de la moyenne générale : à droite de « Notes », dans le menu et en tête du panneau, la moyenne générale laisse la place au nombre d'UE validées (✓ vert, 10/20 ou…",
-        "Tout supprimer : confirmation, sauvegarde proposée d'abord, puis effacement des données et fermeture de la connexion.",
-        "Nouveau design « Quai » : tableau de départs de gare, graphite chaud et signal ambre, angles droits, heures en chasse fixe, mode clair et sombre. Mêmes fonctions que les autres designs,…",
-        "Où le trouver : Paramètres → Compte (extension, site, application web) ; Préférences et Compte (application Android)."
       ]
     }
   ]

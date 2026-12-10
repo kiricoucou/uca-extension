@@ -237,8 +237,8 @@ dialog.dlg h2{margin:0 0 6px;font-size:21px}dialog.dlg p{margin:0 0 16px;color:v
   function vtxt(s) { return String(s).replace(/installer-windows\.bat|installer-mac\.command|install-linux\.sh/g, vname); }
   var INST = {
     windows: { file: 'installer-windows.bat', name: 'Windows', size: '31 Ko', desc: 'Une fenêtre te guide : dossiers, navigateurs (Chrome, Edge, Brave, Firefox) et barre de progression. Aucun droit administrateur nécessaire.', hint: 'Le navigateur peut avertir à propos d\'un fichier .bat : garde-le.' },
-    mac: { file: 'installer-mac.command', name: 'macOS', size: '11 Ko', desc: 'Script à double-cliquer (la première fois : clic droit, puis Ouvrir). Tu choisis les dossiers dans Finder, il détecte tes navigateurs.', hint: 'Si macOS refuse : Réglages, Confidentialité et sécurité, « Ouvrir quand même ».' },
-    linux: { file: 'install-linux.sh', name: 'Linux', size: '21 Ko', desc: 'Script shell : rends-le exécutable (chmod +x install-linux.sh) puis lance ./install-linux.sh. Il détecte tes navigateurs.', hint: 'Les boîtes de dialogue utilisent zenity ou kdialog si présents, sinon le terminal.' }
+    mac: { file: 'installer-mac.command', name: 'macOS', size: '11 Ko', desc: 'Ouvre l\'app Terminal, colle la ligne ci-dessous, puis Entrée. Tu choisis les dossiers dans Finder, il détecte tes navigateurs.', hint: 'Le script téléchargé est bloqué au double-clic (développeur non identifié) : lance-le avec bash.', cmd: '<code style="user-select:all;overflow-wrap:anywhere">bash &lt;(curl -fsSL https://kiricoucou.github.io/uca-extension/extension/installer-mac.command)</code>' },
+    linux: { file: 'install-linux.sh', name: 'Linux', size: '21 Ko', desc: 'Ouvre un terminal, colle la ligne ci-dessous, puis Entrée (pas besoin de chmod). Il détecte tes navigateurs.', cmd: '<code style="user-select:all;overflow-wrap:anywhere">bash &lt;(curl -fsSL https://kiricoucou.github.io/uca-extension/extension/install-linux.sh)</code>', hint: 'Les boîtes de dialogue utilisent zenity ou kdialog si présents, sinon le terminal.' }
   };
 
   var res = $('res'), empty = $('resEmpty');
@@ -297,7 +297,7 @@ dialog.dlg h2{margin:0 0 6px;font-size:21px}dialog.dlg p{margin:0 0 16px;color:v
     clearRes();
     var i = INST[osId];
     var c1 = card('rec', head(IC.dl, 'Installateur automatique pour ' + i.name, '<span class="badge ok">Recommandé</span>')
-      + '<p>' + vtxt(i.desc) + '</p><p class="note">Fichier : ' + vname(i.file) + ' · ' + i.size + '. ' + vtxt(i.hint) + '</p>'
+      + '<p>' + vtxt(i.desc) + '</p>' + (i.cmd ? '<p>' + i.cmd + '</p>' : '') + '<p class="note">Fichier : ' + vname(i.file) + ' · ' + i.size + '. ' + vtxt(i.hint) + '</p>'
       + '<div class="btns"><a class="btn-dl" href="extension/' + i.file + '" download="' + vname(i.file) + '">' + IC.dl + 'Télécharger l\'installateur ' + i.name + '</a>'
       + '<a class="btn-line" href="installation.html#installateur">' + IC.book + 'Voir le tutoriel en images</a></div>');
     var c2 = card('', head(IC.zip, 'Installation avec le ZIP', '<span class="badge no">Manuel · 3 minutes</span>')

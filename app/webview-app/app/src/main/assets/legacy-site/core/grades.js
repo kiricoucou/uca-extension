@@ -304,7 +304,7 @@ function scaleKey(matLabel, ev) { return matLabel + "|" + (ev.key || ev.label); 
 function applyScales(releve, scales) {
   if (!releve || !Array.isArray(releve.ue)) return releve;
   const sc = scales && typeof scales === "object" ? scales : {};
-  return Object.assign({}, releve, { ue: releve.ue.map((ue) => {
+  const scaled = Object.assign({}, releve, { ue: releve.ue.map((ue) => {
     let ueScaled = false;
     const matieres = (ue.matieres || []).map((m) => {
       let matScaled = false;
@@ -324,6 +324,30 @@ function applyScales(releve, scales) {
       return Object.assign({}, m, { evals }, matScaled ? { note: null } : {});
     });
     return Object.assign({}, ue, { matieres }, ueScaled ? { note: null } : {});
+  }) });
+  // Notes masquées par l'étudiant : rangées dans uca_scales sous « masque:<clé> », elles suivent ainsi partout les barèmes.
+  return maskEvals(scaled, (key) => sc["masque:" + key] === true);
+}
+
+/* Écarte des moyennes les évaluations notées désignées par isMasked(clé) : note et coefficient vidés (elles ne comptent
+   plus et ne passent pas pour « à venir »), valeurs gardées dans shownNote / shownCoeff pour l'affichage. Les notes de
+   matière et d'UE fixées par Odin sont alors recalculées. */
+function maskEvals(releve, isMasked) {
+  if (!releve || !Array.isArray(releve.ue)) return releve;
+  return Object.assign({}, releve, { ue: releve.ue.map((ue) => {
+    let ueMasked = false;
+    const matieres = (ue.matieres || []).map((m) => {
+      let matMasked = false;
+      const evals = (m.evals || []).map((e) => {
+        if (e.note == null || !isMasked(scaleKey(m.label, e))) return e;
+        matMasked = true;
+        return Object.assign({}, e, { masked: true, shownNote: e.note, shownCoeff: e.coeff, note: null, coeff: null });
+      });
+      if (!matMasked) return m;
+      ueMasked = true;
+      return Object.assign({}, m, { evals, note: weightedAvg(evals) });   // moyenne recalculée, affichée tout de suite
+    });
+    return ueMasked ? Object.assign({}, ue, { matieres, note: ueNote({ matieres }) }) : ue;
   }) });
 }
 
@@ -415,5 +439,5 @@ function semesterComparison(releve) {
   return null;
 }
 
-root.UCA_GRADES = { ueCountAt, ueHistory, reconstructHistory, competences, examCoeff, semesterComparison, maxOf, scaleKey, applyScales, weightedAvg, matiereNote, ueNote, ueValidation, generalAvg, pendingEvals, scopes, simulate, projection, priorities, nextHistory, markSeen, mergeHistory, mergeSeen, matiereSeries, gradedMatieres };
+root.UCA_GRADES = { ueCountAt, ueHistory, reconstructHistory, competences, examCoeff, semesterComparison, maxOf, scaleKey, applyScales, maskEvals, weightedAvg, matiereNote, ueNote, ueValidation, generalAvg, pendingEvals, scopes, simulate, projection, priorities, nextHistory, markSeen, mergeHistory, mergeSeen, matiereSeries, gradedMatieres };
 })(self);

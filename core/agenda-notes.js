@@ -576,16 +576,46 @@ function setFocusGrades(list) {
   }, ms));
   return document.querySelectorAll("#npContent tr.grade-focus").length;
 }
+/* Mode simulation du tableau : notes retirées « pour voir », jamais enregistrées. */
+let simDelete = false;
+const simGone = new Set();
+function gradeActions(key, label, row) {
+  const box = npEl("span", "gm-actions");
+  const button = (cls, text, aria, fn) => {
+    const b = npEl("button", cls, text); b.type = "button"; b.setAttribute("aria-label", aria); b.title = aria;
+    b.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
+    box.appendChild(b);
+  };
+  if (row.masked) box.appendChild(npEl("span", "gm-badge", "Masquée"));
+  button("gm-btn gm-toggle", row.masked ? "Afficher" : "Masquer", row.masked ? "Si tu cliques, cette note sera de nouveau comptée dans la moyenne." : "Si tu cliques, cette note sera masquée et ne comptera plus dans la moyenne.",
+    () => setScale("masque:" + key, !row.masked));
+  if (simDelete) button("gm-btn gm-del", "✕ Supprimer", `${label} : supprimer dans la simulation`, () => { simGone.add(key); renderNotesPanel(); });
+  return box;
+}
+(function injectMaskStyle() {
+  const st = document.createElement("style");
+  st.textContent = ".gm-actions{display:inline-flex;gap:6px;align-items:center;margin-left:10px;vertical-align:middle;white-space:nowrap}"
+    + ".notes-table .gm-btn,.gm-btn{font:700 12px/1 system-ui,sans-serif;min-height:28px!important;height:28px;padding:0 10px!important;margin:0;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}"
+    + ".gm-del{border-color:#d92d20;background:#d92d20;color:#fff}"
+    + ".gm-badge{font:800 11px/1 system-ui,sans-serif;padding:4px 8px;border-radius:999px;background:#6b7280;color:#fff}"
+    + ".notes-table tr.gm-masked td.num{opacity:.5;text-decoration:line-through}"
+    + ".gm-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;font-weight:700}";
+  document.head.appendChild(st);
+})();
 function ntRow(cls, label, row, seenKey) {
   const tr = document.createElement("tr");
   tr.className = cls + " clickable-grade-row";
   tr.title = "Cliquer pour voir le détail de cette évaluation";
+  // Note masquée : le tableau et le détail montrent toujours la vraie note.
+  if (row.masked) row = Object.assign({}, row, { note: row.shownNote, coeff: row.shownCoeff });
+  if (row.masked) tr.classList.add("gm-masked");
   tr.addEventListener("click", () => {
     openGradeDetailModal(label, row, seenKey);
   });
   const lblTd = ntCell(label, "lbl");
   let ask = null;
   if (cls.startsWith("eval-row")) { const sc = scaleBlock(seenKey, row, label, true); if (sc) { lblTd.textContent = ""; lblTd.append(sc[0]); ask = sc[1]; } }
+  if (cls.startsWith("eval-row") && row.note != null) lblTd.append(gradeActions(seenKey, label, row));
   const mark = gradeNoteMark(seenKey, label, row);
   if (mark) {
     const line = npEl("div"); line.style.cssText = "display:flex;gap:8px;align-items:center;justify-content:space-between;";
@@ -2494,6 +2524,19 @@ function renderNotesPanelNow() {
     hintPill.className = "notes-hint-pill";
     hintPill.textContent = "💡 Touche une ligne du tableau pour afficher le détail officiel (coeff, promo, min/max)";
     content.appendChild(hintPill);
+    // Simulation : le tableau (et lui seul) est calculé sans les notes supprimées ; rien n'est enregistré.
+    const tableRel = simDelete && simGone.size ? UCA_GRADES.maskEvals(ag.releveNotes, (k) => simGone.has(k)) : ag.releveNotes;
+    const simBar = npEl("div", "gm-bar");
+    const simBtn = npEl("button", "gm-btn", simDelete ? "Quitter la simulation" : "Simuler sans certaines notes"); simBtn.type = "button"; simBtn.id = "gmSim";
+    simBtn.setAttribute("aria-pressed", String(simDelete));
+    simBtn.addEventListener("click", () => { simDelete = !simDelete; simGone.clear(); renderNotesPanel(); });
+    simBar.appendChild(simBtn);
+    if (simDelete) {
+      const sim = UCA_GRADES.generalAvg(tableRel), vraie = UCA_GRADES.generalAvg(ag.releveNotes);
+      const info = npEl("span", "gm-info", `Moyenne simulée : ${sim == null ? "—" : fmtNote(sim)} (réelle : ${vraie == null ? "—" : fmtNote(vraie)})`); info.setAttribute("role", "status");
+      simBar.appendChild(info);
+    }
+    content.appendChild(inkify(simBar));
     const table = document.createElement("table");
     table.className = "notes-table";
     const thead = document.createElement("thead");
@@ -2502,7 +2545,7 @@ function renderNotesPanelNow() {
     const tbody = document.createElement("tbody");
     // Une matière déjà affichée (même titre exact, présente sous plusieurs UE) ne se réaffiche pas.
     const seenMatieres = new Set();
-    ag.releveNotes.ue.forEach((ue) => {
+    tableRel.ue.forEach((ue) => {
       const matieres = (ue.matieres || []).filter((m) => {
         if (seenMatieres.has(m.label)) return false;
         seenMatieres.add(m.label);
@@ -2523,6 +2566,7 @@ function renderNotesPanelNow() {
           const key = ev.key || ev.label;
           if (seenEvals.has(key)) return;
           seenEvals.add(key);
+          if (simDelete && simGone.has(m.label + "|" + key)) return;
           tbody.appendChild(ntRow("eval-row", ev.label, ev, m.label + "|" + key));
         });
       });

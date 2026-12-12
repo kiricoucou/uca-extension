@@ -126,8 +126,20 @@ async function buildSessionSwitcherPanel(panel) {
 
   const head = document.createElement("div");
   head.className = "ss-head";
-  head.innerHTML = `<h4>👥 Sessions & Amis</h4><button type="button" class="close-x" style="background:none;border:0;cursor:pointer;font-size:16px;color:var(--text-dim);">✕</button>`;
-  head.querySelector("button").onclick = () => {
+  head.innerHTML = `<h4>👥 Sessions & Amis</h4><div style="display:flex;align-items:center;gap:6px;"><button type="button" class="ss-sync-all" title="Synchroniser toutes les sessions connectées" style="display:none;background:none;border:1px solid var(--border);border-radius:8px;padding:2px 8px;cursor:pointer;font-size:12px;font-weight:700;color:var(--text);">↻ Tout</button><button type="button" class="close-x" style="background:none;border:0;cursor:pointer;font-size:16px;color:var(--text-dim);">✕</button></div>`;
+  const syncAllBtn = head.querySelector(".ss-sync-all");
+  if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id && sessions.length > 1) {
+    syncAllBtn.style.display = "";
+    syncAllBtn.onclick = async () => {
+      syncAllBtn.disabled = true; syncAllBtn.textContent = "…";
+      try {
+        const r = await chrome.runtime.sendMessage({ type: "UCA_SYNC_ALL_SESSIONS" });
+        syncAllBtn.textContent = r && r.ok ? `✓ (${r.synced || 0})` : "Échec";
+        setTimeout(() => buildSessionSwitcherPanel(panel), 700);
+      } catch (_) { syncAllBtn.textContent = "Échec"; setTimeout(() => { syncAllBtn.disabled = false; syncAllBtn.textContent = "↻ Tout"; }, 1200); }
+    };
+  }
+  head.querySelector(".close-x").onclick = () => {
     panel.classList.remove("open");
     const bd = $("ucaSheetBackdrop"); if (bd) bd.hidden = true;
   };

@@ -591,6 +591,7 @@ async function trySilentResync() {
     if (hostOf(url) === "ent.uca.fr") {
       await chrome.tabs.remove(tab.id);
       await chrome.storage.local.set({ uca_session_expired: true });
+      await setSessionExpiredFlag(await activeSessionId(), true);
       return null;
     }
     const text = await extractScheduleTextWithRetry(tab.id, 25, 800);
@@ -1698,6 +1699,7 @@ async function syncMoodleInner() {
     const host = (r.report && r.report.host) ? "https://" + r.report.host : moodleBases()[0];
     if (uca_session_expired && await hasMoodleSession(host)) {
       await chrome.storage.local.set({ uca_session_expired: false });
+  await setSessionExpiredFlag(await activeSessionId(), false);
     }
   }
   await diag(r.issue ? "moodle-incomplet" : "moodle-ok", `${r.data.length} notes lues · ${fresh.length} à examiner${r.detail ? " · " + r.detail : ""}`);
@@ -1809,6 +1811,7 @@ async function moodleLoginTabUpdated(tabId, info, tab) {
   const moodleOk = await hasMoodleSession(uca_moodle_login.base);
   if (uca_session_expired && (moodleOk || u.origin === uca_moodle_login.base)) {
     await chrome.storage.local.set({ uca_session_expired: false });
+  await setSessionExpiredFlag(await activeSessionId(), false);
   }
   if (updateLocked) return;
   manualSync = true;
@@ -1872,6 +1875,7 @@ async function syncSucceeded(text, silent, account, checked) {
   const { events, lastSync } = await storeResult(text);
   await diag("sync-ok", `${silent ? "silencieuse" : "connexion"} · ${events.length} cours`);
   await chrome.storage.local.set({ uca_session_expired: false });
+  await setSessionExpiredFlag(await activeSessionId(), false);
   const { uca_edt_changes } = await chrome.storage.local.get("uca_edt_changes");
   broadcast({ type: "UCA_SYNC_RESULT", ok: true, text, events, lastSync, silent, edtChanges: uca_edt_changes || [] });
   if (await isSecondaryProfile()) return; // notes, absences, Moodle et ADE passent par la session du navigateur : réservés au compte principal
@@ -2124,6 +2128,19 @@ async function cookieOwner() { return (await chrome.storage.local.get("uca_cooki
    navigateur) et les autres sessions retrouvent leur copie. Aucune phrase secrète : le chiffrement protège la lecture directe du
    fichier de profil, pas un logiciel qui tourne dans le profil du navigateur. Désactivable (« Rester connecté »), effacé à la déconnexion. */
 const VAULT_KEY = "uca_cookie_vault";
+const VAULT_PASS_SESSION = "uca_vault_pass";
+const EXP_MAP_KEY = "uca_session_expired_map";
+async function activeSessionId() {
+  const d = await chrome.storage.local.get("uca_active_session_id");
+  return d.uca_active_session_id || "session_main";
+}
+async function setSessionExpiredFlag(id, expired) {
+  if (!id) return;
+  const d = await chrome.storage.local.get(EXP_MAP_KEY);
+  const map = Object.assign({}, d[EXP_MAP_KEY] || {});
+  if (expired) map[id] = true; else delete map[id];
+  await chrome.storage.local.set({ [EXP_MAP_KEY]: map });
+}
 function idb(request) { return new Promise((res, rej) => { request.onsuccess = () => res(request.result); request.onerror = () => rej(request.error); }); }
 async function vaultKey() {
   const open = indexedDB.open("uca-vault", 1);
@@ -2140,14 +2157,30 @@ async function vaultKey() {
 }
 const toB64 = (bytes) => btoa(String.fromCharCode(...bytes));
 const fromB64 = (s) => Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0));
-async function sealJson(obj) {
+async function deriveVaultKey(pass, saltBytes) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(pass)), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: saltBytes, iterations: 100000, hash: "SHA-256" },
+    base,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+async function sessionVaultPass() {
+  try { return (await chrome.storage.session.get(VAULT_PASS_SESSION))[VAULT_PASS_SESSION] || ""; }
+  catch (e) { return ""; }
+}
+async function sealJson(obj, pass, saltB64) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await vaultKey(), new TextEncoder().encode(JSON.stringify(obj))));
+  const key = pass && saltB64 ? await deriveVaultKey(pass, fromB64(saltB64)) : await vaultKey();
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(obj))));
   return toB64(iv) + "." + toB64(ct);
 }
-async function openJson(text) {
+async function openJson(text, pass, saltB64) {
   const [iv, ct] = String(text).split(".");
-  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(iv) }, await vaultKey(), fromB64(ct));
+  const key = pass && saltB64 ? await deriveVaultKey(pass, fromB64(saltB64)) : await vaultKey();
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(iv) }, key, fromB64(ct));
   return JSON.parse(new TextDecoder().decode(plain));
 }
 /* Conteneurs : { sessionId: cookies du conteneur } ; le compte principal : magasin par défaut. */
@@ -2159,10 +2192,15 @@ async function containerJars() {
 }
 async function saveVault() {
   if (!(await keepLoginOn())) { await chrome.storage.local.remove(VAULT_KEY); return; }
-  if (await containersOn()) { await chrome.storage.local.set({ [VAULT_KEY]: { v: 1, at: Date.now(), data: await sealJson(await containerJars()) } }); return; }
-  const jars = Object.assign({}, await readJars());
-  jars[await cookieOwner()] = serializeCookies(await ucaCookies());   // la session affichée : ses cookies en place font foi
-  await chrome.storage.local.set({ [VAULT_KEY]: { v: 1, at: Date.now(), data: await sealJson(jars) } });
+  const cur = (await chrome.storage.local.get(VAULT_KEY))[VAULT_KEY];
+  const pass = await sessionVaultPass();
+  const usePin = !!(cur && cur.v === 2 && cur.salt);
+  if (usePin && !pass) return;   // coffre protégé encore verrouillé : ne pas écraser en clair/v1
+  const payload = (await containersOn()) ? await containerJars() : Object.assign({}, await readJars(), { [await cookieOwner()]: serializeCookies(await ucaCookies()) });
+  const entry = usePin
+    ? { v: 2, at: Date.now(), salt: cur.salt, data: await sealJson(payload, pass, cur.salt) }
+    : { v: 1, at: Date.now(), data: await sealJson(payload) };
+  await chrome.storage.local.set({ [VAULT_KEY]: entry });
 }
 let vaultTimer = null;
 function scheduleVault() {
@@ -2171,15 +2209,24 @@ function scheduleVault() {
 }
 const cookieId = (c) => [c.domain, c.path, c.name, JSON.stringify(c.partitionKey || null)].join("|");
 /* Démarrage du navigateur (storage.session vide) : on remet les copies. Un simple réveil du service worker ne refait rien. */
-async function restoreVault() {
+async function restoreVault(force = false) {
   if (!(await keepLoginOn())) { await chrome.storage.local.remove(VAULT_KEY); return false; }
   let marked = false;
-  try { marked = !!(await chrome.storage.session.get("uca_vault_loaded")).uca_vault_loaded; await chrome.storage.session.set({ uca_vault_loaded: true }); } catch (e) { /* pas de storage.session : on restaure */ }
-  if (marked) return false;
+  if (!force) {
+    try { marked = !!(await chrome.storage.session.get("uca_vault_loaded")).uca_vault_loaded; await chrome.storage.session.set({ uca_vault_loaded: true }); } catch (e) { /* pas de storage.session : on restaure */ }
+    if (marked) return false;
+  }
   const { [VAULT_KEY]: vault } = await chrome.storage.local.get(VAULT_KEY);
   if (!vault || !vault.data) return false;
+  let pass = "";
+  if (vault.v === 2) {
+    pass = await sessionVaultPass();
+    if (!pass) { try { await chrome.storage.local.set({ uca_vault_locked: true }); } catch (_) {} return false; }
+  }
   let jars;
-  try { jars = await openJson(vault.data); } catch (e) { try { await diag("coffre-illisible", String((e && e.name) || e).slice(0, 40)); } catch (_) { /* ignoré */ } return false; }
+  try { jars = await openJson(vault.data, vault.v === 2 ? pass : "", vault.v === 2 ? vault.salt : ""); }
+  catch (e) { try { await diag("coffre-illisible", String((e && e.name) || e).slice(0, 40)); } catch (_) { /* ignoré */ } return false; }
+  try { await chrome.storage.local.remove("uca_vault_locked"); } catch (_) {}
   if (await containersOn()) {   // chaque conteneur retrouve ses cookies manquants
     const stores = await sessionStores();
     for (const id of Object.keys(jars)) {
@@ -2352,10 +2399,11 @@ function sessionState(cookies, knownBefore) {
   return auth.some((c) => c.session || !c.expirationDate || c.expirationDate > now) ? "connected" : "expired";
 }
 async function cookieStatuses() {
-  const d = await chrome.storage.local.get(["uca_sessions", "uca_session_owners"]);
+  const d = await chrome.storage.local.get(["uca_sessions", "uca_session_owners", EXP_MAP_KEY]);
   const ids = (d.uca_sessions || []).map((s) => s.id);
   if (!ids.includes("session_main")) ids.unshift("session_main");
   const owners = Object.keys(d.uca_session_owners || {});
+  const expMap = d[EXP_MAP_KEY] || {};
   if (await containersOn()) {
     const stores = await sessionStores(), states = {};
     for (const id of ids) {
@@ -2363,7 +2411,8 @@ async function cookieStatuses() {
       if (id !== "session_main" && !stores[id]) { states[id] = known ? "expired" : "never"; continue; }
       const cookies = [];
       for (const domain of ["ent.uca.fr", "odin.iut.uca.fr"]) { try { cookies.push(...await allCookies(id === "session_main" ? { domain } : { domain, storeId: stores[id] })); } catch (e) { /* ignoré */ } }
-      states[id] = sessionState(cookies, known);
+      const st = sessionState(cookies, known);
+      states[id] = st === "connected" && expMap[id] ? "expired" : st;
     }
     return { ok: true, states };
   }
@@ -2373,7 +2422,8 @@ async function cookieStatuses() {
   const states = {};
   ids.forEach((id) => {
     const known = owners.some((k) => k === id || k.startsWith(id + "|"));
-    states[id] = sessionState(id === owner ? live : jars[id], known || (jars[id] || []).length > 0);
+    const st = sessionState(id === owner ? live : jars[id], known || (jars[id] || []).length > 0);
+    states[id] = st === "connected" && expMap[id] ? "expired" : st;
   });
   return { ok: true, states };
 }
@@ -2381,6 +2431,7 @@ async function forgetSessionCookies(id) {
   const j = await readJars();
   delete j[id];
   await writeJars(j);
+  await setSessionExpiredFlag(id, false);
   const stores = await sessionStores();
   if (stores[id]) {   // le conteneur et ses cookies sont supprimés
     try { await CI.remove(stores[id]); } catch (e) { /* déjà supprimé */ }
@@ -2415,6 +2466,54 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg && msg.type === "UCA_COOKIE_REPORT") {
     if (!sender.url || sender.url.indexOf(chrome.runtime.getURL("")) !== 0) { sendResponse({ ok: false }); return false; }
     cookieReport().then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg && msg.type === "UCA_VAULT_STATUS") {
+    if (!sender.url || sender.url.indexOf(chrome.runtime.getURL("")) !== 0) { sendResponse({ ok: false }); return false; }
+    (async () => {
+      const d = await chrome.storage.local.get([VAULT_KEY, "uca_vault_locked"]);
+      const v = d[VAULT_KEY];
+      const prot = !!(v && v.v === 2 && v.salt);
+      const pass = await sessionVaultPass();
+      return { ok: true, protected: prot, locked: prot && (!pass || !!d.uca_vault_locked) };
+    })().then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg && msg.type === "UCA_VAULT_SET_PIN") {
+    if (!sender.url || sender.url.indexOf(chrome.runtime.getURL("")) !== 0) { sendResponse({ ok: false }); return false; }
+    (async () => {
+      const pin = String(msg.pin || "");
+      const payload = (await containersOn()) ? await containerJars() : Object.assign({}, await readJars(), { [await cookieOwner()]: serializeCookies(await ucaCookies()) });
+      if (!pin) {
+        try { await chrome.storage.session.remove(VAULT_PASS_SESSION); } catch (_) {}
+        await chrome.storage.local.remove("uca_vault_locked");
+        await chrome.storage.local.set({ [VAULT_KEY]: { v: 1, at: Date.now(), data: await sealJson(payload) } });
+        return { ok: true, protected: false };
+      }
+      const salt = toB64(crypto.getRandomValues(new Uint8Array(16)));
+      try { await chrome.storage.session.set({ [VAULT_PASS_SESSION]: pin }); } catch (_) {}
+      await chrome.storage.local.remove("uca_vault_locked");
+      await chrome.storage.local.set({ [VAULT_KEY]: { v: 2, at: Date.now(), salt, data: await sealJson(payload, pin, salt) } });
+      return { ok: true, protected: true };
+    })().then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg && msg.type === "UCA_VAULT_UNLOCK") {
+    if (!sender.url || sender.url.indexOf(chrome.runtime.getURL("")) !== 0) { sendResponse({ ok: false }); return false; }
+    (async () => {
+      const pin = String(msg.pin || "");
+      const v = (await chrome.storage.local.get(VAULT_KEY))[VAULT_KEY];
+      if (!v || v.v !== 2 || !v.salt) return { ok: true, unlocked: true };
+      try { await openJson(v.data, pin, v.salt); } catch (_) { return { ok: false, error: "Phrase secrète incorrecte." }; }
+      try { await chrome.storage.session.set({ [VAULT_PASS_SESSION]: pin }); } catch (_) {}
+      await restoreVault(true);
+      return { ok: true, unlocked: true };
+    })().then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg && msg.type === "UCA_SYNC_ALL_SESSIONS") {
+    if (!sender.url || sender.url.indexOf(chrome.runtime.getURL("")) !== 0) { sendResponse({ ok: false }); return false; }
+    syncSecondarySessionsBackground().then((n) => sendResponse({ ok: true, synced: n }), () => sendResponse({ ok: false }));
     return true;
   }
   return false;
@@ -2749,12 +2848,52 @@ async function configureAutoSync() {
   if (autoSyncHours > 0) chrome.alarms.create(AUTO_SYNC_ALARM, { periodInMinutes: autoSyncHours * 60 });
 }
 
+async function syncSecondarySessionsBackground() {
+  if (syncInProgress || updateLocked || (await containersOn()) || !(await hasUcaAccess())) return 0;
+  const { uca_sessions } = await chrome.storage.local.get("uca_sessions");
+  const list = Array.isArray(uca_sessions) ? uca_sessions : [];
+  if (list.length <= 1) return 0;
+  const { states } = await cookieStatuses();
+  const originOwner = await cookieOwner();
+  let synced = 0;
+  syncInProgress = true;
+  try {
+    for (const s of list) {
+      if (!s || s.id === originOwner || states[s.id] !== "connected") continue;
+      const sw = await switchCookies(s.id);
+      if (!sw || !sw.ok) continue;
+      const text = await trySilentResync();
+      if (text && !text.startsWith("ERROR:")) {
+        const parsed = parseScheduleText(text);
+        if (parsed.length) {
+          const key = "uca_session_data_" + s.id;
+          const prev = (await chrome.storage.local.get(key))[key] || {};
+          const merged = mergeSchedule(prev.uca_events || [], parsed);
+          await chrome.storage.local.set({ [key]: Object.assign({}, prev, { uca_events: merged, uca_last_sync: new Date().toISOString() }) });
+          await setSessionExpiredFlag(s.id, false);
+          synced++;
+        }
+      } else {
+        await setSessionExpiredFlag(s.id, true);
+      }
+    }
+  } finally {
+    try { await switchCookies(originOwner); } catch (_) {}
+    syncInProgress = false;
+  }
+  return synced;
+}
+
 async function runBackgroundSync() {
   const { uca_last_sync } = await chrome.storage.local.get("uca_last_sync");
   if (!uca_last_sync || syncInProgress) return; // jamais connecté : rien à resynchroniser
   if (updateLocked) return;
   syncInProgress = true;
   try { await handleSync("background"); } catch (e) { /* réessai à la prochaine alarme */ } finally { syncInProgress = false; }
+  try {
+    const settings = await UCA_getSettings();
+    if (settings.syncAllSessions !== false) await syncSecondarySessionsBackground();
+  } catch (e) { /* ignoré */ }
 }
 
 /* « 25m » si un cours commence dans moins d'une heure, sinon l'heure du prochain cours du

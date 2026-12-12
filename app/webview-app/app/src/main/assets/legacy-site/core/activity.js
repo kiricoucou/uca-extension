@@ -80,6 +80,9 @@ function addStyle() {
 .act-panel .act-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px 8px;font-size:12px;color:var(--text-dim);}
 .act-panel .act-head button{font:inherit;font-size:12px;border:1px solid var(--border);background:transparent;color:var(--text);border-radius:8px;padding:3px 9px;cursor:pointer;}
 .act-panel .act-list{max-height:min(60vh,440px);overflow-y:auto;}
+.act-panel.as-sheet .act-list{max-height:68dvh;}
+body.uca-has-mtabs .act-panel.as-sheet{display:flex!important;flex-direction:column!important;left:16px!important;right:16px!important;width:auto!important;max-width:460px!important;margin:0 auto!important;top:calc(env(safe-area-inset-top,0px) + 52px)!important;bottom:calc(64px + env(safe-area-inset-bottom,0px))!important;transform:none!important;max-height:none!important;padding-bottom:14px!important;}
+body.uca-has-mtabs .act-panel.as-sheet .act-list{max-height:none;flex:1 1 auto;min-height:0;overflow-y:auto;}
 .act-panel .act-day{padding:8px 14px 2px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-dim);}
 .act-panel .act-item{display:flex;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);padding:9px 14px;font:inherit;cursor:default;white-space:normal;box-sizing:border-box;min-width:0;height:auto!important;min-height:0!important;border-radius:0!important;box-shadow:none!important;align-items:flex-start;}
 .act-panel button.act-item{cursor:pointer;}

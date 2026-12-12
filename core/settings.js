@@ -25,6 +25,7 @@ const DEFAULTS = {
   statusWatch: false,     // surveille Odin et la connexion toutes les 5 min, notifie panne / retour
   activityKeepDays: 30,   // jours de conservation des notifications non gardées de la cloche (0 = illimité)
   keepLogin: true,        // extension : les connexions (cookies des sessions) survivent à la fermeture du navigateur ; copie chiffrée, effacée à la déconnexion
+  syncAllSessions: true,  // extension : synchronise aussi les sessions secondaires connectées en arrière-plan
   moodleNotes: true,      // cherche les nouvelles notes sur Moodle, activé par défaut (validation par l'utilisateur avant d'entrer dans les moyennes)
   noteNewDays: 2,         // note affichée en orange pendant N jours, puis en jaune pendant autant
   coeffPresets: [3, 5, 10, 6], // coefficients souvent utilisés, proposés en un clic sur une note Moodle à valider

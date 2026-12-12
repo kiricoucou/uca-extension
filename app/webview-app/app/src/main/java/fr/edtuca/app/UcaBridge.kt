@@ -44,6 +44,26 @@ class UcaBridge(private val host: Activity, private val listener: UcaSyncRequest
     @JavascriptInterface
     fun forgetSession(id: String) { host.runOnUiThread { Sessions.forget(host.applicationContext, id) } }
 
+    /** État de connexion de chaque session (profils WebView) au format JSON { id: "connected" | "expired" | "never" }. */
+    @JavascriptInterface
+    fun sessionCookieStatuses(idsJson: String): String {
+        val ids = try {
+            val arr = org.json.JSONArray(idsJson)
+            (0 until minOf(arr.length(), 40)).mapNotNull { arr.optString(it).takeIf { s -> s.isNotBlank() } }
+        } catch (_: Exception) { return "{}" }
+        if (ids.isEmpty()) return "{}"
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var result = "{}"
+        host.runOnUiThread {
+            try {
+                result = org.json.JSONObject(Sessions.cookieStatuses(host.applicationContext, ids)).toString()
+            } catch (_: Exception) { result = "{}" }
+            finally { latch.countDown() }
+        }
+        try { latch.await(2, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Exception) {}
+        return result
+    }
+
     @JavascriptInterface
     fun requestSync(mode: String) {
         host.runOnUiThread { listener.handleSyncRequest(mode) }

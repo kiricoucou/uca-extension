@@ -55,7 +55,9 @@
     "uca_activity_dismissed",
     "uca_notif_targets",
     "uca_absence_alert",
-    "uca_scrape_issues"
+    "uca_scrape_issues",
+    "uca_session_expired",
+    "uca_hidden_grades"
   ];
 
   function getStorage(keys) {
@@ -180,8 +182,16 @@
   }
   function refuse(message) { if (typeof alert === "function") alert(message); return false; }
 
-  /* État de connexion de chaque session : { id: "connected" | "expired" | "never" } ; {} si inconnu (le téléphone ne le dit pas). */
+  /* État de connexion de chaque session : { id: "connected" | "expired" | "never" } (extension et APK Android). */
   async function status() {
+    if (root.AndroidUCA && typeof root.AndroidUCA.sessionCookieStatuses === "function") {
+      try {
+        const { sessions } = await ensureInitialized();
+        const raw = root.AndroidUCA.sessionCookieStatuses(JSON.stringify(sessions.map((s) => s.id)));
+        const parsed = JSON.parse(raw || "{}");
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (_) { return {}; }
+    }
     if (!inExtension()) return {};
     try { const a = await chrome.runtime.sendMessage({ type: "UCA_COOKIE_STATUS" }); return (a && a.ok && a.states) || {}; }
     catch (_) { return {}; }

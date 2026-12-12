@@ -93,6 +93,7 @@ function hasUserData(o) {
   if (Array.isArray(o.uca_sessions) && o.uca_sessions.length > 1) return true;
   if (Array.isArray(o.uca_events) && o.uca_events.length > 0) return true;
   if (o.uca_releve_notes && Array.isArray(o.uca_releve_notes.ue) && o.uca_releve_notes.ue.length > 0) return true;
+  if (Array.isArray(o.uca_sessions) && o.uca_sessions.length > 1) return true;
   return ["uca_notes_history", "uca_notes", "uca_grade_notes", "uca_tasks", "uca_moodle", "uca_cahier"].some((k) => {
     const v = o[k];
     if (!v) return false;

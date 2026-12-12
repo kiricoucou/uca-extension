@@ -26,6 +26,8 @@ const SECTIONS = [
   { title: "Comptes & Sessions", fields: [
     { key: "sessionsManager", type: "sessions", label: "Multi-comptes & Sessions", hint: "Connectez un ami ou un deuxième compte ENT/Odin. Vous pouvez jongler entre vos sessions en un clic depuis l'agenda ou ici." },
     { ext: true, key: "keepLogin", type: "switch", label: "Rester connecté après la fermeture du navigateur", hint: "Quand tu fermes puis rouvres le navigateur, ta session (et celles de tes amis) retrouvent leur connexion : pas besoin de te reconnecter. Les connexions sont copiées sur cet appareil, chiffrées, pendant 7 jours au plus ; elles sont effacées à la déconnexion. Désactivé, tu te reconnectes à chaque ouverture du navigateur." },
+    { ext: true, key: "syncAllSessions", type: "switch", label: "Synchroniser les autres sessions en arrière-plan", hint: "Lors de la synchronisation automatique, rafraîchit aussi en silence les cours des autres sessions connectées sans changer la session affichée." },
+    { ext: true, key: "vaultPin", type: "vaultPin", label: "Phrase secrète sur le coffre de cookies", hint: "Optionnel : ajoute une phrase secrète (PBKDF2 + AES-GCM) pour protéger les cookies enregistrés si quelqu'un d'autre utilise ce PC." },
     { ext: true, key: "forceRelogin", type: "forceRelogin", label: "Forcer la reconnexion", hint: "Ferme la connexion de toutes les sessions et efface les copies : la prochaine synchronisation te demande de te reconnecter. Tes données (cours, notes, absences) sont gardées." },
   ] },
   { title: "Rappels et synchronisation", fields: [
@@ -241,6 +243,40 @@ function control(field, value) {
       buttons.push([v, b]); wrap.appendChild(b);
     });
     paint();
+    return wrap;
+  }
+  if (field.type === "vaultPin") {
+    const wrap = el("div", "vault-pin-ctrl");
+    wrap.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;";
+    const status = el("span", "", "Chargement…");
+    status.style.cssText = "font-size:12px;color:var(--text-dim);";
+    const btnSet = el("button", "upd-btn", "Définir une phrase secrète"); btnSet.type = "button"; btnSet.id = "f-vaultPin";
+    const btnUnlock = el("button", "upd-btn", "Déverrouiller"); btnUnlock.type = "button"; btnUnlock.hidden = true;
+    const refresh = async () => {
+      try {
+        const st = await chrome.runtime.sendMessage({ type: "UCA_VAULT_STATUS" });
+        if (!st || !st.ok) { status.textContent = "Indisponible"; return; }
+        status.textContent = st.protected ? (st.locked ? "🔒 Verrouillé" : "🔓 Protégé et déverrouillé") : "Clé locale automatique";
+        btnSet.textContent = st.protected ? "Modifier / retirer la phrase" : "Définir une phrase secrète";
+        btnUnlock.hidden = !st.locked;
+      } catch (_) { status.textContent = "Indisponible"; }
+    };
+    btnSet.addEventListener("click", async () => {
+      const pin = prompt("Nouvelle phrase secrète pour le coffre de cookies (laisse vide pour revenir à la clé automatique) :");
+      if (pin === null) return;
+      const r = await chrome.runtime.sendMessage({ type: "UCA_VAULT_SET_PIN", pin }).catch(() => null);
+      status.textContent = r && r.ok ? (r.protected ? "Phrase secrète enregistrée ✓" : "Protection par phrase retirée ✓") : "Échec";
+      setTimeout(refresh, 900);
+    });
+    btnUnlock.addEventListener("click", async () => {
+      const pin = prompt("Entre ta phrase secrète pour restaurer les sessions :");
+      if (!pin) return;
+      const r = await chrome.runtime.sendMessage({ type: "UCA_VAULT_UNLOCK", pin }).catch(() => null);
+      status.textContent = r && r.ok ? "Coffre déverrouillé ✓" : (r && r.error) || "Phrase incorrecte";
+      setTimeout(refresh, 900);
+    });
+    wrap.append(btnSet, btnUnlock, status);
+    refresh();
     return wrap;
   }
   if (field.type === "forceRelogin") {

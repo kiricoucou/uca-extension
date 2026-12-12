@@ -21,4 +21,11 @@ class SessionsProfilesTest {
     @Test fun orphanProfilesWithEmptyListRemovesAllFriends() {
         assertEquals(listOf("session_a1", "session_b2"), Sessions.orphanProfiles(listOf("session_a1", "session_b2"), emptyList()))
     }
+
+    @Test fun classifyCookieStateReflectsConnectionAndHistory() {
+        assertEquals("connected", Sessions.classifyCookieState(hasCookie = true, knownBefore = false))
+        assertEquals("connected", Sessions.classifyCookieState(hasCookie = true, knownBefore = true))
+        assertEquals("expired", Sessions.classifyCookieState(hasCookie = false, knownBefore = true))
+        assertEquals("never", Sessions.classifyCookieState(hasCookie = false, knownBefore = false))
+    }
 }

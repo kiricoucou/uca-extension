@@ -80,6 +80,34 @@ object Sessions {
         }
     }
 
+    fun classifyCookieState(hasCookie: Boolean, knownBefore: Boolean): String = when {
+        hasCookie -> "connected"
+        knownBefore -> "expired"
+        else -> "never"
+    }
+
+    /** État de connexion de chaque session ("connected", "expired", "never") lu sans créer de profil inutile. */
+    fun cookieStatuses(context: Context, ids: List<String>): Map<String, String> {
+        val owners = PrefsStore.accountOwners(context).keys
+        val existingProfiles = if (supported()) {
+            try { ProfileStore.getInstance().allProfileNames.toSet() } catch (_: Exception) { emptySet() }
+        } else emptySet()
+        val authUrls = listOf("https://ent.uca.fr/", "https://odin.iut.uca.fr/")
+        val out = LinkedHashMap<String, String>()
+        for (id in ids) {
+            if (!ID.matches(id)) continue
+            val known = owners.any { it == id || it.startsWith("$id|") }
+            val cm = when {
+                id == MAIN -> try { CookieManager.getInstance() } catch (_: Exception) { null }
+                id in existingProfiles -> try { ProfileStore.getInstance().getProfile(id)?.cookieManager } catch (_: Exception) { null }
+                else -> null
+            }
+            val hasCookie = cm != null && authUrls.any { u -> !cm.getCookie(u).isNullOrBlank() }
+            out[id] = classifyCookieState(hasCookie, known)
+        }
+        return out
+    }
+
     /** Le téléphone sait-il séparer les connexions (WebView récent) ? Demandé par la page avant de créer une session d'ami. */
     fun sessionsSupported(): Boolean = supported()
 

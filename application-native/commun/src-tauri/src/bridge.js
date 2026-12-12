@@ -50,7 +50,18 @@
     return;
   }
 
+  // Session affichée (compte principal ou ami, core/sessions.js) : envoyée avec CHAQUE demande, car les commandes ne sont pas
+  // ordonnées entre elles. Chaque ami a son propre stockage de navigateur côté Rust (sessions.rs).
+  let shownSession = null;
+  const withSession = (args) => (shownSession ? Object.assign({ session: shownSession }, args) : args);
+
   window.AndroidUCA = {
+    // ---- Sessions : un stockage de navigateur séparé par ami (sessions.rs) ----
+    setActiveSession: (id) => { shownSession = String(id || ""); invoke("set_active_session", { id: shownSession }).catch(() => {}); },
+    syncSessionIds: (json) => { invoke("sync_session_ids", { json: String(json || "[]") }).catch(() => {}); },
+    sessionsSupported: () => window.__ucaSessionsSupported !== false,
+    forgetSession: (id) => { invoke("forget_session", { id: String(id || "") }).catch(() => {}); },
+
     // ---- Garde des données (UserBackup.kt côté Android) ----
     saveBackup: (json) => { invoke("save_backup", { json }).catch(() => {}); },
     // window.__ucaBackupCache est injecté par Rust AVANT ce script (valeur lue sur disque de façon
@@ -59,13 +70,13 @@
     loadBackup: () => (typeof window.__ucaBackupCache === "string" ? window.__ucaBackupCache : null),
 
     // ---- Emploi du temps / notes / absences (UcaSync.kt côté Android) ----
-    requestSync: (mode) => { invoke("request_sync", { mode: mode || "resync" }).catch((e) => {
+    requestSync: (mode) => { invoke("request_sync", withSession({ mode: mode || "resync" })).catch((e) => {
       window.postMessage({ source: "uca-extension", type: "UCA_SYNC_RESULT", ok: false, error: String(e) }, "*");
     }); },
 
     // ---- Notes Moodle (UcaMoodle.kt côté Android) ----
-    requestMoodle: (manual) => { invoke("request_moodle", { manual: !!manual }).catch(() => {}); },
-    requestMoodleLogin: () => { invoke("request_moodle_login").catch(() => {}); },
+    requestMoodle: (manual) => { invoke("request_moodle", withSession({ manual: !!manual })).catch(() => {}); },
+    requestMoodleLogin: () => { invoke("request_moodle_login", withSession({})).catch(() => {}); },
     setMoodleCheckpoint: (json) => { invoke("set_moodle_checkpoint", { json: json || "" }).catch(() => {}); },
 
     // ---- Notifications système (changement d'emploi du temps, absence, note Moodle) ----

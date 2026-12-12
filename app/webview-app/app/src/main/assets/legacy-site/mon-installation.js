@@ -111,7 +111,7 @@
     } else if (ageDays >= 7) {
       items.push(["sync", "Dernière synchronisation", "orange", "Dernière synchro il y a " + ageDays + " jours.", "Pense à resynchroniser depuis l'agenda."]);
     } else {
-      items.push(["sync", "Dernière synchronisation", "green", "Dernière synchro : " + new Date(h.lastSync).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) + ".", ""]);
+      items.push(["sync", "Dernière synchronisation", "green", "Dernière synchro : " + UCA_when(h.lastSync) + ".", ""]);
     }
 
     // 7. Autorisations

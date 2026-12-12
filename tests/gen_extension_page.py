@@ -36,9 +36,10 @@ BODY = """<body>
 
   <div class="hero">
     <div>
-      <div class="tag"><i></i>Chrome · Edge · Brave · Firefox · Safari · <span id="ver">dernière version</span></div>
+      <div class="tag"><i></i>Chrome · Edge · Brave · Firefox · <span id="ver">dernière version</span></div>
       <h1>L'extension,<br><span>en un ZIP.</span></h1>
       <p class="lead">Télécharge le fichier, décompresse-le, ajoute-le à ton navigateur : ton emploi du temps, tes notes et tes absences de l'UCA, sans compte et sans serveur tiers.</p>
+      <p id="macNote" role="note" style="margin:14px 0 0;padding:10px 14px;border-radius:12px;background:rgba(127,127,127,.15);font-size:14.5px;line-height:1.45"><b>Sur Mac, Safari n'est pas disponible.</b> Installe <a href="https://www.google.com/chrome/" rel="noopener">Google Chrome</a> (gratuit) pour profiter de l'extension au maximum.</p>
       <div class="cta">
         <a class="dl" id="dlTop" href="@ZIP@" download data-zip-choix>
           @DL@
@@ -192,8 +193,7 @@ BODY = """<body>
       <label><input type="checkbox" value="uca-extension-chrome.zip" data-b="brave">Brave</label>
       <label><input type="checkbox" value="uca-extension-chrome.zip" data-b="vivaldi">Vivaldi</label>
       <label><input type="checkbox" value="uca-extension-firefox.zip" data-b="firefox">Firefox</label>
-      <label><input type="checkbox" value="uca-extension-safari.zip" data-b="safari">Safari (Mac)</label>
-      <p>Chrome, Edge, Brave et Vivaldi utilisent le même fichier. Safari : réglages Développeur, « Ajouter une extension temporaire » (à refaire après chaque fermeture). Autorise les téléchargements multiples si on te le demande.</p>
+      <p>Chrome, Edge, Brave et Vivaldi utilisent le même fichier. Sur Mac, Safari n'est pas disponible : choisis Chrome. Autorise les téléchargements multiples si on te le demande.</p>
       <div class="zc-a"><button value="non">Annuler</button><button class="go" value="oui" id="zipChoixGo">Télécharger</button></div>
     </form>
   </dialog>
@@ -201,7 +201,7 @@ BODY = """<body>
   (function () {
     var d = document.getElementById('zipChoix'), boxes = d.querySelectorAll('input'), go = document.getElementById('zipChoixGo');
     var ua = navigator.userAgent;
-    var moi = /Firefox/.test(ua) ? 'firefox' : /Edg/.test(ua) ? 'edge' : /Vivaldi/.test(ua) ? 'vivaldi' : navigator.brave ? 'brave' : /Chrome/.test(ua) ? 'chrome' : /Safari/.test(ua) ? 'safari' : 'chrome';
+    var moi = /Firefox/.test(ua) ? 'firefox' : /Edg/.test(ua) ? 'edge' : /Vivaldi/.test(ua) ? 'vivaldi' : navigator.brave ? 'brave' : 'chrome';
     boxes.forEach(function (b) { b.checked = b.dataset.b === moi; });
     function maj() { go.disabled = !d.querySelector('input:checked'); }
     d.addEventListener('change', maj); maj();

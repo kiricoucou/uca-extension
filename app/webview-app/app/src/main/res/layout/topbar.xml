@@ -2,16 +2,19 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:minHeight="64dp"
     android:orientation="horizontal"
     android:gravity="center_vertical"
     android:background="@color/bg"
-    android:padding="16dp">
+    android:paddingStart="16dp"
+    android:paddingEnd="8dp">
 
     <ImageButton
         android:id="@+id/backBtn"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
-        android:layout_marginEnd="6dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="-12dp"
+        android:layout_marginEnd="4dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="Retour"
         android:src="@drawable/ic_back"
@@ -22,21 +25,20 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:accessibilityHeading="true"
         android:textColor="@color/text"
         android:textSize="22sp"
         android:textStyle="bold" />
 
     <FrameLayout
-        android:layout_width="38dp"
-        android:layout_height="34dp"
-        android:layout_marginEnd="8dp">
+        android:layout_width="48dp"
+        android:layout_height="48dp">
 
         <ImageView
             android:id="@+id/topbarBell"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
-            android:layout_gravity="bottom|start"
-            android:padding="4dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="12dp"
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/selectableItemBackgroundBorderless"
@@ -48,12 +50,14 @@
             android:layout_width="wrap_content"
             android:layout_height="18dp"
             android:layout_gravity="top|end"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="2dp"
             android:minWidth="18dp"
             android:paddingHorizontal="4dp"
             android:gravity="center"
             android:background="@drawable/bg_badge"
             android:textColor="#FFFFFF"
-            android:textSize="10.5sp"
+            android:textSize="11sp"
             android:textStyle="bold"
             android:importantForAccessibility="no"
             android:visibility="gone" />
@@ -61,9 +65,9 @@
 
     <ImageView
         android:id="@+id/topbarPerson"
-        android:layout_width="26dp"
-        android:layout_height="26dp"
-        android:padding="3dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:padding="12dp"
         android:clickable="true"
         android:focusable="true"
         android:background="?attr/selectableItemBackgroundBorderless"

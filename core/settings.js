@@ -24,6 +24,7 @@ const DEFAULTS = {
   justifDays: 0,          // délai (jours) pour rendre un justificatif ; 0 = pas de compte à rebours (le règlement diffère)
   statusWatch: false,     // surveille Odin et la connexion toutes les 5 min, notifie panne / retour
   activityKeepDays: 30,   // jours de conservation des notifications non gardées de la cloche (0 = illimité)
+  keepLogin: true,        // extension : les connexions (cookies des sessions) survivent à la fermeture du navigateur ; copie chiffrée, effacée à la déconnexion
   moodleNotes: true,      // cherche les nouvelles notes sur Moodle, activé par défaut (validation par l'utilisateur avant d'entrer dans les moyennes)
   noteNewDays: 2,         // note affichée en orange pendant N jours, puis en jaune pendant autant
   coeffPresets: [3, 5, 10, 6], // coefficients souvent utilisés, proposés en un clic sur une note Moodle à valider
@@ -119,6 +120,15 @@ function mergeSchedule(old, fresh, now) {
   return out.sort((a, b) => (a.date + p(a.startH) + p(a.startM)).localeCompare(b.date + p(b.startH) + p(b.startM)));
 }
 
+/* Une date dite comme une phrase : « jeudi 10 décembre 2026 à 7h54 » (accepte des millisecondes, une date ISO ou un Date). */
+function when(value) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "date inconnue";
+  const day = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  return day.replace(/ 1 /, " 1er ") + " à " + d.getHours() + "h" + String(d.getMinutes()).padStart(2, "0");
+}
+
+root.UCA_when = when;
 root.UCA_mergeSchedule = mergeSchedule;
 root.UCA_reminderLeads = reminderLeads;
 root.UCA_coeffList = coeffList;

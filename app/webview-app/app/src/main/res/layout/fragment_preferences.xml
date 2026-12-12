@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -24,23 +25,20 @@
                 android:background="@drawable/bg_card"
                 android:padding="14dp"
                 android:layout_marginBottom="12dp">
-                <TextView android:text="SYNCHRONISATION" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true" android:text="Synchronisation" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
 
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Resynchroniser automatiquement au lancement" android:textColor="@color/text" android:textSize="13.5sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="52dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Resynchroniser automatiquement au lancement" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchSyncAuto" android:layout_width="wrap_content" android:layout_height="wrap_content" />
                 </LinearLayout>
 
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Garder ma session active en arrière-plan" android:textColor="@color/text" android:textSize="13.5sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="52dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Garder ma session active en arrière-plan" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchKeepAlive" android:layout_width="wrap_content" android:layout_height="wrap_content" />
                 </LinearLayout>
                 <TextView android:id="@+id/txtKeepAlive" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/text_dim" android:textSize="12sp" android:paddingBottom="6dp" />
 
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Ajouter l'emploi du temps au calendrier du téléphone" android:textColor="@color/text" android:textSize="13.5sp" />
-                    <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchSyncTel" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-                </LinearLayout>
+                <Button android:id="@+id/btnCalendar" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:paddingVertical="8dp" android:layout_marginTop="8dp" android:text="Mon emploi du temps dans mon agenda" android:textAllCaps="false" android:textColor="@color/on_accent" android:background="@drawable/bg_cta" android:textSize="14sp" android:textStyle="bold" app:backgroundTint="@null" />
             </LinearLayout>
 
             <LinearLayout
@@ -50,7 +48,7 @@
                 android:background="@drawable/bg_card"
                 android:padding="14dp"
                 android:layout_marginBottom="12dp">
-                <TextView android:text="NOTIFICATIONS" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true" android:text="Notifications" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
 
                 <Button
                     android:id="@+id/btnNotifPermission"
@@ -60,73 +58,67 @@
                     android:text="Autoriser les notifications sur ce téléphone"
                     android:textColor="@color/on_accent"
                     android:background="@drawable/bg_cta"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:visibility="gone" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Nouvelle note" android:textColor="@color/text" android:textSize="13.5sp" />
+                    android:visibility="gone" android:textAllCaps="false" app:backgroundTint="@null" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="52dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Nouvelle note" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchNote" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="Nouvelle note" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Changement de cours" android:textColor="@color/text" android:textSize="13.5sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="52dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Changement de cours" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchEdt" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="Changement de cours" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Nouvelle absence" android:textColor="@color/text" android:textSize="13.5sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="52dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Nouvelle absence" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchAbsence" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="Nouvelle absence" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Nouveau mail reçu" android:textColor="@color/text" android:textSize="13.5sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="52dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Nouveau mail reçu" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchMail" android:layout_width="wrap_content" android:layout_height="wrap_content" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Prochains cours" android:textColor="@color/text" android:textSize="13.5sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="52dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Prochains cours" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchCours" android:layout_width="wrap_content" android:layout_height="wrap_content" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Résumé de la veille au soir" android:textColor="@color/text" android:textSize="13.5sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="52dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Résumé de la veille au soir" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchDigest" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="Résumé de la veille au soir" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Examen à J-7 et J-1" android:textColor="@color/text" android:textSize="13.5sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="52dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Examen à J-7 et J-1" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchExam" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="Examen à J-7 et J-1" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Devoir à rendre demain" android:textColor="@color/text" android:textSize="13.5sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="52dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Devoir à rendre demain" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchTask" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="Devoir à rendre demain" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Afficher la note dans la notification" android:textColor="@color/text" android:textSize="13.5sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="52dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Afficher la note dans la notification" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchShowGrade" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="Afficher la note dans la notification" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Sans son pendant les cours et la nuit" android:textColor="@color/text" android:textSize="13.5sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="52dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Sans son pendant les cours et la nuit" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchQuietBusy" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="Sans son pendant les cours et la nuit" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Sans son les jours sans cours" android:textColor="@color/text" android:textSize="13.5sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="52dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Sans son les jours sans cours" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchQuietFree" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="Sans son les jours sans cours" />
                 </LinearLayout>
-                <Button
-                    android:id="@+id/btnReminderLead"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:minHeight="52dp" android:paddingVertical="8dp"
-                    android:layout_marginTop="8dp"
-                    android:text="Rappel avant un cours"
-                    android:textColor="@color/on_accent"
-                    android:background="@drawable/bg_cta"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Cours en ligne" android:textColor="@color/text" android:textSize="13.5sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp" android:layout_marginBottom="0dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="10dp" android:labelFor="@+id/btnReminderLead" android:text="Me prévenir avant un cours :" android:textColor="@color/text" android:textSize="14sp" />
+                    <Button android:id="@+id/btnReminderLead" style="?attr/borderlessButtonStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="48dp" android:minHeight="48dp" android:paddingHorizontal="12dp" android:background="@drawable/bg_card" android:textAllCaps="false" android:textColor="@color/accent2" android:textSize="14sp" android:textStyle="bold" app:backgroundTint="@null" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="52dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Cours en ligne" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchCoursLigne" android:layout_width="wrap_content" android:layout_height="wrap_content" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Bibliothèques" android:textColor="@color/text" android:textSize="13.5sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="52dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Bibliothèques" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchBiblio" android:layout_width="wrap_content" android:layout_height="wrap_content" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Restaurants universitaires" android:textColor="@color/text" android:textSize="13.5sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="52dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Restaurants universitaires" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchResto" android:layout_width="wrap_content" android:layout_height="wrap_content" />
                 </LinearLayout>
             </LinearLayout>
@@ -138,8 +130,8 @@
                 android:background="@drawable/bg_card"
                 android:padding="14dp"
                 android:layout_marginBottom="12dp">
-                <TextView android:text="LANGUE" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-                <TextView android:text="Français" android:textColor="@color/text" android:textSize="15sp" android:textStyle="bold" android:layout_marginTop="4dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true" android:text="Langue" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <TextView android:text="Français" android:textColor="@color/text" android:textSize="16sp" android:textStyle="bold" android:layout_marginTop="4dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
             </LinearLayout>
 
             <LinearLayout
@@ -149,10 +141,10 @@
                 android:background="@drawable/bg_card"
                 android:padding="14dp"
                 android:layout_marginBottom="12dp">
-                <TextView android:text="MES DONNÉES" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-                <TextView android:text="Une mise à jour garde tes données. Une désinstallation les efface : enregistre d'abord un fichier de sauvegarde. Il n'est pas chiffré et contient tes notes : garde-le pour toi." android:textColor="@color/text" android:textSize="12.5sp" android:layout_marginTop="4dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-                <Button android:id="@+id/btnExportData" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:text="Enregistrer une sauvegarde" android:textAllCaps="false" android:textColor="@color/on_accent" android:background="@drawable/bg_cta" android:textSize="12.5sp" android:textStyle="bold" />
-                <Button android:id="@+id/btnImportData" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:text="Restaurer une sauvegarde" android:textAllCaps="false" android:textColor="@color/on_accent" android:background="@drawable/bg_cta" android:textSize="12.5sp" android:textStyle="bold" />
+                <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true" android:text="Mes données" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <TextView android:text="Une mise à jour garde tes données. Une désinstallation les efface : enregistre d'abord un fichier de sauvegarde. Il n'est pas chiffré et contient tes notes : garde-le pour toi." android:textColor="@color/text" android:textSize="13sp" android:layout_marginTop="4dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+                <Button android:id="@+id/btnExportData" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:text="Enregistrer une sauvegarde" android:textAllCaps="false" android:textColor="@color/on_accent" android:background="@drawable/bg_cta" android:textSize="14sp" android:textStyle="bold" app:backgroundTint="@null" />
+                <Button android:id="@+id/btnImportData" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:text="Restaurer une sauvegarde" android:textAllCaps="false" android:textColor="@color/accent2" android:background="@drawable/bg_tonal" android:textSize="14sp" android:textStyle="bold" app:backgroundTint="@null" />
             </LinearLayout>
 
             <LinearLayout
@@ -161,7 +153,7 @@
                 android:orientation="vertical"
                 android:background="@drawable/bg_card"
                 android:padding="14dp">
-                <TextView android:text="COMPTE" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true" android:text="Compte" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                 <Button
                     android:id="@+id/btnLogout"
                     android:layout_width="wrap_content"
@@ -171,12 +163,12 @@
                     android:text="Se déconnecter de My UCA"
                     android:textAllCaps="false"
                     android:textColor="#ef4444"
-                    android:textSize="12.5sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:paddingHorizontal="16dp"
                     android:paddingVertical="8dp"
                     android:minWidth="0dp"
-                    android:minHeight="0dp" />
+                    android:minHeight="0dp" app:backgroundTint="@null" />
             </LinearLayout>
 
             <LinearLayout
@@ -186,70 +178,57 @@
                 android:orientation="vertical"
                 android:background="@drawable/bg_card"
                 android:padding="14dp">
-                <TextView android:text="DIAGNOSTIC DE CONNEXION" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-                <TextView android:text="En cas de reconnexion demandée à tort : affiche l'état de ta session (noms des cookies seulement, jamais leurs valeurs) et copie-le." android:textColor="@color/text" android:textSize="12.5sp" android:layout_marginTop="4dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-                <Button android:id="@+id/btnDiag" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:layout_marginBottom="16dp" android:text="Diagnostic de connexion" android:textColor="@color/on_accent" android:background="@drawable/bg_cta" android:textSize="12sp" android:textStyle="bold" />
-                <TextView android:text="DESIGN DE L'AGENDA" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true" android:text="Diagnostic de connexion" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <TextView android:text="En cas de reconnexion demandée à tort : affiche l'état de ta session (noms des cookies seulement, jamais leurs valeurs) et copie-le." android:textColor="@color/text" android:textSize="13sp" android:layout_marginTop="4dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+                <Button android:id="@+id/btnDiag" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:layout_marginBottom="16dp" android:text="Diagnostic de connexion" android:textColor="@color/accent2" android:background="@drawable/bg_tonal" android:textSize="14sp" android:textStyle="bold" android:textAllCaps="false" app:backgroundTint="@null" />
+                <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true" android:text="Design de l'agenda" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                 <Button
                     android:id="@+id/btnDesign"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="52dp"
                     android:layout_marginTop="8dp"
                     android:layout_marginBottom="14dp"
                     android:text="Design"
-                    android:textColor="@color/on_accent"
-                    android:background="@drawable/bg_cta"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-                <TextView android:text="NOTIFICATIONS" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-                <TextView android:id="@+id/txtNotifCheck" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/text_dim" android:textSize="12.5sp" android:layout_marginTop="6dp" />
+                    android:textColor="@color/accent2"
+                    android:background="@drawable/bg_tonal"
+                    android:textSize="14sp"
+                    android:textStyle="bold" android:textAllCaps="false" app:backgroundTint="@null" />
+                <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true" android:text="Notifications" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/txtNotifCheck" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/text_dim" android:textSize="13sp" android:layout_marginTop="6dp" />
                 <Button
                     android:id="@+id/btnNotifBattery"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:minHeight="52dp" android:paddingVertical="8dp"
                     android:layout_marginTop="8dp"
                     android:text="Régler la batterie de l'application"
-                    android:textColor="@color/on_accent"
-                    android:background="@drawable/bg_cta"
-                    android:textSize="12sp"
+                    android:textColor="@color/accent2"
+                    android:background="@drawable/bg_tonal"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:visibility="gone" android:textAllCaps="false" app:backgroundTint="@null" />
                 <Button
                     android:id="@+id/btnNotifTest"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:minHeight="52dp" android:paddingVertical="8dp"
                     android:layout_marginTop="8dp"
                     android:text="Envoyer une notification d'essai"
-                    android:textColor="@color/on_accent"
-                    android:background="@drawable/bg_cta"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-                <Button
-                    android:id="@+id/btnNotifEvery"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:minHeight="52dp" android:paddingVertical="8dp"
-                    android:layout_marginTop="8dp"
-                    android:text="Vérifier application fermée"
-                    android:textColor="@color/on_accent"
-                    android:background="@drawable/bg_cta"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-                <Button
-                    android:id="@+id/btnNotifKeep"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:minHeight="52dp" android:paddingVertical="8dp"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="14dp"
-                    android:text="Conserver les notifications"
-                    android:textColor="@color/on_accent"
-                    android:background="@drawable/bg_cta"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-                <TextView android:text="MISES À JOUR GITHUB" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                    android:textColor="@color/accent2"
+                    android:background="@drawable/bg_tonal"
+                    android:textSize="14sp"
+                    android:textStyle="bold" android:textAllCaps="false" app:backgroundTint="@null" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp" android:layout_marginBottom="0dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="10dp" android:labelFor="@+id/btnNotifEvery" android:text="Application fermée, vérifier :" android:textColor="@color/text" android:textSize="14sp" />
+                    <Button android:id="@+id/btnNotifEvery" style="?attr/borderlessButtonStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="48dp" android:minHeight="48dp" android:paddingHorizontal="12dp" android:background="@drawable/bg_card" android:textAllCaps="false" android:textColor="@color/accent2" android:textSize="14sp" android:textStyle="bold" app:backgroundTint="@null" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp" android:layout_marginBottom="14dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="10dp" android:labelFor="@+id/btnNotifKeep" android:text="Conserver les notifications :" android:textColor="@color/text" android:textSize="14sp" />
+                    <Button android:id="@+id/btnNotifKeep" style="?attr/borderlessButtonStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="48dp" android:minHeight="48dp" android:paddingHorizontal="12dp" android:background="@drawable/bg_card" android:textAllCaps="false" android:textColor="@color/accent2" android:textSize="14sp" android:textStyle="bold" app:backgroundTint="@null" />
+                </LinearLayout>
+                <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true" android:text="Mises à jour" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                 <TextView
                     android:text="Les nouvelles versions de l'interface s'installent seules depuis GitHub. Un nouvel APK complet est proposé à l'ouverture quand il y en a un."
                     android:textColor="@color/text"
-                    android:textSize="12.5sp"
+                    android:textSize="13sp"
                     android:layout_marginTop="6dp"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"/>
@@ -258,45 +237,42 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
+                    android:orientation="vertical">
 
                     <Button
                         android:id="@+id/btnCheckGithubUpdate"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="56dp"
-                        android:layout_weight="1"
-                        android:text="Vérifier"
+                        android:minHeight="52dp"
+                                                android:text="Vérifier"
                         android:textColor="@color/on_accent"
                         android:background="@drawable/bg_cta"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                        android:textSize="14sp"
+                        android:textStyle="bold" android:textAllCaps="false" app:backgroundTint="@null" />
 
                     <Button
                         android:id="@+id/btnForceUpdate"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="56dp"
-                        android:layout_weight="1"
-                        android:layout_marginStart="8dp"
+                        android:minHeight="52dp"
+                                                android:layout_marginTop="8dp"
                         android:text="Forcer la mise à jour"
-                        android:textColor="@color/on_accent"
-                        android:background="@drawable/bg_cta"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                        android:textColor="@color/accent2"
+                        android:background="@drawable/bg_tonal"
+                        android:textSize="14sp"
+                        android:textStyle="bold" android:textAllCaps="false" app:backgroundTint="@null" />
 
                     <Button
                         android:id="@+id/btnTestBlockingUpdate"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="56dp"
-                        android:layout_weight="1"
-                        android:layout_marginStart="8dp"
+                        android:minHeight="52dp"
+                                                android:layout_marginTop="8dp"
                         android:text="Tester le blocage"
                         android:textColor="@color/danger"
                         android:background="@drawable/bg_btn_logout"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                        android:textSize="14sp"
+                        android:textStyle="bold" android:textAllCaps="false" app:backgroundTint="@null" />
                 </LinearLayout>
 
                 <TextView
@@ -306,7 +282,7 @@
                     android:layout_marginTop="6dp"
                     android:text="Les mises à jour sont vérifiées sur GitHub toutes les 15 minutes."
                     android:textColor="@color/text_dim"
-                    android:textSize="11.5sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -315,11 +291,11 @@
                 android:orientation="vertical"
                 android:background="@drawable/bg_card"
                 android:padding="14dp">
-                <TextView android:text="À PROPOS" android:textColor="@color/text_dim" android:textSize="12sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true" android:text="À propos" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                 <TextView
                     android:text="Application non officielle, non affiliée à l'Université Clermont Auvergne. Tes données (emploi du temps, notes, absences, préférences) restent uniquement sur cet appareil : aucun serveur, aucune collecte."
                     android:textColor="@color/text"
-                    android:textSize="12.5sp"
+                    android:textSize="13sp"
                     android:layout_marginTop="6dp"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"/>
@@ -327,7 +303,7 @@
                     android:id="@+id/aboutVersion"
                     android:text="Version —"
                     android:textColor="@color/text_dim"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:layout_marginTop="8dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"/>

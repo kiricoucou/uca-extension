@@ -76,6 +76,11 @@ jobs:
         working-directory: application-native/commun
         run: python -I -X utf8 package_frontend.py
 
+      - name: Tests Rust (sessions, garde « un compte par session », liens)
+        shell: bash
+        working-directory: application-native/commun/src-tauri
+        run: cargo test --locked
+
       - name: Compilation
         shell: bash
         working-directory: application-native/commun/src-tauri

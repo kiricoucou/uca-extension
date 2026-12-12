@@ -17,7 +17,10 @@
           "request_logout",
           "app_info",
           "open_external",
-          "check_update"
+          "check_update",
+          "set_active_session",
+          "sync_session_ids",
+          "forget_session"
         ]
       }
     }

@@ -27,6 +27,25 @@ qui est une copie fidèle de `background.js`/`core/env.js`).
 Voir `commun/src/bridge.js` (le script injecté qui définit `window.AndroidUCA`) et
 `commun/src/*.rs` (ce qu'il y a derrière chaque méthode).
 
+## Sessions : un compte principal et des amis
+
+Comme l'app Android et l'extension, l'application garde plusieurs sessions (`core/sessions.js`). **Chaque ami a son propre stockage
+de navigateur** (cookies, stockage local) : sa connexion UCA ne touche jamais celle du compte principal. Le compte principal garde
+le stockage de l'application, inchangé. Voir `src-tauri/src/sessions.rs` (stockage par session), `guard.rs` (un compte par
+session : adresse @etu.uca.fr lue sur Odin, un compte différent est refusé et rien n'est écrit) et `bridge.js`
+(`setActiveSession`, `syncSessionIds`, `forgetSession`, `sessionsSupported`).
+
+| Système | Séparation des connexions | Remarque |
+|---|---|---|
+| Windows | profil WebView2 (`profile_identifier`) | WebView2 Runtime 101 ou plus ; **vérifié sur le vrai .exe** (`tests/native_sessions.py`) |
+| macOS | profil WebKit (`profile_identifier`) | **macOS 14 ou plus** ; avant, l'ami est refusé avec un message (jamais de repli sur le compte principal) ; **non testé** (pas de Mac) |
+| Linux | dossier de données séparé par session | non testé |
+
+Une session d'ami supprimée voit son stockage supprimé ; celui d'une session disparue sans avoir pu l'être (profil encore ouvert) est
+supprimé **au lancement suivant, avant l'ouverture de toute fenêtre** (WebView2 refuse de le supprimer une fois démarré). Les liens
+de l'université (messagerie, Moodle) d'une session d'ami s'ouvrent dans l'application, avec SA connexion, jamais dans le navigateur
+par défaut. Fermer la fenêtre principale quitte l'application.
+
 ## Connexion à Odin / Moodle
 
 Une fenêtre de navigateur séparée (cachée pour une synchro silencieuse, visible pour une

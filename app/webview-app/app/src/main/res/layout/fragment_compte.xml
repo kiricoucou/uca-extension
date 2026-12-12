@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -33,12 +34,9 @@
                     android:background="@drawable/bg_profile_header"
                     android:padding="16dp">
 
-                    <TextView
-                        android:text="PROFIL ÉTUDIANT · ODIN / CAS UCA"
-                        android:textColor="#CCFFFFFF"
-                        android:textSize="11sp"
-                        android:textStyle="bold"
-                        android:letterSpacing="0.05"
+                    <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true"
+                        android:textColor="#FFFFFF"
+                        android:text="Profil étudiant"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>
 
@@ -115,8 +113,8 @@
                         android:text="Voir mon profil étudiant"
                         android:textAllCaps="false"
                         android:textColor="@color/on_accent"
-                        android:textSize="12.5sp"
-                        android:textStyle="bold" />
+                        android:textSize="14sp"
+                        android:textStyle="bold" app:backgroundTint="@null" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -129,12 +127,8 @@
                 android:padding="14dp"
                 android:layout_marginBottom="12dp">
 
-                <TextView
-                    android:text="MES GROUPES (REPÉRÉS DANS TON EMPLOI DU TEMPS)"
-                    android:textColor="@color/text_dim"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.04"
+                <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true"
+                    android:text="Mes groupes (repérés dans ton emploi du temps)"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"/>
 
@@ -165,7 +159,7 @@
                 <TextView
                     android:text="PRÉFÉRENCES &amp; RÉGLAGES"
                     android:textColor="@color/text_dim"
-                    android:textSize="11.5sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.04"
                     android:layout_width="wrap_content"
@@ -173,7 +167,7 @@
                 <TextView
                     android:text="Design de l'agenda, synchronisation avec le calendrier du téléphone, notifications"
                     android:textColor="@color/text"
-                    android:textSize="13.5sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:layout_marginTop="4dp"
                     android:layout_width="wrap_content"
@@ -187,12 +181,12 @@
                     android:text="Ouvrir les préférences"
                     android:textAllCaps="false"
                     android:textColor="@color/on_accent"
-                    android:textSize="12.5sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="7dp"
                     android:minWidth="0dp"
-                    android:minHeight="0dp" />
+                    android:minHeight="0dp" app:backgroundTint="@null" />
             </LinearLayout>
 
             <!-- COMPTE MESSAGERIE -->
@@ -203,12 +197,8 @@
                 android:background="@drawable/bg_card"
                 android:padding="14dp"
                 android:layout_marginBottom="12dp">
-                <TextView
-                    android:text="COMPTE MESSAGERIE ZIMBRA"
-                    android:textColor="@color/text_dim"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.04"
+                <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true"
+                    android:text="Compte de messagerie Zimbra"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"/>
                 <TextView
@@ -229,12 +219,12 @@
                     android:text="Accéder à ma messagerie UCA"
                     android:textAllCaps="false"
                     android:textColor="@color/on_accent"
-                    android:textSize="12.5sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="7dp"
                     android:minWidth="0dp"
-                    android:minHeight="0dp" />
+                    android:minHeight="0dp" app:backgroundTint="@null" />
             </LinearLayout>
 
             <!-- DÉCONNEXION (Retravaillé avec angles arrondis et couleur propre) -->
@@ -248,7 +238,7 @@
                 <TextView
                     android:text="SESSION &amp; DÉCONNEXION"
                     android:textColor="@color/text_dim"
-                    android:textSize="11.5sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.04"
                     android:layout_width="wrap_content"
@@ -256,7 +246,7 @@
                 <TextView
                     android:text="Ferme la session Odin. Tu choisis ensuite de garder tes données sur ce téléphone ou de tout effacer."
                     android:textColor="@color/text_dim"
-                    android:textSize="12.5sp"
+                    android:textSize="13sp"
                     android:layout_marginTop="3dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"/>
@@ -269,9 +259,9 @@
                     android:text="Se connecter pour tout resynchroniser"
                     android:textAllCaps="false"
                     android:textColor="@color/on_accent"
-                    android:textSize="12.5sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:visibility="gone" app:backgroundTint="@null" />
                 <Button
                     android:id="@+id/btnLogoutCompte"
                     android:layout_width="wrap_content"
@@ -282,12 +272,12 @@
                     android:text="Se déconnecter de My UCA"
                     android:textAllCaps="false"
                     android:textColor="#ef4444"
-                    android:textSize="12.5sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:paddingHorizontal="16dp"
                     android:paddingVertical="8dp"
                     android:minWidth="0dp"
-                    android:minHeight="0dp" />
+                    android:minHeight="0dp" app:backgroundTint="@null" />
             </LinearLayout>
 
             <!-- AIDE -->
@@ -300,7 +290,7 @@
                 <TextView
                     android:text="AIDE &amp; CONDITIONS"
                     android:textColor="@color/text_dim"
-                    android:textSize="11.5sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.04"
                     android:layout_width="wrap_content"
@@ -309,7 +299,7 @@
                     android:id="@+id/txtAboutVersion"
                     android:text="Centre d'aide · Conditions Générales d'Utilisation · Version 1.1.0 (Bêta)"
                     android:textColor="@color/text"
-                    android:textSize="13.5sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:layout_marginTop="4dp"
                     android:layout_width="wrap_content"

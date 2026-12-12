@@ -64,7 +64,8 @@ object NotifCheck {
     fun isNight(hour: Int): Boolean = hour >= 22 || hour < 7
 
     fun runBlocking(ctx: Context) {
-        if (!PrefsStore.isLoggedIn(ctx) || PrefsStore.qaDemo(ctx) || appVisible) return
+        // Session d'un ami affichée : le stockage de la page est le sien, le contrôle du compte principal attend.
+        if (!PrefsStore.isLoggedIn(ctx) || PrefsStore.qaDemo(ctx) || appVisible || Sessions.isFriend(ctx)) return
         if (isNight(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))) return
         if (PrefsStore.sessionExpired(ctx)) { PrefsStore.setLastCheck(ctx, "session expirée"); sessionLost(ctx); return }
 
@@ -80,6 +81,9 @@ object NotifCheck {
         }
         var absences: JSONObject? = null
         var releve: JSONObject? = null
+        var refusal: String? = null
+        await(30) { done -> AccountGuard.check(ctx) { refusal = it; done() } }
+        if (refusal != null) return   // la connexion n'est pas celle du compte principal : rien n'est enregistré
         await(40) { done -> UcaSync.scrapeAbsences(ctx) { absences = it; done() } }
         await(40) { done -> UcaSync.scrapeNotes(ctx) { releve = it; done() } }
         val schedule = text?.takeIf { it != "MAINTENANCE_ERROR" && it.isNotBlank() && UcaSync.containsSchedule(it) }
@@ -90,14 +94,14 @@ object NotifCheck {
     }
 
     fun digestBlocking(ctx: Context) {
-        if (!PrefsStore.isLoggedIn(ctx) || PrefsStore.qaDemo(ctx) || appVisible) return
+        if (!PrefsStore.isLoggedIn(ctx) || PrefsStore.qaDemo(ctx) || appVisible || Sessions.isFriend(ctx)) return
         if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) !in 17..21) return
         await(30) { done -> BackgroundPage.apply(ctx, listOf(JSONObject().put("type", "UCA_DIGEST")), done) }
     }
 
     /** Range les données lues puis annonce les nouveautés. À appeler sur le thread principal. */
     fun apply(ctx: Context, schedule: String?, absences: JSONObject?, releve: JSONObject?, onDone: () -> Unit) {
-        if (appVisible || !PrefsStore.isLoggedIn(ctx)) { onDone(); return }
+        if (appVisible || !PrefsStore.isLoggedIn(ctx) || Sessions.isFriend(ctx)) { onDone(); return }
         val messages = ArrayList<JSONObject>()
         schedule?.let { messages.add(JSONObject().put("type", "UCA_SYNC_RESULT").put("ok", true).put("silent", true).put("text", it)) }
         absences?.let { messages.add(JSONObject().put("type", "UCA_ABSENCES_RESULT").put("ok", true).put("absences", it)) }

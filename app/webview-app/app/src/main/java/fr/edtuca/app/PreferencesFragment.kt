@@ -24,17 +24,8 @@ import com.google.android.material.switchmaterial.SwitchMaterial
  */
 class PreferencesFragment : Fragment() {
 
-    private lateinit var switchSyncTel: SwitchMaterial
+    private val calendarSheet = CalendarSheet(this)
     private lateinit var switchCours: SwitchMaterial
-
-    private val calendarPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { granted ->
-        val ok = granted[Manifest.permission.READ_CALENDAR] == true &&
-            granted[Manifest.permission.WRITE_CALENDAR] == true
-        PrefsStore.setBool(requireContext(), PrefsStore.K_SYNC_TEL, ok)
-        switchSyncTel.isChecked = ok
-    }
 
     private val notifPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -73,7 +64,7 @@ class PreferencesFragment : Fragment() {
         val restricted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
             (ctx.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isBackgroundRestricted
         val last = if (at == null) "Aucune vérification en arrière-plan pour l'instant."
-            else "Dernière vérification : " + java.text.SimpleDateFormat("d MMM · HH:mm", java.util.Locale.FRANCE).format(java.util.Date(at)) + ", " + parts.getOrElse(1) { "" } + "."
+            else "Dernière vérification : " + Dates.phrase(at) + ", " + parts.getOrElse(1) { "" } + "."
         checkText?.text = if (restricted) "$last\nAndroid restreint la batterie de l'application : les notifications peuvent ne pas arriver." else last
         batteryButton?.visibility = if (restricted) View.VISIBLE else View.GONE
     }
@@ -132,19 +123,7 @@ class PreferencesFragment : Fragment() {
 
         bindSwitch(root, R.id.switchSyncAuto, PrefsStore.syncAuto(ctx)) { v -> PrefsStore.setBool(ctx, PrefsStore.K_SYNC_AUTO, v) }
 
-        // Calendrier téléphone : écrit vraiment dans CalendarContract (PhoneCalendarSync),
-        // besoin de READ/WRITE_CALENDAR -> on demande la permission seulement à l'activation.
-        switchSyncTel = root.findViewById(R.id.switchSyncTel)
-        switchSyncTel.isChecked = PrefsStore.syncTel(ctx)
-        switchSyncTel.setOnCheckedChangeListener { _, checked ->
-            if (checked) {
-                calendarPermissionLauncher.launch(
-                    arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
-                )
-            } else {
-                PrefsStore.setBool(ctx, PrefsStore.K_SYNC_TEL, false)
-            }
-        }
+        root.findViewById<View>(R.id.btnCalendar)?.setOnClickListener { calendarSheet.open() }
 
         // Rappels "Prochains cours" : vraie notification locale programmée (CourseReminderScheduler),
         // besoin de POST_NOTIFICATIONS sur Android 13+ seulement.
@@ -192,17 +171,14 @@ class PreferencesFragment : Fragment() {
         bindSwitch(root, R.id.switchQuietFree, PrefsStore.quietFreeDays(ctx)) { v -> PrefsStore.setFlag(ctx, "notif_quiet_free", v) }
         val btnLead = root.findViewById<android.widget.Button>(R.id.btnReminderLead)
         val leads = listOf(5, 10, 15, 30)
-        fun leadLabel() = "Rappel avant un cours : ${PrefsStore.reminderLead(ctx)} min"
+        fun leadLabel() = "${PrefsStore.reminderLead(ctx)} min"
         btnLead?.text = leadLabel()
         btnLead?.setOnClickListener {
-            androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                .setTitle("Me prévenir avant un cours")
-                .setSingleChoiceItems(leads.map { "$it min avant" }.toTypedArray(), leads.indexOf(PrefsStore.reminderLead(ctx)).coerceAtLeast(0)) { dialog, which ->
-                    PrefsStore.setReminderLead(ctx, leads[which])
-                    if (PrefsStore.notifCours(ctx)) WidgetEventsStore.allEvents(ctx).takeIf { it.isNotEmpty() }?.let { CourseReminderScheduler.schedule(ctx.applicationContext, it) }
-                    btnLead.text = leadLabel()
-                    dialog.dismiss()
-                }.setNegativeButton("Annuler", null).show()
+            UcaDialog.choice(ctx, "Me prévenir avant un cours", leads.map { "$it min avant" }, leads.indexOf(PrefsStore.reminderLead(ctx)).coerceAtLeast(0)) { which ->
+                PrefsStore.setReminderLead(ctx, leads[which])
+                if (PrefsStore.notifCours(ctx)) WidgetEventsStore.allEvents(ctx).takeIf { it.isNotEmpty() }?.let { CourseReminderScheduler.schedule(ctx.applicationContext, it) }
+                btnLead.text = leadLabel()
+            }
         }
 
         checkText = root.findViewById(R.id.txtNotifCheck)
@@ -220,45 +196,38 @@ class PreferencesFragment : Fragment() {
         // Fréquence du contrôle en arrière-plan (application fermée).
         val btnEvery = root.findViewById<android.widget.Button>(R.id.btnNotifEvery)
         val everyChoices = listOf(30 to "toutes les 30 min", 60 to "toutes les heures", 180 to "toutes les 3 heures", 0 to "jamais")
-        fun everyLabel() = "Vérifier application fermée : " + (everyChoices.firstOrNull { it.first == PrefsStore.notifEvery(ctx) }?.second ?: "toutes les heures")
+        fun everyLabel() = everyChoices.firstOrNull { it.first == PrefsStore.notifEvery(ctx) }?.second ?: "toutes les heures"
         btnEvery?.text = everyLabel()
         btnEvery?.setOnClickListener {
-            androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                .setTitle("Vérifier les nouveautés (pause de 22 h à 7 h)")
-                .setSingleChoiceItems(everyChoices.map { it.second }.toTypedArray(), everyChoices.indexOfFirst { it.first == PrefsStore.notifEvery(ctx) }.coerceAtLeast(0)) { dialog, which ->
-                    PrefsStore.setNotifEvery(ctx, everyChoices[which].first)
-                    NotifWorker.schedule(ctx.applicationContext)
-                    btnEvery.text = everyLabel()
-                    dialog.dismiss()
-                }.setNegativeButton("Annuler", null).show()
+            UcaDialog.choice(ctx, "Vérifier les nouveautés", everyChoices.map { it.second }, everyChoices.indexOfFirst { it.first == PrefsStore.notifEvery(ctx) }.coerceAtLeast(0), "Pause de 22 h à 7 h.") { which ->
+                PrefsStore.setNotifEvery(ctx, everyChoices[which].first)
+                NotifWorker.schedule(ctx.applicationContext)
+                btnEvery.text = everyLabel()
+            }
         }
 
         // Durée de conservation des notifications (les « gardées » ne sont jamais supprimées).
         val btnKeep = root.findViewById<android.widget.Button>(R.id.btnNotifKeep)
         val keepChoices = listOf(7 to "7 jours", 14 to "14 jours", 30 to "30 jours", 90 to "90 jours", 0 to "Illimitée")
-        fun keepLabel() = "Conserver les notifications : " + (keepChoices.firstOrNull { it.first == PrefsStore.notifKeepDays(ctx) }?.second ?: "30 jours")
+        fun keepLabel() = keepChoices.firstOrNull { it.first == PrefsStore.notifKeepDays(ctx) }?.second ?: "30 jours"
         btnKeep?.text = keepLabel()
         btnKeep?.setOnClickListener {
-            androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                .setTitle("Conserver les notifications non gardées")
-                .setSingleChoiceItems(keepChoices.map { it.second }.toTypedArray(), keepChoices.indexOfFirst { it.first == PrefsStore.notifKeepDays(ctx) }.coerceAtLeast(0)) { dialog, which ->
-                    PrefsStore.setNotifKeepDays(ctx, keepChoices[which].first)
-                    btnKeep.text = keepLabel()
-                    NotifStore.list(ctx)   // applique tout de suite la nouvelle durée
-                    dialog.dismiss()
-                }.setNegativeButton("Annuler", null).show()
+            UcaDialog.choice(ctx, "Conserver les notifications", keepChoices.map { it.second }, keepChoices.indexOfFirst { it.first == PrefsStore.notifKeepDays(ctx) }.coerceAtLeast(0), "Les notifications gardées (★) ne sont jamais supprimées.") { which ->
+                PrefsStore.setNotifKeepDays(ctx, keepChoices[which].first)
+                btnKeep.text = keepLabel()
+                NotifStore.list(ctx)   // applique tout de suite la nouvelle durée
+            }
         }
 
         root.findViewById<View>(R.id.btnDiag)?.setOnClickListener {
             val report = SessionDiag.report(ctx)
-            androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                .setTitle("Diagnostic de connexion")
-                .setMessage(report)
-                .setPositiveButton("Copier") { _, _ ->
+            UcaDialog.message(ctx, "Diagnostic de connexion", report,
+                UcaDialog.Action("Copier", primary = true) {
                     val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     cm.setPrimaryClip(android.content.ClipData.newPlainText("Diagnostic My UCA", report))
                     android.widget.Toast.makeText(ctx, "Diagnostic copié.", android.widget.Toast.LENGTH_SHORT).show()
-                }.setNegativeButton("Fermer", null).show()
+                },
+                UcaDialog.Action("Fermer"))
         }
 
         // Design de l'agenda : liste avec une image de chaque design.

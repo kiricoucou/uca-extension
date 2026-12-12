@@ -219,11 +219,12 @@ object ClassSync {
             return
         }
         if (!PrefsStore.isLoggedIn(ctx) || PrefsStore.qaDemo(ctx)) { report(-1); onResult(null, null); return }
-        if (!discover || PrefsStore.sessionExpired(ctx)) { report(-1); onResult(null, if (discover) "Session expirée : reconnecte-toi puis réessaie." else null); return }
+        val session = Sessions.active(ctx)
+        if (!discover || (session == Sessions.MAIN && PrefsStore.sessionExpired(ctx))) { report(-1); onResult(null, if (discover) "Session expirée : reconnecte-toi puis réessaie." else null); return }
         running = true
         report(5, "Ouverture de ton planning ADE…")
         discoverLink(ctx) { url, error ->
-            if (url == null) { running = false; report(-1); onResult(null, error); return@discoverLink }
+            if (url == null || Sessions.active(ctx) != session) { running = false; report(-1); onResult(null, error); return@discoverLink }
             PrefsStore.setAdeUrl(ctx, url)
             report(75, "Lien de la classe trouvé")
             download(url) { text, err -> running = false; onResult(text, err) }
@@ -235,6 +236,7 @@ object ClassSync {
         val first = PrefsStore.adeProject(ctx)
         val projects = listOf(first, first + 1, first + 2)
         val web = WebView(ctx)
+        if (!Sessions.bind(web, ctx)) { web.destroy(); onDone(null, Sessions.UNSUPPORTED); return }
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         android.webkit.CookieManager.getInstance().setAcceptCookie(true)

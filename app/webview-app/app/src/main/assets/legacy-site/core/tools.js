@@ -51,7 +51,7 @@ const CLASS_GROUPS = [
   { id: "cancelled", label: "Cours supprimés", test: (c) => c.type === "cancelled" },
   { id: "changed", label: "Cours modifiés (salle, enseignant, horaire…)", test: (c) => !["added", "moved", "cancelled"].includes(c.type) },
 ];
-function whenText(ms) { const d = new Date(ms); return d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + " à " + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+function whenText(ms) { return UCA_when(ms); }
 function evText(e) {
   const day = new Date(e.year, e.month, e.day).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
   return day + " " + pad(e.startH) + ":" + pad(e.startM) + "–" + pad(e.endH) + ":" + pad(e.endM) + (e.room ? " · salle " + e.room : "") + (e.teacher ? " · " + e.teacher : "");

@@ -26,7 +26,7 @@ function declarationNode(d) {
   item.appendChild(top);
   if (d.motif) { const m = document.createElement("div"); m.className = "ap-decl-motif"; m.textContent = d.motif; item.appendChild(m); }
   const dep = document.createElement("div"); dep.className = "ap-decl-dep";
-  dep.textContent = "Déposée le " + new Date(d.depose).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  dep.textContent = "Déposée le " + UCA_when(d.depose);
   item.appendChild(dep);
   return item;
 }

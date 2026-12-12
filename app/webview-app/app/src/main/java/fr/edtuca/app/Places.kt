@@ -133,7 +133,7 @@ object Places {
         return Info(status, table, note, if (PlaceHours.isPlainWeekText(text)) "" else official, source)
     }
 
-    private fun stamp(at: Long): String = SimpleDateFormat("d MMM à HH:mm", Locale.FRANCE).format(Date(at))
+    private fun stamp(at: Long): String = Dates.phrase(at)
 
     /** Relit les sources si la copie est ancienne ; [done] est rappelé sur le thread principal quand quelque chose a changé. */
     fun refresh(context: Context, done: () -> Unit) {

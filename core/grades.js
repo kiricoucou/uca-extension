@@ -145,7 +145,16 @@ function nextHistory(history, releve, now) {
    comme ancien (at = 0). Ne modifie pas l'objet reçu : renvoie { seen, fresh }. Utilisé par l'extension, l'app Android et la PWA. */
 function markSeen(previous, releve, now) {
   const seen = Object.assign({}, previous || {});
-  const at = previous ? now : 0;
+  // Relevé sans presque rien de commun avec les notes déjà vues (autre compte, autre semestre, liste perdue) : c'est un
+  // nouveau point de départ, pas des dizaines de « nouvelles » notes.
+  const keys = [];
+  ((releve && releve.ue) || []).forEach((ue) => (ue.matieres || []).forEach((m) => {
+    if (m.note !== null && m.note !== undefined) keys.push(m.label + "|");
+    (m.evals || []).forEach((e) => { if (e.note !== null && e.note !== undefined) keys.push(m.label + "|" + (e.key || e.label)); });
+  }));
+  const known = keys.filter((k) => previous && previous[k]).length;
+  const restart = !!previous && keys.length >= 8 && known * 5 < keys.length;
+  const at = previous && !restart ? now : 0;
   // Relevés vus avant le suivi des notes d'UE et des évaluations homonymes (« #2 ») : ces clés
   // apparaissent d'un coup sans être nouvelles — comptées comme anciennes une seule fois.
   const migrating = !!previous && seen.__v !== 2;
@@ -162,7 +171,10 @@ function markSeen(previous, releve, now) {
     mark("UE|" + ue.label, ue.note, ue.label);
     (ue.matieres || []).forEach((m) => {
       mark(m.label + "|", m.note, m.label);
+      const own = fresh.length && fresh[fresh.length - 1].key === m.label + "|" ? fresh.length - 1 : -1;
       (m.evals || []).forEach((e) => mark(m.label + "|" + (e.key || e.label), e.note, `${e.label.replace(/\s*\(sur[^)]*\)/i, "")} — ${m.label}`));
+      // Une seule évaluation, de même valeur que la note de matière : une seule alerte, pas deux.
+      if (own >= 0 && fresh.length === own + 2 && fresh[own + 1].note === fresh[own].note) fresh.splice(own, 1);
     });
   });
   return { seen, fresh };
@@ -358,19 +370,38 @@ function maskEvals(releve, isMasked) {
    compétence sur l'année. */
 const UE_RE = /^\s*UE\s+(?:([A-Za-zÀ-ÿ]+)\s+)?(\d+)\.(\d+)\s*[-–—:]?\s*(.*)$/;
 function mean(list) { const v = list.filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
+/* Semestre d'une UE : « UE RT 2.3 » -> 2 ; à défaut, le semestre de la page d'Odin d'où elle vient. */
+function semOf(ue) { const m = UE_RE.exec((ue && ue.label) || ""); return m ? +m[2] : (ue && ue.sem) || null; }
+/* Moyenne entre UE : chaque UE pèse son propre coefficient (UE sans coefficient lisible : moyenne simple). */
+function coeffMean(list) { const w = weightedAvg(list); return w != null ? w : mean(list.map((i) => i.note)); }
+/* Année : les deux semestres, la moyenne de chaque compétence (UE 1.x et 2.x réunies) et la moyenne générale. */
+function yearSummary(releve) {
+  const ues = ((releve && releve.ue) || []).map((ue) => {
+    const m = UE_RE.exec(ue.label || "");
+    return { label: ue.label, sem: semOf(ue), idx: m ? +m[3] : null, coeff: ue.coeff, note: ueNote(ue) };
+  }).filter((u) => u.sem != null);
+  if (!ues.length) return null;
+  const year = Math.ceil(Math.max(...ues.map((u) => u.sem)) / 2), sems = [2 * year - 1, 2 * year];
+  const mine = ues.filter((u) => sems.includes(u.sem));
+  const comps = [...new Set(mine.map((u) => u.idx).filter((i) => i != null))].sort((a, b) => a - b).map((idx) => {
+    const of = mine.filter((u) => u.idx === idx);
+    return { idx, parts: sems.map((s) => { const u = of.find((x) => x.sem === s); return u ? { note: u.note, coeff: u.coeff } : { note: null, coeff: null }; }), avg: coeffMean(of) };
+  });
+  return { year, sems, comps, semAvg: sems.map((s) => coeffMean(mine.filter((u) => u.sem === s))), avg: coeffMean(mine) };
+}
 function competences(releve) {
   const items = [], seen = new Set();
   ((releve && releve.ue) || []).forEach((ue) => {
     const m = UE_RE.exec(ue.label || ""); if (!m || seen.has(ue.label)) return; seen.add(ue.label);
     const sem = +m[2], idx = +m[3];
-    items.push({ label: ue.label, dept: m[1], sem, idx, year: Math.ceil(sem / 2), title: m[4].trim(), short: `${m[1] ? m[1] + " " : ""}${sem}.${idx}`, note: ueNote(ue) });
+    items.push({ label: ue.label, dept: m[1], sem, idx, year: Math.ceil(sem / 2), title: m[4].trim(), short: `${m[1] ? m[1] + " " : ""}${sem}.${idx}`, coeff: ue.coeff, note: ueNote(ue) });
   });
   items.sort((a, b) => a.sem - b.sem || a.idx - b.idx);
   const years = [...new Set(items.map((i) => i.year))].sort((a, b) => a - b).map((year) => {
     const ues = items.filter((i) => i.year === year);
-    const sems = [...new Set(ues.map((i) => i.sem))].map((sem) => ({ sem, ues: ues.filter((i) => i.sem === sem), avg: mean(ues.filter((i) => i.sem === sem).map((i) => i.note)) }));
-    const comps = [...new Set(ues.map((i) => i.idx))].sort((a, b) => a - b).map((idx) => ({ idx, avg: mean(ues.filter((i) => i.idx === idx).map((i) => i.note)), count: ues.filter((i) => i.idx === idx && i.note != null).length }));
-    return { year, ues, sems, comps, avg: mean(ues.map((i) => i.note)) };
+    const sems = [...new Set(ues.map((i) => i.sem))].map((sem) => ({ sem, ues: ues.filter((i) => i.sem === sem), avg: coeffMean(ues.filter((i) => i.sem === sem)) }));
+    const comps = [...new Set(ues.map((i) => i.idx))].sort((a, b) => a - b).map((idx) => ({ idx, avg: coeffMean(ues.filter((i) => i.idx === idx)), count: ues.filter((i) => i.idx === idx && i.note != null).length }));
+    return { year, ues, sems, comps, avg: coeffMean(ues) };
   });
   return { years, items };
 }
@@ -439,5 +470,5 @@ function semesterComparison(releve) {
   return null;
 }
 
-root.UCA_GRADES = { ueCountAt, ueHistory, reconstructHistory, competences, examCoeff, semesterComparison, maxOf, scaleKey, applyScales, maskEvals, weightedAvg, matiereNote, ueNote, ueValidation, generalAvg, pendingEvals, scopes, simulate, projection, priorities, nextHistory, markSeen, mergeHistory, mergeSeen, matiereSeries, gradedMatieres };
+root.UCA_GRADES = { semOf, yearSummary, ueCountAt, ueHistory, reconstructHistory, competences, examCoeff, semesterComparison, maxOf, scaleKey, applyScales, maskEvals, weightedAvg, matiereNote, ueNote, ueValidation, generalAvg, pendingEvals, scopes, simulate, projection, priorities, nextHistory, markSeen, mergeHistory, mergeSeen, matiereSeries, gradedMatieres };
 })(self);

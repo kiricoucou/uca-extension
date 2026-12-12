@@ -43,6 +43,13 @@ pub async fn request_logout(app: AppHandle, state: tauri::State<'_, AppState>, j
     let wipe = v.get("wipe").and_then(|x| x.as_bool()).unwrap_or(false);
     let a2f = wipe || v.get("a2f").and_then(|x| x.as_bool()).unwrap_or(false);
     let _ = clear_worker_session(&app, a2f);
+    // Les connexions des amis sont fermées aussi (leurs stockages supprimés) et le compte principal oublie à qui il appartenait :
+    // la prochaine connexion peut être celle d'une autre personne. « Tout supprimer » oublie aussi les comptes des amis.
+    crate::sessions::forget_all_friends(&app).await;
+    crate::guard::forget_owner(&app, crate::state::MAIN_SESSION);
+    if wipe {
+        crate::guard::clear_owners(&app);
+    }
     *state.moodle_checkpoint.lock().unwrap() = String::new();
     if wipe {
         // Plus rien de l'utilisateur sur le disque : la garde des données est supprimée aussi.
@@ -84,6 +91,10 @@ pub fn is_allowed_external(raw: &str) -> bool {
 pub fn open_external(app: AppHandle, url: String) -> Result<(), String> {
     if !is_allowed_external(&url) {
         return Err("lien refusé".into());
+    }
+    // Compte d'un ami : le lien de l'université s'ouvre avec SA connexion (le navigateur par défaut ouvrirait le compte principal).
+    if worker::open_in_active_session(&app, &url) {
+        return Ok(());
     }
     tauri_plugin_opener::OpenerExt::opener(&app).open_url(url, None::<&str>).map_err(|e| e.to_string())
 }

@@ -123,7 +123,7 @@ function noteDateTitle(seenKey) {
   const s = seenKey && ag.notesSeen[seenKey];
   if (!s || !s.at) return "";
   const d = new Date(s.at);
-  return "Note qui date du " + d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " à " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  return "Note qui date du " + UCA_when(d);
 }
 function noteAgeTitle(cls) {
   const n = noteDays();
@@ -309,7 +309,7 @@ function openGradeDetailModal(label, row, seenKey, opts) {
    (Odin ne donne pas la date de saisie), puis la dernière synchronisation du relevé. */
 function frWhen(ms) {
   const d = new Date(ms);
-  return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " à " + d.getHours() + " h " + pad(d.getMinutes());
+  return UCA_when(d);
 }
 function addGradeDates(body, key, row) {
   const note = row.rawNote !== undefined ? row.rawNote : row.note;
@@ -340,7 +340,7 @@ function addGradeNoteEditor(body, key, label, focus) {
   const stored = ag.gradeNotes[key];
   area.value = stored ? stored.text : "";
   const foot = npEl("div"); foot.style.cssText = "display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:6px;";
-  const status = npEl("span", "gdm-note-status", stored && stored.at ? "Enregistré le " + new Date(stored.at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) + " · sur cet appareil" : "Enregistrement automatique, sur cet appareil seulement");
+  const status = npEl("span", "gdm-note-status", stored && stored.at ? "Enregistré le " + UCA_when(stored.at) + " · sur cet appareil" : "Enregistrement automatique, sur cet appareil seulement");
   status.setAttribute("role", "status"); status.style.cssText = "font-size:11.5px;color:var(--text-dim);flex:1;min-width:0;";
   const erase = npEl("button", "gdm-note-erase", "Effacer"); erase.type = "button"; erase.hidden = !area.value;
   erase.style.cssText = "font:inherit;font-size:12.5px;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:5px 12px;min-height:34px;cursor:pointer;";
@@ -599,9 +599,47 @@ function gradeActions(key, label, row) {
     + ".gm-del{border-color:#d92d20;background:#d92d20;color:#fff}"
     + ".gm-badge{font:800 11px/1 system-ui,sans-serif;padding:4px 8px;border-radius:999px;background:#6b7280;color:#fff}"
     + ".notes-table tr.gm-masked td.num{opacity:.5;text-decoration:line-through}"
-    + ".gm-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;font-weight:700}";
+    + ".gm-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;font-weight:700}"
+    // Téléphone : les boutons passent sous le nom de l'évaluation (ligne à part) au lieu de l'élargir : le tableau ne déborde plus à cause d'eux.
+    + ".notes-table tr.has-gm>td{border-bottom:0!important}.notes-table tr.gm-row>td{padding:0 8px 8px 22px!important;text-align:left!important;white-space:normal}.notes-table tr.gm-row .gm-actions{margin:0}"
+    // Moyenne d'UE calculée : bleu, distinct des notes d'Odin. Mélangé à la couleur du texte du panneau, il reste lisible sur fond clair comme sombre.
+    + ".notes-table tr.ue-row td.num.ue-moyenne{color:color-mix(in srgb,#2f7df6 60%,currentColor)!important;-webkit-text-fill-color:currentColor!important;font-weight:800}"
+    + ".notes-table tr.ue-row td.num.ue-moyenne *{color:inherit!important;-webkit-text-fill-color:currentColor!important}"
+    + ".sem-bar{display:flex;gap:8px;flex-wrap:wrap;padding:6px 12px 10px}"
+    + ".sem-bar .sem-btn{flex:1 1 90px;font:700 13px/1.2 system-ui,sans-serif;padding:9px 10px;border-radius:999px;border:1px solid var(--border,#888);background:transparent;color:inherit;cursor:pointer}"
+    + ".sem-bar .sem-btn.on{background:var(--accent,#1f6feb);border-color:transparent;color:var(--on-accent,#fff)}"
+    + ".year-table{width:100%;border-collapse:collapse;font-size:13px;color:var(--text,inherit);background:var(--surface,transparent)}.year-table th,.year-table td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--border,#ddd)}.year-table th:first-child,.year-table td.lbl{text-align:left}"
+    + ".notes-table tr.sem-row td{font-weight:800;padding-top:14px;border-bottom:2px solid var(--accent,#1f6feb)}"
+    + ".year-block{overflow-x:auto;margin-top:14px}.year-table tr.year-total td{font-weight:800;border-top:2px solid var(--accent,#1f6feb)}"
+    + ".year-table tr.year-ue td:last-child{font-weight:800}"
+    + ".notes-table td.ue-moyenne small{display:block;font-size:10px;line-height:1.1;font-weight:700;font-family:system-ui,sans-serif}";
   document.head.appendChild(st);
 })();
+let notesSem = "an";   // filtre du tableau : numéro de semestre, ou "an" pour l'année entière
+function semesterBar(summary, pick) {
+  const bar = npEl("div", "sem-bar"); bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Période affichée");
+  [[summary.sems[0], "Semestre " + summary.sems[0]], [summary.sems[1], "Semestre " + summary.sems[1]], ["an", "Annuel"]].forEach(([value, text]) => {
+    const b = npEl("button", "sem-btn" + (value === pick ? " on" : ""), text); b.type = "button"; b.dataset.sem = String(value);
+    b.setAttribute("aria-pressed", String(value === pick));
+    b.addEventListener("click", (e) => { e.stopPropagation(); notesSem = value; renderNotesPanel(); });
+    bar.appendChild(b);
+  });
+  return bar;
+}
+/* Sous le tableau annuel : chaque UE sur l'année (S1 et S2 pondérés par leur coefficient d'UE), puis la moyenne générale. */
+function yearBlock(summary) {
+  const box = npEl("div", "year-block"), table = npEl("table", "year-table");
+  const f = (v) => (v == null ? "—" : fmtNote(Math.round(v * 100) / 100));
+  const row = (cells, cls, tag) => { const tr = npEl("tr", cls); cells.forEach((c, i) => tr.appendChild(npEl(tag || "td", i ? "num" : "lbl", c))); return tr; };
+  table.appendChild(row(["Sur l'année", "S" + summary.sems[0], "S" + summary.sems[1], "Année"], "", "th"));
+  summary.comps.forEach((c) => {
+    const parts = c.parts.map((p) => (p.note == null ? "—" : f(p.note) + (p.coeff != null ? ` (coef ${fmtNote(p.coeff)})` : "")));
+    table.appendChild(row(["UE " + c.idx, parts[0], parts[1], f(c.avg)], "year-ue"));
+  });
+  table.appendChild(row(["Moyenne générale", f(summary.semAvg[0]), f(summary.semAvg[1]), f(summary.avg)], "year-total"));
+  box.appendChild(table);
+  return box;
+}
 function ntRow(cls, label, row, seenKey) {
   const tr = document.createElement("tr");
   tr.className = cls + " clickable-grade-row";
@@ -615,7 +653,13 @@ function ntRow(cls, label, row, seenKey) {
   const lblTd = ntCell(label, "lbl");
   let ask = null;
   if (cls.startsWith("eval-row")) { const sc = scaleBlock(seenKey, row, label, true); if (sc) { lblTd.textContent = ""; lblTd.append(sc[0]); ask = sc[1]; } }
-  if (cls.startsWith("eval-row") && row.note != null) lblTd.append(gradeActions(seenKey, label, row));
+  // Téléphone : « Masquer » dans une ligne à part sur toute la largeur (à côté du nom, il élargit la colonne et le tableau déborde).
+  const phone = typeof matchMedia === "function" && matchMedia("(max-width:640px)").matches;
+  let actionsRow = null;
+  if (cls.startsWith("eval-row") && row.note != null) {
+    if (phone) { actionsRow = npEl("tr", "gm-row"); const td = npEl("td"); td.colSpan = 6; td.appendChild(gradeActions(seenKey, label, row)); actionsRow.appendChild(td); }
+    else lblTd.append(gradeActions(seenKey, label, row));
+  }
   const mark = gradeNoteMark(seenKey, label, row);
   if (mark) {
     const line = npEl("div"); line.style.cssText = "display:flex;gap:8px;align-items:center;justify-content:space-between;";
@@ -643,16 +687,29 @@ function ntRow(cls, label, row, seenKey) {
     noteTd.classList.add(asked ? "sc-note-ask" : "sc-note-done");
     noteTd.title = asked ? "Barème à confirmer : réponds « sur 20 » ou « sur " + String(row.max).replace(".", ",") + " »" : "Barème choisi (⇄ pour le changer)";
   }
+  // Moyenne de l'UE : Odin ne la donne qu'au jury ; calculée ici avec les coefficients, dans une couleur à part.
+  const computed = cls === "ue-row" && row.note == null ? ueEffectiveNote(row) : null;
+  if (computed != null) {
+    noteTd.textContent = fmtNote(Math.round(computed * 100) / 100);
+    noteTd.classList.add("ue-moyenne");
+    noteTd.title = "Moyenne de l'UE calculée à partir des notes disponibles (pas encore donnée par Odin)";
+    const tag = npEl("small", "", "moyenne"); noteTd.append(tag);
+  }
   tr.appendChild(noteTd);
   tr.appendChild(ntCell(fmtNote(row.moy), "num"));
   tr.appendChild(ntCell(fmtNote(row.maxi), "num"));
   tr.appendChild(ntCell(fmtNote(row.mini), "num"));
-  if (!ask) return tr;
-  tr.classList.add("has-ask");
-  const askRow = npEl("tr", "sc-row"), askCell = npEl("td");
-  askCell.colSpan = tr.children.length; askCell.appendChild(ask); askRow.appendChild(askCell);
-  const both = document.createDocumentFragment(); both.append(tr, askRow);
-  return both;
+  if (!ask && !actionsRow) return tr;
+  const parts = document.createDocumentFragment();
+  parts.append(tr);
+  if (ask) {
+    tr.classList.add("has-ask");
+    const askRow = npEl("tr", "sc-row"), askCell = npEl("td");
+    askCell.colSpan = tr.children.length; askCell.appendChild(ask); askRow.appendChild(askCell);
+    parts.append(askRow);
+  }
+  if (actionsRow) { tr.classList.add("has-gm"); parts.append(actionsRow); }
+  return parts;
 }
 // Odin ne remplit souvent la note de matière/UE qu'au jury de semestre ("-" avant ça) :
 // on la reconstruit depuis le niveau en dessous avec le Coeff de chaque ligne du tableau
@@ -1063,7 +1120,7 @@ async function openChartOverlay(from) {
   const title = npEl("h2", "", "Évolution de la moyenne générale"); title.style.cssText = "margin:0;font-size:1.25em;flex:0 1 auto;min-width:0;";
 
   const day = (t) => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-  const full = (t) => new Date(t).toLocaleDateString("fr-FR", { weekday: "long" }) + " " + day(t) + " à " + new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const full = (t) => UCA_when(t);
 
   // Référence d'année universitaire d'après les notes
   const chartRefDate = new Date((allPts[allPts.length - 1] && allPts[allPts.length - 1].at) || Date.now());
@@ -1740,7 +1797,7 @@ function paintMoodleAgo(el) {
   if (!el) return;
   const t = ag.moodleStore && ag.moodleStore.sync ? Date.parse(ag.moodleStore.sync) : NaN;
   el.textContent = Number.isFinite(t) ? "Dernière recherche : " + relTimeFr(Date.now() - t) : "Jamais lancée";
-  el.title = Number.isFinite(t) ? new Date(t).toLocaleString("fr-FR") : "";
+  el.title = Number.isFinite(t) ? UCA_when(t) : "";
 }
 setInterval(() => paintMoodleAgo($("moodleAgo")), 1000);
 
@@ -2256,7 +2313,7 @@ function moodleCardNotes(it) {
     row.append(mk("Prendre la nouvelle note", mdlSolid(MDL_GREEN), true), mk("Garder l'ancienne", MOODLE_BTN_CSS, false));
     box.appendChild(row); out.push(box);
   }
-  if (it.missingSince) out.push(moodleNote(`⚠ Depuis le ${new Date(it.missingSince).toLocaleDateString("fr-FR")}, ${it.missingWhy || "cette note n'est plus sur Moodle"}. Elle est conservée ici : à toi de décider.`, true, "np-moodle-missing"));
+  if (it.missingSince) out.push(moodleNote(`⚠ Depuis le ${UCA_when(it.missingSince)}, ${it.missingWhy || "cette note n'est plus sur Moodle"}. Elle est conservée ici : à toi de décider.`, true, "np-moodle-missing"));
   const twin = it.dupOf && it.status === "pending" && ag.moodleStore && ag.moodleStore.items && ag.moodleStore.items[it.dupOf];
   if (twin && twin.status === "validated") out.push(moodleNote(`⚠ Doublon possible : « ${twin.title} », même note, est déjà validée. Si c'est le même contrôle, refuse celle-ci.`, true, "np-moodle-twin"));
   if (it.computed) out.push(moodleNote("Note calculée par Moodle : vérifie qu'elle ne reprend pas des notes déjà comptées.", true, "np-moodle-computed"));
@@ -2276,7 +2333,7 @@ function moodleHistory(it) {
     else if (h.kind === "renommée") what = `Renommée : « ${h.from} » devient « ${h.to} »`;
     else if (h.kind === "pondération") what = `Pondération : ${h.from === null ? "aucune" : h.from + " %"} devient ${h.to === null ? "aucune" : h.to + " %"}`;
     else if (h.kind === "disparue") what = `Signalée disparue : ${h.why || ""}`;
-    box.appendChild(npEl("div", "", `${new Date(h.at).toLocaleString("fr-FR")} · ${what}`));
+    box.appendChild(npEl("div", "", `${UCA_when(h.at)} · ${what}`));
   });
   return box;
 }
@@ -2299,7 +2356,7 @@ function moodleReportNode() {
   box.appendChild(sum);
   const line = (t) => { const n = npEl("div", "", t); n.style.marginTop = "3px"; box.appendChild(n); };
   line(`${r.notes} note${r.notes > 1 ? "s" : ""} chiffrée${r.notes > 1 ? "s" : ""} lue${r.notes > 1 ? "s" : ""} · ${r.failed} cours en échec · ${r.notRead} non lu${r.notRead > 1 ? "s" : ""}${r.resumed ? ` · ${r.resumed} repris de la recherche interrompue` : ""}`);
-  line(`Le ${new Date(r.at).toLocaleString("fr-FR")}. « Complète » veut dire : chaque page a été reconnue et lue en entier. Cela ne remplace pas la vérification sur Moodle.`);
+  line(`Le ${UCA_when(r.at)}. « Complète » veut dire : chaque page a été reconnue et lue en entier. Cela ne remplace pas la vérification sur Moodle.`);
   const expected = moodleCandidateOrigin().replace("https://", "").replace("/*", "");
   if (r.host && r.host !== expected) line(`⚠ Notes lues sur ${r.host}, alors que l'adresse de cette année universitaire est ${expected} : vérifie qu'il s'agit de la bonne année.`);
   if (r.fallback) line("⚠ La page « Notes » de Moodle a changé : la liste des cours vient d'un moyen de secours. Vérifie sur Moodle.");
@@ -2423,10 +2480,38 @@ function moodleBlock() {
 }
 /* Rafraîchit la fenêtre Notes SANS la ramener en haut : choisir un barème (« sur 20 / sur 22 »), valider une note, relancer la
    recherche… reconstruisent tout le contenu ; la position de défilement est remise là où l'utilisateur était. */
+/* Moyenne d'UE calculée : bleu clair ou bleu foncé, celui qui contraste le mieux avec le fond RÉEL de la cellule (le fond change selon le
+   design et le thème, y compris quand le thème est forcé à l'opposé de celui du design). Posé après l'affichage, quand le fond est connu. */
+function paintUeAverages() {
+  const cells = document.querySelectorAll("#npContent td.ue-moyenne");
+  if (!cells.length) return;
+  const cv = document.createElement("canvas"); cv.width = cv.height = 1;
+  const g = cv.getContext("2d", { willReadFrequently: true });
+  const rgba = (c) => { g.clearRect(0, 0, 1, 1); g.fillStyle = c; g.fillRect(0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const lum = (c) => { const [r, v, b] = c.map((x) => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * v + .0722 * b; };
+  const ratio = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+  const base = [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.documentElement).backgroundColor].map(rgba).find((c) => c[3] > 0) || [255, 255, 255, 1];
+  const back = (n) => {
+    const layers = [];
+    for (; n; n = n.parentElement) { const c = rgba(getComputedStyle(n).backgroundColor); if (c[3] > 0) layers.push(c); if (c[3] >= .99) break; }
+    let out = base.slice(0, 3);
+    layers.reverse().forEach((c) => { out = out.map((x, i) => x * (1 - c[3]) + c[i] * c[3]); });
+    return out;
+  };
+  const LIGHT = "#9cc7ff", DARK = "#0b4a9e", LIGHT_L = lum([156, 199, 255]), DARK_L = lum([11, 74, 158]);
+  cells.forEach((td) => {
+    const l = lum(back(td));
+    const pick = ratio(l, LIGHT_L) >= ratio(l, DARK_L) ? LIGHT : DARK;
+    td.style.setProperty("color", pick, "important");
+    td.style.setProperty("-webkit-text-fill-color", pick, "important");
+    td.querySelectorAll("*").forEach((c) => { c.style.setProperty("color", pick, "important"); c.style.setProperty("-webkit-text-fill-color", pick, "important"); });
+  });
+}
 function renderNotesPanel(resetScroll) {
   const panel = $("notesPanel"), content = $("npContent");
   const top = panel ? panel.scrollTop : 0, inner = content ? content.scrollTop : 0;
   renderNotesPanelNow();
+  try { paintUeAverages(); } catch (e) { /* couleur par défaut (feuille de style) */ }
   if (resetScroll === true) { if (panel) panel.scrollTop = 0; if (content) content.scrollTop = 0; return; }
   const restore = () => { if (panel) panel.scrollTop = top; if (content) content.scrollTop = inner; };
   restore(); requestAnimationFrame(restore);      // une seconde fois après la mise en page (graphiques)
@@ -2545,7 +2630,25 @@ function renderNotesPanelNow() {
     const tbody = document.createElement("tbody");
     // Une matière déjà affichée (même titre exact, présente sous plusieurs UE) ne se réaffiche pas.
     const seenMatieres = new Set();
-    tableRel.ue.forEach((ue) => {
+    // Filtre Semestre 1 / Semestre 2 / Année (juste sous « Détail des notes »).
+    const summary = UCA_GRADES.yearSummary(tableRel);
+    const pick = summary && summary.sems.includes(notesSem) ? notesSem : "an";
+    if (summary) content.appendChild(semesterBar(summary, pick));
+    const shownUes = !summary || pick === "an"
+      ? tableRel.ue.slice().sort((a, b) => (UCA_GRADES.semOf(a) || 0) - (UCA_GRADES.semOf(b) || 0))
+      : tableRel.ue.filter((u) => UCA_GRADES.semOf(u) === pick);
+    let lastSem = null;
+    if (summary && pick !== "an" && !shownUes.length) {
+      const empty = npEl("tr", "sem-empty"), td = npEl("td", "", `Semestre ${pick} : pas encore de notes sur Odin.`); td.colSpan = 6; empty.appendChild(td); tbody.appendChild(empty);
+    }
+    shownUes.forEach((ue) => {
+      const sem = UCA_GRADES.semOf(ue);
+      if (summary && pick === "an" && sem !== lastSem) {
+        lastSem = sem;
+        const avg = summary.semAvg[summary.sems.indexOf(sem)];
+        const head = npEl("tr", "sem-row"), td = npEl("td", "", `Semestre ${sem}` + (avg == null ? "" : ` · moyenne ${fmtNote(Math.round(avg * 100) / 100)}`));
+        td.colSpan = 6; head.appendChild(td); tbody.appendChild(head);
+      }
       const matieres = (ue.matieres || []).filter((m) => {
         if (seenMatieres.has(m.label)) return false;
         seenMatieres.add(m.label);
@@ -2575,6 +2678,7 @@ function renderNotesPanelNow() {
     const tableWrap = document.createElement("div"); tableWrap.className = "notes-table-wrap"; tableWrap.style.cssText = "overflow-x:auto;";
     tableWrap.appendChild(table);
     content.appendChild(tableWrap);
+    if (summary && pick === "an") content.appendChild(yearBlock(summary));
   }
   const badge = $("notesAvg");
   if (badge) {

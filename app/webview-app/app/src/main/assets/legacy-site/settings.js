@@ -13,6 +13,8 @@ const SECTIONS = [
       options: [[1, "1 jour"], [2, "2 jours"], [3, "3 jours"], [5, "5 jours"], [7, "7 jours"]] },
   ] },
   { title: "Design automatique", fields: [
+    { key: "themeMode", type: "select", label: "Mode clair ou sombre", hint: "Le sombre repose les yeux le soir. Il s'applique à tous les designs, à la page de choix du design et aux Paramètres.",
+      options: [["", "Comme le design"], ["light", "☀️ Clair"], ["dark", "🌙 Sombre"], ["system", "Comme l'appareil"]] },
     { key: "autoDesign", type: "switch", label: "Suivre le thème clair/sombre du système", hint: "Le design change tout seul quand ton ordinateur ou ton téléphone passe du clair au sombre. Quand c'est activé, il remplace le design choisi à la main." },
     { key: "designLight", type: "select", label: "Design en thème clair", optionsFrom: "designs", options: [] },
     { key: "designDark", type: "select", label: "Design en thème sombre", optionsFrom: "designs", options: [] },
@@ -23,6 +25,8 @@ const SECTIONS = [
   ] },
   { title: "Comptes & Sessions", fields: [
     { key: "sessionsManager", type: "sessions", label: "Multi-comptes & Sessions", hint: "Connectez un ami ou un deuxième compte ENT/Odin. Vous pouvez jongler entre vos sessions en un clic depuis l'agenda ou ici." },
+    { ext: true, key: "keepLogin", type: "switch", label: "Rester connecté après la fermeture du navigateur", hint: "Quand tu fermes puis rouvres le navigateur, ta session (et celles de tes amis) retrouvent leur connexion : pas besoin de te reconnecter. Les connexions sont copiées sur cet appareil, chiffrées, pendant 7 jours au plus ; elles sont effacées à la déconnexion. Désactivé, tu te reconnectes à chaque ouverture du navigateur." },
+    { ext: true, key: "forceRelogin", type: "forceRelogin", label: "Forcer la reconnexion", hint: "Ferme la connexion de toutes les sessions et efface les copies : la prochaine synchronisation te demande de te reconnecter. Tes données (cours, notes, absences) sont gardées." },
   ] },
   { title: "Rappels et synchronisation", fields: [
     { notif: true, ext: true, key: "remindersEnabled", type: "switch", label: "Rappel avant chaque cours", hint: "Notification avec la matière et la salle." },
@@ -57,23 +61,32 @@ const RESET_KEYS = ["uca_events", "uca_last_sync", "uca_notes", "uca_grade_notes
 const UNDO_WINDOW_MS = 10 * 60 * 1000;
 
 function $(id) { return document.getElementById(id); }
+const SESSION_STATE_TEXT = { connected: "Connectée", expired: "Connexion expirée", never: "Jamais connectée" };
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 
 /* Paramètres suit le design déjà choisi (extension et app) : couleurs reprises de
    designs.json (préparées pour les pages app/app.css, voir core/env.js, réutilisées ici
    avec les noms de variables de settings.html). */
-chrome.storage.local.get("uca_design", ({ uca_design }) => {
-  if (!uca_design) return;
-  fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json()).then((designs) => {
-    const p = (designs.find((d) => d.id === uca_design) || {}).preview;
-    if (!p) return;
-    const root = document.documentElement.style;
-    [["--bg", "background"], ["--surface", "surface"], ["--border", "border"], ["--text", "text"],
-      ["--text-dim", "textDim"], ["--focus", "accent"], ["--on-focus", "onAccent"]].forEach(([cssVar, key]) => {
-      if (p[key]) root.setProperty(cssVar, p[key]);
-    });
-  }).catch(() => {});
-});
+function paintDesignColors() {
+  chrome.storage.local.get("uca_design", ({ uca_design }) => {
+    if (!uca_design) return;
+    fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json()).then((designs) => {
+      const design = designs.find((d) => d.id === uca_design);
+      if (!design) return;
+      // Mode forcé (clair ou sombre) opposé à la palette habituelle du design : on prend sa palette « previewAlt ».
+      const want = window.UCA_THEME ? UCA_THEME.wanted() : "";
+      const dark = (c) => parseInt(c.slice(1, 3), 16) + parseInt(c.slice(3, 5), 16) + parseInt(c.slice(5, 7), 16) < 384;
+      const p = want && design.previewAlt && dark(design.preview.background) !== (want === "dark") ? design.previewAlt : design.preview;
+      const root = document.documentElement.style;
+      [["--bg", "background"], ["--surface", "surface"], ["--border", "border"], ["--text", "text"],
+        ["--text-dim", "textDim"], ["--focus", "accent"], ["--on-focus", "onAccent"]].forEach(([cssVar, key]) => {
+        if (p[key]) root.setProperty(cssVar, p[key]);
+      });
+    }).catch(() => {});
+  });
+}
+paintDesignColors();
+document.addEventListener("uca-theme", paintDesignColors);
 
 let savedTimer = 0;
 function flashSaved() {
@@ -93,15 +106,17 @@ function sessionsControl() {
       wrap.innerHTML = '<div class="hint">Module de sessions non chargé.</div>';
       return;
     }
-    const [sessions, active] = await Promise.all([
+    const [sessions, active, states] = await Promise.all([
       UCA_SESSIONS.getAll(),
-      UCA_SESSIONS.getActive()
+      UCA_SESSIONS.getActive(),
+      UCA_SESSIONS.status()
     ]);
 
     const toolbar = el("div", "sessions-toolbar");
     const btnNew = el("button", "upd-btn primary", "+ Ajouter une session");
     btnNew.type = "button";
     btnNew.onclick = async () => {
+      if (!(await UCA_SESSIONS.askAccess())) { alert("Sans l'accès aux sites uca.fr, les connexions ne peuvent pas être séparées."); return; }
       const name = prompt("Nom de la nouvelle session (ex: Ami, Thomas, Second compte) :", "Ami");
       if (!name || !name.trim()) return;
       try {
@@ -124,6 +139,8 @@ function sessionsControl() {
       if (s.isCurrent) {
         titleRow.appendChild(el("span", "session-badge-active", "✓ Session active"));
       }
+      const state = states && states[s.id];
+      if (state) titleRow.appendChild(el("span", "session-state " + state, SESSION_STATE_TEXT[state]));
       info.appendChild(titleRow);
 
       const sub = el("div", "session-sub");
@@ -144,6 +161,14 @@ function sessionsControl() {
           location.reload();
         };
         actions.appendChild(btnSwitch);
+      }
+
+      if (state === "expired" || state === "never") {
+        const btnRe = el("button", "upd-btn primary session-reconnect", "Se reconnecter");
+        btnRe.type = "button";
+        btnRe.title = "Ouvre la connexion UCA de cette session";
+        btnRe.onclick = async () => { btnRe.disabled = true; btnRe.textContent = "Ouverture…"; await UCA_SESSIONS.reconnect(s.id); setTimeout(() => location.reload(), 800); };
+        actions.appendChild(btnRe);
       }
 
       const btnRename = el("button", "upd-btn", "Renommer");
@@ -217,6 +242,18 @@ function control(field, value) {
     });
     paint();
     return wrap;
+  }
+  if (field.type === "forceRelogin") {
+    const b = el("button", "upd-btn danger", "Forcer la reconnexion"); b.type = "button"; b.id = "f-forceRelogin";
+    b.addEventListener("click", async () => {
+      if (!confirm("Fermer la connexion de toutes les sessions ? Tes données sont gardées ; il faudra te reconnecter à la prochaine synchronisation.")) return;
+      b.disabled = true; b.textContent = "Déconnexion…";
+      let ok = false;
+      try { ok = !!((await chrome.runtime.sendMessage({ type: "UCA_LOGOUT_REQUEST" })) || {}).ok; } catch (e) { ok = false; }
+      b.textContent = ok ? "Connexions fermées ✓" : "Échec : réessaie";
+      setTimeout(() => { b.disabled = false; b.textContent = "Forcer la reconnexion"; if (ok) location.reload(); }, 1600);
+    });
+    return b;
   }
   if (field.type === "designPicker") {
     const b = el("button", "dp-open", "🎨 Choisir mon thème"); b.type = "button"; b.id = "f-designPicker";
@@ -572,7 +609,7 @@ chrome.runtime.sendMessage({ type: "UCA_FORCE_UPDATE_CHECK" });
 function renderDiag() {
   chrome.storage.local.get(["uca_diag_log", "uca_scrape_issues"]).then(({ uca_diag_log: log, uca_scrape_issues: issues }) => {
     const n = (log || []).length, last = n ? log[n - 1] : null;
-    $("diagState").textContent = n ? `${n} événement${n > 1 ? "s" : ""} · dernier : ${last.event} (${new Date(last.at).toLocaleString("fr-FR")})` : "Aucun événement.";
+    $("diagState").textContent = n ? `${n} événement${n > 1 ? "s" : ""} · dernier : ${last.event} (${UCA_when(last.at)})` : "Aucun événement.";
     $("diagClearBtn").disabled = !n;
   });
 }
@@ -934,7 +971,7 @@ if ($("verrouEnableCb") && window.UCA_VERROU) {
 
   $("verrouSaveCodeBtn").addEventListener("click", async () => {
     const code = $("verrouNewCode").value;
-    if (!code || code.length < 4) { $("verrouMsg").textContent = "Au moins 4 caractères."; return; }
+    if (!code || code.length < V.MIN_CODE) { $("verrouMsg").textContent = "Au moins " + V.MIN_CODE + " caractères."; return; }
     const { hash, salt } = await V.hashCode(code);
     await saveV(Object.assign({}, vState, { enabled: true, hash, salt }));
     $("verrouNewCode").value = "";

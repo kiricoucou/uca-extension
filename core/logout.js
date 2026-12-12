@@ -1,8 +1,7 @@
 /* Déconnexion : une seule fenêtre à questions pour l'extension, le site, l'application web (PWA) et les pages de l'APK.
    Trois choix, tous par boutons :
-     1. Me déconnecter et GARDER mes données  -> question « redemander la double authentification (A2F) ? »
-          - oui  : « full »  : ferme aussi la connexion à l'ENT (CAS) -> mot de passe et code redemandés ;
-          - non  : « light » : garde la connexion à l'ENT -> reconnexion sans retaper de code tant qu'elle est valable.
+     1. Me déconnecter et GARDER mes données : la connexion à l'ENT (CAS) est toujours fermée dans l'extension et l'application,
+        sinon la synchronisation suivante revenait toute seule sur le même compte. Seul le site pose encore la question.
      2. Me déconnecter et TOUT SUPPRIMER -> confirmation, avec un fichier de sauvegarde proposé avant ; connexion à l'ENT fermée.
      3. Annuler.
    Ce que « se déconnecter » veut dire dépend de l'endroit :
@@ -35,10 +34,10 @@
      ferme aussi la connexion à l'ENT : on ne laisse pas une session ouverte sur un appareil dont on vide les données. */
   async function perform(opts, hooks) {
     opts = opts || {};
-    const wipe = !!opts.wipe, a2f = wipe || !!opts.a2f, where = platform();
+    const wipe = !!opts.wipe, where = platform(), a2f = where !== "web" || wipe || !!opts.a2f;   // jamais de connexion gardée
     const out = { platform: where, wipe, a2f, loggedOut: false, casPage: false, wiped: false };
     if (where === "extension") {
-      out.loggedOut = !!(await askExtension(a2f ? "full" : "light")).ok;
+      out.loggedOut = !!(await askExtension("full")).ok;
     } else if (where === "android") {
       try { root.AndroidUCA.requestLogout(JSON.stringify({ wipe, a2f })); out.loggedOut = true; } catch (e) { /* pont indisponible */ }
     } else {
@@ -130,7 +129,8 @@
         screen("Se déconnecter",
           "Que veux-tu faire de tes données sur cet appareil (emploi du temps, notes, absences, devoirs, réglages) ?",
           where === "web" ? "Ici, aucune connexion UCA n'est gardée par l'application : seule la page de déconnexion de l'ENT peut fermer ta connexion à l'université." : "",
-          [btn("Me déconnecter et garder mes données", "primary", stepA2f),
+          [btn("Me déconnecter et garder mes données", "primary", () => { if (where === "web") stepA2f(); else run(false, true); },
+              where === "web" ? "" : "La connexion est oubliée : identifiant, mot de passe et code seront redemandés."),
            btn("Me déconnecter et tout supprimer", "danger", stepWipe),
            btn("Annuler", "ghost", close)]);
       }

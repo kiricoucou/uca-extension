@@ -50,12 +50,10 @@ class CompteFragment : Fragment() {
 
     private fun onPhotoClick() {
         if (!ProfilePhoto.exists(requireContext())) { pickPhoto.launch("image/*"); return }
-        androidx.appcompat.app.AlertDialog.Builder(requireContext())
-            .setTitle("Photo de profil")
-            .setItems(arrayOf("Changer la photo", "Supprimer la photo")) { _, which ->
-                if (which == 0) pickPhoto.launch("image/*")
-                else { ProfilePhoto.delete(requireContext()); showPhoto() }
-            }.show()
+        UcaDialog.list(requireContext(), "Photo de profil", listOf("Changer la photo", "Supprimer la photo")) { which ->
+            if (which == 0) pickPhoto.launch("image/*")
+            else { ProfilePhoto.delete(requireContext()); showPhoto() }
+        }
     }
 
     override fun onCreateView(
@@ -108,22 +106,17 @@ class CompteFragment : Fragment() {
                 chips?.addView(pill(t, white, glass), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
             }
 
-            // détails : une barre de couleur par champ
+            // détails : une liste simple, libellé puis valeur
             val details = root.findViewById<LinearLayout>(R.id.profileDetails)
             details?.removeAllViews()
             val rows = listOf("Nom" to nom, "Prénom" to prenom, "Date de naissance" to sBirth, "N° étudiant" to sId, "Formation" to sForm, "Groupe" to sGroup, "Email" to sEmail)
-            rows.forEachIndexed { i, (label, value) ->
-                val color = palette[i % palette.size]
-                val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(5), 0, dp(5)) }
-                row.addView(View(ctx).apply { background = android.graphics.drawable.GradientDrawable().apply { setColor(color); cornerRadius = dp(2).toFloat() } }, LinearLayout.LayoutParams(dp(4), -1).apply { marginEnd = dp(10) })
-                val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-                col.addView(TextView(ctx).apply { text = label.uppercase(); setTextColor(color); textSize = 10.5f; setTypeface(typeface, android.graphics.Typeface.BOLD); letterSpacing = 0.05f })
-                col.addView(TextView(ctx).apply {
+            rows.forEach { (label, value) ->
+                val row = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(8), 0, dp(8)) }
+                row.addView(TextView(ctx).apply { text = label; setTextColor(resources.getColor(R.color.text_dim, null)); textSize = 12f })
+                row.addView(TextView(ctx).apply {
                     text = value.ifBlank { "non détecté" }
-                    setTextColor(resources.getColor(if (value.isBlank()) R.color.text_dim else R.color.text, null)); textSize = 14.5f
-                    if (value.isNotBlank()) setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(resources.getColor(if (value.isBlank()) R.color.text_dim else R.color.text, null)); textSize = 16f
                 })
-                row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
                 details?.addView(row)
             }
 

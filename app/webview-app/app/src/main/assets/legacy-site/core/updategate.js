@@ -31,9 +31,15 @@
   function stored() {
     return new Promise(function (res) { chrome.storage.local.get(["uca_diag_log", "uca_scrape_issues", "uca_latest_version"], function (d) { res(d || {}); }); });
   }
+  function cookieLines() {
+    return new Promise(function (res) {
+      try { chrome.runtime.sendMessage({ type: "UCA_COOKIE_REPORT" }, function (a) { res(a && a.ok && a.lines ? a.lines : []); }); }
+      catch (e) { res([]); }
+    });
+  }
   function text() {
-    return Promise.all([journal(), stored()]).then(function (r) {
-      var pilot = r[0], d = r[1], m = (chrome.runtime.getManifest && chrome.runtime.getManifest()) || {};
+    return Promise.all([journal(), stored(), cookieLines()]).then(function (r) {
+      var pilot = r[0], d = r[1], cookies = r[2], m = (chrome.runtime.getManifest && chrome.runtime.getManifest()) || {};
       var out = ["Emploi du temps UCA " + (m.version || "") + " · " + navigator.userAgent.replace(/^Mozilla\/5\.0 /, "").slice(0, 90),
         "dernière version connue : " + (d.uca_latest_version || "inconnue"), "", "Dernier essai du pilote :",
         pilot ? mask(pilot) : "aucun journal dans le dossier de l'extension (le pilote n'a peut-être jamais trouvé ce dossier : voir dernier-essai.txt dans son dossier MyUCA).",
@@ -42,6 +48,7 @@
       Object.keys(issues).forEach(function (k) { out.push(mask("problème en cours : " + k + " = " + issues[k].issue)); });
       (d.uca_diag_log || []).forEach(function (l) { out.push(mask((new Date(l.at).toLocaleString("fr-FR") + "  " + l.event + "  " + (l.detail || "")).replace(/\s+$/, ""))); });
       if (out[out.length - 1] === "Journal de l'extension :") out.push("aucun événement");
+      if (cookies.length) { out.push("", "Cookies uca.fr (noms seulement, jamais les valeurs) :"); cookies.forEach(function (l) { out.push(mask(l)); }); }
       return out.join("\n");
     });
   }

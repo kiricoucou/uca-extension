@@ -78,7 +78,7 @@ def main():
                 check(f"{did} {tag} : la pastille disparaît une fois la note vue", gone == 0, str(gone))
                 pg.locator("#npContent tr.grade-focus").click(); pg.wait_for_timeout(600)
                 t = pg.locator("#gdmBody .gdm-dates").inner_text()
-                check(f"{did} {tag} : détail : date d'ajout et dernière synchronisation", "Ajoutée à la synchronisation du" in t and " h " in t and "Dernière synchronisation : mardi 8 décembre 2026 à 8 h 40" in t, t)
+                check(f"{did} {tag} : détail : date d'ajout et dernière synchronisation", "Ajoutée à la synchronisation du" in t and __import__("re").search(r"à \d{1,2}h\d{2}", t) and "Dernière synchronisation : mardi 8 décembre 2026 à 8h40" in t, t)
                 if os.environ.get("UCA_SHOTS"):
                     pg.screenshot(path=str(Path(os.environ["UCA_SHOTS"]) / f"detail-{did}-{tag}.png"))
                 pg.keyboard.press("Escape"); pg.wait_for_timeout(300)

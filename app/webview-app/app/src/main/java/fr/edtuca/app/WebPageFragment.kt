@@ -50,13 +50,9 @@ class WebPageFragment : Fragment() {
 
         /** Petite question posée à chaque fois pour un site extérieur. */
         fun askWhereToOpen(activity: MainActivity, url: String, title: String) {
-            androidx.appcompat.app.AlertDialog.Builder(activity)
-                .setTitle("Ouvrir $title")
-                .setItems(arrayOf("Dans l'application", "Dans Chrome")) { _, which ->
-                    if (which == 0) activity.openSubScreen(openSite(url, title)) else openInBrowser(activity, Uri.parse(url))
-                }
-                .setNegativeButton("Annuler", null)
-                .show()
+            UcaDialog.list(activity, "Ouvrir $title", listOf("Dans l'application", "Dans Chrome")) { which ->
+                if (which == 0) activity.openSubScreen(openSite(url, title)) else openInBrowser(activity, Uri.parse(url))
+            }
         }
 
         /** Site de l'UCA : navigateur intégré. Autre site : l'utilisateur choisit. */
@@ -85,6 +81,11 @@ class WebPageFragment : Fragment() {
         web = view
         val loading = root.findViewById<ProgressBar>(R.id.loading)
         val anySite = arguments?.getBoolean("anySite") == true
+        if (!Sessions.bind(view, requireContext())) {
+            loading.visibility = View.GONE
+            android.widget.Toast.makeText(requireContext(), Sessions.UNSUPPORTED, android.widget.Toast.LENGTH_LONG).show()
+            return root
+        }
         view.settings.javaScriptEnabled = true
         view.settings.domStorageEnabled = true
         view.settings.allowFileAccess = false
@@ -155,7 +156,7 @@ class WebPageFragment : Fragment() {
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 15000
             connection.readTimeout = 30000
-            CookieManager.getInstance().getCookie(address)?.let { connection.setRequestProperty("Cookie", it) }
+            Sessions.cookies(ctx)?.getCookie(address)?.let { connection.setRequestProperty("Cookie", it) }
             try {
                 val code = connection.responseCode
                 if (code in 300..399) {

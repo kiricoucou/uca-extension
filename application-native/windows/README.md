@@ -35,6 +35,9 @@ Tests unitaires Rust : `cargo test --release` dans `src-tauri`.
 les vrais dossiers (`%APPDATA%\fr.edtuca.desktop` pour la garde des données, `%LOCALAPPDATA%\fr.edtuca.desktop` pour le
 profil WebView2).
 
+Sessions d'amis (stockage de navigateur séparé par session) : `python -I -X utf8 tests/native_sessions.py` (même principe, port 9334).
+Tests unitaires Rust : `cargo test` dans `src-tauri` (garde « un compte par session », profils, dossiers orphelins).
+
 ## Où sont les données ?
 
 - Garde des données : `%APPDATA%\fr.edtuca.desktop\garde-des-donnees.json` (copie du stockage de l'application, jamais

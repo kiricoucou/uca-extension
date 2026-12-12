@@ -8,7 +8,9 @@ mod backup;
 mod moodle;
 mod notify;
 mod odin;
+mod guard;
 mod session;
+mod sessions;
 mod state;
 mod update;
 mod worker;
@@ -34,6 +36,15 @@ fn main() {
             }
         }))
         .manage(AppState::default())
+        // Fermer la fenêtre principale quitte l'application : sinon les fenêtres de lecture cachées (une par session) la gardaient en
+        // vie, invisible, avec ses processus de navigateur et ses fichiers verrouillés.
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let tauri::WindowEvent::CloseRequested { .. } = event {
+                    window.app_handle().exit(0);
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             worker::scrape_result,
             backup::save_backup,
@@ -47,10 +58,15 @@ fn main() {
             session::request_logout,
             session::app_info,
             session::open_external,
+            sessions::set_active_session,
+            sessions::sync_session_ids,
+            sessions::forget_session,
             update::check_update,
         ])
         .setup(|app| {
             let handle = app.handle().clone();
+            // Avant toute fenêtre : les stockages des sessions disparues (suppression qui n'avait pas pu se faire) sont supprimés.
+            sessions::startup_purge(&handle);
             let backup_json = backup::load_backup(handle.clone());
             // Gardée telle quelle, en texte : core/env.js attend une chaîne JSON (comme UcaBridge.loadBackup sur Android)
             // et la lit lui-même ; un objet déjà décodé y serait refusé et la garde ne serait jamais restaurée.
@@ -62,7 +78,8 @@ fn main() {
             // de l'application elle-même : un cadre d'une autre origine ne reçoit ni le pont ni la garde des données.
             // Origine des pages de l'app : http(s)://tauri.localhost (Windows), tauri://localhost (Linux, macOS).
             let init_script = format!(
-                "if (/^(https?:\\/\\/tauri\\.localhost|tauri:\\/\\/localhost)$/.test(window.location.origin)) {{\nwindow.__ucaBackupCache = {backup_literal};\n{BRIDGE_JS}\n}}"
+                "if (/^(https?:\\/\\/tauri\\.localhost|tauri:\\/\\/localhost)$/.test(window.location.origin)) {{\nwindow.__ucaBackupCache = {backup_literal};\nwindow.__ucaSessionsSupported = {};\n{BRIDGE_JS}\n}}",
+                sessions::supported()
             );
 
             // Fenêtre créée ici (et pas déclarée dans tauri.conf.json) : c'est le seul moyen d'y
@@ -80,6 +97,10 @@ fn main() {
                 .initialization_script_for_all_frames(init_script.as_str())
                 .on_new_window(move |url, _| {
                     // Lien externe (target="_blank", window.open) : navigateur par défaut, jamais une nouvelle fenêtre.
+                    // Compte d'un ami : un lien de l'université s'ouvre dans l'application avec SA connexion.
+                    if worker::open_in_active_session(&handle_for_links, url.as_str()) {
+                        return tauri::webview::NewWindowResponse::Deny;
+                    }
                     if session::is_allowed_external(url.as_str()) {
                         let _ = tauri_plugin_opener::OpenerExt::opener(&handle_for_links).open_url(url.to_string(), None::<&str>);
                     }
@@ -92,6 +113,9 @@ fn main() {
                         || url.host_str().map(|h| h == "tauri.localhost" || (cfg!(debug_assertions) && (h == "localhost" || h == "127.0.0.1"))).unwrap_or(false);
                     if local {
                         return true;
+                    }
+                    if worker::open_in_active_session(&handle_for_nav, url.as_str()) {
+                        return false;
                     }
                     if session::is_allowed_external(url.as_str()) {
                         let _ = tauri_plugin_opener::OpenerExt::opener(&handle_for_nav).open_url(url.to_string(), None::<&str>);

@@ -47,6 +47,9 @@
     tr.eval-row td.lbl{padding-left:22px;font-weight:500}
     .sim-pill{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--accent);color:#fff;margin-left:6px}
     .sim-del{font:inherit;font-size:12px;padding:2px 7px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--bad);cursor:pointer;margin-left:6px}
+    .sim-restore{color:var(--accent)}
+    tr.sim-removed .sim-lbl-txt,tr.sim-removed td.num{opacity:.5;text-decoration:line-through}
+    .sim-hint{margin:0 0 10px;font-size:12.5px;color:var(--dim)}
     .sim-inline-in{width:64px;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;text-align:center}
     .sim-inline-txt{padding:3px 7px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:12.5px}
     .sim-click{cursor:pointer}
@@ -85,8 +88,8 @@
         <div class="sim-kpi-sub" id="kpiUeSub">—</div>
       </div>
       <div class="sim-card">
-        <div class="sim-kpi-lbl">Contrôles ajoutés</div>
-        <div class="sim-kpi-val" id="kpiAdded">0</div>
+        <div class="sim-kpi-lbl">Contrôles ajoutés / supprimés</div>
+        <div class="sim-kpi-val"><span id="kpiAdded">0</span> / <span id="kpiRemoved">0</span></div>
         <div class="sim-kpi-sub">Les vraies notes Odin/Moodle restent intactes</div>
       </div>
     </section>
@@ -107,7 +110,8 @@
     </section>
 
     <section class="sim-card sim-table-card" aria-label="Tableau des notes et ajouts simulés">
-      <h2>Ajouter un contrôle simulé</h2>
+      <h2>Ajouter ou supprimer des contrôles</h2>
+      <p class="sim-hint">« Supprimer » retire un contrôle du calcul, dans la simulation seulement. « Rétablir » le remet.</p>
       <form class="sim-add-bar" id="simAddForm">
         <label class="sim-field" style="flex:2 1 200px">Matière
           <select id="simMatSelect"></select>

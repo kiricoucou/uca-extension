@@ -399,7 +399,35 @@ const CSS = `#uxNotebook .ux-box{max-width:1020px;transition:all .15s ease}
 #uxNotebook .cn-editor input[type="checkbox"]{width:auto;margin:0 8px 0 0;cursor:pointer}
 .cn-editor figure{margin:8px 0}
 .cn-editor img{max-width:100%;border-radius:8px;display:block}
-.cn-img-drop{margin-top:4px;font-size:12px!important}`;
+.cn-img-drop{margin-top:4px;font-size:12px!important}
+#uxNotebook .cn-back,#uxNotebook .cn-more{display:none}
+/* Téléphone, façon application de notes : la liste, puis la page en plein écran avec une seule barre d'outils au-dessus du clavier. */
+@media (max-width:620px){
+body #uxNotebook.ux-back,body.uca-has-mtabs #uxNotebook.ux-back{padding:0 0 calc(60px + env(safe-area-inset-bottom,0px))!important;align-items:stretch}
+body.cn-typing #uxNotebook.ux-back{padding-bottom:0!important}
+body.cn-typing #ucaMobileTabs{display:none!important}
+body #uxNotebook .ux-box,body.uca-has-mtabs #uxNotebook .ux-box{width:100%!important;max-width:100%!important;height:100%!important;max-height:100%!important;margin:0!important;border-radius:0!important;padding:8px!important;display:flex;flex-direction:column;overflow:hidden}
+#uxNotebook #cnFullscreenBtn{display:none}
+#uxNotebook .ux-cols{display:flex;flex-direction:column;flex:1;min-height:0}
+#uxNotebook .ux-list{max-height:none;flex:1;min-height:0;overflow:auto}
+#uxNotebook .ux-cols>div:last-child{display:none;flex:1;min-height:0;flex-direction:column}
+#uxNotebook .ux-box.cn-editing .ux-head,#uxNotebook .ux-box.cn-editing #uxSearch,#uxNotebook .ux-box.cn-editing .ux-list{display:none}
+#uxNotebook .ux-box.cn-editing .ux-cols>div:last-child{display:flex}
+#uxNotebook .cn-title{order:0;flex-wrap:wrap;gap:6px;padding:2px 6px;margin-bottom:6px}
+#uxNotebook .cn-title strong{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+#uxNotebook .cn-back,#uxNotebook .cn-more{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;padding:0;border:0;background:transparent;color:inherit;font:700 22px system-ui,sans-serif;cursor:pointer}
+#uxNotebook .cn-swatch{display:none;width:28px;height:28px}
+#uxNotebook .cn-title.open .cn-swatch{display:inline-block}
+#uxNotebook .cn-msg{order:1}
+#uxNotebook .cn-editor{order:2;flex:1;min-height:0;max-height:none!important;font-size:16px;line-height:1.45;padding:10px 12px;border-width:1px}
+#uxNotebook .ux-past{order:3;max-height:18vh;overflow:auto;flex:none}
+body.cn-typing #uxNotebook .ux-past{display:none}
+#uxNotebook .cn-pick{order:4;flex:none;margin:6px 0 0}
+#uxNotebook .cn-tools{order:5;flex:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:6px 0 0;padding:4px 0 0;border-bottom:0;border-top:1px solid #e2e8f0}
+#uxNotebook .cn-tools::-webkit-scrollbar{display:none}
+#uxNotebook .cn-tools button,#uxNotebook .cn-tools select{flex:none;min-width:40px;min-height:40px;font-size:15px}
+#uxNotebook .cn-tools select{width:auto;max-width:112px}
+}`;
 
 function style() { if (!document.getElementById("cnStyle")) { const s = el("style"); s.id = "cnStyle"; s.textContent = CSS; document.head.appendChild(s); } }
 function paint(node, index) { const c = PALETTE[index] || PALETTE[0]; node.style.setProperty("--cn-line", c[1]); node.style.setProperty("--cn-bg", c[2]); node.style.setProperty("--cn-ink", c[3]); }
@@ -423,10 +451,27 @@ async function openNotebook(subject) {
   const search = el("input"); search.type = "search"; search.id = "uxSearch"; search.placeholder = "Chercher dans les matières et les notes…"; search.setAttribute("aria-label", "Chercher dans le cahier");
   const cols = el("div", "ux-cols"), list = el("div", "ux-list"), page = el("div");
   cols.append(list, page); d.box.append(head, search, cols);
+  // Téléphone : la matière demandée s'ouvre directement ; sinon la liste d'abord.
+  const phone = () => window.matchMedia("(max-width:620px)").matches;
+  const edit = (on) => d.box.classList.toggle("cn-editing", on);
+  edit(!!subject);
+  // Clavier ouvert : les onglets du bas et les anciennes séances laissent leur place au texte.
+  const tall = () => (window.visualViewport ? visualViewport.height : window.innerHeight);
+  const full = Math.max(tall(), window.screen && window.screen.height ? window.screen.height * 0.8 : 0);
+  const typing = () => {
+    document.body.classList.toggle("cn-typing", phone() && tall() < full * 0.8);
+    if (phone() && window.visualViewport) d.back.style.height = visualViewport.height + "px";
+    else d.back.style.height = "";
+  };
+  if (window.visualViewport) visualViewport.addEventListener("resize", typing);
   let current = subject || names.find((n) => pages[n] || past[n]) || names[0] || "", timer = null, dirty = false;
   const saveNow = () => { clearTimeout(timer); timer = null; return chrome.storage.local.set({ [NOTEBOOK]: pages }); };
   const put = (name, val) => { dirty = true; if (val && val.trim()) pages[name] = val; else delete pages[name]; clearTimeout(timer); timer = setTimeout(saveNow, 350); };
-  d.onClose = () => { if (timer) saveNow(); };
+  d.onClose = () => {
+    if (timer) saveNow();
+    document.body.classList.remove("cn-typing");
+    if (window.visualViewport) visualViewport.removeEventListener("resize", typing);
+  };
   close.addEventListener("click", () => d.close());
 
   const showPage = () => {
@@ -435,7 +480,12 @@ async function openNotebook(subject) {
     const name = current;
     dirty = false;
     paint(page, colorOf(name));
-    const title = el("div", "cn-title"); title.appendChild(el("strong", "", name));
+    const title = el("div", "cn-title");
+    const back = el("button", "cn-back", "‹"); back.type = "button"; back.setAttribute("aria-label", "Retour à la liste des matières");
+    back.addEventListener("click", () => { if (timer) saveNow(); edit(false); showList(); });
+    const more = el("button", "cn-more", "⋮"); more.type = "button"; more.setAttribute("aria-label", "Couleur de la matière"); more.setAttribute("aria-expanded", "false");
+    more.addEventListener("click", () => more.setAttribute("aria-expanded", String(title.classList.toggle("open"))));
+    title.append(back, el("strong", "", name), more);
     PALETTE.forEach((c, i) => {
       const b = el("button", "cn-swatch"); b.type = "button"; b.title = c[0]; b.setAttribute("aria-label", "Couleur " + c[0]); b.setAttribute("aria-pressed", String(colorOf(name) === i));
       b.style.background = c[1];
@@ -668,7 +718,7 @@ async function openNotebook(subject) {
     editor.addEventListener("drop", (e) => { const f = [...(e.dataTransfer ? e.dataTransfer.files : [])]; if (f.length) { e.preventDefault(); addImages(f); } });
 
     page.append(title, tools, pick, msg, editor);
-    (past[name] || []).forEach((n) => page.appendChild(el("div", "ux-past", "Séance du " + n.date.split("-").reverse().join("/") + " à " + n.time + "\n" + n.text)));
+    (past[name] || []).forEach((n) => page.appendChild(el("div", "ux-past", "Séance du " + UCA_when(n.date + "T" + n.time) + "\n" + n.text)));
   };
   const showList = () => {
     list.innerHTML = "";
@@ -677,13 +727,14 @@ async function openNotebook(subject) {
     found.forEach((n) => {
       const b = el("button", "", (pages[n] || past[n] ? "📝 " : "") + n); b.type = "button"; b.setAttribute("aria-pressed", String(n === current));
       paint(b, colorOf(n));
-      b.addEventListener("click", () => { if (timer) saveNow(); current = n; showList(); showPage(); });
+      b.addEventListener("click", () => { if (timer) saveNow(); current = n; edit(true); showList(); showPage(); });
       list.appendChild(b);
     });
     if (!found.length) list.appendChild(el("div", "", "Rien trouvé."));
   };
   search.addEventListener("input", showList);
-  showList(); showPage(); search.focus();
+  showList(); showPage();
+  if (!phone()) search.focus();   // au téléphone, pas de clavier avant d'avoir choisi
 }
 
 root.UCA_NOTEBOOK = { checkImage, cleanImage, render, sanitizeHtml, htmlToMarkdown, subjectKey, autoColor, PALETTE };

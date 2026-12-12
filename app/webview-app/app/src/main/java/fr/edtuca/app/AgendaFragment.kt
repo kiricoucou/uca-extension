@@ -76,7 +76,8 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
     override fun handleMoodleRequest(manual: Boolean) {
         val ctx = context ?: return
         attachMoodle()
-        UcaMoodle.scrape(ctx, manual, onProgress = { p ->
+        // Ami : sa connexion CAS ouvre Moodle toute seule, même sans session Moodle préalable.
+        UcaMoodle.scrape(ctx, manual || Sessions.isFriend(ctx), onProgress = { p ->
             deliver(mapOf("type" to "UCA_MOODLE_PROGRESS", "done" to p.optInt("done"), "total" to p.optInt("total"), "label" to p.optString("label")))
         })
     }
@@ -165,6 +166,18 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
                 }
                 if (request.url.scheme == "https" && request.url.host == ASSET_HOST &&
                     (request.url.path ?: "").startsWith(ASSET_PREFIX)) return false
+                // Messagerie : le même écran que le bouton de l'accueil, pas le navigateur.
+                if (request.url.scheme == "https" && request.url.host == UcaSync.MAIL_HOST) {
+                    (activity as? MainActivity)?.openSubScreen(MailFragment())
+                    return true
+                }
+                // Session d'un ami : Moodle, ENT, Odin... dans l'application avec SES cookies. Le navigateur du téléphone
+                // ouvrirait le compte de son propriétaire.
+                val ctx = context
+                if (ctx != null && Sessions.isFriend(ctx) && WebPageFragment.isUca(request.url)) {
+                    (activity as? MainActivity)?.openSubScreen(WebPageFragment.of(request.url.toString(), "UCA"))
+                    return true
+                }
                 // Liens externes (Odin, etc.) : navigateur du téléphone, jamais dans cette WebView.
                 if (request.url.scheme == "https") {
                     try { startActivity(Intent(Intent.ACTION_VIEW, request.url)) } catch (_: Exception) { }
@@ -235,18 +248,29 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
         if (mode == "login") {
             loginLauncher.launch(Intent(requireContext(), LoginActivity::class.java))
         } else {
-            doResync(silent = true)
+            doResync(silent = true, userAsked = true)
         }
     }
 
-    private fun doResync(silent: Boolean) {
+    private fun doResync(silent: Boolean, userAsked: Boolean = !silent) {
         if (!silent) {
             deliver(mapOf("type" to "UCA_SYNC_PROGRESS", "stage" to "resync"))
         }
         val ctx = requireContext()
+        val session = Sessions.active(ctx)
+        val friend = session != Sessions.MAIN
+        if (friend && Sessions.cookies(ctx) == null) {
+            deliver(mapOf("type" to "UCA_SYNC_RESULT", "ok" to false, "error" to Sessions.UNSUPPORTED))
+            return
+        }
         UcaSync.resync(ctx) { text, sessionExpired ->
-            if (!isAdded) return@resync
+            if (!isAdded || Sessions.active(ctx) != session) return@resync
             when {
+                sessionExpired && friend -> {
+                    // L'ami se connecte lui-même, dans son profil séparé. Jamais de repli sur le compte principal.
+                    deliver(mapOf("type" to "UCA_SYNC_RESULT", "ok" to false, "silent" to silent, "error" to "Session d'un ami : cette personne doit se connecter avec son compte."))
+                    if (userAsked) loginLauncher.launch(Intent(requireContext(), LoginActivity::class.java))
+                }
                 sessionExpired -> {
                     deliver(mapOf("type" to "UCA_SESSION_STATE", "expired" to true))
                     (requireActivity() as MainActivity).requireLogin()
@@ -259,15 +283,23 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
                     // Tenter quand même la synchronisation des notes et absences
                     syncAbsencesAndNotes(ctx)
                 }
-                else -> {
-                    PrefsStore.setLoggedIn(requireContext(), true)
-                    CookieManager.getInstance().flush()
-                    (requireActivity() as MainActivity).clearSessionExpired()
+                else -> AccountGuard.check(ctx) check@{ refusal ->
+                    if (!isAdded || Sessions.active(ctx) != session) return@check
+                    if (refusal != null) {
+                        deliver(mapOf("type" to "UCA_SYNC_RESULT", "ok" to false, "error" to refusal))
+                        return@check
+                    }
+                    Sessions.cookies(ctx)?.flush()
+                    if (!friend) {
+                        PrefsStore.setLoggedIn(requireContext(), true)
+                        (requireActivity() as MainActivity).clearSessionExpired()
+                    }
                     deliver(mapOf("type" to "UCA_SESSION_STATE", "expired" to false))
                     deliver(mapOf("type" to "UCA_SYNC_RESULT", "ok" to true, "text" to text, "silent" to silent))
                     // Synchro complète en une seule fois : Notes + Absences + Profil étudiant
-                    syncAbsencesAndNotes(ctx)
+                    fetchAbsencesAndNotes(ctx)
                     if (PrefsStore.adeUrl(ctx) != null) syncClass(discover = false)
+                    else if (friend && userAsked) syncClass(discover = true)
                 }
             }
         }
@@ -275,15 +307,23 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
 
     /** Synchronise les absences, le relevé de notes et le profil étudiant en une seule opération */
     private fun syncAbsencesAndNotes(ctx: Context) {
+        val session = Sessions.active(ctx)
+        AccountGuard.check(ctx) { refusal ->
+            if (refusal == null && isAdded && Sessions.active(ctx) == session) fetchAbsencesAndNotes(ctx)
+        }
+    }
+
+    private fun fetchAbsencesAndNotes(ctx: Context) {
+        val session = Sessions.active(ctx)
         // 1. Absences
         UcaSync.scrapeAbsences(ctx) { absences ->
-            if (isAdded && absences != null) {
+            if (isAdded && absences != null && Sessions.active(ctx) == session) {
                 deliver(mapOf("type" to "UCA_ABSENCES_RESULT", "ok" to true, "absences" to absences))
             }
         }
         // 2. Relevé de notes
         UcaSync.scrapeNotes(ctx) { releve ->
-            if (isAdded && releve != null) {
+            if (isAdded && releve != null && Sessions.active(ctx) == session) {
                 deliver(mapOf("type" to "UCA_NOTES_RESULT", "ok" to true, "releve" to releve))
                 NotifDetect.notifyGrades(ctx, releve)
             }
@@ -293,7 +333,7 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
         val sId = PrefsStore.studentId(ctx)
         val sEmail = PrefsStore.studentEmail(ctx)
         val sGroup = PrefsStore.studentGroup(ctx)
-        if (sName.isNotBlank() || sId.isNotBlank()) {
+        if (session == Sessions.MAIN && (sName.isNotBlank() || sId.isNotBlank())) {
             deliver(mapOf(
                 "type" to "UCA_PROFILE_RESULT",
                 "ok" to true,
@@ -314,8 +354,9 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
     /** Récupère l'emploi du temps de la classe (ADE) et le livre à la page, qui le lit et l'enregistre. */
     private fun syncClass(discover: Boolean) {
         val ctx = context?.applicationContext ?: return
+        val session = Sessions.active(ctx)
         ClassSync.run(ctx, discover) { text, error ->
-            if (!isAdded) return@run
+            if (!isAdded || Sessions.active(ctx) != session) return@run
             when {
                 text != null -> deliver(mapOf("type" to "UCA_CLASS_ICS", "ok" to true, "text" to text))
                 error == ClassSync.NEED_LOGIN -> {
@@ -391,7 +432,7 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
 
     /** Résumé des données pour les widgets : gardé tel quel (JSON) puis tous les widgets posés sont redessinés. */
     override fun onWidgetData(json: String) {
-        if (!isAdded) return
+        if (!isAdded || Sessions.isFriend(requireContext())) return
         val ctx = requireContext().applicationContext
         nativeSyncExecutor.execute {
             try { WidgetDataStore.save(ctx, json); WidgetRenderer.updateAll(ctx) } catch (e: Exception) { /* un widget en retard n'est pas grave */ }
@@ -399,7 +440,8 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
     }
 
     override fun onEventsUpdated(json: String) {
-        if (!isAdded) return
+        // Les cours d'un ami n'alimentent ni le calendrier du téléphone, ni les rappels, ni les widgets.
+        if (!isAdded || Sessions.isFriend(requireContext())) return
         val ctx = requireContext().applicationContext
         // render() tourne à chaque swipe et toutes les 60 s : un seul thread sérialisé
         // (sinon deux delete/insert concurrents dupliquent les cours) et rien si la liste

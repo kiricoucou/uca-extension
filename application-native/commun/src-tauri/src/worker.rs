@@ -10,7 +10,27 @@ use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tokio::sync::oneshot;
 
-pub const WINDOW_LABEL: &str = "worker";
+/// Donne à la fenêtre le stockage de SA session : le compte principal garde celui de l'application, chaque ami a un profil
+/// séparé (voir sessions.rs). Sans cela, la fenêtre d'un ami verrait les cookies du compte principal.
+fn with_store<'a>(mut builder: WebviewWindowBuilder<'a, tauri::Wry, AppHandle>, app: &AppHandle, session: &str) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
+    if let Some(dir) = crate::state::data_dir_override() {
+        builder = builder.data_directory(dir.join("webview"));
+    }
+    if session != crate::state::MAIN_SESSION {
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
+        {
+            let _ = app;
+            builder = builder.profile_identifier(crate::sessions::profile_uuid(session));
+        }
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+        {
+            if let Some(dir) = crate::sessions::sessions_dir(app) {
+                builder = builder.data_directory(dir.join(session));
+            }
+        }
+    }
+    builder
+}
 
 /// Lit l'innerText de la page ET de ses iframes (recherche de texte dans Odin) : même lecture
 /// que EXTRACT_JS côté Android (UcaSync.kt) et que le pont de l'extension (background.js).
@@ -38,7 +58,13 @@ pub fn is_cancelled(app: &AppHandle, gen: u64) -> bool {
 }
 
 pub fn get_or_create(app: &AppHandle, visible: bool) -> tauri::Result<WebviewWindow> {
-    if let Some(w) = app.get_webview_window(WINDOW_LABEL) {
+    let session = app.try_state::<AppState>().map(|s| s.active_session()).unwrap_or_else(|| crate::state::MAIN_SESSION.to_string());
+    // Un ami sans isolation possible (système trop ancien) : aucune fenêtre, jamais de repli sur le compte principal.
+    if session != crate::state::MAIN_SESSION && !crate::sessions::supported() {
+        return Err(std::io::Error::new(std::io::ErrorKind::Unsupported, crate::sessions::UNSUPPORTED).into());
+    }
+    let label = crate::sessions::worker_label(&session);
+    if let Some(w) = app.get_webview_window(&label) {
         if visible {
             let _ = w.show();
             let _ = w.set_focus();
@@ -48,12 +74,12 @@ pub fn get_or_create(app: &AppHandle, visible: bool) -> tauri::Result<WebviewWin
         return Ok(w);
     }
     let app_for_load = app.clone();
-    let mut builder = WebviewWindowBuilder::new(
+    let builder = WebviewWindowBuilder::new(
         app,
-        WINDOW_LABEL,
+        label.as_str(),
         WebviewUrl::External(url::Url::parse("about:blank").unwrap()),
     )
-    .title("Connexion UCA")
+    .title(if session == crate::state::MAIN_SESSION { "Connexion UCA" } else { "Connexion UCA (compte d'un ami)" })
     .visible(visible)
     .inner_size(460.0, 780.0)
     .on_navigation({
@@ -80,10 +106,8 @@ pub fn get_or_create(app: &AppHandle, visible: bool) -> tauri::Result<WebviewWin
             }
         }
     });
-    if let Some(dir) = crate::state::data_dir_override() {
-        builder = builder.data_directory(dir.join("webview"));
-    }
-    let win = builder.build()?;
+    let win = with_store(builder, app, &session).build()?;
+    crate::state::dlog(&format!("fenêtre de travail créée : session={session}"));
 
     let win_for_close = win.clone();
     let app_for_close = app.clone();
@@ -98,6 +122,41 @@ pub fn get_or_create(app: &AppHandle, visible: bool) -> tauri::Result<WebviewWin
     });
 
     Ok(win)
+}
+
+static VIEW_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Hôte de l'université (https seulement) : les liens de ce genre s'ouvrent dans l'application pour un ami.
+pub fn is_uca_url(raw: &str) -> bool {
+    let Ok(u) = url::Url::parse(raw) else { return false };
+    let host = u.host_str().unwrap_or("").to_ascii_lowercase();
+    u.scheme() == "https" && (host == "uca.fr" || host.ends_with(".uca.fr"))
+}
+
+/// Session d'un ami : un lien de l'université (messagerie, Moodle, ENT) s'ouvre dans une fenêtre qui a SON stockage. Le navigateur par
+/// défaut ouvrirait le compte principal. Renvoie faux si ce n'est pas le cas (compte principal, lien externe) : l'appelant garde son
+/// comportement habituel.
+pub fn open_in_active_session(app: &AppHandle, url: &str) -> bool {
+    let Some(state) = app.try_state::<AppState>() else { return false };
+    let session = state.active_session();
+    if session == crate::state::MAIN_SESSION || !is_uca_url(url) || !crate::sessions::supported() {
+        return false;
+    }
+    let Ok(parsed) = url::Url::parse(url) else { return false };
+    let label = format!("web-{session}-{}", VIEW_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+    let app_for_nav = app.clone();
+    let builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(parsed))
+        .title("UCA (compte d'un ami)")
+        .inner_size(1100.0, 800.0)
+        .on_navigation(move |u| {
+            let host = u.host_str().unwrap_or("").to_ascii_lowercase();
+            let trusted = u.scheme() == "https" && ["uca.fr", "renater.fr"].iter().any(|d| host == *d || host.ends_with(&format!(".{d}")));
+            if !trusted && crate::session::is_allowed_external(u.as_str()) {
+                let _ = tauri_plugin_opener::OpenerExt::opener(&app_for_nav).open_url(u.to_string(), None::<&str>);
+            }
+            trusted || u.scheme() == "about"
+        });
+    with_store(builder, app, &session).build().is_ok()
 }
 
 /// Commande appelée par le JS injecté (eval_and_wait) une fois son travail terminé.

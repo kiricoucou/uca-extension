@@ -19,7 +19,6 @@ const SERIES = [
 const DEFAULT_ON = ["nonJustifiees", "justifiees", "declarees"];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const pad = (n) => String(n).padStart(2, "0");
-const DAYS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
 
 function el(tag, attrs, text) {
   const e = document.createElementNS(NS, tag);
@@ -28,12 +27,10 @@ function el(tag, attrs, text) {
   return e;
 }
 function h(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-function fullWhen(ms) {
-  const d = new Date(ms);
-  return DAYS[d.getDay()] + " " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear() + " à " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
-}
-function shortDay(ms) { const d = new Date(ms); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1); }
-function shortTime(ms) { const d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+const fullWhen = (ms) => UCA_ABSTRACK.fmtDate(ms);
+const upper = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const shortDay = (ms) => new Date(ms).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+const shortTime = (ms) => { const d = new Date(ms); return d.getHours() + "h" + pad(d.getMinutes()); };
 const signed = (n) => (n > 0 ? "+" + n : n < 0 ? "−" + Math.abs(n) : "0");
 
 /* Échelle : valeurs entières de 0 au maximum observé (au moins 4 graduations utiles). */
@@ -96,7 +93,7 @@ function sparkline(track) {
 function detailNode(track, points, i) {
   const p = points[i], prev = points[i - 1];
   const node = h("div", "abc-detail");
-  node.appendChild(h("div", "abc-d-when", fullWhen(p.at)));
+  node.appendChild(h("div", "abc-d-when", upper(fullWhen(p.at))));
   node.appendChild(h("div", "abc-d-sub", "Synchronisation n° " + (i + 1) + " sur " + points.length + (i === 0 ? " · point de départ du suivi" : "")));
   const grid = h("div", "abc-grid");
   SERIES.forEach((s) => {
@@ -115,7 +112,7 @@ function detailNode(track, points, i) {
     if (prev) node.appendChild(h("div", "abc-d-line strong", "Changement détecté entre le " + fullWhen(entry.from) + " et le " + fullWhen(entry.to)));
     (entry.notes || []).forEach((t) => node.appendChild(h("div", "abc-d-note", t)));
     const decl = (d) => (d.motif ? " · " + d.motif : "");
-    const day = (ms) => shortDay(ms) + " " + shortTime(ms);
+    const day = (ms) => fullWhen(ms);
     (entry.added || []).forEach((d) => node.appendChild(h("div", "abc-d-line", "Déclaration apparue : " + day(d.debut) + " → " + day(d.fin) + decl(d))));
     (entry.removed || []).forEach((d) => node.appendChild(h("div", "abc-d-line", "Déclaration disparue : " + day(d.debut) + " → " + day(d.fin) + decl(d))));
     (entry.changed || []).forEach((d) => node.appendChild(h("div", "abc-d-line", "Statut modifié : " + day(d.debut) + " → " + day(d.fin) + " (" + (d.from || "?") + " → " + (d.to || "?") + ")")));
@@ -141,9 +138,19 @@ const CSS = `
 .abc-sub{font-size:12.5px;color:var(--text-dim,#888);margin-bottom:8px}
 .abc-legend{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
 .abc-tog{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1.5px solid var(--c);background:transparent;color:inherit;font:600 12.5px system-ui,sans-serif;cursor:pointer}
+.abc-tog{min-height:36px}
 .abc-tog[aria-pressed="true"]{background:var(--c);color:#fff}
-.abc-svgwrap{overflow-x:auto;border:1px solid var(--border,rgba(128,128,128,.3));border-radius:12px;padding:6px 4px}
-.abc-svg{display:block;min-width:560px;width:100%;height:auto;color:var(--text,#222)}
+.abc-tog[aria-pressed="true"]::before{content:"✓"}
+.abc-tog[aria-pressed="false"]{border-style:dashed;opacity:.75}
+.abc-tog[aria-pressed="false"]::after{content:"(masquée)";font-weight:400;font-size:11px}
+.abc-all{min-height:36px;padding:5px 14px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;font:700 12.5px system-ui,sans-serif;cursor:pointer}
+body.uca-has-mtabs .abc-back{padding-bottom:68px}
+.abc-hist h3{margin:16px 0 6px;font-size:15px}
+.abc-h{display:block;width:100%;text-align:left;margin:0 0 6px;padding:9px 12px;border-radius:10px;border:1px solid var(--border,rgba(128,128,128,.35));background:transparent;color:inherit;font:13.5px/1.45 system-ui,sans-serif;cursor:pointer}
+.abc-h b{display:block}
+.abc-h.same{color:var(--text-dim,#888)}
+.abc-svgwrap{overflow:hidden;border:1px solid var(--border,rgba(128,128,128,.3));border-radius:12px;padding:6px 4px}
+.abc-svg{display:block;width:100%;height:auto;color:var(--text,#222)}
 .abc-pt{cursor:pointer;outline:none}
 .abc-pt:focus-visible circle.abc-ring{stroke:currentColor;stroke-width:3}
 .abc-detail{margin-top:10px;padding:12px 14px;border:1px solid var(--border,rgba(128,128,128,.35));border-radius:12px}
@@ -172,7 +179,8 @@ function open(track) {
   const top = h("div", "abc-top"); const title = h("h2", "abc-title", "Évolution de mes absences"); title.id = "abcTitle";
   const close = h("button", "abc-x", "✕"); close.type = "button"; close.setAttribute("aria-label", "Fermer le graphique");
   top.append(title, close); box.appendChild(top);
-  const shut = () => { back.remove(); document.removeEventListener("keydown", onKey, true); };
+  let observer = null;
+  const shut = () => { back.remove(); document.removeEventListener("keydown", onKey, true); if (observer) observer.disconnect(); };
   const onKey = (e) => {
     if (e.key === "Escape") { e.stopPropagation(); shut(); }
     else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {   // le graphique se redessine à chaque choix : on écoute au niveau du document
@@ -196,12 +204,18 @@ function open(track) {
   const legend = h("div", "abc-legend"); legend.setAttribute("role", "group"); legend.setAttribute("aria-label", "Séries affichées");
   const wrap = h("div", "abc-svgwrap");
   const detailHost = h("div", "");
-  box.append(legend, wrap, detailHost, h("div", "abc-hint", "Flèches gauche/droite : passer d'une synchronisation à l'autre. Les lignes pointillées distinguent les séries sans les couleurs."));
+  const history = h("div", "abc-hist");
+  box.append(legend, wrap, detailHost, history);
 
-  const W = 880, H = 330, L = 44, R = 16, T = 14, B = 46;
+  let W = 880, H = 330;
+  const L = 34, R = 14, T = 14, B = 46;
   function draw() {
+    // À la largeur réelle de la fenêtre : aucun défilement horizontal, texte à sa vraie taille.
+    W = Math.max(260, (wrap.clientWidth || 880) - 8);
+    H = W < 520 ? 270 : 330;
     wrap.innerHTML = "";
-    const keys = on.length ? on : ["nonJustifiees"];
+    const keys = on;
+    if (!keys.length) { wrap.appendChild(h("div", "abc-empty", "Aucune série affichée : touche « Tout » ou une légende.")); return; }
     const sc = scaleOf(points, keys);
     const xs = xPositions(points, W - L - R).map((x) => x + L);
     const y = (v) => T + (1 - v / sc.max) * (H - T - B);
@@ -212,7 +226,7 @@ function open(track) {
       svg.appendChild(el("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end", "font-size": "12", fill: "currentColor", "fill-opacity": ".75" }, String(v)));
     }
     // graduations du temps : au plus une dizaine, jour + heure
-    const nT = Math.min(points.length, 8);
+    const nT = Math.min(points.length, 8, Math.max(2, Math.floor((W - L - R) / 64)));
     for (let k = 0; k < nT; k++) {
       const i = nT === 1 ? 0 : Math.round(k * (points.length - 1) / (nT - 1));
       svg.appendChild(el("text", { x: xs[i], y: H - 24, "text-anchor": "middle", "font-size": "11", fill: "currentColor", "fill-opacity": ".75" }, shortDay(points[i].at)));
@@ -241,13 +255,20 @@ function open(track) {
     });
     wrap.appendChild(svg);
   }
+  const available = SERIES.filter((s) => points.some((p) => isNum(p.counts[s.key]))).map((s) => s.key);
   function drawLegend() {
     legend.innerHTML = "";
+    [["Tout", () => available.slice()], ["Aucun", () => []]].forEach(([label, next]) => {
+      const b = h("button", "abc-all", label); b.type = "button"; b.dataset.all = label;
+      b.setAttribute("aria-label", label === "Tout" ? "Afficher toutes les séries" : "Masquer toutes les séries");
+      b.addEventListener("click", () => { on = next(); drawLegend(); draw(); });
+      legend.appendChild(b);
+    });
     SERIES.forEach((s) => {
       if (!points.some((p) => isNum(p.counts[s.key]))) return;
       const b = h("button", "abc-tog", s.label); b.type = "button"; b.style.setProperty("--c", s.color); b.dataset.key = s.key;
       b.setAttribute("aria-pressed", String(on.includes(s.key)));
-      b.addEventListener("click", () => { on = on.includes(s.key) ? on.filter((k) => k !== s.key) : on.concat(s.key); if (!on.length) on = [s.key]; drawLegend(); draw(); });
+      b.addEventListener("click", () => { on = on.includes(s.key) ? on.filter((k) => k !== s.key) : on.concat(s.key); drawLegend(); draw(); });
       legend.appendChild(b);
     });
   }
@@ -255,8 +276,38 @@ function open(track) {
     sel = Math.max(0, Math.min(points.length - 1, i));
     draw(); detailHost.innerHTML = ""; detailHost.appendChild(detailNode(track, points, sel));
   }
-  drawLegend(); select(sel);
+  // Historique : une ligne par synchronisation, de la plus récente à la plus ancienne, en phrases.
+  let shown = 20;
+  const counts = (c) => (isNum(c.nonJustifiees) ? c.nonJustifiees : "?") + " non justifiée(s), " + (isNum(c.justifiees) ? c.justifiees : "?") + " justifiée(s)";
+  const sentence = (i) => {
+    const entry = ((track && track.entries) || []).find((e) => e && e.to === points[i].at);
+    if (entry && entry.notes && entry.notes.length) return entry.notes.join(" ");
+    if (i === 0) return "Début du suivi : " + counts(points[i].counts) + ".";
+    return "Rien n'a changé : " + counts(points[i].counts) + ".";
+  };
+  function drawHistory() {
+    history.innerHTML = "";
+    history.appendChild(h("h3", "", "Historique de mes synchronisations"));
+    for (let i = points.length - 1; i >= Math.max(0, points.length - shown); i--) {
+      const text = sentence(i), row = h("button", "abc-h" + (text.startsWith("Rien") ? " same" : "")); row.type = "button";
+      row.appendChild(h("b", "", upper(fullWhen(points[i].at))));
+      row.appendChild(document.createTextNode(text));
+      row.addEventListener("click", () => { select(i); detailHost.scrollIntoView({ block: "nearest" }); });
+      history.appendChild(row);
+    }
+    if (points.length > shown) {
+      const more = h("button", "abc-all", "Voir plus (" + (points.length - shown) + " de plus)"); more.type = "button";
+      more.addEventListener("click", () => { shown += 20; drawHistory(); });
+      history.appendChild(more);
+    }
+  }
   back.appendChild(box); document.body.appendChild(back); close.focus();
+  drawLegend(); select(sel); drawHistory();   // après l'ajout à la page : la largeur est connue
+  if (typeof ResizeObserver !== "undefined") {
+    let width = wrap.clientWidth;
+    observer = new ResizeObserver(() => { if (wrap.clientWidth !== width) { width = wrap.clientWidth; draw(); } });
+    observer.observe(wrap);
+  }
 }
 
 /* Bloc du panneau des absences : aperçu + bouton, dans cet ordre (l'aperçu juste au-dessus du bouton). */

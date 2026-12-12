@@ -11,6 +11,7 @@ const EDT_URL: &str = "https://odin.iut.uca.fr/etudiants/?p=edt";
 const CAS_URL: &str = "https://ent.uca.fr/cas/login?service=https%3A%2F%2Fodin.iut.uca.fr%2Fportail%2F";
 const NOTES_URL: &str = "https://odin.iut.uca.fr/etudiants/?p=notes";
 const ABSENCES_URL: &str = "https://odin.iut.uca.fr/etudiants/?p=absences";
+const ODIN_HOME: &str = "https://odin.iut.uca.fr/etudiants/";
 
 fn is_maintenance(text: &str) -> bool {
     let t = text.to_lowercase();
@@ -75,9 +76,13 @@ async fn reach_odin_page(app: &AppHandle, url: &str, interactive: bool, gen: u64
 }
 
 async fn read_text(app: &AppHandle, gen: u64, ready: impl Fn(&str) -> bool) -> Option<String> {
+    read_text_tries(app, gen, 25, Duration::from_millis(800), ready).await
+}
+
+async fn read_text_tries(app: &AppHandle, gen: u64, tries: u32, delay: Duration, ready: impl Fn(&str) -> bool) -> Option<String> {
     let win = worker::get_or_create(app, false).ok()?;
     let js = worker::extract_and_report_js();
-    let raw = worker::poll_until(app, &win, &js, 25, Duration::from_millis(800), gen, |raw| {
+    let raw = worker::poll_until(app, &win, &js, tries, delay, gen, |raw| {
         serde_json::from_str::<String>(raw)
             .map(|t| is_maintenance(&t) || ready(&t))
             .unwrap_or(false)
@@ -86,16 +91,45 @@ async fn read_text(app: &AppHandle, gen: u64, ready: impl Fn(&str) -> bool) -> O
     serde_json::from_str::<String>(&raw).ok()
 }
 
+/// Verrou « un compte par session » (guard.rs) : lit sur Odin à qui appartient la connexion de CETTE session. Renvoie le message de
+/// refus (rien ne doit alors être livré à la page), ou None ; le compte est retenu comme propriétaire de la session si tout va bien.
+async fn account_refusal(app: &AppHandle, gen: u64, session: &str) -> Option<String> {
+    let owners = crate::guard::owners(app);
+    let id = if reach_odin_page(app, ODIN_HOME, false, gen).await.is_ok() {
+        read_text_tries(app, gen, 10, Duration::from_millis(500), |t| crate::guard::identity(t).is_some())
+            .await
+            .and_then(|t| crate::guard::identity(&t))
+    } else {
+        None
+    };
+    let refusal = crate::guard::refusal(&owners, session, id.as_deref());
+    if refusal.is_none() {
+        if let Some(id) = &id {
+            crate::guard::set_owner(app, session, id);
+        }
+    }
+    refusal
+}
+
 /// `mode` : "resync" (synchro en arrière-plan) ou "login" (l'utilisateur a explicitement demandé à se connecter).
 #[tauri::command]
-pub async fn request_sync(app: AppHandle, state: tauri::State<'_, AppState>, mode: String) -> Result<(), String> {
+pub async fn request_sync(app: AppHandle, state: tauri::State<'_, AppState>, mode: String, session: Option<String>) -> Result<(), String> {
+    if let Some(s) = &session {
+        crate::sessions::activate(&app, &state, s);
+    }
     if mode == "login" {
         state.cancel_all();   // une demande explicite passe avant toute synchro de fond en cours
     }
     crate::state::dlog(&format!("request_sync({mode}) demandé"));
     let _guard = state.worker_busy.lock().await;
     let gen = state.gen();
-    crate::state::dlog(&format!("request_sync({mode}) verrou pris, gen={gen}"));
+    let session = state.active_session();
+    crate::state::dlog(&format!("request_sync({mode}) verrou pris, gen={gen}, session={session}"));
+    if session != crate::state::MAIN_SESSION && !crate::sessions::supported() {
+        // Jamais de repli sur le compte principal pour un ami.
+        worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": crate::sessions::UNSUPPORTED }));
+        return Ok(());
+    }
 
     if mode == "login" {
         // Demande explicite de connexion (autre personne, session expirée) : on ferme d'abord toute connexion
@@ -147,6 +181,15 @@ pub async fn request_sync(app: AppHandle, state: tauri::State<'_, AppState>, mod
                 worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": "Site Odin en maintenance. Réessaie plus tard." }));
             } else if !looks_like_schedule(&text) {
                 worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": "Odin temporairement indisponible ou aucun emploi du temps pour ton groupe." }));
+            } else if let Some(refus) = account_refusal(&app, gen, &session).await {
+                if worker::is_cancelled(&app, gen) {
+                    return Ok(());
+                }
+                // Mauvais compte pour cette session : rien n'est livré, ni emploi du temps, ni notes, ni absences.
+                worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": refus }));
+                return Ok(());
+            } else if worker::is_cancelled(&app, gen) {
+                return Ok(());
             } else {
                 worker::deliver(&app, json!({ "type": "UCA_SESSION_STATE", "expired": false }));
                 worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": true, "text": text, "silent": true }));

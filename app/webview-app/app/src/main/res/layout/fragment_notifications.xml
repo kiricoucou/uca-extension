@@ -23,12 +23,8 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:layout_marginBottom="12dp">
-                <TextView
-                    android:text="CENTRE DE NOTIFICATIONS"
-                    android:textColor="@color/text_dim"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.04"
+                <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true"
+                    android:text="Centre de notifications"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"/>
@@ -62,7 +58,7 @@
                 <TextView
                     android:text="Aucune nouvelle notification"
                     android:textColor="@color/text"
-                    android:textSize="15sp"
+                    android:textSize="16sp"
                     android:textStyle="bold"
                     android:layout_marginTop="8dp"
                     android:layout_width="wrap_content"
@@ -70,7 +66,7 @@
                 <TextView
                     android:text="Connectez-vous et synchronisez votre compte pour recevoir vos alertes de notes, cours et changements en direct."
                     android:textColor="@color/text_dim"
-                    android:textSize="12.5sp"
+                    android:textSize="13sp"
                     android:gravity="center"
                     android:layout_marginTop="4dp"
                     android:layout_width="wrap_content"
@@ -107,7 +103,7 @@
                             android:id="@+id/notifNotesTag"
                             android:text="🎓 RELEVÉ ODIN · Synchronisé"
                             android:textColor="@color/accent2"
-                            android:textSize="11sp"
+                            android:textSize="12sp"
                             android:textStyle="bold"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -115,7 +111,7 @@
                         <TextView
                             android:text="Voir le relevé ›"
                             android:textColor="@color/accent2"
-                            android:textSize="11.5sp"
+                            android:textSize="12sp"
                             android:textStyle="bold"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"/>
@@ -133,7 +129,7 @@
                         android:id="@+id/notifNotesDesc"
                         android:text="Vos évaluations, moyennes par UE et coefficients sont synchronisés avec Odin. Touchez pour ouvrir le détail."
                         android:textColor="@color/text_dim"
-                        android:textSize="12.5sp"
+                        android:textSize="13sp"
                         android:layout_marginTop="3dp"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>
@@ -158,7 +154,7 @@
                             android:id="@+id/notifEdtTag"
                             android:text="📍 EMPLOI DU TEMPS · En direct"
                             android:textColor="#f59e0b"
-                            android:textSize="11sp"
+                            android:textSize="12sp"
                             android:textStyle="bold"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -166,7 +162,7 @@
                         <TextView
                             android:text="Voir l'agenda ›"
                             android:textColor="#f59e0b"
-                            android:textSize="11.5sp"
+                            android:textSize="12sp"
                             android:textStyle="bold"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"/>
@@ -184,7 +180,7 @@
                         android:id="@+id/notifEdtDesc"
                         android:text="Consultez votre emploi du temps universitaire, vos salles de cours et vos intervenants. Touchez pour ouvrir."
                         android:textColor="@color/text_dim"
-                        android:textSize="12.5sp"
+                        android:textSize="13sp"
                         android:layout_marginTop="3dp"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>
@@ -208,7 +204,7 @@
                         <TextView
                             android:text="⚠️ ASSIDUITÉ &amp; ABSENCES"
                             android:textColor="@color/accent2"
-                            android:textSize="11sp"
+                            android:textSize="12sp"
                             android:textStyle="bold"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -216,7 +212,7 @@
                         <TextView
                             android:text="Détails absences ›"
                             android:textColor="@color/accent2"
-                            android:textSize="11.5sp"
+                            android:textSize="12sp"
                             android:textStyle="bold"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"/>
@@ -234,7 +230,7 @@
                         android:id="@+id/notifAbsencesDesc"
                         android:text="Suivi des absences déclarées et justificatifs déposés sur le portail étudiant."
                         android:textColor="@color/text_dim"
-                        android:textSize="12.5sp"
+                        android:textSize="13sp"
                         android:layout_marginTop="3dp"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>
@@ -258,7 +254,7 @@
                         <TextView
                             android:text="✉️ MESSAGERIE UCA"
                             android:textColor="#38bdf8"
-                            android:textSize="11sp"
+                            android:textSize="12sp"
                             android:textStyle="bold"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -266,7 +262,7 @@
                         <TextView
                             android:text="Ouvrir Zimbra ›"
                             android:textColor="#38bdf8"
-                            android:textSize="11.5sp"
+                            android:textSize="12sp"
                             android:textStyle="bold"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"/>
@@ -282,7 +278,7 @@
                     <TextView
                         android:text="Accédez directement à vos courriels universitaires, avis de scolarité et correspondances d'enseignants."
                         android:textColor="@color/text_dim"
-                        android:textSize="12.5sp"
+                        android:textSize="13sp"
                         android:layout_marginTop="3dp"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>
@@ -297,7 +293,7 @@
                     <TextView
                         android:text="✉️ ZIMBRA UCA · Aujourd'hui à 11:42"
                         android:textColor="@color/text_dim"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
                         android:textStyle="bold"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>
@@ -312,7 +308,7 @@
                     <TextView
                         android:text="Le formulaire de choix des parcours et options du Semestre 4 est ouvert sur l'ENT jusqu'au 15 novembre."
                         android:textColor="@color/text_dim"
-                        android:textSize="12.5sp"
+                        android:textSize="13sp"
                         android:layout_marginTop="3dp"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>
@@ -327,7 +323,7 @@
                     <TextView
                         android:text="🍽️ CROUS CLERMONT · Aujourd'hui à 11:15"
                         android:textColor="@color/text_dim"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
                         android:textStyle="bold"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>
@@ -342,7 +338,7 @@
                     <TextView
                         android:text="Taux d'occupation actuel : 62%. Temps d'attente estimé à 8 minutes en caisse."
                         android:textColor="@color/text_dim"
-                        android:textSize="12.5sp"
+                        android:textSize="13sp"
                         android:layout_marginTop="3dp"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>

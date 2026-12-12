@@ -73,8 +73,38 @@ class NotificationsFragment : Fragment() {
             setOnClickListener { onClick() }
         }
 
+        // Lecture automatique : une carte restée à l'écran passe en « lue ». Elle garde son aspect « nouvelle » jusqu'à la
+        // sortie de l'écran (la liste ne saute pas) ; « Non lue » choisi à la main est respecté pendant la visite.
+        fun keyOf(i: NotifStore.Item) = "${i.at}|${i.title}"
+        val seenNow = HashSet<String>()    // passées en lu pendant cette visite
+        val handled = HashSet<String>()    // remises en « non lue » à la main
+        val cards = ArrayList<Triple<View, NotifStore.Item, TextView>>()
+        var unreadChip: TextView? = null
+        val markVisible = Runnable {
+            if (view == null) return@Runnable
+            var changed = false
+            val r = android.graphics.Rect()
+            cards.forEach { (card, item, readButton) ->
+                val k = keyOf(item)
+                if (!item.read && k !in seenNow && k !in handled && card.isShown && card.getGlobalVisibleRect(r) && r.height() >= minOf(card.height / 2, px(60))) {
+                    NotifStore.markRead(ctx, item)
+                    seenNow.add(k)
+                    readButton.text = "Non lue"
+                    readButton.contentDescription = "Non lue"
+                    changed = true
+                }
+            }
+            if (changed) {
+                val n = NotifStore.list(ctx).count { !it.read }
+                unreadChip?.text = "Non lues" + if (n > 0) " ($n)" else ""
+            }
+        }
+        fun scheduleMark() { containerNotifs.removeCallbacks(markVisible); containerNotifs.postDelayed(markVisible, 900) }
+        containerNotifs.viewTreeObserver.addOnScrollChangedListener { scheduleMark() }
+
         fun render() {
             containerNotifs.removeAllViews()
+            cards.clear()
             val all = NotifStore.list(ctx)
             if (!PrefsStore.isLoggedIn(ctx) || all.isEmpty()) {
                 emptyState?.visibility = View.VISIBLE
@@ -93,7 +123,9 @@ class NotificationsFragment : Fragment() {
             val unread = all.count { !it.read }; val kept = all.count { it.kept }
             val chips = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(4) } }
             listOf("all" to "Toutes", "unread" to "Non lues" + if (unread > 0) " ($unread)" else "", "kept" to "Gardées" + if (kept > 0) " ($kept)" else "").forEach { (id, label) ->
-                chips.addView(action(label, selected = filter == id) { filter = id; render() })
+                val chip = action(label, selected = filter == id) { filter = id; render() }
+                if (id == "unread") unreadChip = chip
+                chips.addView(chip)
             }
             containerNotifs.addView(chips)
             // Outils
@@ -109,8 +141,8 @@ class NotificationsFragment : Fragment() {
             if (items.isEmpty()) {
                 containerNotifs.addView(TextView(ctx).apply { text = "Rien dans cette catégorie."; setTextColor(resources.getColor(R.color.text_dim, null)); textSize = 13f; setPadding(px(4), px(12), px(4), px(12)) })
             }
-            val fmt = java.text.SimpleDateFormat("d MMM · HH:mm", java.util.Locale.FRANCE)
             items.forEach { it0 ->
+                val fresh = !it0.read || keyOf(it0) in seenNow
                 val row = LinearLayout(ctx).apply {
                     orientation = LinearLayout.VERTICAL
                     setBackgroundResource(R.drawable.bg_card)
@@ -132,17 +164,24 @@ class NotificationsFragment : Fragment() {
                 }
                 row.addView(TextView(ctx).apply {
                     text = (if (it0.kept) "★ " else "") + (when (it0.type) { "mail" -> "✉️ "; "edt" -> "📅 "; "absence" -> "⚠️ "; else -> "🎓 " }) + it0.title
-                    setTextColor(resources.getColor(if (it0.read) R.color.text_dim else R.color.text, null)); textSize = 15f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(resources.getColor(if (fresh) R.color.text else R.color.text_dim, null)); textSize = 15f; setTypeface(typeface, android.graphics.Typeface.BOLD)
                 })
                 row.addView(TextView(ctx).apply { text = it0.text; setTextColor(resources.getColor(R.color.text_dim, null)); textSize = 13f })
-                row.addView(TextView(ctx).apply { text = fmt.format(java.util.Date(it0.at)); setTextColor(resources.getColor(R.color.text_dim, null)); textSize = 11.5f })
+                row.addView(TextView(ctx).apply { text = Dates.phrase(it0.at).replaceFirstChar { it.uppercase() }; setTextColor(resources.getColor(R.color.text_dim, null)); textSize = 11.5f })
                 val acts = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-                acts.addView(action(if (it0.read) "Non lue" else "Lue") { NotifStore.toggleRead(ctx, it0); render() })
+                val readButton = action(if (it0.read) "Non lue" else "Lue") {
+                    val now = NotifStore.list(ctx).firstOrNull { keyOf(it) == keyOf(it0) } ?: it0
+                    if (now.read) { handled.add(keyOf(it0)); seenNow.remove(keyOf(it0)) }
+                    NotifStore.toggleRead(ctx, now); render()
+                }
+                acts.addView(readButton)
+                cards.add(Triple(row, it0, readButton))
                 acts.addView(action(if (it0.kept) "★ Gardée" else "☆ Garder", selected = it0.kept) { NotifStore.toggleKeep(ctx, it0); render() })
                 acts.addView(action("Supprimer", danger = true) { NotifStore.delete(ctx, it0); render() })
                 row.addView(acts)
                 containerNotifs.addView(row)
             }
+            scheduleMark()
         }
         render()
 

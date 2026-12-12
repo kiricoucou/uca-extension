@@ -22,6 +22,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/surface"
+            app:elevation="0dp"
+            app:labelVisibilityMode="labeled"
+            app:itemActiveIndicatorStyle="@style/Widget.Material3.BottomNavigationView.ActiveIndicator"
             app:itemIconTint="@color/nav_item_color"
             app:itemTextColor="@color/nav_item_color"
             app:menu="@menu/bottom_nav_menu" />
@@ -34,7 +37,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|start"
         android:layout_marginStart="12dp"
-        android:layout_marginBottom="76dp"
+        android:layout_marginBottom="92dp"
         android:background="@drawable/bg_session_banner"
         android:clickable="true"
         android:focusable="true"
@@ -47,7 +50,7 @@
         android:paddingVertical="9dp"
         android:text="Session expirée. Veuillez vous reconnecter."
         android:textColor="#FFFFFF"
-        android:textSize="12.5sp"
+        android:textSize="13sp"
         android:textStyle="bold"
         android:elevation="8dp"
         android:visibility="gone" />
@@ -81,7 +84,7 @@
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:background="@drawable/bg_sync_live"
                     android:paddingStart="9dp" android:paddingEnd="9dp" android:paddingTop="3dp" android:paddingBottom="3dp"
-                    android:text="● EN DIRECT" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                    android:text="● EN DIRECT" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
                 <TextView
                     android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                     android:layout_marginStart="10dp"
@@ -93,7 +96,7 @@
                 android:id="@+id/syncMsg"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Connexion à ADE…" android:textColor="#D6DCE5" android:textSize="12.5sp" />
+                android:text="Connexion à ADE…" android:textColor="#D6DCE5" android:textSize="13sp" />
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical" android:orientation="horizontal">
                 <ProgressBar

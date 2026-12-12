@@ -1,5 +1,6 @@
 """Lancement de Chromium avec l'extension chargée (Playwright)."""
 import json
+import os
 import tempfile
 from pathlib import Path
 
@@ -14,12 +15,35 @@ def designs():
     return json.loads((ROOT / "designs" / "designs.json").read_text(encoding="utf-8"))
 
 
-def launch(p, ext=None, **kw):
-    """ext : dossier de l'extension à charger (par défaut le dépôt ; tests/store.py y met le paquet des magasins)."""
+def granted_copy():
+    """Copie de l'extension où « *.uca.fr » est déjà accordé (en vrai : demande à l'utilisateur, impossible à cliquer en test)."""
+    import json
+    import shutil
+    out = Path(tempfile.mkdtemp()) / "ext"
+    shutil.copytree(ROOT, out, ignore=shutil.ignore_patterns(".git", "app", "application-native", "dist", "tests", "extension", "telecharger", "*.apk", "*.zip"))
+    shutil.copytree(ROOT / "app", out / "app", ignore=shutil.ignore_patterns("webview-app", "*.apk"))
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    manifest["host_permissions"] += manifest.pop("optional_host_permissions", [])
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return out
+
+
+BROWSERS = {"brave": r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe"}
+
+
+def launch(p, ext=None, profile=None, **kw):
+    """ext : dossier de l'extension à charger (par défaut le dépôt ; tests/store.py y met le paquet des magasins).
+    profile : dossier du profil du navigateur (par défaut un dossier neuf) ; le réutiliser simule une fermeture puis une réouverture."""
     ext = ext or ROOT
+    # UCA_BROWSER=brave : le vrai navigateur installé au lieu du Chromium de Playwright. (Chrome officiel 137+ refuse de charger une extension
+    # non empaquetée en ligne de commande : il n'est pas testable ainsi ; son moteur est celui du Chromium de test.)
+    exe = BROWSERS.get(os.environ.get("UCA_BROWSER", ""))
+    if exe:
+        kw.setdefault("executable_path", exe)
     ctx = p.chromium.launch_persistent_context(
-        tempfile.mkdtemp(), headless=False,
-        args=["--headless=new", NO_REAL_SERVERS, f"--disable-extensions-except={ext}", f"--load-extension={ext}"], **kw)
+        profile or tempfile.mkdtemp(), headless=False,
+        args=["--headless=new", NO_REAL_SERVERS, f"--disable-extensions-except={ext}", f"--load-extension={ext}",
+              "--disable-features=DisableLoadExtensionCommandLineSwitch"], **kw)
     # Copie bêta locale (version_name) sans marqueur « copie-dev.txt » : les pages le cherchent et Chromium écrit une erreur
     # dans la console, comptée à tort par les tests. On répond « absent » sans lecture, seulement dans les tests.
     if not (Path(ext) / "copie-dev.txt").exists():

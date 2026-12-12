@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Emploi du temps UCA (non officiel)",
-  "version": "1.49.1",
+  "version": "1.50.0",
   "description": "Emploi du temps, notes et absences de l'UCA (Odin) dans ton navigateur. Non officiel, aucune donnée envoyée à un tiers.",
   "permissions": [
     "scripting",
     "storage",
     "cookies",
+    "contextualIdentities",
     "alarms",
     "notifications"
   ],

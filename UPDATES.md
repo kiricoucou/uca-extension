@@ -11,6 +11,13 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.50.0 — app Android 1.4.50 : sessions multiples, semestres et masquer les notes sur téléphone
+
+- **Sessions multiples et amis :** chaque profil garde ses propres cookies isolés (échange de cookies + coffre chiffré sous Chrome, conteneurs sous Firefox, profils WebView dédiés sur Android et l'application de bureau), avec garde « un compte par session » et boutons « Se reconnecter ».
+- **Notes et semestres :** filtre Semestre 1 / Semestre 2 / Annuel avec coefficients d'UE, lecture du semestre 2 sur Odin, moyenne d'UE en bleu et bouton « Masquer / Afficher » sur téléphone placé sur sa propre ligne pour ne pas élargir le tableau.
+- **Pilotes et site :** pilotes de mise à jour 3.1 (gestion propre des versions et dossiers à crochets) et mise à jour des pages d'installation (Google Chrome recommandé sur Mac).
+- **Application de bureau (v1.2.0) :** gestion complète des sessions par ami avec purge des profils orphelins et fermeture propre.
+
 ## 1.49.3 — app Android 1.4.49 : application de nouveau rapide
 
 - **Fluidité :** les pages et les onglets Agenda, Notes, Devoirs et Cahier répondent de nouveau tout de suite. Le chiffrement ajouté en 1.4.47 passait toutes les données par la puce de sécurité du téléphone (plusieurs secondes à chaque écriture) ; il est maintenant fait par l'application, avec une clé toujours protégée par le Keystore. Tes données sont converties toutes seules et conservées.

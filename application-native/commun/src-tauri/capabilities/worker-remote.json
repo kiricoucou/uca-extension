@@ -3,7 +3,8 @@
   "identifier": "worker-remote",
   "description": "Autorise la fenêtre de connexion à rendre le résultat d'une lecture, seulement depuis Odin, le CAS et Moodle",
   "windows": [
-    "worker"
+    "worker",
+    "worker-*"
   ],
   "remote": {
     "urls": [

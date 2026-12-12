@@ -53,7 +53,7 @@ class LoginActivity : Activity() {
             if (secondOpened != null) SessionDiag.log(this, "connexion unique : " + c.name + if (secondOpened) " ouvert sans nouvelle saisie" else " non ouvert (le CAS a redemandé une saisie ou n'a pas répondu)")
         }
         // Flusher les cookies vers le disque avant de terminer
-        CookieManager.getInstance().flush()
+        Sessions.cookies(this)?.flush()
         handler.postDelayed({
             setResult(RESULT_OK)
             finish()
@@ -85,6 +85,13 @@ class LoginActivity : Activity() {
         root.addView(infoBanner)
 
         val webView = WebView(this)
+        loginWeb = webView
+        if (!Sessions.bind(webView, this)) {
+            android.widget.Toast.makeText(this, Sessions.UNSUPPORTED, android.widget.Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        if (Sessions.isFriend(this)) infoBanner.text = "🔒 Session d'un ami : c'est à cette personne de saisir ses identifiants ENT. Ta connexion reste séparée."
         root.addView(webView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.MATCH_PARENT
@@ -113,7 +120,7 @@ class LoginActivity : Activity() {
                     return
                 }
                 if (u.scheme == "https" && u.host == successHost && !loginPage) {
-                    CookieManager.getInstance().flush()
+                    Sessions.cookies(view.context)?.flush()
                     val next = companionOf(successHost)
                     if (next == null) { done(null); return }
                     second = next
@@ -129,6 +136,8 @@ class LoginActivity : Activity() {
         webView.loadUrl(casUrl)
     }
 
+    private var loginWeb: WebView? = null
+
     /** Fenêtre fermée pendant l'ouverture du second site : la première connexion était déjà réussie. */
     override fun onBackPressed() {
         if (secondStarted && !isFinishingLogin) { done(false); return }
@@ -138,6 +147,9 @@ class LoginActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        // Détruite : sinon la page de connexion reste en mémoire avec la session qui vient de se connecter.
+        loginWeb?.let { (it.parent as? android.view.ViewGroup)?.removeView(it); it.destroy() }
+        loginWeb = null
         super.onDestroy()
     }
 }

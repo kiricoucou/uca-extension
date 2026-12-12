@@ -146,18 +146,14 @@ object PlaceRows {
 
     /** Google Maps, Waze ou OpenStreetMap : le lien s'ouvre dans l'application correspondante (aucune clé d'API). */
     fun directions(activity: MainActivity, p: Places.Place) {
-        androidx.appcompat.app.AlertDialog.Builder(activity)
-            .setTitle("Itinéraire vers ${p.name}")
-            .setItems(arrayOf("Google Maps", "Waze", "OpenStreetMap")) { _, which ->
-                val url = when (which) {
-                    0 -> "https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking"
-                    1 -> "https://waze.com/ul?ll=${p.lat},${p.lon}&navigate=yes"
-                    else -> "https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=17/${p.lat}/${p.lon}"
-                }
-                try { activity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url))) }
-                catch (_: Exception) { Toast.makeText(activity, "Aucune application pour ouvrir ce lien.", Toast.LENGTH_SHORT).show() }
+        UcaDialog.list(activity, "Itinéraire vers ${p.name}", listOf("Google Maps", "Waze", "OpenStreetMap")) { which ->
+            val url = when (which) {
+                0 -> "https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking"
+                1 -> "https://waze.com/ul?ll=${p.lat},${p.lon}&navigate=yes"
+                else -> "https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=17/${p.lat}/${p.lon}"
             }
-            .setNegativeButton("Annuler", null)
-            .show()
+            try { activity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url))) }
+            catch (_: Exception) { Toast.makeText(activity, "Aucune application pour ouvrir ce lien.", Toast.LENGTH_SHORT).show() }
+        }
     }
 }

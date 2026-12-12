@@ -88,6 +88,9 @@ const DATA_KEYS = ["uca_events", "uca_releve_notes", "uca_notes_history", "uca_n
 function parseStore(raw) { try { const o = JSON.parse(raw); return o && typeof o === "object" && !Array.isArray(o) ? o : null; } catch (e) { return null; } }
 function hasUserData(o) {
   if (!o) return false;
+  // Plusieurs sessions : une session affichée vide (ami tout juste ajouté) n'est PAS un stockage perdu. Sans ce test, la
+  // sauvegarde du compte principal revenait par-dessus et la session de l'ami disparaissait.
+  if (Array.isArray(o.uca_sessions) && o.uca_sessions.length > 1) return true;
   if (Array.isArray(o.uca_events) && o.uca_events.length > 0) return true;
   if (o.uca_releve_notes && Array.isArray(o.uca_releve_notes.ue) && o.uca_releve_notes.ue.length > 0) return true;
   return ["uca_notes_history", "uca_notes", "uca_grade_notes", "uca_tasks", "uca_moodle", "uca_cahier"].some((k) => {
@@ -757,7 +760,7 @@ function initNetworkWatcher() {
     if (!isoStr) return "récemment";
     try {
       const d = new Date(isoStr);
-      return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      return window.UCA_when ? window.UCA_when(d) : d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     } catch (_) {
       return "récemment";
     }

@@ -31,7 +31,12 @@ def stored(page):
 
 def main():
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(ROOT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(1.2)
+    import socket
+    for _ in range(60):   # attend que le serveur local réponde (le démarrage de Python peut dépasser une seconde)
+        try:
+            socket.create_connection(("127.0.0.1", PORT), timeout=0.5).close(); break
+        except OSError:
+            time.sleep(0.25)
     try:
         with sync_playwright() as p:
             br = p.chromium.launch()
@@ -40,9 +45,9 @@ def main():
                 pg = br.new_page(viewport={"width": 1360, "height": 820})
                 errs, reqs, dialogs = [], [], []
                 pg.on("pageerror", lambda e, errs=errs: errs.append(str(e)))
-                pg.on("request", lambda r, reqs=reqs: reqs.append(r.url) if not r.url.startswith(f"http://localhost:{PORT}") and not r.url.startswith("data:") else None)
+                pg.on("request", lambda r, reqs=reqs: reqs.append(r.url) if not r.url.startswith(f"http://127.0.0.1:{PORT}") and not r.url.startswith("data:") else None)
                 pg.on("dialog", lambda dlg, dialogs=dialogs: (dialogs.append(dlg.message), dlg.dismiss()))
-                pg.goto(f"http://localhost:{PORT}/designs/{d}/agenda.html?demo=1")
+                pg.goto(f"http://127.0.0.1:{PORT}/designs/{d}/agenda.html?demo=1")
                 pg.wait_for_timeout(2000)
                 data = stored(pg)
                 datas[d] = data

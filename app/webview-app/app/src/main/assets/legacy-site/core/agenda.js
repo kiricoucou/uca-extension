@@ -136,7 +136,7 @@ function changeDetailHtml(ev) {
   const details = c.details && c.type !== "added" && c.type !== "cancelled" ? c.details
     : c.type === "room" ? [`Ancienne salle : ${b.room || "—"}`]
     : c.type === "moved" && b.startH != null ? [`Avant : ${pad(b.startH)}:${pad(b.startM)} – ${pad(b.endH)}:${pad(b.endM)}`] : [];
-  const when = c.at ? ` <small>(détecté le ${new Date(c.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })})</small>` : "";
+  const when = c.at ? ` <small>(détecté le ${UCA_when(c.at)})</small>` : "";
   return `<p>${D.changeBadge(c.type)} ${escapeHtml(intro)}${when}</p>${details.length ? `<ul class="chg-details">${details.map(d => `<li>${escapeHtml(d)}</li>`).join("")}</ul>` : ""}`;
 }
 function getFiveDayDays() {
@@ -1125,7 +1125,9 @@ const STALE_HOURS = 24;
 function renderStaleReminder(iso, importedAt) {
   const appImport = window.UCA_APP && !window.AndroidUCA; // l'app Android se synchronise seule, comme l'extension
   const info = $("syncInfo"), old = info.querySelector("#staleInfo"); if (old) old.remove();
-  const t = new Date(appImport ? (iso || importedAt) : iso).getTime();
+  const since = appImport ? (iso || importedAt) : iso;
+  if (!since) return;   // jamais synchronisé (session neuve) : pas de « vieilles de 20 000 jours »
+  const t = new Date(since).getTime();
   if ((appImport && !importedAt) || Number.isNaN(t)) return;
   const hours = (Date.now() - t) / 3600000;
   if (hours < STALE_HOURS) return;
@@ -1171,14 +1173,14 @@ function renderBackupReminder() {
 }
 function renderSyncInfo(iso, importedAt) {
   syncInfoArgs = [iso, importedAt];
-  const fmt = (d) => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const fmt = (d) => UCA_when(d);
   if (window.UCA_APP && !window.UCA_APP.demo && !window.AndroidUCA) {
     $("syncInfo").textContent = importedAt ? `Données de l'ordinateur du ${fmt(iso || importedAt)} — refais un transfert après une synchro` : "Aucune donnée : importe-les depuis l'extension";
     renderStaleReminder(iso, importedAt);
     renderBackupReminder();
     return;
   }
-  $("syncInfo").textContent = iso ? "Dernière synchro : " + new Date(iso).toLocaleString("fr-FR") : "Jamais synchronisé";
+  $("syncInfo").textContent = iso ? "Dernière synchro : " + UCA_when(iso) : "Jamais synchronisé";
   if (scrapeIssues.edt && scrapeIssues.edt.issue === "maintenance") {
     const m = document.createElement("span"); m.id = "maintenanceInfo"; m.setAttribute("role", "status");
     m.style.cssText = "margin-left:12px;font-weight:600;color:var(--danger, #b3261e);";
@@ -1387,7 +1389,7 @@ function scrapeIssueNode(kind) {
   const n = document.createElement("div");
   n.className = "scrape-issue"; n.setAttribute("role", "status");
   n.style.cssText = "margin:0 0 8px;padding:8px 10px;border:1px solid var(--danger);border-radius:8px;color:var(--danger);font-size:12.5px;line-height:1.4;";
-  n.textContent = SCRAPE_ISSUE_TEXT[i.issue] + " (" + new Date(i.at).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + ")";
+  n.textContent = SCRAPE_ISSUE_TEXT[i.issue] + " (" + UCA_when(i.at) + ")";
   return n;
 }
 
@@ -1542,8 +1544,10 @@ function askUsageOnce() {
   if (usageAsking) return usageAsking;
   const p = new Promise((resolve) => {
     if (window.UCA_APP && window.UCA_APP.demo) { resolve(); return; }
-    chrome.storage.local.get(["uca_usage"], (d) => {
+    const ask = () => chrome.storage.local.get(["uca_usage"], (d) => {
       if (d && d.uca_usage && d.uca_usage.v) { resolve(); return; }
+      // Visite guidée ou « Quoi de neuf » à l'écran : la question attend, jamais deux fenêtres l'une sur l'autre.
+      if (document.querySelector("#uxTip, #uxNews")) { setTimeout(ask, 800); return; }
       let ov = document.getElementById("usageOverlay"); if (ov) ov.remove();
       ov = document.createElement("div"); ov.id = "usageOverlay"; ov.className = "modal-overlay open";
       ov.innerHTML = `<div class="modal grade-modal-box" role="dialog" aria-modal="true" aria-labelledby="usTitle">
@@ -1568,6 +1572,7 @@ function askUsageOnce() {
       ov.querySelector("#usLater").onclick = () => done(null);
       ov.querySelector("button[data-v]").focus();
     });
+    ask();
   });
   usageAsking = p;
   p.then(() => { usageAsking = null; });

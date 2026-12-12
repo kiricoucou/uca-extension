@@ -53,7 +53,14 @@ object PrefsStore {
     fun notifBiblio(context: Context) = prefs(context).getBoolean(KEY_NOTIF_BIBLIO, false)
     fun notifResto(context: Context) = prefs(context).getBoolean(KEY_NOTIF_RESTO, false)
     fun syncAuto(context: Context) = prefs(context).getBoolean(KEY_SYNC_AUTO, true)
-    fun syncTel(context: Context) = prefs(context).getBoolean(KEY_SYNC_TEL, false)
+    fun syncTel(context: Context) = calendarTargets(context).isNotEmpty()
+
+    /** Agendas où écrire les cours (PhoneCalendarSync). Ancien interrupteur activé = le calendrier à part. */
+    fun calendarTargets(context: Context): Set<String> =
+        prefs(context).getStringSet("calendar_targets", null)?.toSet()
+            ?: if (prefs(context).getBoolean(KEY_SYNC_TEL, false)) setOf(PhoneCalendarSync.LOCAL) else emptySet()
+
+    fun setCalendarTargets(context: Context, ids: Set<String>) { prefs(context).edit().putStringSet("calendar_targets", ids).apply() }
 
     fun setBool(context: Context, key: String, value: Boolean) {
         prefs(context).edit().putBoolean(key, value).apply()
@@ -128,6 +135,7 @@ object PrefsStore {
         birth: String? = null,
         group: String? = null
     ) {
+        if (Sessions.isFriend(context)) return   // le profil affiché reste celui du compte principal
         val editor = prefs(context).edit()
         name?.let { secureCache[KEY_STUDENT_NAME] = it; editor.putString(KEY_STUDENT_NAME, SecureStore.encrypt(it) ?: it) }
         id?.let { secureCache[KEY_STUDENT_ID] = it; editor.putString(KEY_STUDENT_ID, SecureStore.encrypt(it) ?: it) }
@@ -238,10 +246,31 @@ object PrefsStore {
     fun setGradeSeen(context: Context, json: String) { prefs(context).edit().putString("grade_seen", json).apply() }
 
     /** Adresse de l'export iCalendar d'ADE (classe entière) : seulement des numéros de ressources, aucun jeton. */
-    fun adeUrl(context: Context): String? = secureGet(context, "ade_url")
+    /** Un lien par session (compte principal ou ami) : jamais le planning de l'un affiché chez l'autre. */
+    private fun adeKey(context: Context): String = activeSession(context).let { if (it == Sessions.MAIN) "ade_url" else "ade_url_$it" }
+    fun adeUrl(context: Context): String? = secureGet(context, adeKey(context))
     fun setAdeUrl(context: Context, url: String?) {
-        secureCache["ade_url"] = url ?: MISSING_SENTINEL
-        prefs(context).edit().apply { if (url == null) remove("ade_url") else putString("ade_url", SecureStore.encrypt(url) ?: url) }.apply()
+        val key = adeKey(context)
+        secureCache[key] = url ?: MISSING_SENTINEL
+        prefs(context).edit().apply { if (url == null) remove(key) else putString(key, SecureStore.encrypt(url) ?: url) }.apply()
+    }
+
+    fun activeSession(context: Context): String = prefs(context).getString("active_session", null) ?: Sessions.MAIN
+    fun setActiveSession(context: Context, id: String) { prefs(context).edit().putString("active_session", id).apply() }
+
+    /** Compte UCA auquel appartient chaque session (voir AccountGuard). */
+    fun accountOwners(context: Context): Map<String, String> =
+        prefs(context).all.filterKeys { it.startsWith("owner_") }.entries.associate { it.key.removePrefix("owner_") to it.value.toString() }
+    fun setAccountOwner(context: Context, session: String, id: String?) { prefs(context).edit().apply { if (id == null) remove("owner_$session") else putString("owner_$session", id) }.apply() }
+    fun clearAccountOwners(context: Context) {
+        prefs(context).edit().apply { prefs(context).all.keys.filter { it.startsWith("owner_") }.forEach { remove(it) } }.apply()
+    }
+
+    /** Déconnexion : les liens ADE de toutes les sessions sont oubliés. */
+    fun clearSessionData(context: Context) {
+        val keys = prefs(context).all.keys.filter { it.startsWith("ade_url") }
+        keys.forEach { secureCache[it] = MISSING_SENTINEL }
+        prefs(context).edit().apply { keys.forEach { remove(it) }; remove("active_session") }.apply()
     }
 
     /** Projet ADE de l'année : réglable à la main (Filtres > classe), sinon celui du code (ClassSync.ADE_PROJECT_ID). */
@@ -249,7 +278,7 @@ object PrefsStore {
     fun setAdeProject(context: Context, project: Int) { if (project in 1..999) prefs(context).edit().putInt("ade_project", project).apply() }
 
     fun clearStudentProfile(context: Context) {
-        setAdeUrl(context, null)
+        clearSessionData(context)
         listOf(KEY_STUDENT_NAME, KEY_STUDENT_ID, KEY_STUDENT_EMAIL, KEY_STUDENT_FORMATION, KEY_STUDENT_BIRTH, KEY_STUDENT_GROUP)
             .forEach { secureCache[it] = MISSING_SENTINEL }
         prefs(context).edit()

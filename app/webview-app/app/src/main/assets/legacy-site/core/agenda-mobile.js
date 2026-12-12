@@ -13,6 +13,7 @@ window.UCA_AG_PARTS.mobile = function (ag) {
 #ucaPullIndicator{position:fixed;top:-54px;left:50%;transform:translateX(-50%);z-index:2147483100;padding:8px 16px;border-radius:999px;background:var(--surface,#fff);color:var(--text,#16181d);border:1px solid var(--border,#ccc);box-shadow:0 4px 16px rgba(0,0,0,.18);font:700 13px/1.2 system-ui,sans-serif;transition:top .15s,opacity .15s;opacity:0;pointer-events:none;white-space:nowrap}
 @media (max-width:820px){
   body.uca-has-mtabs main{padding-bottom:68px!important}
+  body.uca-has-mtabs #toast-wrap{bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}
   body.uca-has-mtabs header .view-tabs{bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
   body.uca-has-mtabs .tool-panel.as-sheet,body.uca-has-mtabs .notes-panel.as-sheet,body.uca-has-mtabs #moodleSide{bottom:calc(56px + env(safe-area-inset-bottom,0px))!important;max-height:calc(100dvh - 104px)!important;padding-bottom:64px!important;scroll-padding-bottom:72px}
   body.uca-has-mtabs .ux-back{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}

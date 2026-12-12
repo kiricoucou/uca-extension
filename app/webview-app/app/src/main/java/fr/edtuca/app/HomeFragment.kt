@@ -44,11 +44,39 @@ class HomeFragment : Fragment() {
             act.openSubScreen(TransportFragment())
         }
 
+        showNext(root, bottomNav)
+
         val unread = NotifStore.unread(requireContext())
         root.findViewById<TextView>(R.id.bannerNotifText)?.text =
             if (unread > 0) "$unread nouvelle${if (unread > 1) "s" else ""} notification${if (unread > 1) "s" else ""}" else "Aucune nouvelle notification"
         checkStatus(root)
         return root
+    }
+
+    /** Le prochain cours (ou celui en cours), lu dans les cours gardés sur le téléphone ; toucher ouvre l'agenda. */
+    private fun showNext(root: View, bottomNav: com.google.android.material.bottomnavigation.BottomNavigationView) {
+        val now = System.currentTimeMillis()
+        val next = WidgetEventsStore.allEvents(requireContext()).filter { it.endMillis() > now }.minByOrNull { it.startMillis() }
+        val whenView = root.findViewById<TextView>(R.id.nextWhen)
+        val title = root.findViewById<TextView>(R.id.nextTitle)
+        val where = root.findViewById<TextView>(R.id.nextWhere)
+        if (next == null) {
+            whenView.text = "Ton prochain cours"
+            title.text = "Rien à afficher pour l'instant"
+            where.text = "Ouvre l'agenda pour synchroniser ton emploi du temps."
+        } else {
+            val hour = { h: Int, m: Int -> "${h}h${m.toString().padStart(2, '0')}" }
+            val today = java.util.Calendar.getInstance()
+            val sameDay = today.get(java.util.Calendar.YEAR) == next.year && today.get(java.util.Calendar.MONTH) == next.month && today.get(java.util.Calendar.DAY_OF_MONTH) == next.day
+            whenView.text = when {
+                next.startMillis() <= now -> "En cours, jusqu'à ${hour(next.endH, next.endM)}"
+                sameDay -> "Aujourd'hui à ${hour(next.startH, next.startM)}"
+                else -> Dates.phrase(next.startMillis()).replaceFirstChar { it.uppercase() }
+            }
+            title.text = next.title
+            where.text = listOfNotNull(next.room?.let { "Salle $it" }, next.teacher).joinToString(" · ").ifBlank { "Salle non indiquée" }
+        }
+        root.findViewById<View>(R.id.cardNext).setOnClickListener { bottomNav.selectedItemId = R.id.nav_agenda }
     }
 
     companion object {

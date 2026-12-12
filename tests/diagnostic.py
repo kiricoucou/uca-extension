@@ -24,6 +24,8 @@ from harness import launch  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="uca-captures-"))
 USER = getpass.getuser()
+# Numéro du pilote courant, lu dans sa source (jamais écrit en dur : il change à chaque modification du pilote).
+PILOT = re.search(r'MYUCA_PILOT_VERSION=([\d.]+)"', (ROOT / "tests" / "maj-extension.bat.src").read_text(encoding="utf-8")).group(1)
 results = []
 
 
@@ -64,10 +66,12 @@ def windows():
         journal = tmp / "local" / "MyUCA" / "dernier-essai.txt"
 
         ext = tmp / "mon extension"
-        make_ext(ext, "abc")  # numéro illisible : la mise à jour échoue en cours de route
+        make_ext(ext, "abc")  # numéro illisible : refusé avec un message clair, jamais une erreur .NET brute, et rien n'est modifié
         r = run(["cmd", "/c", str(bat), str(ext)], env)
         j = read(journal)
-        check("Windows, échec provoqué : le pilote écrit un journal « échec » avec l'étape et l'erreur", r.returncode == 1 and "résultat : échec (code 1)" in j and "étape : téléchargement" in j and "erreur : aucune" not in j, j or (r.stdout + r.stderr)[-600:])
+        check("Windows, échec provoqué : le pilote écrit un journal « échec » avec l'étape et l'erreur", r.returncode == 1 and "résultat : échec (code 1)" in j and "étape : dossier trouvé" in j and "erreur : aucune" not in j, j or (r.stdout + r.stderr)[-600:])
+        check("Windows : version illisible : message clair (« illisible », « abc »), pas d'erreur .NET brute", "illisible" in j and "abc" in j and "System.Version" not in j and "Impossible de convertir" not in j, j)
+        check("Windows : version illisible : le manifest.json du dossier est resté intact", '"version": "abc"' in read(ext / "manifest.json") or '"version":"abc"' in read(ext / "manifest.json"), read(ext / "manifest.json")[:80])
         check("Windows : le journal est copié dans le dossier de l'extension", read(ext / "pilote-journal.txt") == j and j != "", read(ext / "pilote-journal.txt"))
         check("Windows : ni chemin ni nom d'utilisateur dans le journal", j and not private(j), j)
         print(j)
@@ -79,7 +83,14 @@ def windows():
         make_ext(ext)
         r = run(["cmd", "/c", str(bat), str(ext)], env)
         j = read(journal)
-        check("Windows : réussite : résultat, versions avant et après", r.returncode == 0 and "résultat : réussi" in j and "version avant : 1.0.0" in j and "version après : inchangée" not in j and "pilote : 2.7" in j and not private(j), j or r.stdout[-600:])
+        check("Windows : réussite : résultat, versions avant et après", r.returncode == 0 and "résultat : réussi" in j and "version avant : 1.0.0" in j and "version après : inchangée" not in j and f"pilote : {PILOT}" in j and not private(j), j or r.stdout[-600:])
+
+        # Dossier dont le nom contient [ ] ( ) : ce ne sont pas des jokers (-LiteralPath), la mise à jour doit réussir comme ailleurs.
+        odd = tmp / "Extension [UCA] (copie) #1"
+        make_ext(odd)
+        r = run(["cmd", "/c", str(bat), str(odd)], env)
+        j = read(journal)
+        check("Windows : dossier avec des crochets dans son nom : mise à jour réussie", r.returncode == 0 and "résultat : réussi" in j and "version avant : 1.0.0" in j and (odd / "background.js").exists(), j or (r.stdout + r.stderr)[-500:])
 
         r = run(["cmd", "/c", str(bat), str(ext)], dict(env, MYUCA_PILOT_URL="http://127.0.0.1:9/rien"))
         j = read(journal)
@@ -97,6 +108,7 @@ mkdir -p "$HOME" "$T/mon extension"
 tr -d '\r' < "$SRC" > "$T/maj-extension.sh"
 printf '{"name": "Emploi du temps UCA", "version": "1.0.0"}' > "$T/mon extension/manifest.json"
 export UCA_NOINSTALL=1 UCA_YES=1 UCA_NOLAUNCH=1 UCA_PILOT_URL="$F$T/maj-extension.sh"
+export UCA_LANG=fr   # les messages attendus sont en français quelle que soit la langue du système (WSL est souvent en anglais)
 J="$HOME/.config/MyUCA/dernier-essai.txt"
 run() { bash "$T/maj-extension.sh" "$@" >/dev/null 2>&1; echo "=== rc $?"; cat "$J"; }
 UCA_URL_CHROME="$F$T/absent.zip" run "$T/mon extension"

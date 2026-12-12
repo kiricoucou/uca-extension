@@ -41,7 +41,7 @@ object ProfileSync {
     /** À appeler depuis le thread principal. Sans effet si la session est expirée. */
     fun run(context: Context, onDone: (() -> Unit)? = null) {
         val ctx = context.applicationContext
-        if (running || !PrefsStore.isLoggedIn(ctx) || PrefsStore.sessionExpired(ctx) || PrefsStore.qaDemo(ctx)) { onDone?.invoke(); return }
+        if (running || Sessions.isFriend(ctx) || !PrefsStore.isLoggedIn(ctx) || PrefsStore.sessionExpired(ctx) || PrefsStore.qaDemo(ctx)) { onDone?.invoke(); return }
         running = true
         val web = WebView(ctx)
         web.settings.javaScriptEnabled = true

@@ -583,7 +583,7 @@ async function trySilentResync() {
   const onRemoved = (tabId) => { if (tab && tabId === tab.id) closedByUser = true; };
   chrome.tabs.onRemoved.addListener(onRemoved);
   try {
-    tab = await chrome.tabs.create({ url: EDT_URL, active: false });
+    tab = await chrome.tabs.create(await inStore({ url: EDT_URL, active: false }));
     if (tab && tab.id != null) verrouExemptTabs.add(tab.id);
     await waitForComplete(tab.id, 30000);
     const fresh = await chrome.tabs.get(tab.id);
@@ -608,7 +608,7 @@ async function trySilentResync() {
 }
 
 let loginAbort = null;   // annule la connexion en attente (nouvelle demande de connexion : l'ancienne ne bloque plus)
-async function fullLogin(privateWindow) {
+async function fullLogin(privateWindow, more) {
   broadcast({ type: "UCA_SYNC_PROGRESS", stage: "login-opening" });
   // Sans API windows (Firefox pour Android) : la connexion se fait dans un onglet normal.
   const useWindow = typeof chrome.windows !== "undefined" && !!chrome.windows.create && !!chrome.windows.onRemoved;
@@ -619,8 +619,8 @@ async function fullLogin(privateWindow) {
     if (!allowed) throw new Error("Pour te connecter avec un autre compte sans quitter ta session, autorise l'extension en navigation privée (page des extensions, Détails, « Autoriser en navigation privée »).");
   }
   let surface, tab;
-  if (useWindow) { surface = await chrome.windows.create({ url: CAS_URL, type: "popup", width: 480, height: 700, incognito: !!privateWindow }); tab = surface.tabs[0]; }
-  else { tab = await chrome.tabs.create({ url: CAS_URL, active: true }); surface = { id: tab.id }; }
+  if (useWindow) { surface = await chrome.windows.create(await inStore({ url: CAS_URL, type: "popup", width: 480, height: 700, incognito: !!privateWindow })); tab = surface.tabs[0]; }
+  else { tab = await chrome.tabs.create(await inStore({ url: CAS_URL, active: true })); surface = { id: tab.id }; }
   if (tab && tab.id != null) verrouExemptTabs.add(tab.id);
   const removed = useWindow ? chrome.windows.onRemoved : chrome.tabs.onRemoved;
   let closedByUser = false;
@@ -645,6 +645,7 @@ async function fullLogin(privateWindow) {
     }
     broadcast({ type: "UCA_SYNC_PROGRESS", stage: "scraping" });
     const text = await navigateAndScrape(tab.id);
+    if (more) await more(tab.id).catch((e) => diag("ami-echec", String((e && e.message) || e).slice(0, 120)));
     await chrome.tabs.remove(tab.id);
     return text;
   } catch (e) {
@@ -827,12 +828,33 @@ function classProgress(stage, pct, label) {
   if (adeProgressTab != null) chrome.scripting.executeScript({ target: { tabId: adeProgressTab }, world: "MAIN", func: adeShieldProgress, args: [pct, label] }).catch(() => {});
 }
 
+/* Onglet qui s'ouvre sur ADE (connecté) -> lien iCalendar de la classe, sans rien enregistrer. */
+async function adeReadLink(tabId, wait = LOGIN_WAIT_MS) {
+  await waitForUrlContains(tabId, "edt.uca.fr", wait);
+  await waitForComplete(tabId, 30000);
+  classProgress("scraping", 20, "Ouverture de ton planning ADE…");
+  let found = null;
+  const { uca_ade_project } = await chrome.storage.local.get("uca_ade_project");   // réglé à la main dans Filtres > classe
+  const first = Number.isInteger(uca_ade_project) && uca_ade_project >= 1 && uca_ade_project <= 999 ? uca_ade_project : ADE_PROJECT_ID;
+  for (const pid of [first, first + 1, first + 2]) {
+    await chrome.tabs.update(tabId, { url: `https://edt.uca.fr/direct/myplanning.jsp?projectId=${pid}` });
+    await sleep(1500);
+    await waitForComplete(tabId, 30000);
+    const res = await adeExec(tabId, adePageDiscover);   // bouclier posé avant chaque essai ; rejoué si la page se recharge
+    found = res && res.result;
+    if (found && found.href) break;
+  }
+  const url = found && found.href ? UCA_ADE.normalizeAdeUrl(found.href) : null;
+  if (!url) throw new Error("Lien de l'emploi du temps de la classe introuvable dans ton planning ADE.");
+  classProgress("link", 80, "Lien lu : téléchargement de l'emploi du temps…");
+  return url;
+}
 async function adeDiscover() {
   classProgress("login-opening", 3, "Ouverture de la fenêtre ADE…");
   const useWindow = typeof chrome.windows !== "undefined" && !!chrome.windows.create && !!chrome.windows.onRemoved;
   let surface, tab;
-  if (useWindow) { surface = await chrome.windows.create({ url: ADE_CAS_URL, type: "popup", width: 1200, height: 800 }); tab = surface.tabs[0]; }
-  else { tab = await chrome.tabs.create({ url: ADE_CAS_URL, active: true }); surface = { id: tab.id }; }
+  if (useWindow) { surface = await chrome.windows.create(await inStore({ url: ADE_CAS_URL, type: "popup", width: 1200, height: 800 })); tab = surface.tabs[0]; }
+  else { tab = await chrome.tabs.create(await inStore({ url: ADE_CAS_URL, active: true })); surface = { id: tab.id }; }
   if (tab && tab.id != null) { verrouExemptTabs.add(tab.id); adeProgressTab = tab.id; }
   const removed = useWindow ? chrome.windows.onRemoved : chrome.tabs.onRemoved;
   let closedByUser = false;
@@ -840,24 +862,8 @@ async function adeDiscover() {
   removed.addListener(onClosed);
   try {
     classProgress("login-waiting", 8, "Connexion : tape tes identifiants si ADE les demande…");
-    await waitForUrlContains(tab.id, "edt.uca.fr", LOGIN_WAIT_MS);
-    await waitForComplete(tab.id, 30000);
-    classProgress("scraping", 20, "Ouverture de ton planning ADE…");
-    let found = null;
-    const { uca_ade_project } = await chrome.storage.local.get("uca_ade_project");   // réglé à la main dans Filtres > classe
-    const first = Number.isInteger(uca_ade_project) && uca_ade_project >= 1 && uca_ade_project <= 999 ? uca_ade_project : ADE_PROJECT_ID;
-    for (const pid of [first, first + 1, first + 2]) {
-      await chrome.tabs.update(tab.id, { url: `https://edt.uca.fr/direct/myplanning.jsp?projectId=${pid}` });
-      await sleep(1500);
-      await waitForComplete(tab.id, 30000);
-      const res = await adeExec(tab.id, adePageDiscover);   // bouclier posé avant chaque essai ; rejoué si la page se recharge
-      found = res && res.result;
-      if (found && found.href) break;
-    }
-    const url = found && found.href ? UCA_ADE.normalizeAdeUrl(found.href) : null;
-    if (!url) throw new Error("Lien de l'emploi du temps de la classe introuvable dans ton planning ADE.");
+    const url = await adeReadLink(tab.id);
     await chrome.storage.local.set({ uca_ade_url: url });
-    classProgress("link", 80, "Lien lu : téléchargement de l'emploi du temps…");
     return url;
   } catch (e) {
     if (closedByUser) { const err = new Error("Fenêtre de connexion fermée."); err.cancelled = true; throw err; }
@@ -871,8 +877,9 @@ async function adeDiscover() {
 
 /* Relit l'export de la classe (année universitaire entière + 150 jours à venir) ; retient les groupes de l'utilisateur
    (cours d'Odin retrouvés dans la classe) et reconstitue les jours passés qu'Odin n'a jamais renvoyés. */
-async function syncClassSchedule(opts) {
-  if (await isSecondaryProfile()) return null;
+function syncClassSchedule(opts) { return withBusy("Lecture de l'emploi du temps de la classe en cours", () => syncClassScheduleRun(opts)); }
+async function syncClassScheduleRun(opts) {
+  if (opts && (opts.discover || opts.force) && await isSecondaryProfile()) return null;
   let { uca_ade_url } = await chrome.storage.local.get("uca_ade_url");
   uca_ade_url = uca_ade_url && UCA_ADE.normalizeAdeUrl(uca_ade_url);
   if (opts && opts.force) uca_ade_url = null;   // « Forcer la resynchronisation via ADE » : on repasse par ADE même si un lien est gardé
@@ -912,7 +919,7 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   classSyncInProgress = true;
   chrome.storage.local.set({ uca_ade_url: url })
     .then(() => syncClassSchedule())
-    .then((r) => { if (!r) fail("Réservé au compte principal"); })
+    .then((r) => { if (!r) fail("Aucun lien d'emploi du temps pour cette session : synchronise-la d'abord."); })
     .catch((err) => fail(String((err && err.message) || err)))
     .finally(() => { classSyncInProgress = false; });
   return false;
@@ -1011,7 +1018,7 @@ async function scrapeOdinPage(url, isReady, extra) {
   let tab;
   const t0 = Date.now();
   try {
-    tab = await chrome.tabs.create({ url, active: false });
+    tab = await chrome.tabs.create(await inStore({ url, active: false }));
     if (tab && tab.id != null) verrouExemptTabs.add(tab.id);
     await waitForComplete(tab.id, 20000);
     const fresh = await chrome.tabs.get(tab.id);
@@ -1034,8 +1041,27 @@ async function scrapeOdinPage(url, isReady, extra) {
   }
 }
 
-async function scrapeAbsences() {
-  const r = await scrapeOdinPage(ABSENCES_URL, (t) => /absences?/i.test(t), extractDeclarations);
+/* Même lecture que scrapeOdinPage, mais dans un onglet déjà connecté (compte secondaire : sa fenêtre privée), sans en ouvrir
+   un autre : un nouvel onglet normal utiliserait la session du compte principal. */
+function tabReader(tabId) {
+  return async (url, isReady, extra) => {
+    try {
+      await chrome.tabs.update(tabId, { url });
+      await waitForComplete(tabId, 20000);
+      if (hostOf((await chrome.tabs.get(tabId)).url || "") !== "odin.iut.uca.fr") return { text: "", issue: "session" };
+      let text = "";
+      for (let i = 0; i < 10; i++) {
+        text = await extractScheduleText(tabId);
+        if (isReady(text)) return { text, more: extra ? await extra(tabId) : null, issue: null };
+        await sleep(500);
+      }
+      return { text, issue: "structure" };
+    } catch (e) { return { text: "", issue: "error", detail: String((e && e.message) || e).slice(0, 80) }; }
+  };
+}
+
+async function scrapeAbsences(read = scrapeOdinPage) {
+  const r = await read(ABSENCES_URL, (t) => /absences?/i.test(t), extractDeclarations);
   if (r.issue) return { data: null, issue: r.issue, detail: r.detail };
   const out = parseAbsencesText(r.text);
   if (r.more) out.declarations = r.more;
@@ -1109,10 +1135,40 @@ function parseNotesText(text) {
   ues.forEach((u) => u.matieres.forEach((m) => delete m._evalKeys));
   return { ue: ues.slice(0, 100) };
 }
-async function scrapeNotes() {
-  const r = await scrapeOdinPage(NOTES_URL, (t) => /\bCoeff\b/.test(t) && /\bMaxi\b/.test(t));
+/* Odin n'affiche qu'un semestre à la fois (liste + « Valider »). Les autres semestres proposés sont choisis l'un après
+   l'autre, comme à la main, et lus quand le titre du tableau a changé. La liste revient ensuite sur son choix de départ. */
+async function readSemesters(tabId) {
+  const run = async (func, args) => { const [res] = await chrome.scripting.executeScript({ target: { tabId }, func, args }); return res && res.result; };
+  // Liste illisible : une page à un seul semestre, comme avant (le relevé affiché reste bon).
+  const options = (await run(() => { const s = document.getElementById("id_selecteur_semestre"); return s ? [...s.options].map((o) => ({ value: o.value, text: o.text.trim(), selected: o.selected })) : []; }, []).catch(() => [])) || [];
+  if (options.length < 2) return [];
+  const pick = (value) => run((v) => {
+    const s = document.getElementById("id_selecteur_semestre"), ok = document.getElementById("bfmw_update_submit");
+    if (!s || !ok) return false;
+    s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); ok.click(); return true;
+  }, [value]);
+  const first = options.find((o) => o.selected) || options[0], texts = [];
+  for (const o of options.filter((x) => x !== first)) {
+    const header = new RegExp("^\\s*" + o.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s+Coeff\\b", "m");
+    if (!(await pick(o.value))) throw new Error("sélecteur de semestre introuvable");
+    let text = "";
+    for (let i = 0; i < 20 && !header.test(text); i++) { await sleep(500); text = await extractScheduleText(tabId).catch(() => ""); }
+    if (!header.test(text)) throw new Error(o.text + " non affiché");
+    texts.push({ name: o.text, text });
+  }
+  await pick(first.value).catch(() => {});
+  return texts;
+}
+const semesterNumber = (name) => { const m = /(\d+)/.exec(name || ""); return m ? +m[1] : null; };
+
+async function scrapeNotes(read = scrapeOdinPage) {
+  const r = await read(NOTES_URL, (t) => /\bCoeff\b/.test(t) && /\bMaxi\b/.test(t), readSemesters);
   if (r.issue) return { data: null, issue: r.issue, detail: r.detail };
   const releve = parseNotesText(r.text);
+  const head = /^\s*(Semestre\s*\d+)\s+Coeff\b/m.exec(r.text || "");
+  if (head) releve.ue.forEach((u) => { u.sem = semesterNumber(head[1]); });
+  (r.more || []).forEach((s) => { parseNotesText(s.text).ue.forEach((u) => { if (!releve.ue.some((x) => x.label === u.label)) releve.ue.push(Object.assign(u, { sem: semesterNumber(s.name) })); }); });
+  releve.ue.sort((x, y) => (x.sem || 0) - (y.sem || 0));
   return releve.ue.length ? { data: releve, issue: null } : { data: null, issue: "structure" };
 }
 
@@ -1236,7 +1292,9 @@ async function trackAbsences(next, now) {
 
 async function syncAbsencesQuietly() {
   if (await isSecondaryProfile()) return;
+  const account = await activeAccount();
   const r = await scrapeAbsences();
+  if ((await activeAccount()) !== account) return;
   await recordScrapeIssue("absences", r);
   if (r.data) {
     const sync = new Date().toISOString();
@@ -1258,9 +1316,79 @@ async function recordNotesSeen(releve) {
   return fresh;
 }
 
+/* Moodle d'un compte secondaire, dans son onglet de connexion : la session CAS qu'il vient d'ouvrir suffit en général ;
+   sinon le bouton CAS de la page est cliqué (ou la personne le fait elle-même dans la fenêtre). */
+async function scrapeSecondaryMoodle(tabId) {
+  if (!(await UCA_getSettings()).moodleNotes) return null;
+  let last = { issue: "session" };
+  for (const base of moodleBases()) {
+    try {
+      await chrome.tabs.update(tabId, { url: base + "/login/index.php" });
+      await waitForComplete(tabId, 25000);
+      let url = (await chrome.tabs.get(tabId)).url || "";
+      if (hostOf(url) === new URL(base).host && /\/login\//i.test(url)) {
+        await chrome.scripting.executeScript({ target: { tabId }, func: () => { const a = document.querySelector('a[href*="authCAS"], a[href*="/auth/cas"], .login-identityprovider-btn'); if (a) a.click(); } });
+      }
+      const end = Date.now() + 60000;
+      for (;;) {
+        await sleep(1000);
+        url = (await chrome.tabs.get(tabId)).url || "";
+        if (url.startsWith(base + "/") && !/\/login\/|\/cas\//i.test(url)) break;
+        if (Date.now() > end) throw new Error("session");
+      }
+      await waitForComplete(tabId, 25000);
+      await markTabBusy(tabId);
+      const out = await runMoodleInTab(tabId, base);
+      moodleBusyDone();
+      if (out.data) return out;
+      last = out;
+    } catch (e) { moodleBusyDone(); await diag("ami-moodle-echec", `${new URL(base).host} : ${String((e && e.message) || e).slice(0, 80)}`); }
+  }
+  return last;
+}
+async function storeSecondaryMoodle(r) {
+  await chrome.storage.local.set({ uca_moodle_progress: { active: false, at: Date.now() } });
+  if (!r || !r.data) return;
+  if (r.report) await chrome.storage.local.set({ uca_moodle_report: r.report });
+  const { uca_moodle, uca_releve_notes } = await chrome.storage.local.get(["uca_moodle", "uca_releve_notes"]);
+  const { store } = UCA_MOODLE.diff(uca_moodle, r.data, uca_releve_notes, Date.now(), { read: r.read, host: r.report && r.report.host, listed: r.listed });
+  await chrome.storage.local.set({ uca_moodle: store });
+}
+/* Emploi du temps de la classe d'un compte secondaire : lien ADE lu dans son onglet (aucun lien déjà enregistré). */
+async function secondaryAdeLink(tabId) {
+  if ((await chrome.storage.local.get("uca_ade_url")).uca_ade_url) return null;
+  adeProgressTab = tabId;
+  try {
+    await chrome.tabs.update(tabId, { url: ADE_CAS_URL });
+    await sleep(1500);
+    return await adeReadLink(tabId, 45000);   // déjà connecté : ADE en panne ne doit pas retenir la synchro
+  } finally { adeProgressTab = null; }
+}
+
+/* Notes et absences d'un compte secondaire : rangées dans sa session, sans alerte ni notification. */
+async function storeSecondaryData(absences, notes) {
+  const sync = new Date().toISOString();
+  if (absences && absences.data) {
+    await trackAbsences(absences.data, Date.now());
+    await chrome.storage.local.set({ uca_absences: absences.data, uca_absences_sync: sync });
+    broadcast({ type: "UCA_ABSENCES_RESULT", ok: true, absences: absences.data, sync });
+  }
+  if (notes && notes.data) {
+    const releve = notes.data;
+    const { uca_notes_seen } = await chrome.storage.local.get("uca_notes_seen");
+    const { seen } = UCA_GRADES.markSeen(uca_notes_seen, releve, Date.now());
+    await chrome.storage.local.set({ uca_notes_seen: seen, uca_releve_notes: releve, uca_releve_notes_sync: sync });
+    const history = await recordAverageHistory(releve);
+    broadcast({ type: "UCA_NOTES_RESULT", ok: true, releve, sync, notesSeen: seen, notesHistory: history || [] });
+  }
+  await diag("ami-ok", `notes ${notes && notes.data ? "lues" : (notes && notes.issue) || "non lues"} · absences ${absences && absences.data ? "lues" : (absences && absences.issue) || "non lues"}`);
+}
+
 async function syncNotesQuietly() {
   if (await isSecondaryProfile()) return;
+  const account = await activeAccount();
   const r = await scrapeNotes();
+  if ((await activeAccount()) !== account) return;
   await recordScrapeIssue("notes", r);
   if (r.data) {
     const releve = r.data;
@@ -1456,12 +1584,14 @@ async function markTabBusy(tabId) {
 async function scrapeMoodleViaTab(base) {
   let tab, mine = false;
   try {
-    const open = await chrome.tabs.query({ url: base + "/*" });
+    // Conteneurs : seulement les onglets de la session affichée (le compte principal : magasin par défaut).
+    const wanted = (await activeStoreId()) || ((await containersOn()) ? "firefox-default" : null);
+    const open = (await chrome.tabs.query({ url: base + "/*" })).filter((t) => !wanted || t.cookieStoreId === wanted);
     const usable = open.find((t) => { try { const u = new URL(t.url); return u.origin === base && !/\/login\/|\/cas\//i.test(u.pathname) && !t.discarded; } catch (e) { return false; } });
     if (usable) {
       try { return await runMoodleInTab(usable.id, base); } catch (e) { /* onglet inutilisable : on en ouvre un propre */ }
     }
-    tab = await chrome.tabs.create({ url: base + "/grade/report/overview/index.php", active: false }); mine = true;
+    tab = await chrome.tabs.create(await inStore({ url: base + "/grade/report/overview/index.php", active: false })); mine = true;
     if (tab && tab.id != null) verrouExemptTabs.add(tab.id);
     await waitForComplete(tab.id, 25000);
     await markTabBusy(tab.id);
@@ -1518,8 +1648,26 @@ async function scrapeMoodle(releve) {
   return best || { issue: "error", detail: "Moodle injoignable" };
 }
 
-async function syncMoodleQuietly() {
-  if (await isSecondaryProfile()) return { read: 0, pending: 0, issue: null, detail: "compte secondaire" };
+/* Opérations longues qui lisent le compte affiché : tant qu'une tourne, on ne change pas de session (sinon elle lirait le mauvais compte). */
+const busyOps = new Map();
+let busySeq = 0;
+async function withBusy(label, fn) {
+  const id = ++busySeq;
+  busyOps.set(id, label);
+  try { return await fn(); } finally { busyOps.delete(id); }
+}
+function busyReason() {
+  if (syncInProgress) return "Une synchronisation est en cours : attends qu'elle se termine pour changer de session.";
+  const label = [...busyOps.values()][0];
+  return label ? `${label} : attends la fin pour changer de session.` : null;
+}
+function syncMoodleQuietly(...args) { return withBusy("Lecture de Moodle en cours", () => syncMoodleQuietlyRun(...args)); }
+async function syncMoodleQuietlyRun() {
+  // Compte secondaire : Moodle est lisible quand les cookies de Chrome sont bien ceux de sa session.
+  if (await isSecondaryProfile()) {
+    const session = (await activeAccount()).split("|")[0];
+    if (session === "session_main" || (await cookieOwner()) !== session) return { read: 0, pending: 0, issue: null, detail: "compte secondaire" };
+  }
   const settings = await UCA_getSettings();
   if (!settings.moodleNotes) return { read: 0, pending: 0, issue: null, detail: null };
   await moodleProgress({ phase: "connexion", done: 0, total: 0, label: "Connexion à Moodle…" });
@@ -1529,7 +1677,9 @@ async function syncMoodleQuietly() {
 async function syncMoodleInner() {
   const result = { read: 0, pending: 0, issue: null, detail: null };
   const before = await chrome.storage.local.get(["uca_releve_notes"]);
+  const account = await activeAccount();
   const r = await scrapeMoodle(before.uca_releve_notes);
+  if ((await activeAccount()) !== account) return result;
   if (r.data) await moodleProgress({ phase: "analyse", done: 1, total: 1, label: "Analyse des notes…" });
   // Recherche incomplète = problème affiché, même si des notes ont été lues. Rapport et point de reprise conservés.
   if (!r.cancelled) await recordScrapeIssue("moodle", r);
@@ -1636,10 +1786,10 @@ async function openMoodleLogin(base) {
   const url = base + "/login/index.php";
   const login = { base, at: Date.now() };
   if (useWindow) {
-    const surface = await chrome.windows.create({ url, type: "popup", width: 480, height: 700 });
+    const surface = await chrome.windows.create(await inStore({ url, type: "popup", width: 480, height: 700 }));
     login.tabId = surface.tabs[0].id;
     login.windowId = surface.id;
-  } else login.tabId = (await chrome.tabs.create({ url, active: true })).id;
+  } else login.tabId = (await chrome.tabs.create(await inStore({ url, active: true }))).id;
   if (login.tabId != null) verrouExemptTabs.add(login.tabId);
   await chrome.storage.local.set({ uca_moodle_login: login });
   await diag("moodle-connexion", useWindow ? "fenêtre de connexion ouverte" : "onglet de connexion ouvert");
@@ -1705,7 +1855,13 @@ async function looksLikeStructureChange(text) {
 }
 const STRUCTURE_MESSAGE = "Odin a peut-être changé son affichage : aucun cours reconnu. Ton ancien emploi du temps est conservé.";
 
-async function syncSucceeded(text, silent) {
+async function syncSucceeded(text, silent, account, checked) {
+  account = account || (await activeAccount());
+  if (!checked && !(await isSecondaryProfile())) {
+    const refusal = await accountRefusal(await readIdentity());
+    if (refusal) { await refuseSync(refusal); return; }
+  }
+  if ((await activeAccount()) !== account) { await refuseSync("Tu as changé de session pendant la synchronisation : rien n'a été enregistré."); return; }
   if (await looksLikeStructureChange(text)) {
     await diag("sync-structure", silent ? "silencieuse" : "connexion");
     await recordScrapeIssue("edt", { issue: "structure" });
@@ -1740,17 +1896,44 @@ async function handleSync(mode) {
 }
 async function handleSyncCore(mode) {
   manualSync = mode !== "background";
+  const account = await activeAccount();   // session visée : si elle change en route, rien n'est écrit
+  const sessionId = account.split("|")[0];
+  // La connexion de Chrome doit être celle de la session affichée (sinon rien n'est lu).
+  const jar = await switchCookies(sessionId);
+  if (!jar.ok) { if (mode !== "background") await refuseSync(jar.error); return; }
+  const ownCookies = sessionId !== "session_main";   // ami : ses cookies sont dans Chrome, connexion dans une fenêtre normale
   let text = null;
   if (await isSecondaryProfile()) {
     // Autre compte que le principal : jamais de lecture avec la session du navigateur (ce serait le compte principal).
     // Connexion à chaque fois dans une fenêtre privée, fermée juste après (la session privée disparaît avec elle).
     if (mode === "background") return;
-    try { text = (await incognitoAllowed()) ? await fullLogin(true) : await withIsolatedSession(() => fullLogin(false)); } catch (e) { if (e && e.maintenance) await recordScrapeIssue("edt", { issue: "maintenance" }); throw e; }
+    let absences = null, notes = null, moodle = null, adeUrl = null, identity = null;
+    // Tout est lu dans l'onglet connecté, avant sa fermeture. Une étape en échec n'empêche pas les suivantes.
+    const more = async (tabId) => {
+      const read = tabReader(tabId);
+      identity = await readIdentity(read);
+      absences = await scrapeAbsences(read);
+      notes = await scrapeNotes(read);
+      moodle = await scrapeSecondaryMoodle(tabId).catch(() => null);
+      adeUrl = await secondaryAdeLink(tabId).catch((e) => { diag("ami-ade-echec", String((e && e.message) || e).slice(0, 80)); return null; });
+    };
+    if (ownCookies && mode === "login") await removeSessionCookies("full").catch(() => {});
+    try { text = ownCookies ? await fullLogin(false, more) : (await incognitoAllowed()) ? await fullLogin(true, more) : await withIsolatedSession(() => fullLogin(false, more)); } catch (e) { if (e && e.maintenance) await recordScrapeIssue("edt", { issue: "maintenance" }); throw e; }
+    if ((await activeAccount()) !== account) {   // changé de session pendant la connexion : rien n'est écrit chez un autre
+      broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: "Tu as changé de session pendant la connexion : rien n'a été enregistré.", retryAfterMs: 0 });
+      return;
+    }
+    const refusal = await accountRefusal(identity);
+    if (refusal) { await refuseSync(refusal); return; }
+    await storeSecondaryData(absences, notes);
+    await storeSecondaryMoodle(moodle);
     if (!text || !DATE_HEADER_RE.test(text)) {
       broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: "Aucun emploi du temps reconnu sur la page. L'ancien emploi du temps de ce compte est conservé.", retryAfterMs: SYNC_RETRY_COOLDOWN_MS });
       return;
     }
-    await syncSucceeded(text, false);
+    await syncSucceeded(text, false, account, true);
+    if (adeUrl) await chrome.storage.local.set({ uca_ade_url: adeUrl });
+    await syncClassSchedule().catch((e) => diag("ami-ade-echec", String((e && e.message) || e).slice(0, 80)));
     return;
   }
   if (mode === "resync" || mode === "background") {
@@ -1765,7 +1948,7 @@ async function handleSyncCore(mode) {
       if (mode === "background") return;
       throw e;
     }
-    if (text && DATE_HEADER_RE.test(text)) { await syncSucceeded(text, true); return; }
+    if (text && DATE_HEADER_RE.test(text)) { await syncSucceeded(text, true, account); return; }
     if (mode === "background") return;
   }
   try {
@@ -1781,7 +1964,7 @@ async function handleSyncCore(mode) {
     broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: "Aucun emploi du temps reconnu sur la page : Odin a peut-être changé son affichage. Ton ancien emploi du temps est conservé.", retryAfterMs: SYNC_RETRY_COOLDOWN_MS });
     return;
   }
-  await syncSucceeded(text, false);
+  await syncSucceeded(text, false, account);
   // La classe (ADE) n'est récupérée que sur demande (Filtres → emploi du temps de la classe) ; ensuite seul le rafraîchissement silencieux la tient à jour.
 }
 
@@ -1805,11 +1988,24 @@ async function getSessionMsRemaining() {
 }
 /* Cookies à supprimer pour une déconnexion. « full » : ENT (CAS), Odin et Moodle -> mot de passe et double authentification
    redemandés. « light » : Odin et Moodle seulement ; la connexion à l'ENT est gardée -> reconnexion sans retaper de code. */
+/* Les cookies « partitionnés » (attribut Partitioned) ne sont renvoyés par Chrome que si on le demande : sans partitionKey, ils seraient
+   ni copiés ni effacés au changement de session. Refusé par un navigateur qui ne connaît pas l'option : lecture simple. */
+async function allCookies(filter) {
+  try { return await chrome.cookies.getAll(Object.assign({}, filter, { partitionKey: {} })); }
+  catch (e) { return chrome.cookies.getAll(filter); }
+}
+async function removeOneCookie(c) {
+  const url = (c.secure ? "https://" : "http://") + c.domain.replace(/^\./, "") + c.path;
+  const details = { url, name: c.name };
+  if (c.partitionKey) details.partitionKey = c.partitionKey;
+  if (CI && c.storeId) details.storeId = c.storeId;
+  try { await chrome.cookies.remove(details); } catch (e) { /* cookie déjà parti */ }
+}
 async function getLogoutCookies(mode) {
-  const domains = (mode === "light" ? ["odin.iut.uca.fr"] : SESSION_DOMAINS).concat(moodleBases().map((b) => new URL(b).hostname));
+  const domains = (mode === "light" ? ["odin.iut.uca.fr"] : SESSION_DOMAINS.concat("edt.uca.fr")).concat(moodleBases().map((b) => new URL(b).hostname));
   const all = [];
   for (const domain of [...new Set(domains)]) {
-    try { all.push(...await chrome.cookies.getAll({ domain })); } catch (e) { /* domaine sans autorisation */ }
+    try { all.push(...await allCookies({ domain })); } catch (e) { /* domaine sans autorisation */ }
   }
   return all;
 }
@@ -1824,23 +2020,35 @@ let sessionSnapshotMem = null;
 async function incognitoAllowed() {
   try { return typeof chrome.windows !== "undefined" && !!chrome.windows.create && !!(await chrome.extension.isAllowedIncognitoAccess()); } catch (e) { return false; }
 }
+function serializeCookies(list) { return list.map((c) => ({ name: c.name, value: c.value, domain: c.domain, path: c.path, secure: c.secure, httpOnly: c.httpOnly, sameSite: c.sameSite, hostOnly: c.hostOnly, expirationDate: c.expirationDate, session: c.session, partitionKey: c.partitionKey })); }
 async function snapshotSession() {
   const cookies = await getLogoutCookies("full");
-  const snap = cookies.map((c) => ({ name: c.name, value: c.value, domain: c.domain, path: c.path, secure: c.secure, httpOnly: c.httpOnly, sameSite: c.sameSite, hostOnly: c.hostOnly, expirationDate: c.expirationDate, session: c.session }));
+  const snap = serializeCookies(cookies);
   sessionSnapshotMem = snap;
   try { if (chrome.storage.session) await chrome.storage.session.set({ uca_session_snapshot: snap }); } catch (e) { /* la copie en mémoire du service worker suffit */ }
   return snap;
 }
-async function restoreSession(snap) {
-  await removeSessionCookies("full").catch(() => {});   // les cookies de l'ami ne restent jamais
-  for (const c of snap || []) {
+/* Réglage « Rester connecté » : les cookies sans date (qui disparaissent à la fermeture du navigateur) reçoivent une durée de vie bornée ;
+   le serveur reste juge de la validité de la connexion. */
+const KEEP_LOGIN_SECONDS = 7 * 24 * 3600;
+async function keepLoginOn() { try { return (await UCA_getSettings()).keepLogin !== false; } catch (e) { return true; } }
+async function setCookies(list, storeId) {
+  const keep = await keepLoginOn();
+  for (const c of list || []) {
     const host = String(c.domain || "").replace(/^\./, "");
     const details = { url: (c.secure ? "https://" : "http://") + host + c.path, name: c.name, value: c.value, path: c.path, secure: !!c.secure, httpOnly: !!c.httpOnly };
     if (!c.hostOnly) details.domain = c.domain;
     if (c.sameSite && c.sameSite !== "unspecified") details.sameSite = c.sameSite;
     if (!c.session && c.expirationDate) details.expirationDate = c.expirationDate;
+    else if (keep) details.expirationDate = Date.now() / 1000 + KEEP_LOGIN_SECONDS;
+    if (c.partitionKey) details.partitionKey = c.partitionKey;
+    if (storeId) details.storeId = storeId;
     try { await chrome.cookies.set(details); } catch (e) { /* cookie refusé : la session principale devra être rouverte */ }
   }
+}
+async function restoreSession(snap) {
+  await removeSessionCookies("full").catch(() => {});   // les cookies de l'ami ne restent jamais
+  await setCookies(snap);
   sessionSnapshotMem = null;
   try { if (chrome.storage.session) await chrome.storage.session.remove("uca_session_snapshot"); } catch (e) { /* ignoré */ }
 }
@@ -1852,15 +2060,392 @@ async function withIsolatedSession(fn) {
 // Service worker arrêté en pleine connexion d'un ami : la session principale mise de côté est remise en place au redémarrage.
 (async () => { try { const d = chrome.storage.session && await chrome.storage.session.get("uca_session_snapshot"); if (d && d.uca_session_snapshot && !sessionSnapshotMem) await restoreSession(d.uca_session_snapshot); } catch (e) { /* ignoré */ } })();
 
-async function removeSessionCookies(mode) {
-  const cookies = await getLogoutCookies(mode === "light" ? "light" : "full");
-  for (const c of cookies) {
-    const url = (c.secure ? "https://" : "http://") + c.domain.replace(/^\./, "") + c.path;
-    try { await chrome.cookies.remove({ url, name: c.name }); } catch (e) { /* cookie déjà parti */ }
+/* ============ Firefox : une session = un conteneur ============
+   Firefox sait isoler les cookies par « conteneur » : plus d'échange de cookies, les connexions des sessions existent en même temps,
+   et un onglet de messagerie ou de Moodle ouvert dans le conteneur d'un ami ne voit jamais le compte principal. Les sessions
+   d'amis ont chacune leur conteneur ; le compte principal reste dans le magasin par défaut (ses cookies ne sont jamais déplacés).
+   Sans cette API (Chrome), tout le reste du code garde l'échange de cookies. */
+const CI = (typeof chrome !== "undefined" && chrome.contextualIdentities && typeof chrome.contextualIdentities.create === "function") ? chrome.contextualIdentities : null;
+let containersOkPromise = null;
+function containersOn() {
+  if (!CI) return Promise.resolve(false);
+  if (!containersOkPromise) containersOkPromise = Promise.resolve().then(() => CI.query({})).then(() => true, () => false);
+  return containersOkPromise;
+}
+let storeQueue = Promise.resolve();
+function storeFor(id) {
+  const run = async () => {
+    if (id === "session_main" || !(await containersOn())) return null;
+    const d = await chrome.storage.local.get(["uca_session_containers", "uca_sessions"]);
+    const map = Object.assign({}, d.uca_session_containers);
+    if (map[id]) { try { if (await CI.get(map[id])) return map[id]; } catch (e) { /* conteneur supprimé à la main : on le recrée */ } }
+    const name = ((d.uca_sessions || []).find((s) => s.id === id) || {}).name || "Ami";
+    try {
+      const c = await CI.create({ name: "UCA : " + String(name).slice(0, 30), color: "turquoise", icon: "circle" });
+      map[id] = c.cookieStoreId;
+      await chrome.storage.local.set({ uca_session_containers: map });
+      return c.cookieStoreId;
+    } catch (e) { return null; }
+  };
+  const next = storeQueue.then(run, run);
+  storeQueue = next.catch(() => {});
+  return next;
+}
+async function activeSessionId() { return (await chrome.storage.local.get("uca_active_session_id")).uca_active_session_id || "session_main"; }
+async function activeStoreId() { return storeFor(await activeSessionId()); }
+/* Ouvre un onglet ou une fenêtre dans le conteneur de la session affichée (rien à changer sans conteneurs). */
+async function inStore(opts) {
+  const store = await activeStoreId();
+  return store ? Object.assign({}, opts, { cookieStoreId: store }) : opts;
+}
+async function sessionStores() {   // { sessionId: cookieStoreId } des sessions qui ont un conteneur
+  return (await containersOn()) ? Object.assign({}, (await chrome.storage.local.get("uca_session_containers")).uca_session_containers) : {};
+}
+chrome.storage.local.set({ uca_container_mode: false });
+containersOn().then((on) => chrome.storage.local.set({ uca_container_mode: on }));
+
+/* ============ Cookies par session : changer de session change aussi la connexion de Chrome ============
+   Chrome n'a qu'une boîte de cookies. À chaque changement, celle de la session quittée est mise de côté (mémoire du navigateur,
+   jamais sur le disque) et celle de la session ouverte est remise : synchro, messagerie, Moodle et ENT suivent le même compte.
+   Tous les cookies uca.fr sont concernés (messagerie comprise), d'où l'autorisation facultative « *.uca.fr ». */
+const UCA_ORIGINS = ["https://*.uca.fr/*"];
+let jarsMem = {};
+let jarQueue = Promise.resolve();
+async function hasUcaAccess() { try { return await chrome.permissions.contains({ origins: UCA_ORIGINS }); } catch (e) { return false; } }
+async function readJars() { try { const d = await chrome.storage.session.get("uca_cookie_jars"); return d.uca_cookie_jars || {}; } catch (e) { return jarsMem; } }
+async function writeJars(jars) { jarsMem = jars; try { await chrome.storage.session.set({ uca_cookie_jars: jars }); } catch (e) { /* mémoire du service worker */ } }
+function ucaCookies() { return allCookies({ domain: "uca.fr" }); }
+async function removeCookies(list) { for (const c of list) await removeOneCookie(c); }
+/* Session dont les cookies sont dans Chrome. Au premier usage : le compte principal. */
+async function cookieOwner() { return (await chrome.storage.local.get("uca_cookie_session")).uca_cookie_session || "session_main"; }
+/* ============ Connexions gardées après la fermeture du navigateur ============
+   Les cookies de toutes les sessions sont copiés, CHIFFRÉS (AES-GCM, clé non exportable gardée dans IndexedDB de l'extension), dans
+   storage.local. Au démarrage du navigateur, la session affichée retrouve ses cookies (ceux « de session » ont été supprimés par le
+   navigateur) et les autres sessions retrouvent leur copie. Aucune phrase secrète : le chiffrement protège la lecture directe du
+   fichier de profil, pas un logiciel qui tourne dans le profil du navigateur. Désactivable (« Rester connecté »), effacé à la déconnexion. */
+const VAULT_KEY = "uca_cookie_vault";
+function idb(request) { return new Promise((res, rej) => { request.onsuccess = () => res(request.result); request.onerror = () => rej(request.error); }); }
+async function vaultKey() {
+  const open = indexedDB.open("uca-vault", 1);
+  open.onupgradeneeded = () => open.result.createObjectStore("k");
+  const db = await idb(open);
+  try {
+    let key = await idb(db.transaction("k").objectStore("k").get("main"));
+    if (!key) {
+      key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+      await idb(db.transaction("k", "readwrite").objectStore("k").put(key, "main"));
+    }
+    return key;
+  } finally { db.close(); }
+}
+const toB64 = (bytes) => btoa(String.fromCharCode(...bytes));
+const fromB64 = (s) => Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0));
+async function sealJson(obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await vaultKey(), new TextEncoder().encode(JSON.stringify(obj))));
+  return toB64(iv) + "." + toB64(ct);
+}
+async function openJson(text) {
+  const [iv, ct] = String(text).split(".");
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(iv) }, await vaultKey(), fromB64(ct));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+/* Conteneurs : { sessionId: cookies du conteneur } ; le compte principal : magasin par défaut. */
+async function containerJars() {
+  const out = { session_main: serializeCookies(await allCookies({ domain: "uca.fr" })) };
+  const stores = await sessionStores();
+  for (const id of Object.keys(stores)) out[id] = serializeCookies(await allCookies({ domain: "uca.fr", storeId: stores[id] }));
+  return out;
+}
+async function saveVault() {
+  if (!(await keepLoginOn())) { await chrome.storage.local.remove(VAULT_KEY); return; }
+  if (await containersOn()) { await chrome.storage.local.set({ [VAULT_KEY]: { v: 1, at: Date.now(), data: await sealJson(await containerJars()) } }); return; }
+  const jars = Object.assign({}, await readJars());
+  jars[await cookieOwner()] = serializeCookies(await ucaCookies());   // la session affichée : ses cookies en place font foi
+  await chrome.storage.local.set({ [VAULT_KEY]: { v: 1, at: Date.now(), data: await sealJson(jars) } });
+}
+let vaultTimer = null;
+function scheduleVault() {
+  clearTimeout(vaultTimer);
+  vaultTimer = setTimeout(() => { jarQueue = jarQueue.then(saveVault).catch(() => {}); }, 2000);
+}
+const cookieId = (c) => [c.domain, c.path, c.name, JSON.stringify(c.partitionKey || null)].join("|");
+/* Démarrage du navigateur (storage.session vide) : on remet les copies. Un simple réveil du service worker ne refait rien. */
+async function restoreVault() {
+  if (!(await keepLoginOn())) { await chrome.storage.local.remove(VAULT_KEY); return false; }
+  let marked = false;
+  try { marked = !!(await chrome.storage.session.get("uca_vault_loaded")).uca_vault_loaded; await chrome.storage.session.set({ uca_vault_loaded: true }); } catch (e) { /* pas de storage.session : on restaure */ }
+  if (marked) return false;
+  const { [VAULT_KEY]: vault } = await chrome.storage.local.get(VAULT_KEY);
+  if (!vault || !vault.data) return false;
+  let jars;
+  try { jars = await openJson(vault.data); } catch (e) { try { await diag("coffre-illisible", String((e && e.name) || e).slice(0, 40)); } catch (_) { /* ignoré */ } return false; }
+  if (await containersOn()) {   // chaque conteneur retrouve ses cookies manquants
+    const stores = await sessionStores();
+    for (const id of Object.keys(jars)) {
+      const store = id === "session_main" ? undefined : stores[id];
+      if (id !== "session_main" && !store) continue;   // session supprimée depuis
+      const have = new Set((await allCookies(store ? { domain: "uca.fr", storeId: store } : { domain: "uca.fr" })).map(cookieId));
+      await setCookies((jars[id] || []).filter((c) => !have.has(cookieId(c))), store);
+    }
+    try { await diag("connexion-reprise", Object.keys(jars).length + " session(s), conteneurs"); } catch (e) { /* ignoré */ }
+    return true;
+  }
+  const owner = await cookieOwner();
+  const own = jars[owner] || [];
+  delete jars[owner];
+  await writeJars(Object.assign({}, jars, await readJars()));
+  const have = new Set((await ucaCookies()).map(cookieId));
+  await setCookies(own.filter((c) => !have.has(cookieId(c))));
+  try { await diag("connexion-reprise", Object.keys(jars).length + 1 + " session(s)"); } catch (e) { /* ignoré */ }
+  return true;
+}
+chrome.cookies.onChanged.addListener((info) => {
+  const d = String((info.cookie && info.cookie.domain) || "").replace(/^\./, "");
+  if (d === "uca.fr" || d.endsWith(".uca.fr")) scheduleVault();
+});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.uca_settings) scheduleVault();   // « Rester connecté » activé ou désactivé
+});
+
+/* ============ Bandeau sur les pages uca.fr ============
+   Le navigateur n'a qu'une boîte de cookies : tous les onglets uca.fr (messagerie, Moodle, ENT) suivent la session affichée.
+   « friend » : bandeau permanent quand la session affichée n'est pas le compte principal.
+   « stale » : après un changement de session, les onglets déjà ouverts affichent peut-être l'ancien compte ; le bandeau propose de
+   recharger (jamais de rechargement automatique : un texte en cours de saisie serait perdu). Nom de session posé par textContent. */
+function ucaBannerPage(kind, name) {
+  const ID = "uca-session-banner";
+  const old = document.getElementById(ID);
+  if (old) old.remove();
+  if (kind === "none") return;
+  const host = document.createElement("div");
+  host.id = ID; host.dataset.kind = kind;
+  host.style.cssText = "all:initial;position:fixed;left:0;right:0;bottom:0;z-index:2147483647;";
+  const root = host.attachShadow({ mode: "open" });
+  const bar = document.createElement("div");
+  bar.style.cssText = "font:600 13px system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:8px 12px;color:#fff;box-shadow:0 -2px 8px rgba(0,0,0,.3);background:" + (kind === "stale" ? "#b45309" : "#1d4ed8");
+  const text = document.createElement("span");
+  text.textContent = kind === "stale" ? "Tu as changé de session : cette page peut encore afficher l'ancien compte." : "Session « " + name + " » : ce n'est pas ton compte principal.";
+  bar.appendChild(text);
+  const button = (label, run) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label;
+    b.style.cssText = "font:700 12px system-ui,sans-serif;padding:5px 10px;border-radius:6px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer;";
+    b.addEventListener("click", run); bar.appendChild(b);
+  };
+  if (kind === "stale") button("Recharger la page", () => location.reload());
+  button("Masquer", () => host.remove());
+  root.appendChild(bar);
+  document.documentElement.appendChild(host);
+}
+const UCA_TAB_URL = /^https:\/\/([^/]+\.)?uca\.fr\//;
+async function showBanner(tabId, kind, name) {
+  try { await chrome.scripting.executeScript({ target: { tabId }, func: ucaBannerPage, args: [kind, name || ""] }); } catch (e) { /* onglet fermé ou sans autorisation */ }
+}
+async function activeSessionName() {
+  const d = await chrome.storage.local.get(["uca_active_session_id", "uca_sessions"]);
+  const id = d.uca_active_session_id || "session_main";
+  if (id === "session_main") return null;
+  const s = (d.uca_sessions || []).find((x) => x.id === id);
+  return (s && s.name) || "Ami";
+}
+async function bannerOnOpenTabs() {
+  if (await containersOn()) return;   // un conteneur ne change jamais de compte : pas d'onglet « périmé »
+  let tabs = [];
+  try { tabs = await chrome.tabs.query({ url: ["https://*.uca.fr/*"] }); } catch (e) { return; }
+  for (const t of tabs) await showBanner(t.id, "stale");
+}
+chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
+  if (info.status !== "complete" || !UCA_TAB_URL.test(tab.url || "")) return;
+  (async () => {
+    if (await containersOn()) {   // le bandeau suit le CONTENEUR de l'onglet, pas la session affichée
+      const stores = await sessionStores();
+      const id = Object.keys(stores).find((k) => stores[k] === tab.cookieStoreId);
+      if (!id) return;
+      const d = await chrome.storage.local.get("uca_sessions");
+      const s = (d.uca_sessions || []).find((x) => x.id === id);
+      showBanner(tabId, "friend", (s && s.name) || "Ami");
+      return;
+    }
+    const name = await activeSessionName();
+    if (name) showBanner(tabId, "friend", name);
+  })().catch(() => {});
+});
+
+/* Journal de l'échange (uca_cookie_txn) : écrit avant, mis à jour à chaque étape, effacé à la fin. S'il en reste un (navigateur fermé ou
+   service worker arrêté en plein échange), on REVIENT toujours à la session de départ : la page n'a pas encore été prévenue du
+   changement, c'est donc elle qui fait foi. Sans copie des cookies de départ (jars perdus), on efface tout : reconnexion, jamais de mélange. */
+async function txnStep(txn, step) { txn.step = step; await chrome.storage.local.set({ uca_cookie_txn: txn }); }
+async function rollbackCookies(from) {
+  const jars = await readJars();
+  await removeCookies(await ucaCookies());
+  if (jars[from]) await setCookies(jars[from]);
+  await chrome.storage.local.set({ uca_cookie_session: from });
+}
+async function recoverCookieTxn() {
+  if (await containersOn()) return false;
+  const { uca_cookie_txn: txn } = await chrome.storage.local.get("uca_cookie_txn");
+  if (!txn) return false;
+  // « saving » : rien n'a encore été effacé, les cookies sont toujours ceux de la session de départ.
+  if (txn.step !== "saving") await rollbackCookies(txn.from);
+  await chrome.storage.local.remove("uca_cookie_txn");
+  try { await diag("cookies-reprise", txn.step); } catch (e) { /* journal indisponible */ }
+  return true;
+}
+/* Au démarrage : les cookies du navigateur doivent être ceux de la session affichée (un arrêt juste après l'échange, avant que la
+   page ne note la nouvelle session, les laisserait à l'autre). */
+async function reconcileCookies() {
+  if (await containersOn()) return false;
+  if (!(await hasUcaAccess())) return false;
+  const d = await chrome.storage.local.get("uca_active_session_id");
+  const active = d.uca_active_session_id || "session_main";
+  if ((await cookieOwner()) === active) return false;
+  await swapCookies(active);   // directement : on est déjà dans la file de jarQueue
+  try { await diag("cookies-reprise", "session"); } catch (e) { /* journal indisponible */ }
+  return true;
+}
+async function swapCookies(target) {
+    if (await containersOn()) { await storeFor(target); return { ok: true }; }   // conteneurs : rien à échanger
+    await recoverCookieTxn();
+    const owner = await cookieOwner();
+    if (owner === target) return { ok: true };
+    if (!(await hasUcaAccess())) return { ok: false, error: "Pour séparer les connexions, l'extension a besoin de l'accès aux sites uca.fr : repasse sur ton compte puis choisis de nouveau la session, et accepte la demande." };
+    const txn = { from: owner, to: target, step: "saving", at: Date.now() };
+    await chrome.storage.local.set({ uca_cookie_txn: txn });
+    try {
+      const jars = await readJars(), current = await ucaCookies();
+      jars[owner] = serializeCookies(current);
+      await writeJars(jars);   // mis de côté AVANT tout effacement
+      await txnStep(txn, "saved");
+      await removeCookies(current);
+      await txnStep(txn, "cleared");
+      await setCookies(jars[target]);
+      await chrome.storage.local.set({ uca_cookie_session: target });
+      await chrome.storage.local.remove("uca_cookie_txn");
+      bannerOnOpenTabs();   // onglets uca.fr déjà ouverts : ils affichent peut-être l'ancien compte
+    } catch (e) {
+      await recoverCookieTxn();   // échec en route : retour à la session de départ
+      throw e;
+    }
+    return { ok: true };
+}
+function switchCookies(target) {
+  const run = () => swapCookies(target);
+  const next = jarQueue.then(run, run);
+  jarQueue = next.catch(() => {});
+  return next;
+}
+// Reprise au démarrage du navigateur ou du service worker.
+// Chaque étape est indépendante : un navigateur qui refuse l'une (chiffrement, IndexedDB, API de cookies limitée) n'empêche pas les autres.
+jarQueue = jarQueue.then(async () => {
+  for (const step of [restoreVault, recoverCookieTxn, reconcileCookies]) { try { await step(); } catch (e) { /* étape ignorée */ } }
+}).catch(() => {});
+/* État de la connexion de chaque session, lu dans ses cookies de connexion (ENT et Odin) : copie mise de côté, ou cookies du navigateur
+   pour la session dont les cookies sont en place. « connected » = au moins un cookie de connexion encore valable (le serveur reste
+   juge : un cookie de session sans date est compté valable) ; « expired » = connexion déjà vue mais plus de cookie valable ;
+   « never » = jamais connectée. */
+const AUTH_HOST = /(^|\.)(ent\.uca\.fr|odin\.iut\.uca\.fr)$|^\.?uca\.fr$/;
+function sessionState(cookies, knownBefore) {
+  const now = Date.now() / 1000;
+  const auth = (cookies || []).filter((c) => AUTH_HOST.test(String(c.domain || "")));
+  if (!auth.length) return knownBefore ? "expired" : "never";
+  return auth.some((c) => c.session || !c.expirationDate || c.expirationDate > now) ? "connected" : "expired";
+}
+async function cookieStatuses() {
+  const d = await chrome.storage.local.get(["uca_sessions", "uca_session_owners"]);
+  const ids = (d.uca_sessions || []).map((s) => s.id);
+  if (!ids.includes("session_main")) ids.unshift("session_main");
+  const owners = Object.keys(d.uca_session_owners || {});
+  if (await containersOn()) {
+    const stores = await sessionStores(), states = {};
+    for (const id of ids) {
+      const known = owners.some((k) => k === id || k.startsWith(id + "|"));
+      if (id !== "session_main" && !stores[id]) { states[id] = known ? "expired" : "never"; continue; }
+      const cookies = [];
+      for (const domain of ["ent.uca.fr", "odin.iut.uca.fr"]) { try { cookies.push(...await allCookies(id === "session_main" ? { domain } : { domain, storeId: stores[id] })); } catch (e) { /* ignoré */ } }
+      states[id] = sessionState(cookies, known);
+    }
+    return { ok: true, states };
+  }
+  const owner = await cookieOwner(), jars = await readJars();
+  const live = [];
+  for (const domain of ["ent.uca.fr", "odin.iut.uca.fr"]) { try { live.push(...await allCookies({ domain })); } catch (e) { /* ignoré */ } }
+  const states = {};
+  ids.forEach((id) => {
+    const known = owners.some((k) => k === id || k.startsWith(id + "|"));
+    states[id] = sessionState(id === owner ? live : jars[id], known || (jars[id] || []).length > 0);
+  });
+  return { ok: true, states };
+}
+async function forgetSessionCookies(id) {
+  const j = await readJars();
+  delete j[id];
+  await writeJars(j);
+  const stores = await sessionStores();
+  if (stores[id]) {   // le conteneur et ses cookies sont supprimés
+    try { await CI.remove(stores[id]); } catch (e) { /* déjà supprimé */ }
+    delete stores[id];
+    await chrome.storage.local.set({ uca_session_containers: stores });
   }
 }
-async function doLogout(mode) {
-  await removeSessionCookies(mode);
+/* Diagnostic : quels cookies uca.fr existent (nom, partitionné ou non, durée), JAMAIS les valeurs. Pages de l'extension seulement. */
+async function cookieReport() {
+  if (!(await hasUcaAccess())) return { ok: true, lines: ["accès « *.uca.fr » non accordé : les cookies des autres sites ne sont pas lus"] };
+  const now = Date.now() / 1000;
+  const lines = (await ucaCookies()).map((c) => {
+    const life = c.session || !c.expirationDate ? "session" : c.expirationDate < now ? "expiré" : "expire dans " + Math.max(1, Math.round((c.expirationDate - now) / 3600)) + " h";
+    return `${String(c.domain).replace(/^\./, "")}  ${c.name}  ${c.partitionKey ? "partitionné" : "simple"}  ${life}${c.httpOnly ? "  httpOnly" : ""}`;
+  }).sort();
+  return { ok: true, lines: lines.length ? lines : ["aucun cookie uca.fr"] };
+}
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg && msg.type === "UCA_OPEN_IN_SESSION") {   // lien uca.fr d'une page de l'extension : ouvert dans le conteneur de la session affichée
+    let ok = !!sender.url && sender.url.indexOf(chrome.runtime.getURL("")) === 0;
+    let url = null;
+    try { url = new URL(String(msg.url)); ok = ok && url.protocol === "https:" && /(^|\.)uca\.fr$/.test(url.hostname); } catch (e) { ok = false; }
+    if (!ok) { sendResponse({ ok: false }); return false; }
+    inStore({ url: url.href, active: true }).then((o) => chrome.tabs.create(o)).then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg && msg.type === "UCA_COOKIE_STATUS") {
+    if (!sender.url || sender.url.indexOf(chrome.runtime.getURL("")) !== 0) { sendResponse({ ok: false }); return false; }
+    cookieStatuses().then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg && msg.type === "UCA_COOKIE_REPORT") {
+    if (!sender.url || sender.url.indexOf(chrome.runtime.getURL("")) !== 0) { sendResponse({ ok: false }); return false; }
+    cookieReport().then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  return false;
+});
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || (msg.type !== "UCA_COOKIE_SWITCH" && msg.type !== "UCA_COOKIE_FORGET")) return false;
+  if (!sender.url || sender.url.indexOf(chrome.runtime.getURL("")) !== 0 || !/^session_[A-Za-z0-9_]{1,40}$/.test(msg.id)) { sendResponse({ ok: false, error: "refusé" }); return false; }
+  if (msg.type === "UCA_COOKIE_FORGET") { forgetSessionCookies(msg.id).then(() => { scheduleVault(); sendResponse({ ok: true }); }); return true; }
+  const busy = busyReason();
+  if (busy) { sendResponse({ ok: false, error: busy }); return false; }
+  switchCookies(msg.id).then(sendResponse, (e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
+  return true;
+});
+
+async function removeSessionCookies(mode) {
+  const cookies = await getLogoutCookies(mode === "light" ? "light" : "full");
+  for (const c of cookies) await removeOneCookie(c);
+}
+async function doLogout() {
+  // La session est aussi fermée côté ENT, puis tous les cookies sont supprimés : la synchro suivante redemande l'identifiant.
+  try { await fetch("https://ent.uca.fr/cas/logout", { credentials: "include" }); } catch (e) { /* hors ligne : les cookies suffisent */ }
+  await removeSessionCookies("full");
+  if (await hasUcaAccess()) await removeCookies(await ucaCookies());   // messagerie comprise
+  const stores = await sessionStores();   // conteneurs des amis : leurs cookies aussi
+  for (const id of Object.keys(stores)) await removeCookies(await allCookies({ domain: "uca.fr", storeId: stores[id] }));
+  await writeJars({});
+  clearTimeout(vaultTimer);
+  await chrome.storage.local.remove(VAULT_KEY);   // aucune copie des connexions ne reste
+  // Le compte principal oublie à qui il appartenait : la prochaine connexion peut être celle d'un autre compte.
+  const { uca_session_owners } = await chrome.storage.local.get("uca_session_owners");
+  if (uca_session_owners) await chrome.storage.local.set({ uca_session_owners: Object.fromEntries(Object.entries(uca_session_owners).filter(([k]) => !k.startsWith("session_main|"))) });
   await chrome.storage.local.set({ uca_session_expired: true });
 }
 
@@ -1895,6 +2480,44 @@ async function activateProfile(id, list, from) {
   await chrome.storage.local.remove(slot);
   // La session ENT du navigateur n'est pas touchée : c'est celle du compte principal. Les autres comptes se connectent en fenêtre privée.
   await chrome.storage.local.set({ uca_profiles: list, uca_active_profile: id, uca_session_expired: false });
+}
+async function activeAccount() {
+  const d = await chrome.storage.local.get(["uca_active_session_id", "uca_active_profile"]);
+  return `${d.uca_active_session_id || "session_main"}|${d.uca_active_profile || "p1"}`;
+}
+/* Un compte par session : avant d'enregistrer, on lit sur Odin à qui appartient la connexion. Un compte différent de celui
+   de la session est refusé et rien n'est écrit (jamais les notes d'une personne dans la session d'une autre). */
+const ODIN_HOME_URL = "https://odin.iut.uca.fr/etudiants/";
+function odinIdentity(text) {
+  const mail = /[A-Za-z0-9._%+-]+@etu\.uca\.fr/i.exec(text || "");
+  if (mail) return mail[0].toLowerCase();
+  const num = /(?:N°\s*(?:d['’])?[ée]tudiant|Num[ée]ro\s*[ée]tudiant)\s*:?\s*(\d{6,10})/i.exec(text || "");
+  return num ? num[1] : null;
+}
+async function readIdentity(read = scrapeOdinPage) {
+  return odinIdentity((await read(ODIN_HOME_URL, (t) => !!odinIdentity(t))).text);
+}
+/* Renvoie le message de refus, ou null (le compte est alors retenu comme propriétaire de la session). */
+async function accountRefusal(id) {
+  const d = await chrome.storage.local.get(["uca_active_session_id", "uca_sessions", "uca_profiles", "uca_session_owners"]);
+  const owners = d.uca_session_owners || {};
+  const session = d.uca_active_session_id || "session_main", main = !(await isSecondaryProfile());
+  const key = session === "session_main" ? (await activeAccount()) : session;
+  const mainKey = Object.keys(owners).find((k) => k.startsWith("session_main|"));
+  if (!id) {
+    const several = (d.uca_sessions || []).length > 1 || (d.uca_profiles || []).length > 1;
+    return several ? "Impossible de vérifier à qui appartient ce compte : rien n'a été modifié. Réessaie." : null;
+  }
+  const own = owners[key];
+  if (own && own !== id) return `Ce n'est pas le compte de cette session (${own} attendu, ${id} connecté) : rien n'a été modifié. Déconnecte-toi puis reconnecte-toi avec le bon compte.`;
+  const taken = main ? Object.keys(owners).some((k) => k !== key && owners[k] === id) : mainKey !== key && owners[mainKey] === id;
+  if (taken) return `Le compte connecté (${id}) est celui d'une autre session : rien n'a été modifié. Déconnecte-toi puis reconnecte-toi avec le bon compte.`;
+  await chrome.storage.local.set({ uca_session_owners: Object.assign({}, owners, { [key]: id }) });
+  return null;
+}
+async function refuseSync(message) {
+  await diag("sync-refusee", message.slice(0, 120));
+  broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: message, retryAfterMs: 0 });
 }
 /* Compte principal = le premier de la liste. Les autres ne se synchronisent que par fenêtre privée. */
 async function isSecondaryProfile() {
@@ -1957,7 +2580,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== "UCA_LOGOUT_REQUEST") return false;
-  doLogout(msg.mode).then(() => sendResponse({ ok: true })).catch((err) => sendResponse({ ok: false, error: String((err && err.message) || err) }));
+  doLogout().then(() => sendResponse({ ok: true })).catch((err) => sendResponse({ ok: false, error: String((err && err.message) || err) }));
   return true;
 });
 

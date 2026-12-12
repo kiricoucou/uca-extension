@@ -110,7 +110,8 @@ function series(track) {
 /* ------------------------------ affichage ------------------------------ */
 function fmtDate(ms) {
   const d = new Date(ms);
-  return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  const day = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  return day.replace(/ 1 /, " 1er ") + " à " + d.getHours() + "h" + pad(d.getMinutes());   // une phrase, pas un horodatage
 }
 function fmtRange(from, to) { return "Entre le " + fmtDate(from) + " et le " + fmtDate(to); }
 function signed(n) { return n > 0 ? "+" + n : n < 0 ? "−" + Math.abs(n) : "0"; }

@@ -3,7 +3,7 @@
 🌐 **Site officiel & documentation :** [https://kiricoucou.github.io/uca-extension/](https://kiricoucou.github.io/uca-extension/)  
 👤 **Auteur :** [kiricoucou](https://github.com/kiricoucou/) · **Dépôt :** [github.com/kiricoucou/uca-extension](https://github.com/kiricoucou/uca-extension)
 
-Extension navigateur (Chrome, Edge, Brave, Firefox, Safari — Manifest V3) et application étudiante UCA (Android APK, iPhone, PWA) qui récupère ton emploi du temps, tes absences et ton relevé de notes depuis Odin et Moodle (IUT Clermont Auvergne) avec **ta propre session**, et les affiche dans un agenda clair.
+Extension navigateur (Chrome, Edge, Brave, Firefox — Manifest V3 ; sur Mac, Safari n'est pas disponible : installe Chrome) et application étudiante UCA (Android APK, iPhone, PWA) qui récupère ton emploi du temps, tes absences et ton relevé de notes depuis Odin et Moodle (IUT Clermont Auvergne) avec **ta propre session**, et les affiche dans un agenda clair.
 
 Non officielle, non affiliée à l'Université Clermont Auvergne. Aucune donnée n'est envoyée à un serveur tiers : tout reste stocké localement dans ton navigateur (`chrome.storage.local`).
 

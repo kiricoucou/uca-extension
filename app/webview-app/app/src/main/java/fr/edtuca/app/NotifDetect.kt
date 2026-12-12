@@ -22,6 +22,7 @@ object NotifDetect {
     /** Compare le relevé avec le précédent : chaque note nouvelle ou changée est annoncée et désignée d'une flèche. */
     @Synchronized
     fun notifyGrades(ctx: Context, releve: JSONObject) {
+        if (Sessions.isFriend(ctx)) return
         try {
             val now = LinkedHashMap<String, String>()
             val labels = HashMap<String, String>()

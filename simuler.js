@@ -38,6 +38,8 @@
   let notesHistory = [];
   let simAdded = []; // [{ id, matiere, label, desc, note, coeff }]
   let nextSimId = 1;
+  const simRemoved = new Set(); // contrôles réels supprimés dans la simulation (jamais enregistré)
+  const evalId = (m, e, i) => m.label + "|" + (e.key || e.label) + "|" + i;
   const matColorMap = new Map();
   const ueColorMap = new Map();
 
@@ -68,10 +70,11 @@
 
   function cloneReleveWithSims() {
     if (!baseReleve || !Array.isArray(baseReleve.ue)) return { ue: [] };
+    const changed = (m) => simAdded.some((s) => s.matiere === m.label) || (m.evals || []).some((e, i) => simRemoved.has(evalId(m, e, i)));
     return {
       ue: baseReleve.ue.map((ue) => ({
         ...ue,
-        note: simAdded.some((s) => (ue.matieres || []).some((m) => m.label === s.matiere)) ? null : ue.note,
+        note: (ue.matieres || []).some(changed) ? null : ue.note,
         matieres: (ue.matieres || []).map((m) => {
           const extras = simAdded.filter((s) => s.matiere === m.label).map((s) => ({
             label: s.label,
@@ -84,8 +87,12 @@
             mini: null,
             _simId: s.id,
           }));
-          if (!extras.length) return { ...m, evals: (m.evals || []).slice() };
-          return { ...m, note: null, evals: (m.evals || []).concat(extras) };
+          const evals = (m.evals || []).map((e, i) => {
+            const id = evalId(m, e, i);
+            if (!simRemoved.has(id)) return { ...e, _rid: id };
+            return { ...e, _rid: id, removed: true, shownNote: e.note, shownCoeff: e.coeff, shownMoy: e.moy, note: null, coeff: null, moy: null };
+          }).concat(extras);
+          return changed(m) ? { ...m, note: null, evals } : { ...m, evals };
         }),
       })),
     };
@@ -225,7 +232,7 @@
     const ueV = UCA_GRADES.ueValidation(simRel);
 
     $("kpiAvg").textContent = simAvg != null ? fmt(simAvg) + " / 20" : "—";
-    if (simAvg != null && realAvg != null && simAdded.length) {
+    if (simAvg != null && realAvg != null && (simAdded.length || simRemoved.size)) {
       const diff = simAvg - realAvg;
       $("kpiAvgDiff").textContent = `${diff >= 0 ? "+" : ""}${fmt(diff)} pts par rapport au relevé réel (${fmt(realAvg)})`;
     } else {
@@ -234,6 +241,7 @@
     $("kpiUe").innerHTML = `<span class="ue-ok">✓ ${ueV.ok}</span> · <span class="ue-ko">✗ ${ueV.ko}</span>`;
     $("kpiUeSub").textContent = `${ueV.ok} validée(s) sur ${ueV.total} UE notée(s)`;
     $("kpiAdded").textContent = String(simAdded.length);
+    $("kpiRemoved").textContent = String(simRemoved.size);
 
     renderMatieresChart(simRel);
     renderCompetencesChart(simRel);
@@ -292,7 +300,7 @@
 
         (m.evals || []).forEach((ev) => {
           const eTr = document.createElement("tr");
-          eTr.className = "eval-row" + (ev._simId ? " sim-row" : "");
+          eTr.className = "eval-row" + (ev._simId ? " sim-row" : "") + (ev.removed ? " sim-removed" : "");
           const tdLbl = document.createElement("td"); tdLbl.className = "lbl";
           if (ev._simId) {
             const titleIn = document.createElement("input"); titleIn.type = "text"; titleIn.className = "sim-inline-txt"; titleIn.value = ev.label; titleIn.placeholder = "Titre"; titleIn.style.width = "160px";
@@ -305,7 +313,13 @@
             del.addEventListener("click", () => { simAdded = simAdded.filter((s) => s.id !== ev._simId); renderAll(); });
             tdLbl.append(titleIn, descIn, p, del);
           } else {
-            tdLbl.textContent = ev.label;
+            const name = document.createElement("span"); name.className = "sim-lbl-txt"; name.textContent = ev.label;
+            const act = document.createElement("button"); act.type = "button";
+            act.className = ev.removed ? "sim-del sim-restore" : "sim-del";
+            act.textContent = ev.removed ? "↺ Rétablir" : "✕ Supprimer";
+            act.setAttribute("aria-label", (ev.removed ? "Rétablir " : "Supprimer ") + ev.label + " dans la simulation");
+            act.addEventListener("click", () => { if (!simRemoved.delete(ev._rid)) simRemoved.add(ev._rid); renderAll(); });
+            tdLbl.append(name, act);
           }
           const tdCoeff = document.createElement("td"); tdCoeff.className = "num";
           const tdNote = document.createElement("td"); tdNote.className = "num";
@@ -317,10 +331,10 @@
             tdCoeff.appendChild(cIn);
             tdNote.appendChild(nIn);
           } else {
-            tdCoeff.textContent = fmt(ev.coeff);
-            tdNote.textContent = fmt(ev.note);
+            tdCoeff.textContent = fmt(ev.removed ? ev.shownCoeff : ev.coeff);
+            tdNote.textContent = fmt(ev.removed ? ev.shownNote : ev.note);
           }
-          const tdMoy = document.createElement("td"); tdMoy.className = "num"; tdMoy.textContent = fmt(ev.moy);
+          const tdMoy = document.createElement("td"); tdMoy.className = "num"; tdMoy.textContent = fmt(ev.removed ? ev.shownMoy : ev.moy);
           eTr.append(tdLbl, tdCoeff, tdNote, tdMoy);
           tbody.appendChild(eTr);
         });
@@ -348,6 +362,7 @@
 
   $("simResetBtn").addEventListener("click", () => {
     simAdded = [];
+    simRemoved.clear();
     renderAll();
   });
 

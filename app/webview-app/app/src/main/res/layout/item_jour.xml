@@ -20,14 +20,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/text"
-            android:textSize="15sp" />
+            android:textSize="16sp" />
 
         <TextView
             android:id="@+id/jourDate"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/text_dim"
-            android:textSize="11.5sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 
     <TextView
@@ -39,6 +39,6 @@
         android:fontFeatureSettings="tnum"
         android:lineSpacingExtra="3dp"
         android:textColor="@color/text"
-        android:textSize="15sp" />
+        android:textSize="16sp" />
 
 </LinearLayout>

@@ -1,8 +1,56 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "version": 1,
-  "derniere_mise_a_jour": "2026-11-30T13:30:00+01:00",
+  "derniere_mise_a_jour": "2026-12-12T09:30:00+01:00",
   "annonces": [
+    {
+      "id": "annonce-nouveautes-1-50-0",
+      "active": true,
+      "priorite": 20,
+      "diffusion": {
+        "debut": "2026-12-12T00:00:00+01:00",
+        "fin": "2027-06-30T23:59:59+01:00"
+      },
+      "ciblage": {
+        "os": ["all"],
+        "plateformes": ["all"],
+        "navigateurs": ["all"]
+      },
+      "type": "nouveaute",
+      "comportement": {
+        "bloquant": false,
+        "compte_a_rebours_secondes": 0,
+        "action_obligatoire": false
+      },
+      "style": {
+        "largeur_max": "540px",
+        "hauteur_max": "85vh",
+        "rayon_bordure": "18px",
+        "animation": "slide_down"
+      },
+      "contenu": {
+        "badge": "Nouveautés v1.50.0",
+        "titre": "Sessions multiples, semestres et notes sur téléphone",
+        "sous_titre": "Extension 1.50.0 · App Android 1.4.50 · Bureau 1.2.0",
+        "corps_html": "<p><strong>Sessions multiples et amis :</strong> chaque profil garde désormais sa propre connexion UCA isolée (conteneurs Firefox, échange de cookies chiffré sous Chrome, profils dédiés sur Android et bureau) sans jamais mélanger deux comptes.</p><p><strong>Notes et semestres :</strong> filtre Semestre 1 / 2 / Annuel avec coefficients d'UE, moyenne d'UE en bleu et bouton <strong>Masquer / Afficher</strong> adapté au téléphone.</p><p><strong>Stabilité :</strong> pilotes de mise à jour 3.1 et corrections sur la synchronisation.</p>"
+      },
+      "actions": [
+        {
+          "id": "btn_nouveautes",
+          "texte": "Voir toutes les nouveautés",
+          "style": "primaire",
+          "type_action": "lien",
+          "cible": "https://kiricoucou.github.io/uca-extension/nouveautes.html",
+          "externe": true
+        },
+        {
+          "id": "btn_fermer",
+          "texte": "Compris !",
+          "style": "secondaire",
+          "type_action": "fermer"
+        }
+      ]
+    },
     {
       "id": "annonce-bienvenue-uca-2026",
       "active": true,

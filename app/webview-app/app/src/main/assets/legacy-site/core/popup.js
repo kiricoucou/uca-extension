@@ -28,7 +28,7 @@ function setBusy(busy) {
 }
 
 function renderLastSync(iso) {
-  $("lastSync").textContent = iso ? "Dernière synchro : " + new Date(iso).toLocaleString("fr-FR") : "Jamais synchronisé";
+  $("lastSync").textContent = iso ? "Dernière synchro : " + UCA_when(iso) : "Jamais synchronisé";
 }
 
 /* Prochain cours (ou cours en cours) sous la ligne de dernière synchro ; recalculé chaque 30 s. */

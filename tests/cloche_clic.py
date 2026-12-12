@@ -99,7 +99,7 @@ def main():
         r = pg.evaluate(state)
         check("Windows : l'adresse ouvre la note avec la flèche", r["notes"] and r["arrows"] == 1, str(r))
         fresh = sw.evaluate("""() => UCA_GRADES.markSeen({ __v: 2 }, { ue: [{ label: 'UE', matieres: [{ label: 'M', note: 12, evals: [{ label: 'E (sur 20.0)', note: 12 }] }] }] }, 5).fresh.map(f => f.key)""")
-        check("détection : chaque nouvelle note porte sa clé", fresh == ["M|", "M|E (sur 20.0)"], str(fresh))
+        check("détection : une seule clé quand note de matière et évaluation sont identiques", fresh == ["M|E (sur 20.0)"], str(fresh))
         ctx.close()
     print(f"\n{sum(results)}/{len(results)} vérifications OK")
     sys.exit(0 if all(results) else 1)

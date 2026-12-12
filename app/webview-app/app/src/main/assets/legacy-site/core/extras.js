@@ -123,8 +123,6 @@ function startTour(opts) {
   style();
   ["uxShield", "uxSpot", "uxTip", "uxCursor"].forEach((id) => { const o = document.getElementById(id); if (o) o.remove(); });
   document.querySelectorAll(".ux-zoom-target").forEach((n) => n.classList.remove("ux-zoom-target"));
-  const firstTime = !!(opts && opts.firstTime);
-  const allowSkip = !firstTime || !!(opts && opts.allowEscape);
   const shield = el("div", "ux-tour-shield"); shield.id = "uxShield";
   const spot = el("div", "ux-spot"); spot.id = "uxSpot";
   const tip = el("div", "ux-box ux-tip"); tip.id = "uxTip"; tip.setAttribute("role", "dialog"); tip.setAttribute("aria-modal", "true"); tip.setAttribute("aria-label", "Visite guidée");
@@ -171,7 +169,7 @@ function startTour(opts) {
       }
     }
   };
-  const end = (completed) => {
+  const end = () => {
     clearTimeout(clickTimer);
     clearTimeout(posTimer);
     clearZoom();
@@ -181,12 +179,12 @@ function startTour(opts) {
     document.removeEventListener("click", guardEvent, true);
     window.removeEventListener("resize", show);
     shield.remove(); spot.remove(); tip.remove(); cursor.remove();
-    if (completed || allowSkip) chrome.storage.local.set({ [TOUR]: true });
+    chrome.storage.local.set({ [TOUR]: true });   // terminé ou ignoré : il ne revient pas tout seul
   };
   const key = (e) => {
     if (e.key === "Escape") {
       e.preventDefault(); e.stopPropagation();
-      if (allowSkip) end(false);
+      end();
     }
   };
   document.addEventListener("pointerdown", guardEvent, true);
@@ -262,16 +260,13 @@ function startTour(opts) {
     } else {
       nav.appendChild(el("span", "ux-nav-l"));
     }
-    if (allowSkip) {
-      const skip = el("button", "ux-nav-c", "Quitter le tutoriel"); skip.type = "button";
-      skip.addEventListener("click", () => end(false));
-      nav.appendChild(skip);
-    } else {
-      nav.appendChild(el("span", "ux-nav-c"));
-    }
+    // Toujours proposé, y compris au tout premier lancement.
+    const skip = el("button", "ux-nav-c", "Ignorer le tutoriel"); skip.type = "button";
+    skip.addEventListener("click", () => end());
+    nav.appendChild(skip);
     const next = el("button", "ux-main ux-nav-r", i === tourSteps.length - 1 ? "Terminer ✓" : "Suivant ›");
     next.type = "button";
-    next.addEventListener("click", () => { if (++i >= tourSteps.length) end(true); else show(); });
+    next.addEventListener("click", () => { if (++i >= tourSteps.length) end(); else show(); });
     nav.appendChild(next);
 
     tip.append(el("h2", "", s.title), el("div", "", s.text), progWrap, testStatus, nav);
@@ -298,8 +293,8 @@ function showNews() {
   ok.focus();
 }
 
-/* Au premier lancement (première synchro, hors compte secondaire) : visite guidée obligatoire.
-   Depuis les paramètres (?tour=1) : visite guidée libre (ignorable). Après une mise à jour : « Quoi de neuf ». */
+/* Au premier lancement (première synchro, hors compte secondaire) : visite guidée (ignorable à tout moment).
+   Depuis les paramètres (?tour=1) : visite guidée. Après une mise à jour : « Quoi de neuf ». */
 async function welcome() {
   if (/[?&]apercu=1/.test(location.search) || (root.UCA_APP && (root.UCA_APP.demo || root.UCA_APP.simulation))) return;
   const d = await chrome.storage.local.get([TOUR, NEWS_SEEN, "uca_last_sync", "uca_intro_test", "uca_tour_pending", "uca_profiles"]);
@@ -328,6 +323,8 @@ async function welcome() {
     startTour({ firstTime: true });
     return;
   }
+  // Jamais synchronisé : la visite guidée viendra avec la première synchro, « Quoi de neuf » n'a rien à annoncer.
+  if (!d[TOUR] && !d.uca_last_sync && !hasSecondaryProfile) return;
   if (d[NEWS_SEEN] !== NEWS.id) showNews();
 }
 if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.onChanged) {
@@ -336,9 +333,13 @@ if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.onChanged)
     chrome.storage.local.get([TOUR, "uca_profiles", "uca_intro_test"], (d) => {
       if (navigator.webdriver && !d.uca_intro_test) return;
       if (d[TOUR] || (Array.isArray(d.uca_profiles) && d.uca_profiles.length > 1)) return;
-      if (document.getElementById("uxTip")) return;
-      chrome.storage.local.set({ [NEWS_SEEN]: NEWS.id });
-      startTour({ firstTime: true });
+      const start = () => {
+        if (document.querySelector("#uxTip, #uxNews")) return;   // jamais deux fenêtres l'une sur l'autre
+        if (document.querySelector(".modal-overlay.open")) { setTimeout(start, 1000); return; }   // après la question en cours
+        chrome.storage.local.set({ [NEWS_SEEN]: NEWS.id });
+        startTour({ firstTime: true });
+      };
+      setTimeout(start, 600);
     });
   });
 }

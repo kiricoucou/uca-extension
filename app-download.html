@@ -237,7 +237,7 @@ dialog.dlg h2{margin:0 0 6px;font-size:21px}dialog.dlg p{margin:0 0 16px;color:v
   function vtxt(s) { return String(s).replace(/installer-windows\.bat|installer-mac\.command|install-linux\.sh/g, vname); }
   var INST = {
     windows: { file: 'installer-windows.bat', name: 'Windows', size: '31 Ko', desc: 'Une fenêtre te guide : dossiers, navigateurs (Chrome, Edge, Brave, Firefox) et barre de progression. Aucun droit administrateur nécessaire.', hint: 'Le navigateur peut avertir à propos d\'un fichier .bat : garde-le. <a href="installation.html#installateur-bloque">Windows bloque le fichier ?</a>' },
-    mac: { file: 'installer-mac.command', name: 'macOS', size: '11 Ko', desc: 'Ouvre l\'app Terminal, colle la ligne ci-dessous, puis Entrée. Tu choisis les dossiers dans Finder, il détecte tes navigateurs. Safari : installation temporaire, à refaire après chaque fermeture.', hint: 'Le double-clic est bloqué par macOS (développeur non identifié).<br>Pour lancer le fichier téléchargé : <code style="user-select:all;overflow-wrap:anywhere">bash ~/Downloads/installer-mac.command</code>', cmd: '<code style="user-select:all;overflow-wrap:anywhere">bash &lt;(curl -fsSL https://kiricoucou.github.io/uca-extension/extension/installer-mac.command)</code>' },
+    mac: { file: 'installer-mac.command', name: 'macOS', size: '11 Ko', desc: 'Ouvre l\'app Terminal, colle la ligne ci-dessous, puis Entrée. Tu choisis les dossiers dans Finder, il détecte tes navigateurs. Safari n\'est pas disponible : installe Google Chrome pour profiter de l\'extension au maximum.', hint: 'Le double-clic est bloqué par macOS (développeur non identifié).<br>Pour lancer le fichier téléchargé : <code style="user-select:all;overflow-wrap:anywhere">bash ~/Downloads/installer-mac.command</code>', cmd: '<code style="user-select:all;overflow-wrap:anywhere">bash &lt;(curl -fsSL https://kiricoucou.github.io/uca-extension/extension/installer-mac.command)</code>' },
     linux: { file: 'install-linux.sh', name: 'Linux', size: '21 Ko', desc: 'Ouvre un terminal, colle la ligne ci-dessous, puis Entrée (pas besoin de chmod). Il détecte tes navigateurs.', cmd: '<code style="user-select:all;overflow-wrap:anywhere">bash &lt;(curl -fsSL https://kiricoucou.github.io/uca-extension/extension/install-linux.sh)</code>', hint: 'Les boîtes de dialogue utilisent zenity ou kdialog si présents, sinon le terminal.<br>Pour lancer le fichier téléchargé : <code style="user-select:all;overflow-wrap:anywhere">bash ~/Downloads/install-linux.sh</code>' }
   };
 
@@ -305,7 +305,7 @@ dialog.dlg h2{margin:0 0 6px;font-size:21px}dialog.dlg p{margin:0 0 16px;color:v
       + '<div class="btns"><button type="button" class="btn-dl" id="zipGo">' + IC.dl + 'Installer le ZIP</button>'
       + '<a class="btn-line" href="installation.html#zip">' + IC.book + 'Voir le tutoriel en images</a></div>'
       + '<p class="small">Tu utilises Firefox ? <a href="extension/uca-extension-firefox.zip" download>Télécharge le ZIP Firefox</a>.</p>'
-      + '<p class="small">Tu utilises Safari sur Mac ? <a href="extension/uca-extension-safari.zip" download>Télécharge le ZIP Safari</a>. Extension temporaire : à ajouter de nouveau après chaque fermeture de Safari.</p>');
+      + '<p class="small"><b>Sur Mac, Safari n\'est pas disponible.</b> Installe <a href="https://www.google.com/chrome/" rel="noopener">Google Chrome</a> (gratuit) pour profiter de l\'extension au maximum.</p>');
     $('zipGo').addEventListener('click', function () { startDownload(ZIP); });
   }
   function showAndroid() {

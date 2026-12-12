@@ -69,7 +69,7 @@
             android:layout_marginTop="8dp"
             android:text="Un nouveau push a été validé sur la branche main. L'application va se synchroniser à chaud en quelques secondes sans réinstaller l'APK."
             android:textColor="@color/text_dim"
-            android:textSize="13.5sp"
+            android:textSize="14sp"
             android:lineSpacingExtra="3dp"
             android:gravity="center" />
 
@@ -98,7 +98,7 @@
                 android:layout_marginTop="6dp"
                 android:text="Branche : main · Commit : dcf1390"
                 android:textColor="@color/accent"
-                android:textSize="12.5sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/txtPublishedDate"
@@ -131,7 +131,7 @@
                 android:layout_marginTop="6dp"
                 android:text="• Forçage et blocage des mises à jour via GitHub\n• Statut en direct des services universitaires UCA\n• Emploi du temps haute précision et groupe TP synchronisé"
                 android:textColor="@color/text_dim"
-                android:textSize="12.5sp"
+                android:textSize="13sp"
                 android:lineSpacingExtra="3dp" />
         </LinearLayout>
 
@@ -191,8 +191,8 @@
             android:text="Mettre à jour l'application"
             android:textColor="@color/on_accent"
             android:textStyle="bold"
-            android:textSize="15sp"
-            android:background="@drawable/bg_cta" />
+            android:textSize="14sp"
+            android:background="@drawable/bg_cta" android:textAllCaps="false" app:backgroundTint="@null" />
 
         <!-- Bouton Secondaire : GitHub -->
         <Button
@@ -202,8 +202,8 @@
             android:layout_marginTop="10dp"
             android:text="Voir les changements sur GitHub"
             android:textColor="@color/text"
-            android:textSize="13.5sp"
-            android:background="@drawable/bg_card" />
+            android:textSize="14sp"
+            android:background="@drawable/bg_card" app:backgroundTint="@null" />
 
         <!-- Lien Développeur pour test -->
         <TextView
@@ -214,7 +214,7 @@
             android:padding="8dp"
             android:text="Ignorer temporairement (Mode Test Dev)"
             android:textColor="@color/text_dim"
-            android:textSize="11.5sp"
+            android:textSize="12sp"
             android:visibility="gone" />
 
   </LinearLayout>

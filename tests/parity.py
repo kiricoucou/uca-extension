@@ -22,7 +22,8 @@ def main():
     b = json.loads((ROOT / "manifest.firefox.json").read_text(encoding="utf-8"))
 
     check("même version", a["version"] == b["version"], f"{a['version']} vs {b['version']}")
-    check("mêmes permissions", set(a["permissions"]) == set(b["permissions"]), str(set(a["permissions"]) ^ set(b["permissions"])))
+    # Seule différence voulue : « contextualIdentities » (conteneurs, une session = un conteneur) n'existe que sur Firefox.
+    check("mêmes permissions (Firefox ajoute seulement « contextualIdentities »)", set(a["permissions"]) | {"contextualIdentities"} == set(b["permissions"]) and "contextualIdentities" not in a["permissions"], str(set(a["permissions"]) ^ set(b["permissions"])))
     check("mêmes host_permissions", set(a["host_permissions"]) == set(b["host_permissions"]), str(set(a["host_permissions"]) ^ set(b["host_permissions"])))
     check("mêmes content_scripts", a["content_scripts"] == b["content_scripts"], str(a["content_scripts"]))
     check("même popup/icônes (action)", {k: v for k, v in a["action"].items() if k != "default_area"} == {k: v for k, v in b["action"].items() if k != "default_area"}, str(a["action"]))

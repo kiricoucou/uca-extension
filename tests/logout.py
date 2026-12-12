@@ -71,34 +71,20 @@ def extension_part(p):
     pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
     check("extension : Échap ferme la fenêtre, rien n'est supprimé", dialog(pg).count() == 0 and sw.evaluate(LEFT) == {"ent": 1, "odin": 1, "moodle": 1})
 
-    # Garder les données, AVEC double authentification : tout est fermé, les données restent.
+    # Garder les données : la connexion est toujours oubliée, sinon la synchro suivante revenait sur le même compte.
+    sw.evaluate("() => chrome.storage.local.set({ uca_session_owners: { 'session_main|p1': 'moi@etu.uca.fr', session_ami: 'ami@etu.uca.fr' } })")
     pg.locator("#logoutBtn").click(); pg.wait_for_timeout(200)
-    dialog(pg).get_by_role("button", name="Me déconnecter et garder mes données").click(); pg.wait_for_timeout(200)
-    check("extension : la question de la double authentification est posée", "double authentification" in dialog(pg).inner_text() and dialog(pg).get_by_role("button", name="Oui, redemander l'A2F").is_visible() and dialog(pg).get_by_role("button", name="Non, sans l'A2F").is_visible())
-    shot(pg, "extension-2-a2f")
-    dialog(pg).get_by_role("button", name="Retour").click(); pg.wait_for_timeout(150)
-    check("extension : « Retour » revient au premier choix", dialog(pg).get_by_role("button", name="Annuler").is_visible())
-    dialog(pg).get_by_role("button", name="Me déconnecter et garder mes données").click(); pg.wait_for_timeout(150)
-    dialog(pg).get_by_role("button", name="Oui, redemander l'A2F").click(); pg.wait_for_timeout(900)
+    dialog(pg).get_by_role("button", name="Me déconnecter et garder mes données").click(); pg.wait_for_timeout(1500)
     left, st = sw.evaluate(LEFT), sw.evaluate(STORE)
-    check("avec A2F : connexion ENT, Odin et Moodle fermées", left == {"ent": 0, "odin": 0, "moodle": 0}, str(left))
-    check("avec A2F : données gardées, session marquée expirée", bool(st.get("uca_events")) and bool(st.get("uca_releve_notes")) and st.get("uca_session_expired") is True, str({k: bool(v) for k, v in st.items()}))
-    check("avec A2F : message de fin clair", "double authentification seront redemandés" in dialog(pg).inner_text())
-    shot(pg, "extension-3-fin-avec-a2f")
+    check("garder mes données : aucune connexion gardée (ENT, Odin, Moodle)", left == {"ent": 0, "odin": 0, "moodle": 0}, str(left))
+    check("garder mes données : données gardées, session marquée expirée", bool(st.get("uca_events")) and bool(st.get("uca_releve_notes")) and st.get("uca_session_expired") is True, str({k: bool(v) for k, v in st.items()}))
+    check("garder mes données : message de fin clair", "double authentification seront redemandés" in dialog(pg).inner_text())
+    owners = sw.evaluate("() => chrome.storage.local.get('uca_session_owners').then((d) => d.uca_session_owners)")
+    check("garder mes données : le compte principal pourra changer de compte, l'ami reste le sien", owners == {"session_ami": "ami@etu.uca.fr"}, str(owners))
+    shot(pg, "extension-3-fin")
     dialog(pg).get_by_role("button", name="Fermer").click(); pg.wait_for_timeout(200)
     check("extension : « Fermer » referme la fenêtre", dialog(pg).count() == 0)
-
-    # Garder les données, SANS double authentification : la connexion à l'ENT reste.
     fresh(); pg.reload(); pg.wait_for_timeout(700)
-    pg.locator("#logoutBtn").click(); pg.wait_for_timeout(200)
-    dialog(pg).get_by_role("button", name="Me déconnecter et garder mes données").click(); pg.wait_for_timeout(150)
-    dialog(pg).get_by_role("button", name="Non, sans l'A2F").click(); pg.wait_for_timeout(900)
-    left, st = sw.evaluate(LEFT), sw.evaluate(STORE)
-    check("sans A2F : connexion à l'ENT gardée, Odin et Moodle fermés", left == {"ent": 1, "odin": 0, "moodle": 0}, str(left))
-    check("sans A2F : données gardées", bool(st.get("uca_events")) and st.get("uca_session_expired") is True)
-    check("sans A2F : message de fin sans double authentification", "sans double authentification" in dialog(pg).inner_text())
-    shot(pg, "extension-4-fin-sans-a2f")
-    dialog(pg).get_by_role("button", name="Fermer").click(); pg.wait_for_timeout(150)
 
     # Tout supprimer : confirmation, puis tout est effacé et la connexion fermée.
     fresh(); pg.reload(); pg.wait_for_timeout(700)

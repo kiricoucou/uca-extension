@@ -36,6 +36,15 @@ import androidx.fragment.app.Fragment
  */
 class MailFragment : Fragment() {
 
+    private var web: WebView? = null
+
+    // La page ne doit pas rester en mémoire avec le compte affiché après la fermeture (changement de session ensuite).
+    override fun onDestroyView() {
+        web?.destroy()
+        web = null
+        super.onDestroyView()
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
@@ -47,8 +56,14 @@ class MailFragment : Fragment() {
         }
 
         val webView = root.findViewById<WebView>(R.id.webView)
+        web = webView
         val loading = root.findViewById<ProgressBar>(R.id.loading)
 
+        if (!Sessions.bind(webView, requireContext())) {
+            loading.visibility = View.GONE
+            android.widget.Toast.makeText(requireContext(), Sessions.UNSUPPORTED, android.widget.Toast.LENGTH_LONG).show()
+            return root
+        }
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         webView.settings.allowFileAccess = false

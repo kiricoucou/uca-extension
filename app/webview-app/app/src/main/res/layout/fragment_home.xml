@@ -17,59 +17,137 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Notification active / beta test info -->
+            <LinearLayout
+                android:id="@+id/cardNext"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:foreground="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:padding="20dp"
+                android:layout_marginBottom="12dp">
+                <TextView android:id="@+id/nextWhen" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/accent2" android:textSize="14sp" android:textStyle="bold" />
+                <TextView android:id="@+id/nextTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="@color/text" android:textSize="22sp" android:textStyle="bold" />
+                <TextView android:id="@+id/nextWhere" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="@color/text_dim" android:textSize="14sp" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/bannerNotification"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:minHeight="64dp"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/bg_card"
+                android:foreground="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="12dp"
-                android:layout_marginBottom="16dp">
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginEnd="10dp"
-                    android:src="@drawable/ic_bell"
-                    android:tint="@color/accent2"
-                    android:contentDescription="" />
+                android:padding="16dp"
+                android:layout_marginBottom="24dp">
+                <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginEnd="14dp" android:src="@drawable/ic_bell" android:importantForAccessibility="no" />
+                <TextView android:id="@+id/bannerNotifText" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="@color/text" android:textSize="14sp" />
+                <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" android:importantForAccessibility="no" />
+            </LinearLayout>
+
+            <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true"
+                android:text="Raccourcis"
+                android:layout_marginBottom="6dp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:paddingHorizontal="6dp"
+                android:divider="@drawable/divider_row"
+                android:showDividers="middle"
+                android:layout_marginBottom="20dp">
+
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:id="@+id/rowMessagerie"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-                    <TextView
-                        android:text="Notifications UCA en direct"
-                        android:textColor="@color/text"
-                        android:textSize="13.5sp"
-                        android:textStyle="bold"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"/>
-                    <TextView
-                        android:id="@+id/bannerNotifText"
-                        android:text="Aucune nouvelle notification"
-                        android:textColor="@color/accent2"
-                        android:textSize="12sp"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"/>
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackground"
+                    android:minHeight="72dp"
+                    android:padding="12dp">
+                    <ImageView android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/bg_pin" android:padding="9dp" android:src="@drawable/ic_mail" android:contentDescription="" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="12dp">
+                        <TextView android:text="Messagerie Zimbra UCA" android:textColor="@color/text" android:textSize="16sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                        <TextView android:text="Ouvre ta boîte de réception" android:textColor="@color/text_dim" android:textSize="12sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" android:contentDescription="" />
                 </LinearLayout>
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:src="@drawable/ic_chevron_right"
-                    android:contentDescription="" />
+
+                <LinearLayout
+                    android:id="@+id/rowLivres"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackground"
+                    android:minHeight="72dp"
+                    android:padding="12dp">
+                    <ImageView android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/bg_pin" android:padding="9dp" android:src="@drawable/ic_library" android:contentDescription="" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="12dp">
+                        <TextView android:text="Bibliothèques universitaires" android:textColor="@color/text" android:textSize="16sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                        <TextView android:text="Compte lecteur, catalogue, horaires" android:textColor="@color/text_dim" android:textSize="12sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" android:contentDescription="" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/rowLieux"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackground"
+                    android:minHeight="72dp"
+                    android:padding="12dp">
+                    <ImageView android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/bg_pin" android:padding="9dp" android:src="@drawable/ic_restaurant" android:contentDescription="" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="12dp">
+                        <TextView android:text="Restaurants U et lieux" android:textColor="@color/text" android:textSize="16sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                        <TextView android:text="Carte des campus et itinéraires" android:textColor="@color/text_dim" android:textSize="12sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" android:contentDescription="" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/rowTransport"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackground"
+                    android:minHeight="72dp"
+                    android:padding="12dp">
+                    <ImageView android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/bg_pin" android:padding="9dp" android:src="@drawable/ic_bus" android:contentDescription="" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="12dp">
+                        <TextView android:text="Transports &amp; Mobilité UCA" android:textColor="@color/text" android:textSize="16sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                        <TextView android:text="Bus et tram T2C · liens train, cars, covoiturage" android:textColor="@color/text_dim" android:textSize="12sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" android:contentDescription="" />
+                </LinearLayout>
+
             </LinearLayout>
 
             <!-- STATUT DES SERVICES UCA (Demandé par l'utilisateur) -->
-            <TextView
-                android:text="STATUT DES SERVICES UCA"
-                android:textColor="@color/text_dim"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.04"
+            <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true"
+                android:text="Services de l'université"
                 android:layout_marginBottom="6dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"/>
@@ -94,7 +172,7 @@
                     android:paddingVertical="9dp">
                     <TextView
                         android:text="Connexion (CAS)"                        android:textColor="@color/text"
-                        android:textSize="13.5sp"
+                        android:textSize="14sp"
                         android:textStyle="bold"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -103,7 +181,7 @@
                         android:id="@+id/statusCas"
                         android:text="● Vérification…"
                         android:textColor="#10b981"
-                        android:textSize="12.5sp"
+                        android:textSize="13sp"
                         android:textStyle="bold"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>
@@ -118,7 +196,7 @@
                     android:paddingVertical="9dp">
                     <TextView
                         android:text="Messagerie UCA"                        android:textColor="@color/text"
-                        android:textSize="13.5sp"
+                        android:textSize="14sp"
                         android:textStyle="bold"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -127,7 +205,7 @@
                         android:id="@+id/statusMail"
                         android:text="● Vérification…"
                         android:textColor="#10b981"
-                        android:textSize="12.5sp"
+                        android:textSize="13sp"
                         android:textStyle="bold"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>
@@ -142,7 +220,7 @@
                     android:paddingVertical="9dp">
                     <TextView
                         android:text="Odin"                        android:textColor="@color/text"
-                        android:textSize="13.5sp"
+                        android:textSize="14sp"
                         android:textStyle="bold"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -151,7 +229,7 @@
                         android:id="@+id/statusOdin"
                         android:text="● Vérification…"
                         android:textColor="#10b981"
-                        android:textSize="12.5sp"
+                        android:textSize="13sp"
                         android:textStyle="bold"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>
@@ -166,7 +244,7 @@
                     android:paddingVertical="9dp">
                     <TextView
                         android:text="Moodle"                        android:textColor="@color/text"
-                        android:textSize="13.5sp"
+                        android:textSize="14sp"
                         android:textStyle="bold"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -175,7 +253,7 @@
                         android:id="@+id/statusMoodle"
                         android:text="● Vérification…"
                         android:textColor="#10b981"
-                        android:textSize="12.5sp"
+                        android:textSize="13sp"
                         android:textStyle="bold"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>
@@ -190,7 +268,7 @@
                     android:paddingVertical="9dp">
                     <TextView
                         android:text="Site de l'extension"                        android:textColor="@color/text"
-                        android:textSize="13.5sp"
+                        android:textSize="14sp"
                         android:textStyle="bold"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -199,7 +277,7 @@
                         android:id="@+id/statusSite"
                         android:text="● Vérification…"
                         android:textColor="#10b981"
-                        android:textSize="12.5sp"
+                        android:textSize="13sp"
                         android:textStyle="bold"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>
@@ -209,105 +287,11 @@
                 <TextView
                     android:text="Vert = répond · Orange = lent · Rouge = injoignable. Vérifié depuis ton téléphone, à l'ouverture."
                     android:textColor="@color/text_dim"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:paddingTop="8dp"
                     android:paddingBottom="4dp"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"/>
-
-            </LinearLayout>
-
-            <TextView
-                android:text="RACCOURCIS"
-                android:textColor="@color/text_dim"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.04"
-                android:layout_marginBottom="6dp"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"/>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_card"
-                android:paddingHorizontal="6dp"
-                android:divider="@drawable/divider_row"
-                android:showDividers="middle"
-                android:layout_marginBottom="20dp">
-
-                <LinearLayout
-                    android:id="@+id/rowMessagerie"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:background="?attr/selectableItemBackground"
-                    android:padding="10dp">
-                    <ImageView android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_pin" android:padding="7dp" android:src="@drawable/ic_mail" android:contentDescription="" />
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="12dp">
-                        <TextView android:text="Messagerie Zimbra UCA" android:textColor="@color/text" android:textSize="14.5sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-                        <TextView android:text="Ouvre ta boîte de réception" android:textColor="@color/text_dim" android:textSize="12sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-                    </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" android:contentDescription="" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/rowLivres"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:background="?attr/selectableItemBackground"
-                    android:padding="10dp">
-                    <ImageView android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_pin" android:padding="7dp" android:src="@drawable/ic_library" android:contentDescription="" />
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="12dp">
-                        <TextView android:text="Bibliothèques universitaires" android:textColor="@color/text" android:textSize="14.5sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-                        <TextView android:text="Compte lecteur, catalogue, horaires" android:textColor="@color/text_dim" android:textSize="12sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-                    </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" android:contentDescription="" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/rowLieux"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:background="?attr/selectableItemBackground"
-                    android:padding="10dp">
-                    <ImageView android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_pin" android:padding="7dp" android:src="@drawable/ic_restaurant" android:contentDescription="" />
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="12dp">
-                        <TextView android:text="Restaurants U et lieux" android:textColor="@color/text" android:textSize="14.5sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-                        <TextView android:text="Carte des campus et itinéraires" android:textColor="@color/text_dim" android:textSize="12sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-                    </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" android:contentDescription="" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/rowTransport"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:background="?attr/selectableItemBackground"
-                    android:padding="10dp">
-                    <ImageView android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_pin" android:padding="7dp" android:src="@drawable/ic_bus" android:contentDescription="" />
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="12dp">
-                        <TextView android:text="Transports &amp; Mobilité UCA" android:textColor="@color/text" android:textSize="14.5sp" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-                        <TextView android:text="Bus et tram T2C · liens train, cars, covoiturage" android:textColor="@color/text_dim" android:textSize="12sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-                    </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" android:contentDescription="" />
-                </LinearLayout>
 
             </LinearLayout>
 

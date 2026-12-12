@@ -115,9 +115,10 @@ async function buildSessionSwitcherPanel(panel) {
     panel.innerHTML = '<div style="padding:14px;font-size:13px;color:var(--text-dim);">Module de sessions non chargé.</div>';
     return;
   }
-  const [sessions, active] = await Promise.all([
+  const [sessions, active, states] = await Promise.all([
     UCA_SESSIONS.getAll(),
-    UCA_SESSIONS.getActive()
+    UCA_SESSIONS.getActive(),
+    UCA_SESSIONS.status()
   ]);
 
   const box = document.createElement("div");
@@ -150,8 +151,18 @@ async function buildSessionSwitcherPanel(panel) {
     meta.className = "ss-meta";
     const parts = [];
     if (s.eventCount != null) parts.push(`${s.eventCount} cours`);
+    const state = states && states[s.id];
+    if (state) parts.push({ connected: "Connectée", expired: "Connexion expirée", never: "Jamais connectée" }[state]);
     meta.textContent = parts.join(" · ") || "Session locale";
+    if (state === "expired" || state === "never") meta.style.color = "var(--warn,#b45309)";
     info.appendChild(meta);
+    if (state === "expired" || state === "never") {
+      const re = document.createElement("button");
+      re.type = "button"; re.className = "ss-switch-btn"; re.style.marginTop = "6px"; re.textContent = "Se reconnecter";
+      re.title = "Ouvre la connexion UCA de cette session";
+      re.onclick = async (e) => { e.stopPropagation(); re.disabled = true; re.textContent = "Ouverture…"; await UCA_SESSIONS.reconnect(s.id); setTimeout(() => location.reload(), 800); };
+      info.appendChild(re);
+    }
 
     item.appendChild(info);
 
@@ -198,9 +209,10 @@ async function buildSessionSwitcherPanel(panel) {
   addBtn.title = "Crée un espace séparé sur cet appareil (par exemple un second compte). Rien n'est envoyé ni partagé.";
   addBtn.onclick = async (e) => {
     e.stopPropagation();
+    if (!(await UCA_SESSIONS.askAccess())) { alert("Sans l'accès aux sites uca.fr, les connexions ne peuvent pas être séparées."); return; }
     const name = prompt("Nom de la session (ex: Thomas, Second compte) :", "Ami");
     if (!name || !name.trim()) return;
-    await UCA_SESSIONS.createSession(name.trim());
+    try { await UCA_SESSIONS.createSession(name.trim()); } catch (err) { alert((err && err.message) || "Erreur lors de la création de la session."); return; }
     location.reload();
   };
 

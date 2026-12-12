@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 chcp 65001 >nul
 rem  Version du pilote : a monter a chaque changement de ce script (elle figure dans le nom du fichier telecharge).
-set "MYUCA_PILOT_VERSION=3.0"
+set "MYUCA_PILOT_VERSION=3.1"
 title Mise a jour de l'extension My UCA - pilote %MYUCA_PILOT_VERSION%
 rem ----------------------------------------------------------------------------------------------
 rem  Met a jour l'extension "My UCA" (Chrome, Edge, Brave, Vivaldi, Firefox) chargee en mode developpeur.
@@ -406,6 +406,8 @@ function Stop-Blocked([string]$reason) {
   Show-Result 'error' (T ("Cet outil (version " + $env:MYUCA_PILOT_VERSION + ") est bloqué") ("Updater tool (version " + $env:MYUCA_PILOT_VERSION + ") is blocked")) ($reason + "`r`n`r`n" + (T "Rien n'a été modifié sur ton ordinateur.`r`nDernière version : " "Nothing was modified on your computer.`r`nLatest version: ") + $PILOT_PAGE)
   exit 5
 }
+# Numéro de version lisible, ou $null (manifest.json modifié à la main : « abc », « 1.0-beta », vide...). Évite l'erreur .NET brute d'un cast [version].
+function ConvertTo-Ver($value) { $r = $null; if ([version]::TryParse(([string]$value).Trim(), [ref]$r)) { return $r }; return $null }
 # Revient seulement si cet outil est la derniere version ; sinon le remplace (et s'arrete) ou le bloque (et s'arrete).
 function Confirm-LatestPilot {
   $own = [version]$env:MYUCA_PILOT_VERSION
@@ -746,7 +748,7 @@ function Install-Pilot {
   } catch { Write-Host (T ("Pilote non installe (" + $_.Exception.Message + ") : la mise a jour continue.") ("Updater not installed (" + $_.Exception.Message + "): continuing update.")) }
 }
 function Uninstall-Pilot {
-  Remove-Item -Path $PILOT_KEY -Recurse -Force -ErrorAction SilentlyContinue
+  Remove-Item -LiteralPath $PILOT_KEY -Recurse -Force -ErrorAction SilentlyContinue
   foreach ($f in 'lancer.ps1', 'maj-extension.bat') { $x = Join-Path $PILOT_DIR $f; if ($env:SELFBAT -ine $x) { Remove-Item -LiteralPath $x -Force -ErrorAction SilentlyContinue } }
   Write-Host (T "Pilote desinstalle." "Updater uninstalled.")
 }
@@ -934,7 +936,7 @@ try {
   function Get-Pkg([bool]$ff, [string]$targetHint = '') {
     $key = if ($ff) { 'ff' } else { 'ch' }
     if ($pk.ContainsKey($key)) { return $pk[$key] }
-    if (-not (Test-Path $tmp)) { New-Item -ItemType Directory -Path $tmp | Out-Null }
+    if (-not (Test-Path -LiteralPath $tmp)) { New-Item -ItemType Directory -Path $tmp | Out-Null }
     $url = if ($ff) { $env:MYUCA_URL_FF } else { $env:MYUCA_URL }
     Write-Journal 'téléchargement'
     Write-Host (T ("Telechargement de la mise a jour (" + $(if ($ff) { 'Firefox' } else { 'Chrome / Edge / Brave' }) + ")...") ("Downloading update (" + $(if ($ff) { 'Firefox' } else { 'Chrome / Edge / Brave' }) + ")..."))
@@ -948,10 +950,10 @@ try {
     $cachePart = Join-Path (Join-Path $env:LOCALAPPDATA 'MyUCA\cache') ($key + '.zip.part')
     Remove-Item -LiteralPath $cachePart, ($cachePart + '.meta') -Force -ErrorAction SilentlyContinue
     $x = Join-Path $tmp ('x' + $key)
-    Expand-Archive -Path $zip -DestinationPath $x -Force
+    Expand-Archive -LiteralPath $zip -DestinationPath $x -Force
     $nm = Join-Path $x 'manifest.json'
-    if (-not (Test-Path $nm)) { throw (T "ZIP invalide : pas de manifest.json" "Invalid ZIP: missing manifest.json") }
-    $nw = (Get-Content $nm -Raw -Encoding UTF8 | ConvertFrom-Json)
+    if (-not (Test-Path -LiteralPath $nm)) { throw (T "ZIP invalide : pas de manifest.json" "Invalid ZIP: missing manifest.json") }
+    $nw = (Get-Content -LiteralPath $nm -Raw -Encoding UTF8 | ConvertFrom-Json)
     if ($nw.name -notmatch 'UCA') { throw (T "ZIP inattendu (nom : $($nw.name))" "Unexpected ZIP (name: $($nw.name))") }
     $pk[$key] = $x
     return $x
@@ -999,7 +1001,7 @@ try {
     } else {
       Write-Host (T ("Dossier(s) detecte(s) : " + $cands.Count + " - confirme dans la fenetre.") ("Folder(s) detected: " + $cands.Count + " - confirm in the window."))
       Show-Progress
-      $latest = if ($script:publishedVersion) { $script:publishedVersion } else { [string](Get-Content (Join-Path (Get-Pkg $cands[0].Firefox $cands[0].Path) 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version }
+      $latest = if ($script:publishedVersion) { $script:publishedVersion } else { [string](Get-Content -LiteralPath (Join-Path (Get-Pkg $cands[0].Firefox $cands[0].Path) 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version }
       Close-Progress
       Write-Journal 'confirmation'
       $dest = Show-Confirm $latest
@@ -1039,32 +1041,41 @@ try {
   $anyFF = $false; $chNames = @(); $first = $true; $firstVersion = $null
   foreach ($t in $targets) {
     $ff = [bool](Get-ExtInfo $t).browser_specific_settings
-    $old = (Get-Content (Join-Path $t 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json)
-    if ($script:publishedVersion -and ([version]$script:publishedVersion -lt [version]$old.version)) {
+    $old = (Get-Content -LiteralPath (Join-Path $t 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json)
+    $vOld = ConvertTo-Ver $old.version
+    if (-not $vOld) {
+      $msg = T ("La version de l'extension installee (« " + [string]$old.version + " ») est illisible : rien n'a ete modifie. Corrige ou supprime le manifest.json de ce dossier, puis relance.") ("The installed extension version (« " + [string]$old.version + " ») is unreadable: nothing was modified. Fix or delete this folder's manifest.json, then run again.")
+      Write-Host $msg
+      throw $msg
+    }
+    $vPublished = ConvertTo-Ver $script:publishedVersion
+    if ($vPublished -and ($vPublished -lt $vOld)) {
       $msg = T ("Refusee : la version publiee ($($script:publishedVersion)) est plus ancienne que la version installee ($($old.version)), meme avec /force.") ("Refused: published version ($($script:publishedVersion)) is older than installed version ($($old.version)), even with /force.")
       Write-Host $msg
       throw $msg
     }
     $x = Get-Pkg $ff $t
-    $new = (Get-Content (Join-Path $x 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json)
+    $new = (Get-Content -LiteralPath (Join-Path $x 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json)
     $names = Names-For $t $ff
     $script:jr.before = [string]$old.version
     $script:jr.browser = $names
     Write-Host ""
     Write-Host ((T "Dossier : " "Folder: ") + $t + "  (" + $names + ")")
     Write-Host ((T "Version installee : " "Installed version: ") + $old.version + (T "   Derniere version : " "   Latest version: ") + $new.version)
-    if ([version]$new.version -lt [version]$old.version) {
+    $vNew = ConvertTo-Ver $new.version
+    if (-not $vNew) { throw (T ("La version du paquet telecharge (« " + [string]$new.version + " ») est illisible : rien n'a ete modifie.") ("The downloaded package version (« " + [string]$new.version + " ») is unreadable: nothing was modified.")) }
+    if ($vNew -lt $vOld) {
       $msg = T ("Refusee : la version du paquet ($($new.version)) est plus ancienne que la version installee ($($old.version)), meme avec /force.") ("Refused: package version ($($new.version)) is older than installed version ($($old.version)), even with /force.")
       Write-Host $msg
       throw $msg
     }
-    if ([version]$new.version -le [version]$old.version -and $env:MYUCA_FORCE -ne '1') {
+    if ($vNew -le $vOld -and $env:MYUCA_FORCE -ne '1') {
       Write-Host (T "Deja a jour (utilise /force pour reinstaller quand meme)." "Already up to date (use /force to reinstall anyway).")
       [void]$script:results.Add(((T "Déjà à jour : version " "Already up to date: version ") + $old.version + "  (" + $names + ")`r`n" + $t))
     } else {
       Write-Journal 'copie des fichiers'
       Update-Folder $x $t $old.version
-      Get-ChildItem -Path $t -Recurse -Force -Include 'desktop.ini','Thumbs.db','.DS_Store' -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Attributes = 'Normal'; Remove-Item $_.FullName -Force } catch {} }
+      Get-ChildItem -LiteralPath $t -Recurse -Force -File -ErrorAction SilentlyContinue | Where-Object { 'desktop.ini','Thumbs.db','.DS_Store' -contains $_.Name } | ForEach-Object { try { $_.Attributes = 'Normal'; Remove-Item -LiteralPath $_.FullName -Force } catch {} }
       # On relit le disque : on n'annonce une reussite que si la version a vraiment change.
       $now = [string](Get-ExtInfo $t).version
       if ($now -ne [string]$new.version) { throw ((T "le dossier est reste en version " "folder remained at version ") + $now + (T " au lieu de " " instead of ") + $new.version) }
@@ -1076,7 +1087,7 @@ try {
     if ($ff) { $anyFF = $true } else { $chNames += ($names -split ', ') }
     if ($first) { $firstVersion = (Get-ExtInfo $t).version; $first = $false }
   }
-  Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+  Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
   Stop-Heartbeat 'termine'
   $script:jr.step = 'terminé'
   End-Journal 'réussi' ''

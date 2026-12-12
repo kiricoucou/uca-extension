@@ -92,6 +92,7 @@ object UcaSync {
     /** onPageFinished peut tomber plusieurs fois : un seul polling, un seul résultat, puis destroy(). */
     fun resync(context: Context, onResult: (text: String?, sessionExpired: Boolean) -> Unit) {
         val hidden = WebView(context)
+        if (!Sessions.bind(hidden, context)) { hidden.destroy(); onResult(null, false); return }
         setupHiddenWebView(hidden)
         var started = false
         var done = false
@@ -230,6 +231,7 @@ object UcaSync {
      */
     fun scrapeAbsences(context: Context, onResult: (JSONObject?) -> Unit) {
         val hidden = WebView(context)
+        if (!Sessions.bind(hidden, context)) { hidden.destroy(); onResult(null); return }
         setupHiddenWebView(hidden)
         var started = false
         var done = false
@@ -384,6 +386,7 @@ object UcaSync {
      */
     fun scrapeNotes(context: android.content.Context, onResult: (releve: JSONObject?) -> Unit) {
         val hidden = WebView(context)
+        if (!Sessions.bind(hidden, context)) { hidden.destroy(); onResult(null); return }
         setupHiddenWebView(hidden)
         var started = false
         var done = false
@@ -420,10 +423,60 @@ object UcaSync {
             val text = unquoteJs(raw)
             extractProfile(webView.context, text)
             if ((text.contains("Coeff") && text.contains("Maxi")) || tries <= 1) {
-                onResult(parseNotesText(text))
+                readSemesters(webView, text, onResult)
                 return@evaluateJavascript
             }
             handler.postAtTime({ pollForNotes(webView, tries - 1, delayMs, onResult) }, webView, android.os.SystemClock.uptimeMillis() + delayMs)
+        }
+    }
+
+    private val SEM_HEAD = Regex("(?m)^\\s*Semestre\\s*(\\d+)\\s+Coeff\\b")
+    private const val SEM_OPTIONS = "(function(){var s=document.getElementById('id_selecteur_semestre');return s?JSON.stringify([].map.call(s.options,function(o){return {v:o.value,t:o.text.trim(),s:o.selected}})):'[]'})()"
+
+    private fun pickSemester(webView: WebView, value: String) {
+        val v = JSONObject.quote(value)
+        webView.evaluateJavascript("(function(){var s=document.getElementById('id_selecteur_semestre'),b=document.getElementById('bfmw_update_submit');if(s&&b){s.value=$v;s.dispatchEvent(new Event('change',{bubbles:true}));b.click();}})()", null)
+    }
+
+    private fun semesterUes(text: String): List<JSONObject> {
+        val releve = parseNotesText(text) ?: return emptyList()
+        val list = releve.getJSONArray("ue")
+        val sem = SEM_HEAD.find(text)?.groupValues?.get(1)?.toIntOrNull()
+        return (0 until list.length()).map { list.getJSONObject(it).apply { if (sem != null) put("sem", sem) } }
+    }
+
+    /** Odin n'affiche qu'un semestre à la fois : les autres sont choisis comme à la main, puis tout est réuni.
+     *  Un semestre illisible : rien n'est renvoyé, l'ancien relevé (complet) est gardé. */
+    private fun readSemesters(webView: WebView, firstText: String, onResult: (JSONObject?) -> Unit) {
+        if (parseNotesText(firstText) == null) { onResult(null); return }
+        webView.evaluateJavascript(SEM_OPTIONS) { raw ->
+            val options = try { org.json.JSONArray(unquoteJs(raw)) } catch (_: Exception) { org.json.JSONArray() }
+            val all = (0 until options.length()).map { options.getJSONObject(it) }
+            val first = all.firstOrNull { it.optBoolean("s") }
+            val others = all.filter { it !== first }.toMutableList()
+            val ues = semesterUes(firstText).toMutableList()
+            fun done() {
+                if (first != null && all.size > 1) pickSemester(webView, first.getString("v"))
+                ues.sortBy { it.optInt("sem") }
+                onResult(JSONObject().put("ue", org.json.JSONArray(ues)))
+            }
+            fun next() {
+                val option = others.removeFirstOrNull() ?: return done()
+                pickSemester(webView, option.getString("v"))
+                val wanted = Regex("(?m)^\\s*" + Regex.escape(option.getString("t")) + "\\s+Coeff\\b")
+                fun wait(tries: Int) {
+                    webView.evaluateJavascript(EXTRACT_JS) { r ->
+                        val t = unquoteJs(r)
+                        if (wanted.containsMatchIn(t)) {
+                            semesterUes(t).forEach { u -> if (ues.none { it.optString("label") == u.optString("label") }) ues.add(u) }
+                            next()
+                        } else if (tries <= 1) onResult(null)
+                        else handler.postAtTime({ wait(tries - 1) }, webView, android.os.SystemClock.uptimeMillis() + 500)
+                    }
+                }
+                wait(14)
+            }
+            if (all.size < 2) done() else next()
         }
     }
 

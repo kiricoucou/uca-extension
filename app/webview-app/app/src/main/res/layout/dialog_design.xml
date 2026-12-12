@@ -17,14 +17,23 @@
         android:clickable="true"
         android:focusable="true"
         android:textColor="@color/text"
-        android:textSize="15sp" />
+        android:textSize="16sp" />
 
-    <ImageView
-        android:id="@+id/grandImage"
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/galerie"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:scaleType="fitCenter" />
+        android:layout_weight="1" />
+
+    <TextView
+        android:id="@+id/galerieLegende"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:accessibilityLiveRegion="polite"
+        android:textColor="@color/text_dim"
+        android:textSize="14sp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/grandBouton"
@@ -32,6 +41,6 @@
         android:layout_height="52dp"
         android:layout_marginTop="12dp"
         android:textAllCaps="false"
-        android:textSize="15sp" />
+        android:textSize="16sp" />
 
 </LinearLayout>

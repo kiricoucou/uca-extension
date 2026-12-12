@@ -59,14 +59,12 @@ object UserPosition {
             android.widget.Toast.makeText(activity, "Position refusée : les distances ne sont pas affichées depuis ta position.", android.widget.Toast.LENGTH_LONG).show()
             return
         }
-        androidx.appcompat.app.AlertDialog.Builder(activity)
-            .setTitle("Position non autorisée")
-            .setMessage("Pour voir les distances, autorise la position de My UCA dans les réglages du téléphone (Autorisations, puis Position).")
-            .setPositiveButton("Ouvrir les réglages") { _, _ ->
+        UcaDialog.message(activity, "Position non autorisée",
+            "Pour voir les distances, autorise la position de My UCA dans les réglages du téléphone (Autorisations, puis Position).",
+            UcaDialog.Action("Ouvrir les réglages", primary = true) {
                 try { activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + activity.packageName))) }
                 catch (_: Exception) { }
-            }
-            .setNegativeButton("Fermer", null)
-            .show()
+            },
+            UcaDialog.Action("Fermer"))
     }
 }

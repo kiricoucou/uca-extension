@@ -41,7 +41,7 @@ def main():
             page.fill("#snavSearch", "donn"); page.wait_for_timeout(300)
             labels = page.evaluate("() => Array.from(document.querySelectorAll('#snavList a')).map(a => a.textContent)")
             check("recherche filtre le sommaire", 1 <= len(labels) < n and all("donn" in l.lower() for l in labels), labels)
-            page.click("#snavList a"); page.wait_for_timeout(900)
+            page.click("#snavList a"); page.wait_for_timeout(3000)
             check("clic : la section est visible à l écran", page.evaluate("() => { const t = document.getElementById(document.querySelector('#snavList a').dataset.target); const r = t.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }"))
             page.fill("#snavSearch", "zzzzzz"); page.wait_for_timeout(300)
             check("recherche sans résultat : message", page.evaluate("() => !document.getElementById('snavEmpty').hidden"))

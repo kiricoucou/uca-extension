@@ -137,7 +137,10 @@ async fn search(app: &AppHandle, _manual: bool, gen: u64) -> serde_json::Value {
 }
 
 #[tauri::command]
-pub async fn request_moodle(app: AppHandle, state: tauri::State<'_, AppState>, manual: bool) -> Result<(), String> {
+pub async fn request_moodle(app: AppHandle, state: tauri::State<'_, AppState>, manual: bool, session: Option<String>) -> Result<(), String> {
+    if let Some(s) = &session {
+        crate::sessions::activate(&app, &state, s);
+    }
     let _guard = state.worker_busy.lock().await;
     let gen = state.gen();
     let result = search(&app, manual, gen).await;
@@ -159,7 +162,10 @@ pub async fn request_moodle(app: AppHandle, state: tauri::State<'_, AppState>, m
 /// vers un domaine moodleAAAA.uca.fr hors login/cas), la fenêtre principale est prévenue et relance elle-même
 /// la recherche (voir core/env.js, UCA_MOODLE_LOGIN_DONE).
 #[tauri::command]
-pub async fn request_moodle_login(app: AppHandle, state: tauri::State<'_, AppState>) -> Result<(), String> {
+pub async fn request_moodle_login(app: AppHandle, state: tauri::State<'_, AppState>, session: Option<String>) -> Result<(), String> {
+    if let Some(s) = &session {
+        crate::sessions::activate(&app, &state, s);
+    }
     state.cancel_all();
     let _guard = state.worker_busy.lock().await;
     let gen = state.gen();

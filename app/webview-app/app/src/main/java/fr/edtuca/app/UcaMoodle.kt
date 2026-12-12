@@ -64,8 +64,8 @@ object UcaMoodle {
     /** Page ouverte pour se connecter : sans session, Moodle renvoie vers sa page de connexion ; connecté, il l'affiche. */
     fun loginUrl(): String = (lastBase ?: bases().first()) + PAGE
 
-    private fun hasSessionCookie(base: String): Boolean =
-        CookieManager.getInstance().getCookie("$base/")?.contains("MoodleSession") == true
+    private fun hasSessionCookie(context: Context, base: String): Boolean =
+        Sessions.cookies(context)?.getCookie("$base/")?.contains("MoodleSession") == true
 
     private fun issue(code: String, detail: String? = null) = JSONObject().apply {
         put("issue", code)
@@ -79,7 +79,7 @@ object UcaMoodle {
      */
     fun scrape(context: Context, manual: Boolean, onProgress: (JSONObject) -> Unit) {
         if (running) { publish(issue("busy")); return }
-        if (!manual && bases().none { hasSessionCookie(it) }) { publish(issue("session")); return }
+        if (!manual && bases().none { hasSessionCookie(context, it) }) { publish(issue("session")); return }
         running = true
         Run(context.applicationContext, onProgress) { result ->
             running = false
@@ -123,6 +123,7 @@ object UcaMoodle {
             val base = bases[index]
             val host = Uri.parse(base).host
             val view = WebView(context)
+            if (!Sessions.bind(view, context)) { view.destroy(); finish(issue("error", Sessions.UNSUPPORTED)); return }
             view.settings.javaScriptEnabled = true
             view.settings.domStorageEnabled = true
             view.settings.allowFileAccess = false

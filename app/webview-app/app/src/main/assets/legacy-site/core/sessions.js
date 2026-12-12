@@ -45,7 +45,17 @@
     "uca_activity",
     "uca_activity_seen",
     "uca_scales",
-    "uca_filters"
+    "uca_filters",
+    // notes Moodle et alertes : sans ces clés, la session d'un ami affichait encore celles du compte principal
+    "uca_moodle_all",
+    "uca_moodle_report",
+    "uca_moodle_checkpoint",
+    "uca_moodle_progress",
+    "uca_notes_viewed",
+    "uca_activity_dismissed",
+    "uca_notif_targets",
+    "uca_absence_alert",
+    "uca_scrape_issues"
   ];
 
   function getStorage(keys) {
@@ -128,6 +138,65 @@
     }
   }
 
+  // Application Android : elle doit savoir quel compte est affiché (connexion et lien ADE séparés par session).
+  function tellApp(id) {
+    shownSession = id;
+    try { if (root.AndroidUCA && root.AndroidUCA.setActiveSession) root.AndroidUCA.setActiveSession(id); } catch (_) {}
+  }
+
+  // Application Android : liste des sessions existantes, pour supprimer les profils de connexion des sessions disparues.
+  function tellSessionIds(sessions) {
+    try { if (root.AndroidUCA && root.AndroidUCA.syncSessionIds) root.AndroidUCA.syncSessionIds(JSON.stringify(sessions.map((s) => s.id))); } catch (_) {}
+  }
+  const WEBVIEW_TOO_OLD = "Compte d'un ami : mets d'abord à jour « Android System WebView » (Play Store), puis réessaie.";
+
+  // Extension : chaque session a sa propre connexion (cookies échangés par background.js).
+  const inExtension = () => typeof chrome !== "undefined" && !!(chrome.runtime && chrome.runtime.id && chrome.permissions);
+  const ORIGINS = { origins: ["https://*.uca.fr/*"] };
+  /* Firefox : une session = un conteneur (background.js). Plus d'échange de cookies, donc pas d'autorisation « *.uca.fr » à demander, et les
+     liens uca.fr (messagerie, Moodle…) s'ouvrent dans le conteneur de la session affichée. Valeurs lues au chargement : les clics sont synchrones. */
+  let containerMode = false, shownSession = null;
+  if (inExtension()) {
+    getStorage(["uca_container_mode", ACTIVE_SESSION_KEY]).then((d) => { containerMode = !!d.uca_container_mode; if (shownSession === null) shownSession = d[ACTIVE_SESSION_KEY] || "session_main"; }).catch(() => {});
+    if (typeof document !== "undefined") document.addEventListener("click", (e) => {
+      if (!containerMode || !shownSession || shownSession === "session_main" || e.defaultPrevented || e.button !== 0) return;
+      const a = e.target && e.target.closest && e.target.closest("a[href]");
+      let u = null;
+      try { u = a && new URL(a.href); } catch (_) { u = null; }
+      if (!u || u.protocol !== "https:" || !/(^|\.)uca\.fr$/.test(u.hostname)) return;
+      e.preventDefault();
+      chrome.runtime.sendMessage({ type: "UCA_OPEN_IN_SESSION", url: u.href }).catch(() => {});
+    }, true);
+  }
+  /* À appeler directement dans le clic (le navigateur refuse la demande après une fenêtre de saisie). */
+  async function askAccess() {
+    if (!inExtension() || containerMode) return true;
+    try { return await chrome.permissions.request(ORIGINS); }
+    catch (e) { try { return await chrome.permissions.contains(ORIGINS); } catch (_) { return false; } }
+  }
+  async function cookieMessage(type, id) {
+    if (!inExtension()) return { ok: true };
+    return (await chrome.runtime.sendMessage({ type, id })) || { ok: false, error: "L'extension n'a pas répondu : recharge-la." };
+  }
+  function refuse(message) { if (typeof alert === "function") alert(message); return false; }
+
+  /* État de connexion de chaque session : { id: "connected" | "expired" | "never" } ; {} si inconnu (le téléphone ne le dit pas). */
+  async function status() {
+    if (!inExtension()) return {};
+    try { const a = await chrome.runtime.sendMessage({ type: "UCA_COOKIE_STATUS" }); return (a && a.ok && a.states) || {}; }
+    catch (_) { return {}; }
+  }
+  /* « Se reconnecter » : ouvre la connexion de CETTE session (on bascule dessus d'abord si besoin). */
+  async function reconnect(id) {
+    const active = await getStorage([ACTIVE_SESSION_KEY]);
+    if (active[ACTIVE_SESSION_KEY] !== id) await switchSession(id);
+    try {
+      if (root.AndroidUCA && root.AndroidUCA.requestSync) root.AndroidUCA.requestSync("login");
+      else if (inExtension()) await chrome.runtime.sendMessage({ type: "UCA_SYNC_REQUEST", mode: "login" });
+    } catch (_) { /* la page affichera l'échec */ }
+    return true;
+  }
+
   // Initialise l'environnement de sessions s'il n'existe pas encore
   async function ensureInitialized() {
     let { uca_sessions, uca_active_session_id } = await getStorage([SESSIONS_META_KEY, ACTIVE_SESSION_KEY]);
@@ -162,6 +231,8 @@
       uca_active_session_id = sessions[0].id;
       await setStorage({ [ACTIVE_SESSION_KEY]: uca_active_session_id });
     }
+    tellApp(uca_active_session_id);
+    tellSessionIds(sessions);
 
     return { sessions, activeId: uca_active_session_id };
   }
@@ -210,16 +281,24 @@
 
   // Bascule d'une session à une autre (sauvegarde de la session courante puis chargement de la cible)
   async function switchSession(targetId) {
+    const access = askAccess();   // avant toute attente : encore dans le clic
     const { sessions, activeId } = await ensureInitialized();
     if (activeId === targetId) return true;
 
     const targetSession = sessions.find((s) => s.id === targetId);
     if (!targetSession) throw new Error("Session introuvable : " + targetId);
 
+    if (!(await access)) return refuse("Sans l'accès aux sites uca.fr, les connexions ne peuvent pas être séparées : la session n'a pas changé.");
+
     // 1. Sauvegarde des données de la session courante
     await saveActiveSnapshot();
+    const cookies = await cookieMessage("UCA_COOKIE_SWITCH", targetId);
+    if (!cookies.ok) return refuse(cookies.error);
 
-    // 2. Chargement des données de la session cible
+    // 2. Chargement des données de la session cible. Les clés sont d'abord vidées : sans cela, une session vierge
+    //    gardait les cours de classe, le cahier et le lien ADE de la session précédente.
+    tellApp(targetId);
+    await removeStorage(SESSION_KEYS);
     const targetKey = SESSION_DATA_PREFIX + targetId;
     const targetStorage = await getStorage([targetKey]);
     const targetData = targetStorage[targetKey];
@@ -275,6 +354,8 @@
 
   // Crée une nouvelle session (espace vierge pour un ami ou un deuxième compte)
   async function createSession(name = "Ami / 2e compte", initialData = null) {
+    // Téléphone dont le WebView ne sépare pas les connexions : on le dit AVANT de créer la session, pas au premier échec.
+    try { if (root.AndroidUCA && root.AndroidUCA.sessionsSupported && !root.AndroidUCA.sessionsSupported()) throw new Error(WEBVIEW_TOO_OLD); } catch (e) { if (e && e.message === WEBVIEW_TOO_OLD) throw e; }
     const { sessions } = await ensureInitialized();
     await saveActiveSnapshot();
 
@@ -345,6 +426,8 @@
 
     const nextSessions = sessions.filter((s) => s.id !== id);
     await removeStorage([SESSION_DATA_PREFIX + id]);
+    await cookieMessage("UCA_COOKIE_FORGET", id);
+    try { if (root.AndroidUCA && root.AndroidUCA.forgetSession) root.AndroidUCA.forgetSession(id); } catch (_) {}
     await setStorage({ [SESSIONS_META_KEY]: nextSessions });
     return true;
   }
@@ -361,6 +444,9 @@
     renameSession,
     deleteSession,
     saveActiveSnapshot,
+    askAccess,
+    status,
+    reconnect,
     generateSampleEvents,
   };
 

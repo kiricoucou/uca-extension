@@ -24,6 +24,26 @@ interface UcaSyncRequestListener {
 }
 
 class UcaBridge(private val host: Activity, private val listener: UcaSyncRequestListener) {
+    /** core/sessions.js : compte affiché. Écrit tout de suite (pas de runOnUiThread) pour précéder les messages suivants de la page. */
+    @JavascriptInterface
+    fun setActiveSession(id: String) { Sessions.setActive(host.applicationContext, id) }
+
+    /** core/sessions.js : sessions existantes au démarrage (JSON : liste d'identifiants). Les profils des autres sont supprimés. */
+    @JavascriptInterface
+    fun syncSessionIds(json: String) {
+        val ids = try { org.json.JSONArray(json).let { a -> (0 until a.length()).map { a.getString(it) } } } catch (_: Exception) { return }
+        // ProfileStore (liste, suppression) ne s'utilise que depuis le thread principal.
+        host.runOnUiThread { Sessions.purgeOrphans(host.applicationContext, ids) }
+    }
+
+    /** core/sessions.js : false = « Android System WebView » trop ancien pour une session d'ami (message avant la création). */
+    @JavascriptInterface
+    fun sessionsSupported(): Boolean = Sessions.sessionsSupported()
+
+    /** Session d'ami supprimée : sa connexion (profil WebView) et le compte retenu pour elle sont effacés. */
+    @JavascriptInterface
+    fun forgetSession(id: String) { host.runOnUiThread { Sessions.forget(host.applicationContext, id) } }
+
     @JavascriptInterface
     fun requestSync(mode: String) {
         host.runOnUiThread { listener.handleSyncRequest(mode) }
@@ -93,7 +113,7 @@ class UcaBridge(private val host: Activity, private val listener: UcaSyncRequest
     /** La page a trouvé de nouvelles notes à valider : notification de l'application. */
     @JavascriptInterface
     fun notifyMoodle(count: Int) {
-        if (count in 1..400) host.runOnUiThread { listener.onMoodlePending(count) }
+        if (count in 1..400 && !Sessions.isFriend(host)) host.runOnUiThread { listener.onMoodlePending(count) }
     }
 
     /** Chiffrement du stockage de la page (SecureStore.kt) : clé dans le Keystore, jamais lisible par la page. */
@@ -128,7 +148,7 @@ class UcaBridge(private val host: Activity, private val listener: UcaSyncRequest
     /** Changements repérés par la page (emploi du temps, absences) : liste de { type, title, text }. */
     @JavascriptInterface
     fun notifyChanges(json: String) {
-        host.runOnUiThread { NotifStore.postChanges(host.applicationContext, json) }
+        if (!Sessions.isFriend(host)) host.runOnUiThread { NotifStore.postChanges(host.applicationContext, json) }
     }
 
     @JavascriptInterface

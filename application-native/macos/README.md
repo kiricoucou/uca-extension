@@ -19,6 +19,15 @@ cargo tauri build
 
 Résultat : `src-tauri/target/release/bundle/dmg/*.dmg` (et `macos/*.app`).
 
+## Sessions d'amis (macOS 14 ou plus)
+
+Chaque ami a son profil WebKit (`profile_identifier`, un `WKWebsiteDataStore` à identifiant) : ses cookies ne se mélangent pas avec
+ceux du compte principal. Sur macOS 13 ou moins, l'isolation est impossible : l'ami est refusé avec un message et rien n'est chargé.
+**Ce code n'a jamais été exécuté sur un Mac** : le workflow `application-bureau.yml` compile et lance les tests Rust (`cargo test`) sur
+`macos-latest`, mais l'isolation réelle des cookies n'est vérifiée que sur Windows (`tests/native_sessions.py`).
+À essayer sur un Mac : créer une session d'ami, s'y connecter avec un autre compte, revenir au compte principal (toujours connecté),
+supprimer la session de l'ami, relancer l'application.
+
 ## Signature et notarisation
 
 Aucun compte développeur Apple pour l'instant (choix du 2026-11-29) : macOS bloque l'app par

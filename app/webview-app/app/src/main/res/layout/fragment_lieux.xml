@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -24,7 +25,7 @@
         android:layout_marginHorizontal="16dp"
         android:layout_marginBottom="6dp"
         android:textColor="@color/text_dim"
-        android:textSize="12.5sp" />
+        android:textSize="13sp" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -49,7 +50,7 @@
                 <TextView
                     android:text="🗺️ CARTE OPENSTREETMAP"
                     android:textColor="@color/accent2"
-                    android:textSize="11.5sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.04"
                     android:layout_width="wrap_content"
@@ -58,7 +59,7 @@
                 <TextView
                     android:text="Pour afficher la carte interactive des campus de l'Université Clermont Auvergne (Cézeaux, Dunant, Carnot, Gergovia), votre téléphone télécharge les images de la carte depuis OpenStreetMap, qui voit alors votre adresse IP. Le fond « Google Maps », si vous le choisissez, affiche Google Maps dans la page et peut déposer des cookies Google. Aucune donnée de cours ne part du téléphone."
                     android:textColor="@color/text"
-                    android:textSize="12.5sp"
+                    android:textSize="13sp"
                     android:lineSpacingExtra="2dp"
                     android:layout_marginTop="6dp"
                     android:layout_width="wrap_content"
@@ -79,12 +80,12 @@
                         android:text="Afficher la carte"
                         android:textAllCaps="false"
                         android:textColor="@color/on_accent"
-                        android:textSize="12sp"
+                        android:textSize="14sp"
                         android:textStyle="bold"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="7dp"
                         android:minWidth="0dp"
-                        android:minHeight="0dp" />
+                        android:minHeight="0dp" app:backgroundTint="@null" />
 
                     <Button
                         android:id="@+id/btnRefuseCookies"
@@ -100,7 +101,7 @@
                         android:paddingHorizontal="12dp"
                         android:paddingVertical="7dp"
                         android:minWidth="0dp"
-                        android:minHeight="0dp" />
+                        android:minHeight="0dp" app:backgroundTint="@null" />
 
                 </LinearLayout>
             </LinearLayout>
@@ -122,7 +123,7 @@
             <TextView
                 android:text="LIEUX UNIVERSITAIRES UCA &amp; RESTOS CROUS"
                 android:textColor="@color/text_dim"
-                android:textSize="11sp"
+                android:textSize="12sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.04"
                 android:layout_marginHorizontal="16dp"

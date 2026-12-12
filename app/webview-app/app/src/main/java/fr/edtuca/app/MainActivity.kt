@@ -44,6 +44,7 @@ class MainActivity : AppCompatActivity() {
         PrefsStore.migrateProfileOnce(this)
 
         bottomNav = findViewById(R.id.bottomNav)
+        hideNavWithKeyboard()
 
         // Initialisation de l'overlay bloquant
         initUpdateBlocker()
@@ -189,12 +190,10 @@ class MainActivity : AppCompatActivity() {
         if (isAppBlockedForUpdate || !PrefsStore.isLoggedIn(this) || PrefsStore.notifAsked(this)) return
         if (androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()) return
         PrefsStore.setNotifAsked(this)
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Activer les notifications ?")
-            .setMessage("Pour être prévenu d'une nouvelle note, d'un changement de cours, d'une absence, d'un mail ou du prochain cours.\n\nChaque type se règle ensuite dans Préférences.")
-            .setPositiveButton("Activer") { _, _ -> askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
-            .setNegativeButton("Plus tard", null)
-            .show()
+        UcaDialog.message(this, "Activer les notifications ?",
+            "Pour être prévenu d'une nouvelle note, d'un changement de cours, d'une absence, d'un mail ou du prochain cours.\n\nChaque type se règle ensuite dans Préférences.",
+            UcaDialog.Action("Activer", primary = true) { askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS) },
+            UcaDialog.Action("Plus tard"))
     }
 
     override fun onResume() {
@@ -467,6 +466,17 @@ class MainActivity : AppCompatActivity() {
     }
     private val PERIOD_MS = 15 * 60 * 1000L
 
+    /** Clavier ouvert (cahier, recherche…) : la barre du bas s'efface pour laisser la place au texte. */
+    private var navHiddenByKeyboard = false
+    private fun hideNavWithKeyboard() {
+        val root = findViewById<View>(android.R.id.content)
+        root.viewTreeObserver.addOnGlobalLayoutListener {
+            val ime = androidx.core.view.ViewCompat.getRootWindowInsets(root)?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true
+            if (ime && bottomNav.visibility == View.VISIBLE) { navHiddenByKeyboard = true; bottomNav.visibility = View.GONE }
+            else if (!ime && navHiddenByKeyboard) { navHiddenByKeyboard = false; bottomNav.visibility = View.VISIBLE }
+        }
+    }
+
     override fun onStop() {
         // La session (cookies de la WebView) doit survivre à la fermeture de l'app : écriture sur le disque aussi à l'arrêt.
         android.webkit.CookieManager.getInstance().flush()
@@ -640,53 +650,39 @@ class MainActivity : AppCompatActivity() {
 
     /** Appelé depuis Préférences et Compte : rien n'est effacé sans un choix explicite. */
     fun logout() {
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Se déconnecter")
-            .setMessage("Garder mes données : la session est fermée ; notes, évolution de la moyenne, commentaires, devoirs et réglages restent sur ce téléphone.\n\nTout effacer : à choisir si quelqu'un d'autre va utiliser ce téléphone.")
-            .setPositiveButton("Garder mes données") { _, _ -> askSecondFactor() }
-            .setNeutralButton("Tout effacer") { _, _ -> confirmWipe() }
-            .setNegativeButton("Annuler", null)
-            .show()
-    }
-
-    /** Données gardées : faut-il aussi fermer la connexion à l'ENT (donc redemander mot de passe et double authentification) ? */
-    private fun askSecondFactor() {
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("À ta prochaine connexion")
-            .setMessage("Veux-tu que la double authentification (A2F) te soit redemandée ?\n\nOui : ta connexion à l'ENT est aussi fermée, mot de passe et code seront redemandés.\n\nNon : ta connexion à l'ENT est gardée tant qu'elle est valable, tu te reconnectes sans retaper de code (à éviter si quelqu'un d'autre utilise ce téléphone).")
-            .setPositiveButton("Oui, avec l'A2F") { _, _ -> performLogout(wipe = false, secondFactor = true) }
-            .setNeutralButton("Non, sans l'A2F") { _, _ -> performLogout(wipe = false, secondFactor = false) }
-            .setNegativeButton("Retour") { _, _ -> logout() }
-            .show()
+        UcaDialog.message(this, "Se déconnecter",
+            "Garder mes données : la connexion est oubliée (identifiant, mot de passe et code seront redemandés) ; notes, évolution de la moyenne, commentaires, devoirs et réglages restent sur ce téléphone.\n\nTout effacer : à choisir si quelqu'un d'autre va utiliser ce téléphone.",
+            UcaDialog.Action("Garder mes données", primary = true) { performLogout(wipe = false) },
+            UcaDialog.Action("Tout effacer", danger = true) { confirmWipe() },
+            UcaDialog.Action("Annuler"))
     }
 
     private fun confirmWipe() {
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Tout effacer ?")
-            .setMessage("Notes, évolution de la moyenne, commentaires, devoirs et réglages seront supprimés de ce téléphone. Cette action est définitive. Pour les garder : Annuler, puis Préférences > Mes données > Enregistrer une sauvegarde.")
-            .setPositiveButton("Effacer définitivement") { _, _ -> performLogout(wipe = true, secondFactor = true) }
-            .setNegativeButton("Annuler", null)
-            .show()
+        UcaDialog.message(this, "Tout effacer ?",
+            "Notes, évolution de la moyenne, commentaires, devoirs et réglages seront supprimés de ce téléphone. Cette action est définitive. Pour les garder : Annuler, puis Préférences > Mes données > Enregistrer une sauvegarde.",
+            UcaDialog.Action("Effacer définitivement", danger = true) { performLogout(wipe = true) },
+            UcaDialog.Action("Annuler"))
     }
 
     /**
-     * Ferme la session et revient à l'écran de connexion unique ; [wipe] efface aussi les données.
-     * [secondFactor] : ferme aussi la connexion à l'ENT (cookies du CAS), donc mot de passe et double authentification
-     * redemandés. Sans lui, la connexion à l'ENT est gardée et l'écran de connexion repasse tout seul. Effacer les données
-     * ferme toujours la connexion : on ne laisse pas de session ouverte sur un téléphone dont on vide les données.
+     * Ferme la session et revient à l'écran de connexion unique ; [wipe] efface aussi les données. La connexion à l'ENT est
+     * toujours oubliée : gardée, elle reconnectait toute seule au même compte.
      */
-    private fun performLogout(wipe: Boolean, secondFactor: Boolean = true) {
+    private fun performLogout(wipe: Boolean) {
         PrefsStore.setLoggedIn(this, false)
         PrefsStore.setSessionExpired(this, false)
         showSessionBanner(false)
         PrefsStore.clearStudentProfile(this)
         ProfilePhoto.delete(this)
         val cookies = android.webkit.CookieManager.getInstance()
-        if (secondFactor || wipe) cookies.removeAllCookies { cookies.flush() } else cookies.flush()
+        cookies.removeAllCookies { cookies.flush() }
+        PrefsStore.setAccountOwner(this, Sessions.MAIN, null)
+        Sessions.forgetFriends()
         // Cours, notes, absences stockés en localStorage par la page (et leur copie de sécurité) : seulement si demandé.
         if (wipe) {
             android.webkit.WebStorage.getInstance().deleteAllData()
             UserBackup.clear(applicationContext)
+            PrefsStore.clearAccountOwners(applicationContext)
         }
         android.webkit.WebView(this).apply { clearCache(true); destroy() }
         // Un autre utilisateur du téléphone ne doit plus voir l'EDT dans le calendrier système.
@@ -745,7 +741,8 @@ class MainActivity : AppCompatActivity() {
 
     /** Ouvre un écran secondaire (Messagerie, Notifications, Préférences...) par-dessus l'onglet courant sans détruire la WebView. */
     fun openSubScreen(fragment: Fragment) {
-        if (isAppBlockedForUpdate) return
+        // État déjà enregistré (écran en arrière-plan) : ouvrir un écran à ce moment ferme l'application.
+        if (isAppBlockedForUpdate || supportFragmentManager.isStateSaved) return
         val tx = supportFragmentManager.beginTransaction()
         supportFragmentManager.fragments.forEach { f ->
             if (f.isAdded && !f.isHidden) tx.hide(f)

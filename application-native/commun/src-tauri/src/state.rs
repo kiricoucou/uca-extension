@@ -28,7 +28,13 @@ pub fn dlog(msg: &str) {
     }
 }
 
+/// Session du compte principal : son stockage est celui de l'application (jamais déplacé ni copié).
+pub const MAIN_SESSION: &str = "session_main";
+
 pub struct AppState {
+    /// Session affichée (compte principal ou ami, voir sessions.rs). Chaque ami a son PROPRE stockage de navigateur :
+    /// ses cookies de connexion ne se mélangent jamais avec ceux du compte principal.
+    pub active_session: Mutex<String>,
     /// Un seul flux à la fois utilise la fenêtre de travail (voir worker.rs).
     pub worker_busy: AsyncMutex<()>,
     /// Résolu quand la fenêtre de travail a fini de charger une page ponctuelle (voir worker.rs::navigate_and_wait).
@@ -50,6 +56,7 @@ impl Default for AppState {
     fn default() -> Self {
         let (nav_broadcast, _) = broadcast::channel(32);
         Self {
+            active_session: Mutex::new(MAIN_SESSION.to_string()),
             worker_busy: AsyncMutex::new(()),
             page_finished: Mutex::new(None),
             nav_broadcast,
@@ -61,6 +68,18 @@ impl Default for AppState {
 }
 
 impl AppState {
+    pub fn active_session(&self) -> String {
+        self.active_session.lock().unwrap().clone()
+    }
+    /// Renvoie vrai si la session affichée a changé.
+    pub fn set_active_session(&self, id: &str) -> bool {
+        let mut cur = self.active_session.lock().unwrap();
+        if *cur == id {
+            return false;
+        }
+        *cur = id.to_string();
+        true
+    }
     pub fn cancel_all(&self) {
         self.cancel_gen.fetch_add(1, Ordering::SeqCst);
     }

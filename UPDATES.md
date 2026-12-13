@@ -11,7 +11,9 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
-## 1.50.0 — app Android 1.4.50 : sessions multiples, semestres et masquer les notes sur téléphone
+## 1.50.0 — app Android 1.4.51 : sessions multiples, semestres et rendu mobile
+
+- **Rendu mobile (app Android 1.4.51) :** panneau Devoirs dimensionné au-dessus des onglets (bouton Ajouter visible), barre d'outils du Cahier sur plusieurs lignes sans coupure, simulateur adapté aux petits écrans sans débordement horizontal et colonnes Maxi/Mini masquées sur téléphone dans le relevé de notes.
 
 - **Sessions multiples et amis :** chaque profil garde ses propres cookies isolés (échange de cookies + coffre chiffré sous Chrome, conteneurs sous Firefox, profils WebView dédiés sur Android et l'application de bureau), avec garde « un compte par session » et boutons « Se reconnecter ».
 - **Notes et semestres :** filtre Semestre 1 / Semestre 2 / Annuel avec coefficients d'UE, lecture du semestre 2 sur Odin, moyenne d'UE en bleu et bouton « Masquer / Afficher » sur téléphone placé sur sa propre ligne pour ne pas élargir le tableau.

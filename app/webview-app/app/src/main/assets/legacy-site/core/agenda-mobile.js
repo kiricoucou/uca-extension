@@ -16,6 +16,7 @@ window.UCA_AG_PARTS.mobile = function (ag) {
   body.uca-has-mtabs #toast-wrap{bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}
   body.uca-has-mtabs header .view-tabs{bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
   body.uca-has-mtabs .tool-panel.as-sheet,body.uca-has-mtabs .notes-panel.as-sheet,body.uca-has-mtabs #moodleSide{bottom:calc(56px + env(safe-area-inset-bottom,0px))!important;max-height:calc(100dvh - 104px)!important;padding-bottom:64px!important;scroll-padding-bottom:72px}
+  body.uca-has-mtabs #tasksPanel.as-sheet{top:calc(env(safe-area-inset-top,0px) + 52px)!important;bottom:calc(64px + env(safe-area-inset-bottom,0px))!important;left:16px!important;right:16px!important;width:auto!important;max-width:460px!important;margin:0 auto!important;transform:none!important;max-height:none!important;padding-bottom:16px!important}
   body.uca-has-mtabs .ux-back{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}
   body.uca-has-mtabs .ux-back .ux-box{max-height:calc(100dvh - 84px)!important}
   #ucaMobileTabs{display:block;position:fixed;left:0;right:0;bottom:0;z-index:2147483001;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));height:calc(56px + env(safe-area-inset-bottom,0px));box-sizing:border-box;background:var(--surface,#fff);border-top:1px solid var(--border,#ddd);box-shadow:0 -2px 10px rgba(0,0,0,.08)}

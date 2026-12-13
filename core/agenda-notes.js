@@ -115,7 +115,7 @@ function noteAgeClass(seenKey, note) {
 }
 (function injectNoteScale() {
   const st = document.createElement("style");
-  st.textContent = ".notes-table td.note.note-week{color:#4d9fff!important;font-weight:800}.notes-table td.note.note-fortnight{color:#14b8a6!important;font-weight:800}.notes-table td.note.note-old{color:#f87171!important}.notes-table td.note.note-val.note-low.note-low.note-low{color:#f87171!important;font-weight:800}.event-card .ev-note{bottom:7px!important;right:8px!important;line-height:1.15!important;font-size:calc(15px * var(--s,1))!important;overflow:visible!important;z-index:2}.event-card:has(.ev-note){padding-bottom:max(var(--pb,0px),4px)}.day-note{line-height:1.2;padding:2px 3px;overflow:visible}";
+  st.textContent = ".notes-table td.note.note-week{color:#4d9fff!important;font-weight:800}.notes-table td.note.note-fortnight{color:#14b8a6!important;font-weight:800}.notes-table td.note.note-old{color:#f87171!important}.notes-table td.note.note-val.note-low.note-low.note-low{color:#f87171!important;font-weight:800}.event-card .ev-note{bottom:7px!important;right:8px!important;line-height:1.15!important;font-size:calc(15px * var(--s,1))!important;overflow:visible!important;z-index:2}.event-card:has(.ev-note){padding-bottom:max(var(--pb,0px),4px)}.day-note{line-height:1.2;padding:2px 3px;overflow:visible}@media (max-width:640px){.notes-table th:nth-child(n+5),.notes-table td:nth-child(n+5){display:none}.notes-table th.num,.notes-table td.num{width:34px;padding:4px 3px}}";
   document.head.appendChild(st);
 })();
 /* Date précise à laquelle l'extension a vu la note apparaître (infobulle au survol) ; vide si la note était déjà là au premier relevé. */

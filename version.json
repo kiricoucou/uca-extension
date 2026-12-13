@@ -1,11 +1,11 @@
 {
   "app_name": "My UCA",
-  "version": "1.4.50",
-  "version_code": 37,
-  "bundle_version": "1.4.50",
+  "version": "1.4.51",
+  "version_code": 38,
+  "bundle_version": "1.4.51",
   "commit_sha": "main",
   "branch": "main",
-  "published_at": "2026-12-12T08:30:00Z",
+  "published_at": "2026-12-13T19:10:00Z",
   "min_apk_version_code": 16,
   "raw_base_url": "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/",
   "apk_download_url": "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/EdtUca.apk",
@@ -15,18 +15,20 @@
   "desktop_linux_url": "https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Linux.deb",
   "desktop_macos_url": "https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-macOS.dmg",
   "changelog": [
+    "Rendu mobile (1.4.51) : panneau Devoirs dimensionné au-dessus des onglets, barre du Cahier sans coupure, simulateur responsive et tableau Notes adapté aux téléphones.",
     "Sessions multiples et amis : chaque profil garde ses cookies isolés (conteneurs Firefox, profils WebView Android et bureau, coffre chiffré, garde d'un compte par session).",
     "Notes : filtre Semestre 1 / 2 / Annuel, moyenne d'UE en bleu et bouton « Masquer / Afficher » sur téléphone sans élargir le tableau.",
     "Pilotes de mise à jour 3.1 et stabilité renforcée."
   ],
-  "ota_version": "1.4.50",
-  "ota_base_version_code": 37,
+  "ota_version": "1.4.51",
+  "ota_base_version_code": 38,
   "history": [
     {
       "version": "1.50.0",
-      "app": "1.4.50",
-      "title": "sessions multiples, semestres et masquer les notes sur téléphone",
+      "app": "1.4.51",
+      "title": "sessions multiples, semestres et rendu mobile",
       "items": [
+        "Rendu mobile (app Android 1.4.51) : panneau Devoirs dimensionné au-dessus des onglets (bouton Ajouter visible), barre d'outils du Cahier sur plusieurs lignes sans coupure, simulateur…",
         "Sessions multiples et amis : chaque profil garde ses propres cookies isolés (échange de cookies + coffre chiffré sous Chrome, conteneurs sous Firefox, profils WebView dédiés sur Android…",
         "Notes et semestres : filtre Semestre 1 / Semestre 2 / Annuel avec coefficients d'UE, lecture du semestre 2 sur Odin, moyenne d'UE en bleu et bouton « Masquer / Afficher » sur téléphone…",
         "Pilotes et site : pilotes de mise à jour 3.1 (gestion propre des versions et dossiers à crochets) et mise à jour des pages d'installation (Google Chrome recommandé sur Mac).",

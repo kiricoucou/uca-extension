@@ -423,10 +423,9 @@ body #uxNotebook .ux-box,body.uca-has-mtabs #uxNotebook .ux-box{width:100%!impor
 #uxNotebook .ux-past{order:3;max-height:18vh;overflow:auto;flex:none}
 body.cn-typing #uxNotebook .ux-past{display:none}
 #uxNotebook .cn-pick{order:4;flex:none;margin:6px 0 0}
-#uxNotebook .cn-tools{order:5;flex:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:6px 0 0;padding:4px 0 0;border-bottom:0;border-top:1px solid #e2e8f0}
-#uxNotebook .cn-tools::-webkit-scrollbar{display:none}
-#uxNotebook .cn-tools button,#uxNotebook .cn-tools select{flex:none;min-width:40px;min-height:40px;font-size:15px}
-#uxNotebook .cn-tools select{width:auto;max-width:112px}
+#uxNotebook .cn-tools{order:5;flex:none;flex-wrap:wrap;gap:4px;margin:6px 0 0;padding:6px 0 0;border-bottom:0;border-top:1px solid #e2e8f0}
+#uxNotebook .cn-tools button,#uxNotebook .cn-tools select{flex:none;min-width:36px;min-height:36px;font-size:14px}
+#uxNotebook .cn-tools select{width:auto;max-width:128px}
 }`;
 
 function style() { if (!document.getElementById("cnStyle")) { const s = el("style"); s.id = "cnStyle"; s.textContent = CSS; document.head.appendChild(s); } }

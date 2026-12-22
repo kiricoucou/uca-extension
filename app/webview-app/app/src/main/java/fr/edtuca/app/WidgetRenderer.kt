@@ -40,13 +40,14 @@ object WidgetRenderer {
     fun gradeColor(n: Double?): Int = when { n == null -> DIM; n >= 14 -> GREEN; n >= 10 -> BLUE; n >= 8 -> ORANGE; else -> RED }
 
     /** Écran demandé au toucher : « notes », « absences », « tasks », ou rien (agenda). */
-    private fun open(ctx: Context, id: String, panel: String? = null, action: String? = null): PendingIntent {
+    internal fun open(ctx: Context, id: String, panel: String? = null, action: String? = null): PendingIntent {
         val i = Intent(ctx, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             data = Uri.parse("uca://widget/$id/${panel ?: "-"}/${action ?: "-"}")
             if (panel != null) putExtra(EXTRA_OPEN, panel)
             if (action != null) putExtra(EXTRA_ACTION, action)
         }
+        NavToken.sign(ctx, i)
         return PendingIntent.getActivity(ctx, (id + (panel ?: "") + (action ?: "")).hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
@@ -103,8 +104,10 @@ object WidgetRenderer {
     private fun noData(ctx: Context, label: String) = card(ctx, label, null, TEXT, "Pas encore de données", "Ouvre l'app et synchronise-toi.")
 
     // ---------------------------------------------------------------------------------------------- les 25 widgets
-    fun render(ctx: Context, id: String, now: Long = System.currentTimeMillis()): RemoteViews {
-        val snap = WidgetDataStore.load(ctx, now)
+    fun render(ctx: Context, id: String, now: Long = System.currentTimeMillis(), snap: WSnapshot? = WidgetDataStore.load(ctx, now),
+               appWidgetId: Int = android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID): RemoteViews {
+        // La grille a son propre dessin (taille et nombre de jours propres à chaque widget posé).
+        if (id == "edt") return EdtGridWidget.render(ctx, snap, now, appWidgetId)
         val v = snap?.let { WidgetModel.derive(it, now) }
         val rv = try { build(ctx, id, v, now) } catch (e: Exception) { card(ctx, "My UCA", null, TEXT, "Widget indisponible", "Ouvre l'app pour le réparer.") }
         // Sauf indication contraire, un toucher ouvre l'app sur l'écran qui correspond au widget.
@@ -130,6 +133,10 @@ object WidgetRenderer {
                 else -> noData(ctx, name)
             }
         }
+        // Rubrique protégée par le code : rien n'est affiché sur l'écran d'accueil. Les examens viennent de l'agenda, pas des devoirs.
+        val rubric = panelOf(id)
+        if (rubric != null && rubric in v.locked && id != "exams" && id != "countdown")
+            return card(ctx, name, null, TEXT, "🔒 Verrouillé", "Ouvre l'app et saisis ton code.")
         return when (id) {
             "next" -> if (!v.hasData) noData(ctx, "Prochain cours") else if (v.next == null) card(ctx, "Prochain cours", "Rien", TEXT, null, "Aucun cours à venir")
                 else card(ctx, if (v.cur != null) "En cours" else "Prochain cours", null, TEXT, short(v.next.title, 46),
@@ -194,7 +201,7 @@ object WidgetRenderer {
         val mgr = android.appwidget.AppWidgetManager.getInstance(ctx)
         WidgetCatalog.ALL.forEach { w ->
             val ids = mgr.getAppWidgetIds(android.content.ComponentName(ctx, w.provider))
-            ids.forEach { mgr.updateAppWidget(it, render(ctx, w.id)) }
+            ids.forEach { mgr.updateAppWidget(it, render(ctx, w.id, appWidgetId = it)) }
         }
     }
 }

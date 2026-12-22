@@ -61,6 +61,7 @@
     syncSessionIds: (json) => { invoke("sync_session_ids", { json: String(json || "[]") }).catch(() => {}); },
     sessionsSupported: () => window.__ucaSessionsSupported !== false,
     forgetSession: (id) => { invoke("forget_session", { id: String(id || "") }).catch(() => {}); },
+    promoteSession: (id) => { invoke("promote_session", { id: String(id || "") }).catch(() => {}); },
 
     // ---- Garde des données (UserBackup.kt côté Android) ----
     saveBackup: (json) => { invoke("save_backup", { json }).catch(() => {}); },

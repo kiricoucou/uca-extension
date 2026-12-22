@@ -353,15 +353,17 @@ def main():
             page.on("console", lambda m: m.type == "error" and errors.append(f"[{tag}] {m.text}"))
 
         opened = False
-        # Première installation : le design par défaut (Studio) est appliqué et l'onglet du calendrier s'ouvre (voir tests/first_run.py).
+        # Première installation : aucun design imposé, l'assistant s'ouvre (voir tests/first_run.py). La suite du parcours utilise Studio.
         cdp = ctx.new_cdp_session(ctx.pages[0]); urls = []
         for _ in range(25):
             urls = [t["url"] for t in cdp.send("Target.getTargets")["targetInfos"] if t["type"] == "page"]
-            if any(u.endswith("/designs/studio/agenda.html") for u in urls):
+            if any("/choose.html" in u for u in urls):
                 break
             ctx.pages[0].wait_for_timeout(200)
-        check("agenda (design par défaut) ouvert à l'installation", any(u.endswith("/designs/studio/agenda.html") for u in urls), str(urls))
-        check("popup = design par défaut après l'installation", sw.evaluate("chrome.action.getPopup({})").endswith("/designs/studio/popup.html"))
+        check("assistant de première utilisation ouvert à l'installation", any(u.endswith("/choose.html?tab=1") for u in urls), str(urls))
+        check("aucun design imposé : popup = sélecteur", sw.evaluate("chrome.action.getPopup({})").endswith("/choose.html"))
+        sw.evaluate("() => chrome.storage.local.set({ uca_design: 'studio' }).then(() => applyDesign())")
+        check("popup = design choisi", sw.evaluate("chrome.action.getPopup({})").endswith("/designs/studio/popup.html"))
         sw.evaluate("() => chrome.storage.local.remove('uca_design').then(() => applyDesign())")
         check("sans design choisi, le popup redevient le sélecteur", sw.evaluate("chrome.action.getPopup({})").endswith("/choose.html"))
         sw.evaluate("(s) => chrome.storage.local.set(s)", data)
@@ -481,12 +483,12 @@ def main():
         check("Paramètres : délai des notes en orange", sw.evaluate("chrome.storage.local.get('uca_settings').then(d => d.uca_settings.noteNewDays)") == 7)
         shot(settings, "parametres")
         # Plus de réglage visible : durée et code viennent du stockage (valeurs par défaut ou anciens réglages).
-        sw.evaluate("chrome.storage.local.get('uca_settings').then((d) => chrome.storage.local.set({ uca_share_code: 'MONCODE42', uca_settings: Object.assign({}, d.uca_settings, { shareLinkHours: 6 }) }))"); settings.wait_for_timeout(300)
+        sw.evaluate("chrome.storage.local.get('uca_settings').then((d) => chrome.storage.local.set({ uca_share_code: 'MONCODE4242', uca_settings: Object.assign({}, d.uca_settings, { shareLinkHours: 6 }) }))"); settings.wait_for_timeout(300)
         exp = settings.evaluate("""async () => { const s = await UCA_TRANSFER.makeShareLink(); const p = UCA_TRANSFER.parseLinkHash('#' + s.link.split('#')[1]);
           return { code: s.code, hours: (p.expiresAt - Date.now()) / 3600000, msg: s.message }; }""")
-        check("lien généré : code et durée réglés", exp["code"] == "MONCODE42" and 5.9 < exp["hours"] <= 6.01 and "6 h" in exp["msg"], str(exp))
+        check("lien généré : code et durée réglés", exp["code"] == "MONCODE4242" and 5.9 < exp["hours"] <= 6.01 and "6 h" in exp["msg"], str(exp))
         snap = settings.evaluate("() => UCA_TRANSFER.snapshot().then(s => JSON.stringify(s))")
-        check("le code de partage n'est jamais dans les données transférées", "MONCODE42" not in snap)
+        check("le code de partage n'est jamais dans les données transférées", "MONCODE4242" not in snap)
 
         before = sw.evaluate("chrome.storage.local.get(['uca_events','uca_notes','uca_absences','uca_releve_notes']).then(d => JSON.stringify(d))")
         settings.locator("#wipeBtn").click(); settings.wait_for_timeout(200)

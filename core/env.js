@@ -57,7 +57,10 @@ function plainOf(raw) {
 function sealForStorage(plain) {
   const b = secureBridge(); if (!b) return plain;
   try { const enc = b.secureEncrypt(plain); if (enc && enc.indexOf(SECURE_PREFIX) === 0) { plainCache = { raw: enc, plain }; return enc; } } catch (e) { /* repli ci-dessous */ }
-  return plain;
+  // Échec du chiffrement alors que le stockage est déjà chiffré : on n'écrit rien en clair (null). Le clair n'est toléré que
+  // sur un appareil où rien n'a jamais pu être chiffré, sinon l'application ne garderait aucune donnée.
+  const cur = mem.getItem(STORE);
+  return cur && cur.indexOf(SECURE_PREFIX) === 0 ? null : plain;
 }
 let storeCache = null; let storeCacheRaw = null;
 function readAll() {
@@ -75,8 +78,8 @@ function writeAll(all) {
   const cur = mem.getItem(STORE);
   if (cur && cur.indexOf(SECURE_PREFIX) === 0 && plainOf(cur) == null) { try { mem.setItem(CORRUPT, cur); } catch (e) { /* stockage plein */ } }
   const sealed = sealForStorage(JSON.stringify(all));
-  mem.setItem(STORE, sealed);
-  storeCacheRaw = sealed;
+  if (sealed != null) mem.setItem(STORE, sealed);   // sinon : gardé en mémoire, réécrit à la prochaine écriture
+  storeCacheRaw = sealed != null ? sealed : mem.getItem(STORE);
   storeCache = all;
   scheduleBackup();
 }
@@ -113,7 +116,9 @@ function restoreIfNeeded() {
   try {
     const saved = parseStore(bridge.loadBackup() || "");
     if (!saved || !hasUserData(parseStore(saved.store))) return;
-    mem.setItem(STORE, sealForStorage(saved.store));
+    const sealed = sealForStorage(saved.store);
+    if (sealed == null) return;
+    mem.setItem(STORE, sealed);
     Object.keys(saved.extra || {}).forEach((k) => { if (k.indexOf("uca_") === 0 && localStorage.getItem(k) === null) localStorage.setItem(k, String(saved.extra[k])); });
     window.UCA_APP.restored = true;
   } catch (e) { /* copie absente ou illisible : démarrage normal */ }
@@ -135,7 +140,7 @@ function scheduleBackup() { if (nativeBackup() && !backupTimer) backupTimer = se
 restoreIfNeeded();
 { const cur = mem.getItem(STORE); if (cur && cur.indexOf(SECURE_PREFIX) !== 0 && secureBridge() && parseStore(cur)) mem.setItem(STORE, sealForStorage(cur)); }
 /* Ancien chiffrement (1.4.47 et 1.4.48, lent) : le stockage est réécrit au nouveau format dès l'ouverture. */
-{ const cur = mem.getItem(STORE); if (cur && cur.indexOf(SECURE_PREFIX) === 0 && cur.indexOf(SECURE_PREFIX + "2:") !== 0 && secureBridge()) { const plain = plainOf(cur); if (plain != null) mem.setItem(STORE, sealForStorage(plain)); } }
+{ const cur = mem.getItem(STORE); if (cur && cur.indexOf(SECURE_PREFIX) === 0 && cur.indexOf(SECURE_PREFIX + "2:") !== 0 && secureBridge()) { const plain = plainOf(cur); const sealed = plain != null ? sealForStorage(plain) : null; if (sealed != null) mem.setItem(STORE, sealed); } }
 scheduleBackup();
 window.addEventListener("pagehide", backupNow);
 document.addEventListener("visibilitychange", () => { if (document.hidden) backupNow(); });
@@ -417,7 +422,7 @@ function moodleIdle() { return local.set({ uca_moodle_progress: { active: false,
 function moodleProgressSet(p) { return local.set({ uca_moodle_progress: Object.assign({ active: true, phase: "connexion", done: 0, total: 0, label: "" }, p, { at: Date.now() }) }); }
 function moodleSearch(manual) {
   if (moodleJob) return moodleJob.promise;
-  const job = { manual };
+  const job = { manual, session: readAll().uca_active_session_id };
   job.promise = new Promise((resolve) => { job.resolve = resolve; });
   job.timer = setTimeout(() => applyMoodleResult({ issue: "error", detail: "application sans réponse" }), 12 * 60 * 1000);
   moodleJob = job;
@@ -428,6 +433,16 @@ function moodleSearch(manual) {
   window.AndroidUCA.requestMoodle(!!manual);
   return job.promise;
 }
+/* Changement de session : l'application annule la recherche sans rien répondre (UcaMoodle.reset). On l'oublie ici aussi,
+   sinon toute nouvelle recherche attendrait 12 minutes puis écrirait une erreur dans la session affichée. */
+function moodleDrop() {
+  const job = moodleJob; moodleJob = null;
+  if (job) { clearTimeout(job.timer); job.resolve({ ok: false, read: 0, pending: 0, issue: null, detail: null }); }
+  moodleIdle();
+}
+window.addEventListener("uca_session_switched", () => { if (moodleNative()) moodleDrop(); });
+// Changement fait depuis un autre écran (Réglages) : seul le stockage le signale.
+listeners.push((changes) => { if (changes.uca_active_session_id && moodleJob && moodleJob.session !== readAll().uca_active_session_id) moodleDrop(); });
 async function applyMoodleResult(r) {
   const job = moodleJob; moodleJob = null;
   if (job) clearTimeout(job.timer);

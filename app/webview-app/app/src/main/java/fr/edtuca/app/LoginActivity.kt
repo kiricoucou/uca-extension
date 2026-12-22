@@ -24,6 +24,14 @@ class LoginActivity : Activity() {
         const val EXTRA_SUCCESS_HOST = "success_host"
         /** Moodle sert aussi sa page de connexion : elle ne compte pas comme une connexion réussie. */
         const val EXTRA_SKIP_LOGIN_PAGES = "skip_login_pages"
+
+        /** Sites qui ont leur place dans la fenêtre de connexion : université, fédération RENATER, double authentification. */
+        private val LOGIN_DOMAINS = listOf("uca.fr", "renater.fr", "inwebo.com", "myinwebo.com", "trustbuilder.com", "trustbuilder.io")
+
+        fun allowedHost(host: String?): Boolean {
+            val h = host?.lowercase() ?: return false
+            return LOGIN_DOMAINS.any { h == it || h.endsWith(".$it") }
+        }
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -62,6 +70,8 @@ class LoginActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Saisie des identifiants : ni capture d'écran, ni miniature dans les applications récentes.
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
 
         val casUrl = intent.getStringExtra(EXTRA_CAS_URL) ?: UcaSync.CAS_URL
         val successHost = intent.getStringExtra(EXTRA_SUCCESS_HOST) ?: "odin.iut.uca.fr"
@@ -92,6 +102,7 @@ class LoginActivity : Activity() {
             return
         }
         if (Sessions.isFriend(this)) infoBanner.text = "🔒 Session d'un ami : c'est à cette personne de saisir ses identifiants ENT. Ta connexion reste séparée."
+        val baseBanner = infoBanner.text.toString()
         root.addView(webView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.MATCH_PARENT
@@ -108,7 +119,25 @@ class LoginActivity : Activity() {
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
 
+        val bannerText = infoBanner
         webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
+                if (!request.isForMainFrame) return false
+                val target = request.url
+                if (target.scheme == "https" && allowedHost(target.host)) return false
+                SessionDiag.log(this@LoginActivity, "connexion : adresse hors université non ouverte ici (" + target.host + ")")
+                if (request.hasGesture() && target.scheme in setOf("https", "mailto", "tel")) {
+                    try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, target)) } catch (_: Exception) { }
+                }
+                return true
+            }
+
+            /** L'adresse réellement affichée reste lisible : la fenêtre n'a pas de barre d'adresse. */
+            override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                val host = url?.let { Uri.parse(it).host } ?: return
+                bannerText.text = baseBanner + "\nPage affichée : " + host
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
                 if (isFinishingLogin) return
                 val u = Uri.parse(url ?: return)

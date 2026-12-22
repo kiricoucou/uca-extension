@@ -380,7 +380,8 @@
     renderAll();
   });
 
-  chrome.storage.local.get(["uca_releve_notes", "uca_scales", "uca_moodle", "uca_notes_history", "uca_design"], (d) => {
+  /* Notes verrouillées par code : rien n'est lu ni affiché avant le code. */
+  function load() { chrome.storage.local.get(["uca_releve_notes", "uca_scales", "uca_moodle", "uca_notes_history", "uca_design"], (d) => {
     const raw = d.uca_releve_notes || null;
     const merged = typeof UCA_MOODLE !== "undefined" ? UCA_MOODLE.mergeReleve(raw, d.uca_moodle || null) : raw;
     baseReleve = typeof UCA_GRADES !== "undefined" ? UCA_GRADES.applyScales(merged, d.uca_scales || {}) : merged;
@@ -396,5 +397,17 @@
       sel.appendChild(o);
     });
     renderAll();
-  });
+  }); }
+  function askCode() {
+    if (!window.UCA_VERROU) { load(); return; }
+    window.UCA_VERROU.requireUnlock(["notes"]).then(load, () => {
+      if ($("simLockedMsg")) return;
+      const b = document.createElement("button");
+      b.id = "simLockedMsg"; b.type = "button"; b.textContent = "🔒 Notes verrouillées : saisir le code";
+      b.style.cssText = "display:block;margin:16px auto;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;";
+      b.addEventListener("click", () => { b.remove(); askCode(); });
+      document.body.prepend(b);
+    });
+  }
+  askCode();
 })();

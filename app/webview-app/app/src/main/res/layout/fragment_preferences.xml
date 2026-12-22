@@ -18,6 +18,8 @@
             android:orientation="vertical"
             android:padding="16dp">
 
+            <Button android:id="@+id/btnWidgets" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:paddingVertical="8dp" android:layout_marginBottom="12dp" android:text="Widgets pour l'écran d'accueil" android:textAllCaps="false" android:textColor="@color/on_accent" android:background="@drawable/bg_cta" android:textSize="14sp" android:textStyle="bold" app:backgroundTint="@null" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

@@ -22,6 +22,12 @@ function fromB64(b64) { const s = atob(b64); const out = new Uint8Array(s.length
 async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
 
 async function snapshot() {
+  // Verrou par code : aucune sortie de notes, absences ou devoirs sans le code. Page sans module de verrou : refus.
+  if (root.UCA_VERROU) await root.UCA_VERROU.requireUnlock(["notes", "absences", "tasks"]);
+  else {
+    const v = (await chrome.storage.local.get("uca_verrou")).uca_verrou;
+    if (v && v.enabled && v.hash && v.locks && (v.locks.notes || v.locks.absences || v.locks.tasks)) throw new Error("Verrou actif : exporte depuis l'agenda ou les Paramètres.");
+  }
   const data = await chrome.storage.local.get(KEYS);
   // Nettoyage de sécurité strict : exclusion de toute clé sensible ou d'authentification
   delete data.uca_auth_cookie;
@@ -57,7 +63,10 @@ const PBKDF2_ITER = 150000;
 function b64url(bytes) { return toB64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
 function fromB64url(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return fromB64(s); }
 function normCode(code) { return String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
-function randomCode(n = 6) {
+/* Le même code sert à tous les liens (il se tape une fois sur le téléphone) : il doit donc résister à une attaque hors ligne
+   sur un lien intercepté. L'expiration est vérifiée par l'application seulement, ce n'est pas une protection. */
+const CODE_LENGTH = 10;   // 31^10, environ 8 × 10^14
+function randomCode(n = CODE_LENGTH) {
   const r = crypto.getRandomValues(new Uint8Array(n));
   return Array.from(r, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
 }
@@ -70,7 +79,7 @@ async function deriveKey(code, salt) {
 async function shareDetails() {
   const d = await chrome.storage.local.get(["uca_share_code", "uca_settings"]);
   let code = normCode(d.uca_share_code);
-  if (code.length < 4) { code = randomCode(); await chrome.storage.local.set({ uca_share_code: code }); }
+  if (code.length < CODE_LENGTH) { code = randomCode(); await chrome.storage.local.set({ uca_share_code: code }); }   // ancien code de 6 caractères remplacé
   const hours = Number((d.uca_settings || {}).shareLinkHours) || SHARE_HOURS_DEFAULT;
   return { code, hours };
 }
@@ -227,6 +236,12 @@ async function applyImport(snap) {
   validate(snap);
   const out = {};
   KEYS.forEach((k) => { if (snap.data[k] !== undefined) out[k] = snap.data[k]; });
+  // Réglages : liste blanche et bornes (core/settings.js). Les choix propres à cet appareil (rester connecté) ne sont jamais importés.
+  if (out.uca_settings !== undefined) {
+    const mineSettings = (await chrome.storage.local.get("uca_settings")).uca_settings;
+    if (root.UCA_importSettings) out.uca_settings = root.UCA_importSettings(mineSettings, out.uca_settings);
+    else delete out.uca_settings;
+  }
   const { uca_design, uca_moodle, uca_grade_notes } = await chrome.storage.local.get(["uca_design", "uca_moodle", "uca_grade_notes"]);
   // Commentaires sur les notes : un import n'en fait jamais perdre ; pour une même note, le plus récent gagne.
   if (uca_grade_notes || out.uca_grade_notes) {

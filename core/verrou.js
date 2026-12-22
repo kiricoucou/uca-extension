@@ -54,7 +54,7 @@ function lockedSiteHost(rawUrl, v) {
   let u;
   try { u = new URL(rawUrl); } catch (_) { return ""; }
   if (u.protocol !== "https:" && u.protocol !== "http:") return "";
-  const host = u.hostname.toLowerCase();
+  const host = u.hostname.toLowerCase().replace(/\.+$/, "");   // « mail.uca.fr. » est le même site
   if (v.locks.ent && (host === "ent.uca.fr" || host === "odin.iut.uca.fr")) return "ent";
   if (v.locks.mail && host === "mail.uca.fr") return "mail";
   if (v.locks.moodle && /^moodle\d*\.uca\.fr$/.test(host)) return "moodle";
@@ -72,19 +72,29 @@ function waitText(ms) {
   const s = Math.ceil(ms / 1000);
   return "Trop d'essais. Réessaie dans " + (s < 60 ? s + " s" : Math.ceil(s / 60) + " min") + ".";
 }
-async function checkCode(code) {
+/* Une seule vérification à la fois, toutes pages et service worker confondus : sinon des essais lancés en parallèle
+   lisent tous le même compteur. Le compteur est aussi incrémenté AVANT le calcul. */
+let queue = Promise.resolve();
+function checkCode(code) {
+  const locks = typeof navigator !== "undefined" && navigator.locks;
+  if (locks && locks.request) return locks.request("uca_verrou_check", () => checkCodeNow(code));
+  const next = queue.then(() => checkCodeNow(code));
+  queue = next.catch(() => {});
+  return next;
+}
+async function checkCodeNow(code) {
   const d = await storeGet([KEY, FAILS]);
   const st = sanitize(d[KEY]);
   if (!st.enabled) return { ok: true };
   const f = d[FAILS] && typeof d[FAILS] === "object" ? d[FAILS] : {};
   const n = Number(f.n) || 0, until = Number(f.until) || 0, now = Date.now();
   if (until > now) return { ok: false, wait: until - now, error: waitText(until - now) };
-  if (await verifyCode(code, st)) {
-    if (n) await chrome.storage.local.remove(FAILS);
-    return { ok: true };
-  }
   const next = n + 1, wait = waitAfter(next);
   await chrome.storage.local.set({ [FAILS]: { n: next, until: wait ? now + wait : 0 } });
+  if (await verifyCode(code, st)) {
+    await chrome.storage.local.remove(FAILS);
+    return { ok: true };
+  }
   if (wait) return { ok: false, wait, error: waitText(wait) };
   const left = MAX_FREE - next;
   return { ok: false, error: "Code incorrect." + (left <= 2 ? ` (${left} essai${left > 1 ? "s" : ""} avant une attente)` : "") };
@@ -101,6 +111,37 @@ function setUnlockedSession(on) {
 }
 
 let current = sanitize(null);
+let loaded = false;
+/* Rubrique encore fermée dans cette page ? Tant que l'état n'est pas lu, on considère que oui. */
+function locked(kind) { return !loaded || (current.enabled && !!current.locks[kind] && !isUnlockedSession()); }
+/* Avant de sortir des données protégées (export, lien, transfert) : le code, sauf s'il a déjà été donné dans cette page. */
+async function requireUnlock(kinds) {
+  const d = await storeGet([KEY]);
+  const st = sanitize(d[KEY]);
+  if (!st.enabled || isUnlockedSession() || !kinds.some((k) => st.locks[k])) return;
+  await new Promise((resolve, reject) => promptCodeModal({
+    title: "🔒 Données protégées",
+    subtitle: "Ces données contiennent une rubrique verrouillée : saisis ton code de sécurité.",
+    onSuccess: () => { setUnlockedSession(true); applyLockBadges(); resolve(); },
+    onCancel: () => { const e = new Error("Code de sécurité requis."); e.cancelled = true; reject(e); },
+  }));
+}
+/* « Tout supprimer » avec un verrou actif : les connexions uca.fr (toutes les sessions) sont fermées AVANT d'effacer le verrou,
+   sinon n'importe qui retirerait le verrou sans code et garderait la messagerie ouverte. Rend false si ce n'est pas possible. */
+async function closeConnections() {
+  const d = await storeGet([KEY]);
+  if (!sanitize(d[KEY]).enabled) return true;
+  // App Android : les cookies sont dans la WebView, hors de portée de la page. L'app fait alors elle-même l'effacement complet
+  // (connexions de toutes les sessions comprises). App trop ancienne pour le faire : on refuse.
+  if (root.AndroidUCA) { try { return root.AndroidUCA.wipeEverything() === true; } catch (e) { return false; } }
+  if (root.UCA_APP || !(chrome.runtime && chrome.runtime.id && chrome.runtime.sendMessage)) return true;
+  const res = await new Promise((resolve) => {
+    const t = setTimeout(() => resolve(null), 20000);
+    try { chrome.runtime.sendMessage({ type: "UCA_LOGOUT_REQUEST" }, (r) => { void chrome.runtime.lastError; clearTimeout(t); resolve(r); }); }
+    catch (e) { clearTimeout(t); resolve(null); }
+  });
+  return !!(res && res.ok);
+}
 function applyLockBadges() {
   const lockedNotes = current.enabled && current.locks.notes && !isUnlockedSession();
   const avg = document.getElementById("notesAvg");
@@ -109,7 +150,7 @@ function applyLockBadges() {
   if (inline && lockedNotes) { inline.textContent = "🔒"; inline.setAttribute("aria-label", "Notes verrouillées par code"); }
 }
 
-function promptCodeModal({ title, subtitle, confirmLabel, onSuccess, onWipe }) {
+function promptCodeModal({ title, subtitle, confirmLabel, onSuccess, onWipe, onCancel }) {
   const old = document.getElementById("verrouOverlay");
   if (old) old.remove();
   const ov = document.createElement("div");
@@ -147,9 +188,10 @@ function promptCodeModal({ title, subtitle, confirmLabel, onSuccess, onWipe }) {
   }
 
   const close = () => { document.removeEventListener("keydown", onKey, true); ov.remove(); };
-  const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } };
-  cancel.addEventListener("click", close);
-  ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
+  const abort = () => { close(); if (onCancel) onCancel(); };
+  const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); abort(); } };
+  cancel.addEventListener("click", abort);
+  ov.addEventListener("click", (e) => { if (e.target === ov) abort(); });
   document.addEventListener("keydown", onKey, true);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -166,6 +208,7 @@ function promptCodeModal({ title, subtitle, confirmLabel, onSuccess, onWipe }) {
 }
 
 async function wipeAllFromLock() {
+  if (!(await closeConnections())) { alert("Impossible de fermer les connexions UCA : rien n'a été supprimé. Réessaie."); return; }
   if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
     await chrome.storage.local.clear();
   }
@@ -195,7 +238,9 @@ function initAgendaGuard() {
   const refresh = () => {
     chrome.storage.local.get(KEY, (d) => {
       current = sanitize(d && d[KEY]);
+      loaded = true;
       applyLockBadges();
+      document.dispatchEvent(new CustomEvent("uca-verrou-state"));
     });
   };
   refresh();
@@ -227,5 +272,5 @@ if (typeof document !== "undefined") {
   else initAgendaGuard();
 }
 
-root.UCA_VERROU = { KEY, FAILS, MIN_CODE, DEFAULT_LOCKS, sanitize, hashCode, verifyCode, checkCode, lockedSiteHost, isUnlockedSession, setUnlockedSession, promptCodeModal, applyLockBadges };
+root.UCA_VERROU = { KEY, FAILS, MIN_CODE, DEFAULT_LOCKS, sanitize, hashCode, verifyCode, checkCode, lockedSiteHost, isUnlockedSession, setUnlockedSession, promptCodeModal, applyLockBadges, locked, requireUnlock, closeConnections };
 })(typeof self !== "undefined" ? self : window);

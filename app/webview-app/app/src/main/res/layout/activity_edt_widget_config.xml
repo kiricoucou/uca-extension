@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="Combien de jours afficher ?" android:textColor="@color/text" android:textSize="20sp" android:textStyle="bold" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:layout_marginBottom="8dp" android:text="Tu peux ensuite agrandir ou réduire le widget (appui long), et toucher son titre pour changer ce choix." android:textColor="@color/text_dim" android:textSize="13sp" />
+    <Button android:id="@+id/days1" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="52dp" android:background="@drawable/bg_cta" android:text="1 jour" android:textAllCaps="false" android:textColor="@color/on_accent" android:textSize="15sp" android:textStyle="bold" />
+    <Button android:id="@+id/days3" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="52dp" android:background="@drawable/bg_cta" android:text="3 jours" android:textAllCaps="false" android:textColor="@color/on_accent" android:textSize="15sp" android:textStyle="bold" />
+    <Button android:id="@+id/days5" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="52dp" android:background="@drawable/bg_cta" android:text="5 jours" android:textAllCaps="false" android:textColor="@color/on_accent" android:textSize="15sp" android:textStyle="bold" />
+</LinearLayout>

@@ -20,12 +20,21 @@ object MailWatcher {
     private const val EXTRACT = "(function(){return document.body?document.body.innerText:'';})()"
     private val handler = Handler(Looper.getMainLooper())
     @Volatile private var running = false
+    @Volatile private var generation = 0             // augmente à la déconnexion : un contrôle plus ancien ne publie rien
+    private var current: (() -> Unit)? = null
+
+    /** Déconnexion (thread principal) : le contrôle en cours est abandonné, rien de l'ancien compte n'est plus écrit. */
+    fun stop() {
+        generation++
+        current?.invoke()
+    }
 
     /** À appeler depuis le thread principal. */
     fun check(context: Context, onDone: (() -> Unit)? = null) {
         val ctx = context.applicationContext
         if (running || !PrefsStore.isLoggedIn(ctx) || PrefsStore.sessionExpired(ctx) || !PrefsStore.notifMail(ctx) || PrefsStore.qaDemo(ctx)) { onDone?.invoke(); return }
         running = true
+        val mine = generation
         val web = WebView(ctx)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
@@ -34,11 +43,13 @@ object MailWatcher {
         if (ua != null) web.settings.userAgentString = ua.replace("; wv", "")
         var finished = false
         val finish = {
-            if (!finished) { finished = true; running = false; handler.removeCallbacksAndMessages(web); handler.post { web.destroy() }; onDone?.invoke() }
+            if (!finished) { finished = true; running = false; current = null; handler.removeCallbacksAndMessages(web); handler.post { web.destroy() }; onDone?.invoke() }
         }
+        current = finish
         fun poll(tries: Int) {
             if (finished) return
             web.evaluateJavascript(EXTRACT) { raw ->
+                if (finished || mine != generation) return@evaluateJavascript
                 val text = try { org.json.JSONObject("{\"v\":" + raw + "}").getString("v") } catch (_: Exception) { "" }
                 ADDRESS_RE.find(text)?.groupValues?.get(1)?.let { PrefsStore.setStudentProfile(ctx, email = it.lowercase()) }
                 val m = UNREAD_RE.find(text)

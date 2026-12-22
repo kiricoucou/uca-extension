@@ -7,7 +7,7 @@
     android:targetCellWidth="2"
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
-    android:previewImage="@mipmap/ic_launcher"
+    android:previewImage="@drawable/wp_countdown"
     android:initialLayout="@layout/widget_card"
     android:description="@string/w_countdown_desc"
     android:resizeMode="horizontal|vertical"

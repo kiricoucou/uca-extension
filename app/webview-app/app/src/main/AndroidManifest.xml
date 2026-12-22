@@ -52,6 +52,25 @@
             </intent-filter>
         </receiver>
 
+        <activity
+            android:name=".EdtWidgetConfigActivity"
+            android:exported="true"
+            android:theme="@style/Theme.EdtUca">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <receiver
+            android:name=".WEdtWidget"
+            android:label="@string/w_edt"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_grid_info" />
+        </receiver>
         <receiver
             android:name=".AgendaWidgetProvider"
             android:label="@string/w_next"

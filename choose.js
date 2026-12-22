@@ -1,9 +1,11 @@
+// © 2026 kiricoucou — tous droits réservés. Copie, réutilisation et entraînement d'IA interdits sans accord écrit : voir NOTICE.md.
 (function () {
 "use strict";
 
 const params = new URLSearchParams(location.search);
 const tabMode = params.has("tab");
 const changeMode = params.has("change");
+const forceWizard = params.has("assistant");   // ?assistant=1 : rouvre l'assistant même quand un design est déjà choisi
 document.body.classList.add(tabMode ? "page" : "popup");
 
 function $(id) { return document.getElementById(id); }
@@ -126,6 +128,7 @@ function buildGallery(shots, fallback) {
 
 function render(designs, currentId) {
   const wrap = $("cards");
+  wrap.textContent = "";
   designs.forEach((d) => {
     const card = el("section", "card" + (d.id === currentId ? " current" : ""));
     card.appendChild(buildGallery(d.screenshots || [], d.preview || { background: "#888" }));
@@ -164,6 +167,96 @@ function modeButtons() {
 }
 modeButtons();
 
+/* ============================= Première utilisation ============================= */
+/* Extension seulement, tant qu'aucun design n'est choisi : trois questions, dans l'ordre (où sont les notes, quelle interface, quel
+   design). Aucun design par défaut : l'agenda ne s'ouvre qu'après le choix. Les réponses restent sur l'appareil et se changent ensuite
+   (Paramètres ; « Changer de design »). */
+const inExtension = !window.AndroidUCA && !window.UCA_APP && !!(chrome.runtime && chrome.runtime.id);
+
+const PAGE_LEAD = $("lead").textContent;
+const SHOTS = {
+  burger: [{ src: "onboarding/menu-burger-1.jpg", label: "Une seule ligne : le bouton Menu en haut à droite" }, { src: "onboarding/menu-burger-2.jpg", label: "Menu ouvert, avec la recherche" }],
+  rows: [{ src: "onboarding/menu-rows-1.jpg", label: "Deux lignes : tous les boutons visibles" }],
+};
+
+function stepHead(index, title, lead) {
+  $("wizBar").hidden = false;
+  $("wizStep").textContent = `Étape ${index} sur 3`;
+  $("wizBack").hidden = index === 1;
+  $("wizSkip").hidden = index === 3;   // le design, lui, se choisit
+  $("title").textContent = title;
+  $("lead").textContent = lead;
+  $("modes").hidden = index !== 3;
+  $("cards").textContent = "";
+  $("title").focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+function stepNotes(designs) {
+  stepHead(1, "Où sont tes notes ?", "Pour chercher tes notes au bon endroit. Tu pourras le changer dans les Paramètres.");
+  $("wizSkip").onclick = () => stepInterface(designs);
+  const box = el("div", "wiz-options");
+  chrome.storage.local.get("uca_usage", ({ uca_usage }) => {
+    [["odin", "📋", "Odin", "Le relevé officiel : emploi du temps, notes et absences."],
+      ["moodle", "📚", "Le module (Moodle)", "Les notes publiées par les enseignants dans les cours Moodle."],
+      ["both", "✅", "Les deux", "Odin et Moodle : le plus complet."]].forEach(([value, icon, name, desc]) => {
+      const b = el("button", "wiz-option" + (uca_usage && uca_usage.v === value ? " current" : "")); b.type = "button"; b.dataset.usage = value;
+      const ico = el("div", "wiz-ico", icon); ico.setAttribute("aria-hidden", "true");
+      b.append(ico, el("b", "", name), el("span", "", desc));
+      b.addEventListener("click", () => {
+        // Même enregistrement que la question posée par l'agenda (core/agenda.js, askUsageOnce), qui ne sera donc plus reposée.
+        Promise.resolve(window.UCA_saveSettings({ moodleNotes: value !== "odin" }))
+          .then(() => chrome.storage.local.set({ uca_usage: { v: value, at: Date.now() } }))
+          .then(() => stepInterface(designs), () => showError("Réponse non enregistrée : réessaie."));
+      });
+      box.appendChild(b);
+    });
+    $("cards").appendChild(box);
+  });
+}
+
+function stepInterface(designs) {
+  stepHead(2, "Comment veux-tu l'interface ?", "Fais défiler les captures (ici avec le design Studio), puis choisis. Le menu choisi vaut pour tous les designs, et se change dans les Paramètres.");
+  $("wizBack").onclick = () => stepNotes(designs);
+  $("wizSkip").onclick = () => stepDesign(designs);
+  chrome.storage.local.get("uca_toolbar", ({ uca_toolbar }) => {
+    const current = uca_toolbar ? (uca_toolbar.burger ? "burger" : "rows") : "";
+    $("cards").textContent = "";
+    [["burger", "Menu ☰ (hamburger)", "Une barre épurée : le reste est rangé dans le menu."],
+      ["rows", "Menu en 2 lignes", "Tous les boutons sous les yeux, sur deux lignes."]].forEach(([value, name, desc]) => {
+      const card = el("section", "card" + (value === current ? " current" : "")); card.dataset.style = value;
+      card.appendChild(buildGallery(SHOTS[value], { background: "#888" }));
+      const info = el("div", "info"), txt = el("div", "txt");
+      txt.append(el("div", "name", name), el("div", "desc", desc));
+      const btn = el("button", "choose-btn", value === current ? "Garder" : "Choisir"); btn.type = "button";
+      btn.addEventListener("click", () => chrome.storage.local.get("uca_toolbar", (d) => {
+        // Les autres réglages de la barre (boutons, ordre…) sont conservés.
+        chrome.storage.local.set({ uca_toolbar: Object.assign({}, d.uca_toolbar, { burger: value === "burger" }) }, () => stepDesign(designs));
+      }));
+      info.append(txt, btn);
+      card.appendChild(info);
+      $("cards").appendChild(card);
+    });
+  });
+}
+
+let knownDesign = null;   // design déjà choisi (assistant rouvert) : sa carte propose « Garder »
+function stepDesign(designs) {
+  stepHead(3, "Choisis ton design", PAGE_LEAD);
+  $("wizBack").onclick = () => stepInterface(designs);
+  render(designs, knownDesign);
+}
+
+/* Popup avant la configuration : elle se ferme au moindre clic ailleurs, les questions se font donc dans un onglet. */
+function popupStart() {
+  $("title").textContent = "Bienvenue";
+  $("lead").textContent = "Trois petites questions pour régler My UCA à ton goût : tes notes, l'interface, puis le design.";
+  $("modes").hidden = true;
+  const b = el("button", "choose-btn", "Commencer"); b.type = "button"; b.id = "wizStart";
+  b.addEventListener("click", () => { chrome.tabs.create({ url: chrome.runtime.getURL("choose.html?tab=1") }); window.close(); });
+  $("cards").appendChild(b);
+}
+
 Promise.all([
   fetch(chrome.runtime.getURL("designs/designs.json")).then((r) => r.json()),
   chrome.storage.local.get("uca_design"),
@@ -171,6 +264,15 @@ Promise.all([
   const current = designs.find((d) => d.id === data.uca_design);
   // Design déjà choisi mais popup pas encore basculé (service worker endormi) : on redirige.
   if (current && !changeMode && !tabMode) { location.replace(targetPage(current.folder)); return; }
+  knownDesign = current && current.id;
+  if (forceWizard && inExtension && tabMode) { stepNotes(designs); return; }
+  if (!current && !changeMode && inExtension) { if (tabMode) stepNotes(designs); else popupStart(); return; }
   render(designs, current && current.id);
+  if (changeMode && inExtension) {   // « Changer de design » : on peut aussi refaire toutes les questions
+    const a = el("a", "", "Refaire l'assistant (notes, interface, design)");
+    a.href = chrome.runtime.getURL("choose.html?tab=1&assistant=1"); a.id = "wizRedo";
+    a.target = tabMode ? "_self" : "_blank";
+    const p = el("p", "lead"); p.appendChild(a); $("lead").after(p);
+  }
 }).catch(() => showError("Registre des designs illisible (designs/designs.json)."));
 })();

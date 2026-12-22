@@ -44,6 +44,17 @@ class UcaBridge(private val host: Activity, private val listener: UcaSyncRequest
     @JavascriptInterface
     fun forgetSession(id: String) { host.runOnUiThread { Sessions.forget(host.applicationContext, id) } }
 
+    /** core/verrou.js, « Tout supprimer » avec un verrou actif : efface tout, connexions UCA comprises. false si impossible ici. */
+    @JavascriptInterface
+    fun wipeEverything(): Boolean {
+        val main = host as? MainActivity ?: return false
+        main.runOnUiThread { main.wipeEverything() }
+        return true
+    }
+
+    @JavascriptInterface
+    fun promoteSession(id: String) { host.runOnUiThread { Sessions.promote(host.applicationContext, id) } }
+
     /** État de connexion de chaque session (profils WebView) au format JSON { id: "connected" | "expired" | "never" }. */
     @JavascriptInterface
     fun sessionCookieStatuses(idsJson: String): String {

@@ -173,6 +173,26 @@ pub async fn request_sync(app: AppHandle, state: tauri::State<'_, AppState>, mod
             worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": format!("Odin injoignable ({e}).") }));
         }
         Ok(_) => {
+            // Le compte est vérifié AVANT toute lecture et toute livraison (emploi du temps, absences, notes), y compris
+            // quand la page de l'emploi du temps est vide ou en maintenance.
+            let refus = account_refusal(&app, gen, &session).await;
+            if worker::is_cancelled(&app, gen) {
+                return Ok(());
+            }
+            if let Some(refus) = refus {
+                // Mauvais compte pour cette session : rien n'est livré.
+                worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": refus }));
+                return Ok(());
+            }
+            // account_refusal a quitté la page de l'emploi du temps : on y revient.
+            let back = reach_odin_page(&app, EDT_URL, false, gen).await;
+            if worker::is_cancelled(&app, gen) {
+                return Ok(());
+            }
+            if let Err(e) = back {
+                worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": format!("Odin injoignable ({e}).") }));
+                return Ok(());
+            }
             let text = read_text(&app, gen, looks_like_schedule).await.unwrap_or_default();
             if worker::is_cancelled(&app, gen) {
                 return Ok(());
@@ -181,15 +201,6 @@ pub async fn request_sync(app: AppHandle, state: tauri::State<'_, AppState>, mod
                 worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": "Site Odin en maintenance. Réessaie plus tard." }));
             } else if !looks_like_schedule(&text) {
                 worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": "Odin temporairement indisponible ou aucun emploi du temps pour ton groupe." }));
-            } else if let Some(refus) = account_refusal(&app, gen, &session).await {
-                if worker::is_cancelled(&app, gen) {
-                    return Ok(());
-                }
-                // Mauvais compte pour cette session : rien n'est livré, ni emploi du temps, ni notes, ni absences.
-                worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": false, "error": refus }));
-                return Ok(());
-            } else if worker::is_cancelled(&app, gen) {
-                return Ok(());
             } else {
                 worker::deliver(&app, json!({ "type": "UCA_SESSION_STATE", "expired": false }));
                 worker::deliver(&app, json!({ "type": "UCA_SYNC_RESULT", "ok": true, "text": text, "silent": true }));

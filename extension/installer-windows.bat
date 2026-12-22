@@ -1,8 +1,10 @@
 @echo off
 setlocal EnableExtensions
-chcp 65001 >nul
+rem  Aucune commande n'est cherchee dans le dossier courant (Telechargements peut contenir un faux powershell, chcp...).
+set "NoDefaultCurrentDirectoryInExePath=1"
+"%SystemRoot%\System32\chcp.com" 65001 >nul
 rem  Version de l'installateur : a monter a chaque changement de ce fichier (elle figure dans le nom du fichier telecharge).
-set "UCA_INSTALLER_VERSION=1.3"
+set "UCA_INSTALLER_VERSION=1.4"
 title Installateur My UCA - version %UCA_INSTALLER_VERSION%
 rem ----------------------------------------------------------------------------------------------
 rem  Installateur graphique de l'extension My UCA pour Windows (Chrome, Edge, Brave, Vivaldi, Firefox).
@@ -15,7 +17,7 @@ rem  - Tes donnees (Odin, notes...) ne sont jamais touchees : elles vivent dans 
 rem ----------------------------------------------------------------------------------------------
 set "SELFBAT=%~f0"
 if not defined MYUCA_URL set "MYUCA_URL=https://kiricoucou.github.io/uca-extension"
-powershell -NoProfile -WindowStyle Hidden -Command "$s=[IO.File]::ReadAllText($env:SELFBAT,[Text.Encoding]::UTF8); $i=$s.IndexOf([string][char]10+'#PS-START'); . ([scriptblock]::Create($s.Substring($i)))"
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -WindowStyle Hidden -Command "$s=[IO.File]::ReadAllText($env:SELFBAT,[Text.Encoding]::UTF8); $i=$s.IndexOf([string][char]10+'#PS-START'); . ([scriptblock]::Create($s.Substring($i)))"
 exit /b %ERRORLEVEL%
 
 #PS-START
@@ -306,15 +308,45 @@ function Test-PackageSignature([string]$zip, [string]$sigUrl) {
     $hex = -join ($sha.ComputeHash([IO.File]::ReadAllBytes($zip)) | ForEach-Object { $_.ToString('x2') })
     $rsa = New-Object System.Security.Cryptography.RSACryptoServiceProvider
     $rsa.FromXmlString('<RSAKeyValue><Modulus>onKu45jPQjfHM+Cd9QAjIvEnRkG3SJP1W88Ok0OLyWR7K7DlwVxBPxz1WhEeKrNWyVVf5blUe4+4iiU9gLVDo55T+k8oVp3x14sblS09oN7QE/dTKeGS3GfKF0oTYZAcAwlj6BQadjfyAhf98rimDdt8EdyCGzEO5+yyxVsCwIkBlzvbCPAZvzQWioIzY4hhuYGaYGNpqTnGWnb2BjGOWCsgEGJLFqWknSvkdHEmh+jZQBzGYGmXhetAeJHe4yAw5SaTsi92P9FwFJ46C1+ICnVI/7QnpBYp6pDJ93biCpOoiyICRTcnhTDKtV2gc3REw1paQAauM03nyHGo8b33UQ==</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>')
-    return $rsa.VerifyData([Text.Encoding]::ASCII.GetBytes('UCA-EXT-PKG-V1:' + $hex), [Security.Cryptography.CryptoConfig]::MapNameToOID('SHA256'), [Convert]::FromBase64String($sig.Trim()))
+    $ok = $rsa.VerifyData([Text.Encoding]::ASCII.GetBytes('UCA-EXT-PKG-V1:' + $hex), [Security.Cryptography.CryptoConfig]::MapNameToOID('SHA256'), [Convert]::FromBase64String($sig.Trim()))
+    if ($ok) { $script:verifiedHash = $hex }   # empreinte des octets verifies : controlee de nouveau sur chaque copie (Copy-Verified)
+    return $ok
   } catch { return $false }
 }
-function Expand-Pkg($zip, $dest) {
+function Copy-Verified([string]$src, [string]$dst, [string]$hash) {
+  # Le ZIP reste dans un dossier que l'utilisateur peut modifier : c'est la copie posee qui est controlee, avant d'etre mise en place.
+  $new = $dst + '.new'
+  Copy-Item -LiteralPath $src -Destination $new -Force
+  if (-not $hash -or (Get-FileHash -LiteralPath $new -Algorithm SHA256).Hash -ne $hash) {
+    Remove-Item -LiteralPath $new -Force -ErrorAction SilentlyContinue
+    throw (T "Paquet modifie apres la verification de sa signature : rien n'a ete installe." "Package changed after signature check: nothing installed.")
+  }
+  Move-Item -LiteralPath $new -Destination $dst -Force
+}
+function Confirm-Unsigned([string]$question) {
+  # Couper la verification de signature de Firefox demande un accord explicite (Non par defaut).
+  if ($env:MYUCA_AUTO -eq '1') { return ($env:MYUCA_ACCEPT_UNSIGNED -eq '1') }
+  return ([System.Windows.Forms.MessageBox]::Show($question, 'My UCA', 'YesNo', 'Warning', 'Button2') -eq 'Yes')
+}
+function Expand-Pkg($zip, $dest, $kind) {
   $tmp = Join-Path $env:TEMP ('myuca-' + [guid]::NewGuid().ToString('N'))
   Expand-Archive -Path $zip -DestinationPath $tmp -Force
   $m = Join-Path $tmp 'manifest.json'
   if (-not (Test-Path $m)) { throw 'ZIP invalide : pas de manifest.json' }
-  if ((Get-Content $m -Raw -Encoding UTF8 | ConvertFrom-Json).name -notmatch 'UCA') { throw 'ZIP inattendu (nom sans UCA)' }
+  $mf = Get-Content $m -Raw -Encoding UTF8 | ConvertFrom-Json
+  if ($mf.name -notmatch 'UCA') { throw 'ZIP inattendu (nom sans UCA)' }
+  # La signature ne dit pas pour quel navigateur est le paquet : on le lit dans son manifeste.
+  if (($kind -eq 'firefox' -and -not $mf.browser_specific_settings.gecko) -or ($kind -eq 'chrome' -and ($mf.browser_specific_settings -or -not $mf.background.service_worker))) { throw ('ZIP inattendu (pas le paquet ' + $kind + ')') }
+  # Pas de retour en arriere : un ancien paquet, meme signe, ne remplace pas une version plus recente.
+  $cur = Join-Path $dest 'manifest.json'
+  if (Test-Path -LiteralPath $cur) {
+    $have = $null
+    try { $have = [version](Get-Content -LiteralPath $cur -Raw -Encoding UTF8 | ConvertFrom-Json).version } catch {}
+    if ($have -and [version]$mf.version -lt $have) {
+      Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+      throw (T "Version plus ancienne que celle installee ($($mf.version) < $have) : refusee." "Older than the installed version ($($mf.version) < $have): refused.")
+    }
+  }
   New-Item -ItemType Directory -Path $dest -Force | Out-Null
   # Dossier deja installe : copie de cote pour la remettre si l'installation s'arrete en route. manifest.json passe en dernier.
   $old = $null
@@ -380,8 +412,8 @@ function Run-Install {
     $dirC = Join-Path $instDir 'extension_uca_chrome'; $dirF = Join-Path $instDir 'extension_uca_firefox'
     # un dossier par navigateur : extension_uca_chrome, extension_uca_edge, extension_uca_brave, extension_uca_vivaldi, extension_uca_firefox
     $dirOf = { param($b) if ($b.id -eq 'chrome') { $dirC } elseif ($b.id -eq 'firefox') { $dirF } else { Join-Path $instDir ('extension_uca_' + $b.id) } }
-    if ($needChromium) { Prog 8 (T 'Telechargement (Chrome, Edge, Brave...)' 'Downloading (Chrome, Edge, Brave...)'); Say (T 'Telechargement du paquet Chrome / Edge / Brave...' 'Downloading Chrome / Edge / Brave package...'); Get-File "$Base/extension/uca-extension-chrome.zip" $zc 8 40 $instDir; if (-not (Test-PackageSignature $zc "$Base/extension/uca-extension-chrome.zip.sig?t=$stamp")) { Remove-Item -LiteralPath ($zc + '.part'), ($zc + '.part.meta') -Force -ErrorAction SilentlyContinue; throw (T "Paquet refuse : il n'a pas la signature du projet." "Package refused: missing valid project signature.") }; Remove-Item -LiteralPath ($zc + '.part'), ($zc + '.part.meta') -Force -ErrorAction SilentlyContinue; Prog 42 (T 'Installation des fichiers' 'Installing files'); foreach ($cb in @($sel | Where-Object { $_.kind -eq 'chromium' })) { $dd = & $dirOf $cb; Expand-Pkg $zc $dd; Say ($cb.name + (T ' : fichiers installes dans ' ': files installed in ') + $dd) } }
-    if ($needFirefox)  { Prog 44 (T 'Telechargement (Firefox)' 'Downloading (Firefox)'); Say (T 'Telechargement du paquet Firefox...' 'Downloading Firefox package...'); Get-File "$Base/extension/uca-extension-firefox.zip" $zf 44 70 $instDir; if (-not (Test-PackageSignature $zf "$Base/extension/uca-extension-firefox.zip.sig?t=$stamp")) { Remove-Item -LiteralPath ($zf + '.part'), ($zf + '.part.meta') -Force -ErrorAction SilentlyContinue; throw (T "Paquet refuse : il n'a pas la signature du projet." "Package refused: missing valid project signature.") }; Remove-Item -LiteralPath ($zf + '.part'), ($zf + '.part.meta') -Force -ErrorAction SilentlyContinue; Prog 72 (T 'Installation des fichiers' 'Installing files'); Expand-Pkg $zf $dirF; Say ((T 'Fichiers installes dans ' 'Files installed in ') + $dirF) }
+    if ($needChromium) { Prog 8 (T 'Telechargement (Chrome, Edge, Brave...)' 'Downloading (Chrome, Edge, Brave...)'); Say (T 'Telechargement du paquet Chrome / Edge / Brave...' 'Downloading Chrome / Edge / Brave package...'); Get-File "$Base/extension/uca-extension-chrome.zip" $zc 8 40 $instDir; if (-not (Test-PackageSignature $zc "$Base/extension/uca-extension-chrome.zip.sig?t=$stamp")) { Remove-Item -LiteralPath ($zc + '.part'), ($zc + '.part.meta') -Force -ErrorAction SilentlyContinue; throw (T "Paquet refuse : il n'a pas la signature du projet." "Package refused: missing valid project signature.") }; Remove-Item -LiteralPath ($zc + '.part'), ($zc + '.part.meta') -Force -ErrorAction SilentlyContinue; Prog 42 (T 'Installation des fichiers' 'Installing files'); foreach ($cb in @($sel | Where-Object { $_.kind -eq 'chromium' })) { $dd = & $dirOf $cb; Expand-Pkg $zc $dd 'chrome'; Say ($cb.name + (T ' : fichiers installes dans ' ': files installed in ') + $dd) } }
+    if ($needFirefox)  { Prog 44 (T 'Telechargement (Firefox)' 'Downloading (Firefox)'); Say (T 'Telechargement du paquet Firefox...' 'Downloading Firefox package...'); Get-File "$Base/extension/uca-extension-firefox.zip" $zf 44 70 $instDir; if (-not (Test-PackageSignature $zf "$Base/extension/uca-extension-firefox.zip.sig?t=$stamp")) { Remove-Item -LiteralPath ($zf + '.part'), ($zf + '.part.meta') -Force -ErrorAction SilentlyContinue; throw (T "Paquet refuse : il n'a pas la signature du projet." "Package refused: missing valid project signature.") }; Remove-Item -LiteralPath ($zf + '.part'), ($zf + '.part.meta') -Force -ErrorAction SilentlyContinue; $hashF = $script:verifiedHash; Prog 72 (T 'Installation des fichiers' 'Installing files'); Expand-Pkg $zf $dirF 'firefox'; Say ((T 'Fichiers installes dans ' 'Files installed in ') + $dirF) }
     # dossier memorise pour maj-extension.bat
     if ($needChromium) { $cfg = $(if ($env:MYUCA_CFGDIR) { $env:MYUCA_CFGDIR } else { Join-Path $env:LOCALAPPDATA 'MyUCA' }); New-Item -ItemType Directory -Path $cfg -Force | Out-Null; Set-Content -Path (Join-Path $cfg 'dossier-extension.txt') -Value (& $dirOf (@($sel | Where-Object { $_.kind -eq 'chromium' })[0])) -Encoding ASCII }
 
@@ -411,22 +443,27 @@ function Run-Install {
       } else {
         $edition = Get-FirefoxEdition $b.path
         $prof = Get-FirefoxProfile
-        if ($edition -ne 'release' -and ($prof -or $script:isAdmin)) {
-          if ($prof) {
+        $okProfile = $false; $okAll = $false
+        if ($edition -ne 'release') {
+          if ($prof) { $okProfile = Confirm-Unsigned (T "Firefox : pour installer l'extension de facon permanente dans TON profil, il faut couper la verification de signature des extensions (xpinstall.signatures.required). N'importe quel programme pourra ensuite y installer une extension non signee. Continuer ?`r`n(Non : chargement temporaire, sans rien changer.)" "Firefox: a permanent install in YOUR profile requires turning off extension signature checks. Any program could then add an unsigned extension. Continue?`r`n(No: temporary loading, nothing changed.)") }
+          if ($script:isAdmin) { $okAll = Confirm-Unsigned (T "Administrateur : installer aussi pour TOUS les utilisateurs de cet ordinateur ? La verification de signature des extensions sera coupee pour tout le monde.`r`n(Conseille : Non.)" "Administrator: also install for ALL users of this computer? Extension signature checks will be turned off for everyone.`r`n(Recommended: No.)") }
+        }
+        if ($okProfile -or $okAll) {
+          if ($okProfile) {
           $uj = Join-Path $prof 'user.js'
           if (Test-Path $uj) { Copy-Item $uj ($uj + '.uca-sauvegarde-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
           $cur = if (Test-Path $uj) { Get-Content $uj -Raw } else { '' }
           if ($cur -notmatch 'xpinstall\.signatures\.required') { Add-Content $uj 'user_pref("xpinstall.signatures.required", false);' }
           if ($cur -notmatch 'extensions\.autoDisableScopes') { Add-Content $uj 'user_pref("extensions.autoDisableScopes", 0);' }
           $ed = Join-Path $prof 'extensions'; New-Item -ItemType Directory -Path $ed -Force | Out-Null
-          Copy-Item $zf (Join-Path $ed 'uca-connecteur@site-emploi-du-temps.local.xpi') -Force
+          Copy-Verified $zf (Join-Path $ed 'uca-connecteur@site-emploi-du-temps.local.xpi') $hashF
           Say 'Firefox : extension installee dans ton profil (permanente).'
           }
-          if ($script:isAdmin) {
+          if ($okAll) {
             try {
               $ffDir = $(if ($env:MYUCA_FFDIR) { $env:MYUCA_FFDIR } else { Split-Path $b.path })
               $dx = Join-Path $ffDir 'distribution\extensions'; New-Item -ItemType Directory -Path $dx -Force | Out-Null
-              Copy-Item $zf (Join-Path $dx 'uca-connecteur@site-emploi-du-temps.local.xpi') -Force
+              Copy-Verified $zf (Join-Path $dx 'uca-connecteur@site-emploi-du-temps.local.xpi') $hashF
               $dp = Join-Path $ffDir 'defaults\pref'; New-Item -ItemType Directory -Path $dp -Force | Out-Null
               Set-Content -Path (Join-Path $dp 'uca-prefs.js') -Value @('pref("xpinstall.signatures.required", false);', 'pref("extensions.autoDisableScopes", 0);') -Encoding ASCII
               Say ('Firefox : extension installee pour TOUS les profils (' + $dx + ').')
@@ -434,7 +471,7 @@ function Run-Install {
           }
           Launch $b.path $thanks
         } else {
-          Say 'Firefox (version standard) : refuse les extensions non signees de facon permanente, chargement temporaire guide.'
+          Say 'Firefox : pas d''installation permanente (extension non signee), chargement temporaire guide.'
           Launch $b.path @('about:debugging#/runtime/this-firefox', $thanks)
           $manual += $b
         }

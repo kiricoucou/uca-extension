@@ -1,6 +1,8 @@
 @echo off
-setlocal EnableExtensions EnableDelayedExpansion
-chcp 65001 >nul
+setlocal EnableExtensions DisableDelayedExpansion
+rem  Aucune commande n'est cherchee dans le dossier courant (Telechargements peut contenir un faux powershell, chcp...).
+set "NoDefaultCurrentDirectoryInExePath=1"
+"%SystemRoot%\System32\chcp.com" 65001 >nul
 title Nettoyer le dossier de l'extension My UCA
 rem ----------------------------------------------------------------------------------------------
 rem  Corrige l'erreur de Chrome :
@@ -26,12 +28,14 @@ if "%DEST:~-1%"=="\" set "DEST=%DEST:~0,-1%"
 if not exist "%DEST%\manifest.json" goto :nodest
 
 echo.
-echo Dossier : %DEST%
+rem  Expansion retardee a partir d'ici : un nom de dossier avec « & » est affiche, jamais execute.
+setlocal EnableDelayedExpansion
+echo Dossier : !DEST!
 set /a N=0
 for %%X in (desktop.ini Thumbs.db .DS_Store) do (
   for /r "%DEST%" %%F in (%%X) do (
     if exist "%%F" (
-      attrib -s -h -r "%%F" >nul 2>&1
+      "%SystemRoot%\System32\attrib.exe" -s -h -r "%%F" >nul 2>&1
       del /f /q "%%F" >nul 2>&1
       if not exist "%%F" (
         set /a N+=1

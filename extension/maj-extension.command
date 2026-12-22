@@ -16,7 +16,7 @@
 # (pas de « set -u » : bash 3.2 de macOS refuse les tableaux vides)
 
 # Version du pilote : à monter à chaque changement de ce script (elle figure dans le nom du fichier téléchargé).
-PILOT_VERSION="3.1"
+PILOT_VERSION="3.2"
 _loc="${UCA_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
 if [ -z "$_loc" ] || case "$_loc" in C|C.*|POSIX) true ;; *) false ;; esac; then
   if [ "${UCA_FAKE_OS:-$(uname -s)}" = "Darwin" ] && command -v defaults >/dev/null 2>&1; then

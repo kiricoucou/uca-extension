@@ -3,6 +3,7 @@ package fr.edtuca.app
 import android.content.Context
 import android.webkit.CookieManager
 import android.webkit.WebView
+import androidx.webkit.CookieManagerCompat
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -21,7 +22,9 @@ object Sessions {
     fun isFriend(context: Context): Boolean = active(context) != MAIN
 
     fun setActive(context: Context, id: String) {
-        if (ID.matches(id)) PrefsStore.setActiveSession(context, id)
+        if (!ID.matches(id) || id == active(context)) return
+        PrefsStore.setActiveSession(context, id)
+        UcaMoodle.reset()   // une recherche en cours appartient à l'ancien compte
     }
 
     private fun supported(): Boolean = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
@@ -110,6 +113,51 @@ object Sessions {
 
     /** Le téléphone sait-il séparer les connexions (WebView récent) ? Demandé par la page avant de créer une session d'ami. */
     fun sessionsSupported(): Boolean = supported()
+
+    /** Échange le compte principal et une session d'ami (propriétaire retenu + cookies UCA, attributs compris). */
+    fun promote(context: Context, id: String) {
+        if (id == MAIN || !ID.matches(id)) return
+        val owners = PrefsStore.accountOwners(context)
+        val oldMainOwner = owners[MAIN]
+        val oldFriendOwner = owners[id]
+        PrefsStore.setAccountOwner(context, MAIN, oldFriendOwner)
+        PrefsStore.setAccountOwner(context, id, oldMainOwner)
+        PrefsStore.setActiveSession(context, MAIN)
+        UcaMoodle.reset()
+        if (!supported()) return
+        val mainCm = try { CookieManager.getInstance() } catch (_: Exception) { return }
+        val friendCm = try { ProfileStore.getInstance().getOrCreateProfile(id).cookieManager } catch (_: Exception) { return }
+        val urls = listOf(
+            "https://ent.uca.fr/",
+            "https://ent.uca.fr/cas/",
+            "https://odin.iut.uca.fr/",
+            "https://moodle.uca.fr/",
+            "https://mail.uca.fr/",
+            "https://edt.uca.fr/",
+            "https://uca.fr/"
+        ) + UcaMoodle.bases().map { "$it/" }
+        // Sans le détail des cookies (vieux WebView), on ne les recopie pas : ils perdraient HttpOnly et leur chemin.
+        // Les deux connexions sont alors fermées, chaque compte se reconnecte.
+        fun read(cm: CookieManager): List<Pair<String, String>> =
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.GET_COOKIE_INFO)) emptyList()
+            else try { urls.flatMap { u -> CookieManagerCompat.getCookieInfo(cm, u).map { u to restorableCookie(it) } } } catch (_: Exception) { emptyList() }
+        val fromMain = read(mainCm)
+        val fromFriend = read(friendCm)
+        fun replace(cm: CookieManager, cookies: List<Pair<String, String>>) {
+            // Tout est effacé d'abord : aucun cookie de l'ancien compte ne reste, quel que soit son chemin.
+            cm.removeAllCookies {
+                cookies.forEach { (u, c) -> cm.setCookie(u, c) }
+                cm.flush()
+            }
+        }
+        replace(mainCm, fromFriend)
+        replace(friendCm, fromMain)
+    }
+
+    /** Ligne « Set-Cookie » à réécrire : un cookie d'hôte reste un cookie d'hôte (Domain sans point retiré). Pure, testée. */
+    fun restorableCookie(info: String): String = info.split(";").map { it.trim() }.filterIndexed { i, part ->
+        i == 0 || !(part.startsWith("domain=", ignoreCase = true) && !part.substringAfter("=").startsWith("."))
+    }.joinToString("; ")
 
     /** Déconnexion : les connexions des amis sont fermées et leurs profils supprimés quand c'est possible. */
     fun forgetFriends() {

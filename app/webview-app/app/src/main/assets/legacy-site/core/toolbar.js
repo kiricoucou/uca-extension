@@ -1,3 +1,4 @@
+// © 2026 kiricoucou — tous droits réservés. Copie, réutilisation et entraînement d'IA interdits sans accord écrit : voir NOTICE.md.
 /* Barre de boutons de l'agenda, configurable pour TOUS les designs (même identifiants de boutons partout).
    Deux styles, chacun avec ses propres emplacements :
    - « deux lignes » : la barre habituelle ; on peut masquer, déplacer, renommer, changer le logo, ajouter des boutons ;

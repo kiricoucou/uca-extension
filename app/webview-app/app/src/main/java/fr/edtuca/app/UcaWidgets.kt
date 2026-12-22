@@ -10,6 +10,7 @@ data class WidgetDef(val id: String, val name: String, val provider: Class<*>)
 
 object WidgetCatalog {
     val ALL: List<WidgetDef> = listOf(
+        WidgetDef("edt", "Emploi du temps", WEdtWidget::class.java),
         WidgetDef("next", "Prochain cours", AgendaWidgetProvider::class.java),
         WidgetDef("day", "Ma journée", WDayWidget::class.java),
         WidgetDef("days3", "3 jours", WDays3Widget::class.java),
@@ -48,7 +49,8 @@ object WidgetDataStore {
 
     fun save(context: Context, json: String) {
         if (json.length > MAX_JSON_LEN) return
-        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString(KEY, SecureStore.encrypt(json) ?: json).apply()
+        val sealed = SecureStore.encrypt(json)   // chiffrement impossible : rien n'est écrit en clair
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().apply { if (sealed == null) remove(KEY) else putString(KEY, sealed) }.apply()
     }
 
     fun clear(context: Context) {
@@ -56,7 +58,12 @@ object WidgetDataStore {
     }
 
     /** Dernier résumé ; à défaut, les cours déjà en cache (ancien widget « Prochain cours »). */
-    fun load(context: Context, now: Long): WSnapshot? {
+    fun load(context: Context, now: Long): WSnapshot? =
+        read(context, now)?.let { WidgetModel.redact(it, UserBackup.lockedRubrics(context)) }
+            // L'expiration est souvent constatée en arrière-plan (NotifWorker, SessionKeeper) : la page web, qui écrit le résumé, ne le sait pas encore.
+            ?.let { if (!it.sessionExpired && PrefsStore.sessionExpired(context)) it.copy(sessionExpired = true) else it }
+
+    private fun read(context: Context, now: Long): WSnapshot? {
         val json = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY, null)?.let { SecureStore.readable(it) }
         val parsed = json?.let { WidgetModel.parse(it) }
         if (parsed != null) return parsed
@@ -68,14 +75,17 @@ object WidgetDataStore {
 /** Base commune : chaque widget dessine sa vue avec WidgetRenderer. */
 abstract class UcaWidgetProvider(private val widgetId: String) : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        for (id in appWidgetIds) appWidgetManager.updateAppWidget(id, WidgetRenderer.render(context, widgetId))
+        for (id in appWidgetIds) appWidgetManager.updateAppWidget(id, WidgetRenderer.render(context, widgetId, appWidgetId = id))
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
-        appWidgetManager.updateAppWidget(appWidgetId, WidgetRenderer.render(context, widgetId))
+        appWidgetManager.updateAppWidget(appWidgetId, WidgetRenderer.render(context, widgetId, appWidgetId = appWidgetId))
     }
 }
 
+class WEdtWidget : UcaWidgetProvider("edt") {
+    override fun onDeleted(context: android.content.Context, appWidgetIds: IntArray) = EdtGridWidget.forget(context, appWidgetIds)
+}
 class WDayWidget : UcaWidgetProvider("day")
 class WDays3Widget : UcaWidgetProvider("days3")
 class WWeekWidget : UcaWidgetProvider("week")

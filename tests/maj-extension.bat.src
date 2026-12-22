@@ -1,8 +1,10 @@
 @echo off
 setlocal EnableExtensions
-chcp 65001 >nul
+rem  Aucune commande n'est cherchee dans le dossier courant (Telechargements peut contenir un faux powershell, chcp...).
+set "NoDefaultCurrentDirectoryInExePath=1"
+"%SystemRoot%\System32\chcp.com" 65001 >nul
 rem  Version du pilote : a monter a chaque changement de ce script (elle figure dans le nom du fichier telecharge).
-set "MYUCA_PILOT_VERSION=3.1"
+set "MYUCA_PILOT_VERSION=3.2"
 title Mise a jour de l'extension My UCA - pilote %MYUCA_PILOT_VERSION%
 rem ----------------------------------------------------------------------------------------------
 rem  Met a jour l'extension "My UCA" (Chrome, Edge, Brave, Vivaldi, Firefox) chargee en mode developpeur.
@@ -51,10 +53,10 @@ if defined MYUCA_UPDATED_TO if not defined MYUCA_SHOTDIR if not defined MYUCA_NO
 if defined MYUCA_NOPAUSE if not defined MYUCA_SHOTDIR goto :console
 set "MYUCA_GUI=1"
 if defined MYUCA_SHOTDIR if not defined MYUCA_HEADLESS goto :guihere
-start "" "%SystemRoot%\System32\conhost.exe" --headless powershell -NoProfile -STA -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); . ([scriptblock]::Create($s.Substring($i)))"
+start "" "%SystemRoot%\System32\conhost.exe" --headless "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -STA -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); . ([scriptblock]::Create($s.Substring($i)))"
 exit /b 0
 :guihere
-powershell -NoProfile -STA -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); . ([scriptblock]::Create($s.Substring($i)))"
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -STA -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); . ([scriptblock]::Create($s.Substring($i)))"
 exit /b %ERRORLEVEL%
 
 :relaunch
@@ -69,7 +71,7 @@ echo   PILOTE DE MISE A JOUR My UCA - version %MYUCA_PILOT_VERSION%
 echo   Cette fenetre reste ouverte : elle montre ce que fait le pilote.
 echo ==============================================================
 echo Rechargement de la mise a jour...
-powershell -NoProfile -STA -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); . ([scriptblock]::Create($s.Substring($i)))"
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -STA -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); . ([scriptblock]::Create($s.Substring($i)))"
 set "RC=%ERRORLEVEL%"
 echo.
 if "%RC%"=="0" (echo Termine.) else if "%RC%"=="10" (echo Termine.) else if "%RC%"=="11" (echo Termine.) else if "%RC%"=="3" (echo Annule : rien n'a ete modifie.) else (echo Le pilote s'est arrete, code %RC%. Rien n'a ete casse : l'ancienne version est toujours en place.)
@@ -80,7 +82,7 @@ exit /b %RC%
 echo.
 echo Pilote de mise a jour My UCA, version %MYUCA_PILOT_VERSION%
 echo Recherche de l'extension My UCA...
-powershell -NoProfile -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); . ([scriptblock]::Create($s.Substring($i)))"
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command "$s=[IO.File]::ReadAllText($env:SELFBAT); $i=$s.IndexOf([string][char]10+'#PS-START'); . ([scriptblock]::Create($s.Substring($i)))"
 set "RC=%ERRORLEVEL%"
 if "%RC%"=="0" goto :ok
 if "%RC%"=="10" goto :ok

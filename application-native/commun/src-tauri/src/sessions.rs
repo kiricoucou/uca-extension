@@ -297,6 +297,16 @@ pub async fn forget_session(app: AppHandle, state: tauri::State<'_, AppState>, i
     Ok(())
 }
 
+#[tauri::command]
+pub async fn promote_session(app: AppHandle, state: tauri::State<'_, AppState>, id: String) -> Result<(), String> {
+    if id == MAIN_SESSION || !valid_id(&id) {
+        return Ok(());
+    }
+    crate::guard::swap_owners(&app, MAIN_SESSION, &id);
+    state.set_active_session(MAIN_SESSION);
+    Ok(())
+}
+
 /// Déconnexion : tous les amis sont déconnectés (stockages supprimés).
 pub async fn forget_all_friends(app: &AppHandle) {
     // 1. Les fenêtres des amis se ferment (un profil utilisé ne se supprime pas), chacune avec son stockage.

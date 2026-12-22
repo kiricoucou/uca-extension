@@ -135,6 +135,8 @@ class MainActivity : AppCompatActivity() {
         val open = i.getStringExtra(WidgetRenderer.EXTRA_OPEN)
         val action = i.getStringExtra(WidgetRenderer.EXTRA_ACTION)
         if (open == null && action == null) return
+        // Demande venue d'une autre application (l'activité est exportée) : ignorée.
+        if (!NavToken.isOurs(this, i)) { i.removeExtra(WidgetRenderer.EXTRA_OPEN); i.removeExtra(WidgetRenderer.EXTRA_ACTION); i.removeExtra(NotifStore.EXTRA_FOCUS); return }
         i.removeExtra(WidgetRenderer.EXTRA_OPEN); i.removeExtra(WidgetRenderer.EXTRA_ACTION)   // pas rejoué si l'écran est recréé
         if (!PrefsStore.isLoggedIn(this)) return   // l'écran de connexion est déjà affiché
         if (action == "login") { startLogin(); return }
@@ -196,8 +198,22 @@ class MainActivity : AppCompatActivity() {
             UcaDialog.Action("Plus tard"))
     }
 
+    /** Verrou par code actif : ni capture d'écran, ni miniature dans les applications récentes. */
+    private fun applyScreenProtection() {
+        val app = applicationContext
+        Thread {
+            val locked = UserBackup.lockedRubrics(app).isNotEmpty()
+            runOnUiThread {
+                if (locked) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }.start()
+    }
+
     override fun onResume() {
         super.onResume()
+        UserBackup.onLockChange = { applyScreenProtection() }
+        applyScreenProtection()
         // L'APK téléchargé ne sert plus une fois installé : on le supprime (celui de moins de 10 min peut encore être en cours d'installation).
         GithubUpdateManager.cleanupDownloadedApks(this, 10 * 60 * 1000L)
         if (!isAppBlockedForUpdate) {
@@ -216,6 +232,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        UserBackup.onLockChange = null
         NotifStore.onChange = null
         super.onDestroy()
     }
@@ -644,6 +661,22 @@ class MainActivity : AppCompatActivity() {
 
     /** Appelé par GateFragment juste après un login CAS réussi. */
     fun onLoggedIn() {
+        // Données gardées à la déconnexion : elles ne sont montrées qu'au même compte.
+        if (PrefsStore.accountOwners(this)[Sessions.MAIN] == null) { finishLogin(); return }
+        Toast.makeText(this, "Vérification du compte…", Toast.LENGTH_SHORT).show()
+        AccountGuard.check(this) check@{ refusal ->
+            if (isFinishing || isDestroyed) return@check
+            if (refusal == null) { finishLogin(); return@check }
+            UcaDialog.message(this, "Données d'un autre compte",
+                "Ce téléphone garde les données d'un compte, et le compte connecté n'a pas pu être reconnu comme le même.\n\n$refusal",
+                UcaDialog.Action("Réessayer", primary = true) { onLoggedIn() },
+                UcaDialog.Action("Tout effacer", danger = true) { confirmWipe() },
+                UcaDialog.Action("Se déconnecter") { performLogout(wipe = false) })
+        }
+    }
+
+    private fun finishLogin() {
+        PrefsStore.setLoggedIn(this, true)
         enterApp()
         offerNotifications()
     }
@@ -668,6 +701,9 @@ class MainActivity : AppCompatActivity() {
      * Ferme la session et revient à l'écran de connexion unique ; [wipe] efface aussi les données. La connexion à l'ENT est
      * toujours oubliée : gardée, elle reconnectait toute seule au même compte.
      */
+    /** « Tout supprimer » demandé par le verrou de la page (UcaBridge.wipeEverything). */
+    fun wipeEverything() = performLogout(wipe = true)
+
     private fun performLogout(wipe: Boolean) {
         PrefsStore.setLoggedIn(this, false)
         PrefsStore.setSessionExpired(this, false)
@@ -676,13 +712,21 @@ class MainActivity : AppCompatActivity() {
         ProfilePhoto.delete(this)
         val cookies = android.webkit.CookieManager.getInstance()
         cookies.removeAllCookies { cookies.flush() }
-        PrefsStore.setAccountOwner(this, Sessions.MAIN, null)
+        // Le propriétaire des données reste retenu tant qu'elles restent : un autre compte ne les reprend pas.
+        UcaMoodle.reset()
+        MailWatcher.stop()
+        // Écrans (dont la page de l'agenda) détruits avant l'effacement : rien ne doit réécrire les données ensuite.
+        supportFragmentManager.popBackStackImmediate(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        supportFragmentManager.beginTransaction().apply { supportFragmentManager.fragments.forEach { remove(it) } }.commitNowAllowingStateLoss()
         Sessions.forgetFriends()
+        PrefsStore.clearAccountTraces(this, wipe)
+        java.io.File(cacheDir, "partage").deleteRecursively()
         // Cours, notes, absences stockés en localStorage par la page (et leur copie de sécurité) : seulement si demandé.
         if (wipe) {
             android.webkit.WebStorage.getInstance().deleteAllData()
             UserBackup.clear(applicationContext)
             PrefsStore.clearAccountOwners(applicationContext)
+            NotifStore.clear(applicationContext)
         }
         android.webkit.WebView(this).apply { clearCache(true); destroy() }
         // Un autre utilisateur du téléphone ne doit plus voir l'EDT dans le calendrier système.
@@ -696,12 +740,12 @@ class MainActivity : AppCompatActivity() {
             AgendaWidgetProvider.requestUpdate(appCtx)
             androidx.core.app.NotificationManagerCompat.from(appCtx).cancelAll()
         }
-        supportFragmentManager.popBackStack(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
         showGate()
     }
 
     private fun enterApp() {
         if (isAppBlockedForUpdate) return
+        UserBackup.allowSaves()
         bottomNav.visibility = View.VISIBLE
         if (bottomNav.selectedItemId != R.id.nav_agenda) bottomNav.selectedItemId = R.id.nav_agenda
         else showTab("tab_${R.id.nav_agenda}") { AgendaFragment() }

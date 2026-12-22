@@ -50,7 +50,7 @@ object NotifStore {
     private fun save(ctx: Context, items: List<Item>) {
         cachedItems = items
         val arr = JSONArray(); items.forEach { arr.put(toJson(it)) }
-        prefs(ctx).edit().putString(KEY, arr.toString().let { SecureStore.encrypt(it) ?: it }).apply()
+        SecureStore.encrypt(arr.toString())?.let { prefs(ctx).edit().putString(KEY, it).apply() }   // jamais en clair
         changed()
     }
 
@@ -105,10 +105,7 @@ object NotifStore {
         .apply { if (i.focus.isNotEmpty()) put("focus", i.focus) }
 
     /** Le verrou par code (réglé dans la page) protège-t-il les Notes ? Lu dans la copie des données de l'application. */
-    fun notesLocked(ctx: Context): Boolean = try {
-        val v = JSONObject(JSONObject(UserBackup.load(ctx)).getString("store")).optJSONObject("uca_verrou")
-        v != null && v.optBoolean("enabled") && v.optJSONObject("locks")?.optBoolean("notes") == true
-    } catch (_: Exception) { false }
+    fun notesLocked(ctx: Context): Boolean = "notes" in UserBackup.lockedRubrics(ctx)
 
     /** Ajoute une notification à la liste et l'affiche dans la barre d'état. */
     fun post(ctx: Context, type: String, title: String, text: String, keys: String = "") {
@@ -129,6 +126,6 @@ object NotifStore {
         else intent.putExtra(WidgetRenderer.EXTRA_OPEN, type)
         // La valeur d'une note n'apparaît dans la barre que si tu l'as demandé, et jamais quand les Notes sont verrouillées.
         val shown = if (type == "note" && !PrefsStore.showGrade(ctx)) "Touche pour la voir" else text
-        NotifSystem.show(ctx, type, title, shown, intent, at)
+        NotifSystem.show(ctx, type, title, shown, NavToken.sign(ctx, intent), at)
     }
 }

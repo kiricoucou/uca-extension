@@ -11,6 +11,8 @@ class EdtUcaApp : Application() {
         val appCtx = applicationContext
         java.util.concurrent.Executors.newSingleThreadExecutor().execute {
             SecureStore.migrateLegacy(appCtx)
+            PrefsStore.sealLegacyGradeSeen(appCtx)
+            UserBackup.sealLegacy(appCtx)
             UpdateWorker.schedule(appCtx)
             GithubUpdateManager.cleanupDownloadedApks(appCtx)
         }

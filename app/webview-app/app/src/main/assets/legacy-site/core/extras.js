@@ -147,8 +147,11 @@ function startTour(opts) {
     }
     return false;
   };
+  // Fenêtres affichées au-dessus du tutoriel : leurs clics et leurs touches ne sont jamais bloqués (sinon on ne peut plus les fermer).
+  const ABOVE = "#ucaAnnoncesRoot, #ucaUpdateGate, #ucaPilotAsk, #verrouOverlay";
   const guardEvent = (e) => {
     if (!document.getElementById("uxTip")) return;
+    if (e.target && e.target.closest && e.target.closest(ABOVE)) return;
     if (!isAllowedNode(e.target)) {
       e.preventDefault();
       e.stopPropagation();
@@ -182,7 +185,7 @@ function startTour(opts) {
     chrome.storage.local.set({ [TOUR]: true });   // terminé ou ignoré : il ne revient pas tout seul
   };
   const key = (e) => {
-    if (e.key === "Escape") {
+    if (e.key === "Escape" && !document.querySelector(ABOVE)) {
       e.preventDefault(); e.stopPropagation();
       end();
     }

@@ -86,13 +86,18 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== location.origin) return;
   if (e.request.method === "POST" && url.pathname.endsWith("/app/import.html")) {
     e.respondWith((async () => {
-      // Un formulaire hébergé sur un autre site (cross-site) ne doit pas pouvoir déposer un fichier ici : le partage natif
-      // du système arrive sans page tierce (Sec-Fetch-Site « none » ou « same-origin »).
-      const site = e.request.headers.get("Sec-Fetch-Site");
-      if (site === "cross-site" || site === "same-site") return Response.redirect(new URL("app/import.html", self.registration.scope).href, 303);
+      // Un formulaire hébergé sur un autre site ne doit pas pouvoir déposer un fichier ici. Le partage natif du système
+      // arrive sans page d'origine (référent vide). Sec-Fetch-Site n'est pas toujours lisible depuis un service worker :
+      // on contrôle aussi le référent et Origin. Une page tierce peut masquer les deux : import.js redemande toujours
+      // une confirmation qui dit ce qui sera remplacé.
+      const site = e.request.headers.get("Sec-Fetch-Site"), origin = e.request.headers.get("Origin"), ref = e.request.referrer;
+      const foreign = site === "cross-site" || site === "same-site"
+        || (origin && origin !== "null" && origin !== self.location.origin)
+        || (/^https?:/.test(ref || "") && new URL(ref).origin !== self.location.origin);
+      if (foreign) return Response.redirect(new URL("app/import.html", self.registration.scope).href, 303);
       const form = await e.request.formData();
       const file = form.get("file");
-      if (file && file.size <= 5 * 1024 * 1024) await (await caches.open("uca-share")).put("shared-file", new Response(await file.text()));
+      if (file && file.size <= 5 * 1024 * 1024) await (await caches.open("uca-share")).put(new URL("app/shared-file", self.registration.scope).href, new Response(await file.text()));
       return Response.redirect(new URL("app/import.html?shared=1", self.registration.scope).href, 303);
     })());
     return;

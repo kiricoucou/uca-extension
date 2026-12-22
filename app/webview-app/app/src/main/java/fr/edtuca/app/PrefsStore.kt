@@ -137,12 +137,12 @@ object PrefsStore {
     ) {
         if (Sessions.isFriend(context)) return   // le profil affiché reste celui du compte principal
         val editor = prefs(context).edit()
-        name?.let { secureCache[KEY_STUDENT_NAME] = it; editor.putString(KEY_STUDENT_NAME, SecureStore.encrypt(it) ?: it) }
-        id?.let { secureCache[KEY_STUDENT_ID] = it; editor.putString(KEY_STUDENT_ID, SecureStore.encrypt(it) ?: it) }
-        email?.let { secureCache[KEY_STUDENT_EMAIL] = it; editor.putString(KEY_STUDENT_EMAIL, SecureStore.encrypt(it) ?: it) }
-        formation?.let { secureCache[KEY_STUDENT_FORMATION] = it; editor.putString(KEY_STUDENT_FORMATION, SecureStore.encrypt(it) ?: it) }
-        birth?.let { secureCache[KEY_STUDENT_BIRTH] = it; editor.putString(KEY_STUDENT_BIRTH, SecureStore.encrypt(it) ?: it) }
-        group?.let { secureCache[KEY_STUDENT_GROUP] = it; editor.putString(KEY_STUDENT_GROUP, SecureStore.encrypt(it) ?: it) }
+        name?.let { secureCache[KEY_STUDENT_NAME] = it; putSecure(editor, KEY_STUDENT_NAME, it) }
+        id?.let { secureCache[KEY_STUDENT_ID] = it; putSecure(editor, KEY_STUDENT_ID, it) }
+        email?.let { secureCache[KEY_STUDENT_EMAIL] = it; putSecure(editor, KEY_STUDENT_EMAIL, it) }
+        formation?.let { secureCache[KEY_STUDENT_FORMATION] = it; putSecure(editor, KEY_STUDENT_FORMATION, it) }
+        birth?.let { secureCache[KEY_STUDENT_BIRTH] = it; putSecure(editor, KEY_STUDENT_BIRTH, it) }
+        group?.let { secureCache[KEY_STUDENT_GROUP] = it; putSecure(editor, KEY_STUDENT_GROUP, it) }
         editor.apply()
     }
 
@@ -187,7 +187,9 @@ object PrefsStore {
     /** Session CAS expirée : l'app reste consultable (données déjà synchronisées), un bandeau propose de se reconnecter. */
     fun sessionExpired(context: Context): Boolean = prefs(context).getBoolean("session_expired", false)
     fun setSessionExpired(context: Context, value: Boolean) {
+        val changed = sessionExpired(context) != value
         prefs(context).edit().putBoolean("session_expired", value).apply()
+        if (changed) try { WidgetRenderer.updateAll(context.applicationContext) } catch (_: Exception) { /* un widget en retard n'est pas grave */ }
         if (!value) setSessionTold(context, false)   // reconnecté : la prochaine expiration sera annoncée
     }
 
@@ -242,8 +244,28 @@ object PrefsStore {
     fun gradeCount(context: Context): Int = prefs(context).getInt("grade_count", -1)
     fun setGradeCount(context: Context, n: Int) { prefs(context).edit().putInt("grade_count", n).apply() }
     /** Notes déjà vues (« matière|évaluation » -> note), pour savoir lesquelles sont nouvelles. null = jamais relevé. */
-    fun gradeSeen(context: Context): String? = prefs(context).getString("grade_seen", null)
-    fun setGradeSeen(context: Context, json: String) { prefs(context).edit().putString("grade_seen", json).apply() }
+    fun gradeSeen(context: Context): String? = prefs(context).getString("grade_seen", null)?.let { SecureStore.readable(it) }
+    fun setGradeSeen(context: Context, json: String) { prefs(context).edit().apply { putSecure(this, "grade_seen", json) }.apply() }
+
+    /** Valeur chiffrée, ou rien : jamais de repli en clair. */
+    private fun putSecure(editor: android.content.SharedPreferences.Editor, key: String, value: String) {
+        val sealed = SecureStore.encrypt(value)
+        if (sealed == null) editor.remove(key) else editor.putString(key, sealed)
+    }
+
+    /** Anciennes versions : « grade_seen » (toutes les notes) était écrit en clair. */
+    fun sealLegacyGradeSeen(context: Context) {
+        val raw = prefs(context).getString("grade_seen", null) ?: return
+        if (!SecureStore.isEncrypted(raw)) setGradeSeen(context, raw)
+    }
+
+    /** Traces d'un compte à la déconnexion ; [wipe] : « Tout effacer », les notes déjà vues et le journal partent aussi. */
+    fun clearAccountTraces(context: Context, wipe: Boolean) {
+        prefs(context).edit().apply {
+            remove("mail_unread")
+            if (wipe) { remove("grade_seen"); remove("grade_count"); remove("diag_session_log"); remove("notif_last_check") }
+        }.apply()
+    }
 
     /** Adresse de l'export iCalendar d'ADE (classe entière) : seulement des numéros de ressources, aucun jeton. */
     /** Un lien par session (compte principal ou ami) : jamais le planning de l'un affiché chez l'autre. */

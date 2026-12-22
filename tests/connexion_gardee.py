@@ -133,8 +133,8 @@ def main():
             sw.evaluate("() => new Promise((r) => setTimeout(r, 1500))"); sw.evaluate("() => jarQueue.then(() => 1)")
             now = sw.evaluate(LIST)
             check("un seul compte : après fermeture et réouverture, toujours connecté", now == MOI, now)
-            life = sw.evaluate("async () => (await chrome.cookies.getAll({ domain: 'ent.uca.fr' })).map((c) => Math.round(((c.expirationDate || 0) - Date.now() / 1000) / 86400))")
-            check("un seul compte : durée de vie bornée à 7 jours au plus", life and all(0 < d <= 7 for d in life), life)
+            kind = sw.evaluate("async () => (await chrome.cookies.getAll({ domain: 'ent.uca.fr' })).map((c) => c.session)")
+            check("un seul compte : le cookie remis reste « de session » (jamais persistant sur le disque)", bool(kind) and all(kind), kind)
         session(p, ext, prof4, one2)
         shutil.rmtree(prof4, ignore_errors=True)
 

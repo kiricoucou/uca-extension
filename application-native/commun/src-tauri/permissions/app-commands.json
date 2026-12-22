@@ -20,7 +20,8 @@
           "check_update",
           "set_active_session",
           "sync_session_ids",
-          "forget_session"
+          "forget_session",
+          "promote_session"
         ]
       }
     }

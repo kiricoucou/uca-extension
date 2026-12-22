@@ -48,7 +48,7 @@ def test_windows(tmp):
     ps.write_bytes(b"\xef\xbb\xbf" + s[s.index("\n#PS-START"):].encode("utf-8"))
     ff = tmp / "ff"; ff.mkdir()
     env = dict(os.environ, MYUCA_URL=URL, MYUCA_AUTO="1", MYUCA_NOLAUNCH="1", MYUCA_INSTALL=str(tmp / "inst"), MYUCA_DL=str(tmp / "dl"),
-               MYUCA_BROWSERS="chrome,edge,brave,vivaldi,firefox", MYUCA_FFPROFILE=str(ff), MYUCA_FFEDITION="aurora", MYUCA_CFGDIR=str(tmp / "cfg"), MYUCA_FFDIR=str(tmp / "ffglobal-std"))
+               MYUCA_BROWSERS="chrome,edge,brave,vivaldi,firefox", MYUCA_FFPROFILE=str(ff), MYUCA_FFEDITION="aurora", MYUCA_CFGDIR=str(tmp / "cfg"), MYUCA_FFDIR=str(tmp / "ffglobal-std"), MYUCA_ACCEPT_UNSIGNED="1")
     r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-File", str(ps)], env=env, capture_output=True, text=True, timeout=180)
     check("windows : installateur (mode automatique) termine sans erreur", r.returncode == 0 and "AUTO OK" in r.stdout, (r.stdout + r.stderr)[-400:])
     check("windows : paquet Chrome installé", (tmp / "inst" / "extension_uca_chrome" / "manifest.json").exists())
@@ -70,6 +70,12 @@ def test_windows(tmp):
     check("windows (administrateur) : préférences Firefox globales écrites", "xpinstall.signatures.required" in ((glob / "defaults" / "pref" / "uca-prefs.js").read_text(encoding="ascii") if (glob / "defaults" / "pref" / "uca-prefs.js").exists() else ""))
     check("windows (administrateur) : le journal le dit", "TOUS les profils" in r2.stdout, r2.stdout[-300:])
 
+    # sans accord explicite : la vérification de signature de Firefox n'est jamais coupée, ni dans le profil ni pour tous
+    ffn = tmp / "ffn"; ffn.mkdir()
+    env3 = dict(env2, MYUCA_ACCEPT_UNSIGNED="0", MYUCA_FFPROFILE=str(ffn), MYUCA_FFDIR=str(tmp / "ffglobal-non"), MYUCA_INSTALL=str(tmp / "inst-non"), MYUCA_DL=str(tmp / "dl-non"))
+    r3 = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-File", str(ps)], env=env3, capture_output=True, text=True, timeout=180)
+    check("windows : sans accord, signature Firefox conservée (profil et machine)", r3.returncode == 0 and not (ffn / "user.js").exists() and not (tmp / "ffglobal-non").exists(), (r3.stdout + r3.stderr)[-300:])
+
 
 def test_linux(tmp):
     bash = find_bash()
@@ -80,7 +86,7 @@ def test_linux(tmp):
     bind = tmp / "lbin"; bind.mkdir()
     (bind / "google-chrome").write_text('#!/bin/sh\necho "Google Chrome 130.0.0.0"\n'); (bind / "google-chrome").chmod(0o755)
     (bind / "firefox-developer-edition").write_text('#!/bin/sh\necho "Mozilla Firefox 130.0 Developer Edition"\n'); (bind / "firefox-developer-edition").chmod(0o755)
-    env = dict(os.environ, HOME=home.as_posix(), PATH=bind.as_posix() + os.pathsep + os.environ["PATH"], UCA_YES="1", UCA_NO_OPEN="1", UCA_BASE_URL=URL + "/extension", UCA_DIR=(tmp / "lext").as_posix())
+    env = dict(os.environ, HOME=home.as_posix(), PATH=bind.as_posix() + os.pathsep + os.environ["PATH"], UCA_YES="1", UCA_NO_OPEN="1", UCA_BASE_URL=URL + "/extension", UCA_DIR=(tmp / "lext").as_posix(), UCA_ACCEPT_UNSIGNED="1")
     r = subprocess.run([bash, (ROOT / "extension" / "install-linux.sh").as_posix()], env=env, capture_output=True, text=True, timeout=120)
     check("linux : installateur termine sans erreur", r.returncode == 0, (r.stdout + r.stderr)[-300:])
     check("linux : extension Chrome installée", (tmp / "lext" / "manifest.json").exists())
@@ -102,7 +108,7 @@ def test_mac(tmp):
         (bind / c).write_text(f'#!/bin/sh\necho "{c} $*" >> "{log.as_posix()}"\n'); (bind / c).chmod(0o755)
     (bind / "defaults").write_text("#!/bin/sh\necho 157\n"); (bind / "defaults").chmod(0o755)
     (bind / "uname").write_text("#!/bin/sh\necho Darwin\n"); (bind / "uname").chmod(0o755)
-    env = dict(os.environ, HOME=home.as_posix(), PATH=bind.as_posix() + os.pathsep + os.environ["PATH"], UCA_YES="1", UCA_BASE_URL=URL, UCA_FAKE_OS="Darwin")
+    env = dict(os.environ, HOME=home.as_posix(), PATH=bind.as_posix() + os.pathsep + os.environ["PATH"], UCA_YES="1", UCA_BASE_URL=URL, UCA_FAKE_OS="Darwin", UCA_ACCEPT_UNSIGNED="1")
     r = subprocess.run([bash, (ROOT / "extension" / "installer-mac.command").as_posix()], env=env, capture_output=True, text=True, timeout=120)
     check("mac : installateur termine sans erreur", r.returncode == 0, (r.stdout + r.stderr)[-300:])
     calls = log.read_text() if log.exists() else ""
@@ -129,7 +135,7 @@ def test_mac_safari(tmp):
     if not man.exists():
         return
     man.write_text(re.sub(r'("version": )"[\d.]+"', r'\1"1.0.0"', man.read_text(encoding="utf-8")), encoding="utf-8")
-    env.update(UCA_URL_SAFARI=URL + "/extension/uca-extension-safari.zip", UCA_NOINSTALL="1", UCA_NOLAUNCH="1")
+    env.update(UCA_URL_SAFARI=URL + "/extension/uca-extension-safari.zip", UCA_PILOT_URL=URL + "/extension/maj-extension.command", UCA_NOINSTALL="1", UCA_NOLAUNCH="1")
     r2 = subprocess.run([bash, (ROOT / "extension" / "maj-extension.command").as_posix(), "--yes", dest.as_posix()], env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
     check("mac, Safari : le pilote met à jour avec le paquet Safari", r2.returncode == 0 and '"1.0.0"' not in man.read_text(encoding="utf-8") and '"persistent"' in man.read_text(encoding="utf-8"), (r2.stdout + r2.stderr)[-400:])
 

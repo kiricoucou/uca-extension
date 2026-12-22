@@ -1,3 +1,4 @@
+// © 2026 kiricoucou — tous droits réservés. Copie, réutilisation et entraînement d'IA interdits sans accord écrit : voir NOTICE.md.
 /* Logique de l'agenda, commune à tous les designs. Tout ce qui est visuel (icônes,
    textes, couleurs, variantes de mise en page) vient de window.UCA_DESIGN, défini par
    le design.js du dossier de design chargé juste avant ce fichier (voir core/design-api.js). */
@@ -74,6 +75,12 @@ let autoViewApplied = false;
 let refDate = new Date(); refDate.setHours(0, 0, 0, 0);
 let pendingEventKey = null;
 let zoomLevel = Math.max(0.6, Math.min(1.8, parseFloat(localStorage.getItem("uca_zoom_v1")) || 1));
+let colWidths = (() => {
+  try { const raw = JSON.parse(localStorage.getItem("uca_col_widths_v1") || "{}"); return raw && typeof raw === "object" ? raw : {}; } catch (_) { return {}; }
+})();
+function saveColWidths() {
+  try { localStorage.setItem("uca_col_widths_v1", JSON.stringify(colWidths)); } catch (_) {}
+}
 
 const DAY_NAMES_SHORT = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
 const DAY_NAMES_FULL = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
@@ -125,6 +132,19 @@ function eventsOnDate(d) {
 const cancelledChanges = new Map();
 function changeOf(ev) { return ev.cancelled ? (cancelledChanges.get(eventKey(ev)) || { type: "cancelled" }) : edtChanges.get(eventKey(ev)); }
 function changeBadgeHtml(ev) { const c = changeOf(ev); return c ? D.changeBadge(c.type) : ""; }
+function courseTypeKind(ev) {
+  const t = String((ev && ev.title) || "");
+  if (/(?:^|[\s:_\-+])TP[A-Z0-9]*(?:\b|$)/i.test(t)) return "TP";
+  if (/(?:^|[\s:_\-+]|\d[A-Z]?)TD[A-Z0-9]*(?:\b|$)/i.test(t)) return "TD";
+  if (/(?:^|[\s:_\-+])CM[A-Z0-9]*(?:\b|$)/i.test(t)) return "CM";
+  return "";
+}
+function courseTypeBadge(ev) {
+  const kind = courseTypeKind(ev);
+  if (!kind) return "";
+  const icon = kind === "CM" ? "🎓" : kind === "TD" ? "✏️" : "💻";
+  return `<span class="ev-kind ev-kind-${kind.toLowerCase()}" title="${kind}">${icon}<span class="ev-kind-lbl"> ${kind}</span></span>`;
+}
 function changeDetailHtml(ev) {
   const c = changeOf(ev);
   if (!c) return "";
@@ -570,9 +590,30 @@ function ensureClassGridStyle() {
     + ".event-card.cv .ev-title{font-size:11px !important;white-space:normal;-webkit-line-clamp:4;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}"
     + ".event-card.cv .ev-sub{font-size:9.5px !important;white-space:normal;overflow:hidden;text-overflow:ellipsis}"
     + ".event-card.cv.narrow .ev-prof{display:none}"
+    + ".grid-scroll{isolation:isolate}"   // les z-index internes (heures 30, poignées 40) restent dans la grille : jamais au-dessus des fenêtres flottantes (Notes…)
     + ".grid-scroll.cv-scroll{overflow-x:auto}"
     + ".grid-scroll.cv-scroll .grid-headrow,.grid-scroll.cv-scroll .grid-body{width:max-content;min-width:100%}"
     + ".grid-scroll.cv-scroll .grid-timegutter,.grid-scroll.cv-scroll .grid-timegutter-head{position:sticky;left:0;z-index:30;background:var(--cv-bg,#111)}";
+  document.head.appendChild(st);
+}
+function ensureColResizeStyle() {
+  if (document.getElementById("colResizeStyle")) return;
+  const st = document.createElement("style"); st.id = "colResizeStyle";
+  st.textContent = ".grid-scroll{isolation:isolate}.grid-daycol-head{position:relative}"
+    + ".col-resize-handle{position:absolute;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;z-index:40;touch-action:none;display:flex;align-items:center;justify-content:center}"
+    + ".col-resize-handle::after{content:\"\";width:2px;height:55%;border-radius:2px;background:rgba(128,128,128,.32);transition:background .15s,width .15s}"
+    + ".col-resize-handle:hover::after,.col-resize-handle.dragging::after{width:3px;background:#3b82f6}"
+    + ".col-reset-btn{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border:0;background:transparent;color:inherit;font-size:13px;cursor:pointer;opacity:.7;padding:0}"
+    + ".col-reset-btn:hover{opacity:1;color:#3b82f6}";
+  document.head.appendChild(st);
+}
+function ensureCourseKindStyle() {
+  if (document.getElementById("courseKindStyle")) return;
+  const st = document.createElement("style"); st.id = "courseKindStyle";
+  st.textContent = ".ev-kind{display:inline-flex;align-items:center;gap:2px;font-size:10px;font-weight:800;line-height:1;padding:1px 5px;border-radius:999px;margin-left:5px;vertical-align:middle;letter-spacing:.02em;background:rgba(128,128,128,.16);border:1px solid currentColor;opacity:.92}"
+    + ".event-card.cv .ev-kind{font-size:9px;padding:1px 4px;margin-left:3px}"
+    + ".event-card.cv.narrow .ev-kind-lbl{display:none}"
+    + ".m-title .ev-kind,.list-card .title .ev-kind{margin-left:0;margin-right:6px}";
   document.head.appendChild(st);
 }
 
@@ -621,13 +662,46 @@ function renderTimeGrid(containerId, days) {
   const dayLay = dayEvs.map(list => layoutOverlaps(list));
   const dayLanes = dayLay.map(l => Math.max(1, ...l.map(x => x.cols)));
   const LANE_MIN = isMobileUI() ? 66 : 96;
-  const dayFlex = (i) => classView ? `flex:${dayLanes[i]} 0 ${dayLanes[i] * LANE_MIN}px;min-width:${dayLanes[i] * LANE_MIN}px;` : "";
-  if (classView) ensureClassGridStyle();
+  const hasCustomCols = days.length > 1 && days.some((d) => Number(colWidths[String(d.getDay())]) > 0);
+  const dayFlex = (i) => {
+    const cw = days.length > 1 ? Number(colWidths[String(days[i].getDay())]) : 0;
+    if (cw > 0) return `flex:0 0 ${cw}px;min-width:${cw}px;width:${cw}px;`;
+    return classView ? `flex:${dayLanes[i]} 0 ${dayLanes[i] * LANE_MIN}px;min-width:${dayLanes[i] * LANE_MIN}px;` : "";
+  };
+  if (classView || hasCustomCols) ensureClassGridStyle();
+  if (days.length > 1) ensureColResizeStyle();
+  ensureCourseKindStyle();
   const headRow = document.createElement("div"); headRow.className = "grid-headrow";
   const gutterHead = document.createElement("div"); gutterHead.className = "grid-timegutter-head"; headRow.appendChild(gutterHead);
-  days.forEach((d, di) => { const dh = document.createElement("div"); dh.className = "grid-daycol-head" + (sameDay(d, today) ? " today" : ""); if (classView) dh.style.cssText = dayFlex(di); dh.innerHTML = `<div class="dname">${DAY_NAMES_SHORT[d.getDay()]}</div><div class="dnum">${d.getDate()}</div>`; markHoliday(dh, d, ".dnum"); headRow.appendChild(dh); });
+  const addResetBtn = () => {
+    if (gutterHead.querySelector(".col-reset-btn")) return;
+    const rb = document.createElement("button"); rb.type = "button"; rb.className = "col-reset-btn";
+    rb.title = "Réinitialiser la largeur des colonnes"; rb.setAttribute("aria-label", rb.title); rb.textContent = "↺";
+    rb.addEventListener("click", (e) => { e.stopPropagation(); colWidths = {}; saveColWidths(); render(); });
+    gutterHead.appendChild(rb);
+  };
+  if (hasCustomCols) addResetBtn();
+  const headCells = [], bodyCols = [];
+  days.forEach((d, di) => {
+    const dh = document.createElement("div");
+    dh.className = "grid-daycol-head" + (sameDay(d, today) ? " today" : "");
+    const df = dayFlex(di);
+    if (df) dh.style.cssText = df;
+    dh.innerHTML = `<div class="dname">${DAY_NAMES_SHORT[d.getDay()]}</div><div class="dnum">${d.getDate()}</div>`;
+    markHoliday(dh, d, ".dnum");
+    headCells.push(dh);
+    headRow.appendChild(dh);
+  });
   const scroll = document.createElement("div"); scroll.className = "grid-scroll";
-  if (classView) { scroll.classList.add("cv-scroll"); let bgEl = el, bg = ""; while (bgEl && (!bg || bg === "transparent" || /rgba\(0, 0, 0, 0\)/.test(bg))) { bg = getComputedStyle(bgEl).backgroundColor; bgEl = bgEl.parentElement; } scroll.style.setProperty("--cv-bg", bg && !/rgba\(0, 0, 0, 0\)/.test(bg) ? bg : "#111"); }
+  const applyScrollBg = () => {
+    if (scroll.classList.contains("cv-scroll")) return;
+    ensureClassGridStyle();
+    scroll.classList.add("cv-scroll");
+    let bgEl = el, bg = "";
+    while (bgEl && (!bg || bg === "transparent" || /rgba\(0, 0, 0, 0\)/.test(bg))) { bg = getComputedStyle(bgEl).backgroundColor; bgEl = bgEl.parentElement; }
+    scroll.style.setProperty("--cv-bg", bg && !/rgba\(0, 0, 0, 0\)/.test(bg) ? bg : "#111");
+  };
+  if (classView || hasCustomCols) applyScrollBg();
   scroll.tabIndex = 0; scroll.setAttribute("role", "region"); scroll.setAttribute("aria-label", "Grille horaire des cours (" + days.length + (days.length > 1 ? " jours)" : " jour)"));
   scroll.appendChild(headRow);
   const body = document.createElement("div"); body.className = "grid-body";
@@ -662,7 +736,10 @@ function renderTimeGrid(containerId, days) {
   for (let h = Math.ceil(rangeStart); h <= Math.floor(rangeEnd) && h < 24; h++) { const lbl = document.createElement("div"); lbl.className = "hour-label"; lbl.style.top = topFor(h, 0) + "px"; lbl.textContent = pad(h) + ":00"; gutter.appendChild(lbl); }
   body.appendChild(gutter);
   days.forEach((d, di) => {
-    const col = document.createElement("div"); col.className = "grid-daycol"; col.style.height = bodyHeight + "px"; if (classView) col.style.cssText += dayFlex(di);
+    const col = document.createElement("div"); col.className = "grid-daycol"; col.style.height = bodyHeight + "px";
+    const df = dayFlex(di);
+    if (df) col.style.cssText += df;
+    bodyCols.push(col);
     for (let h = Math.ceil(rangeStart); h <= Math.floor(rangeEnd); h++) { const line = document.createElement("div"); line.className = "hour-line"; line.style.top = topFor(h, 0) + "px"; col.appendChild(line); }
     dayLay[di].forEach(({ ev, col: colIdx, cols }) => {
       const top = topFor(ev.startH, ev.startM);
@@ -682,9 +759,9 @@ function renderTimeGrid(containerId, days) {
       const roomPart = ev.room ? `<div class="ev-sub ev-room">📍 ${escapeHtml(ev.room)}</div>` : "";
       if (mobile) {
         card.classList.add("m");
-        card.innerHTML = `${badge}<div class="ev-time">${timeStr}</div><div class="ev-title" title="${escapeHtml(ev.title)}">${changeBadgeHtml(ev)}${escapeHtml(ev.title)}</div>${teacherPart}${roomPart}`;
+        card.innerHTML = `${badge}<div class="ev-time">${timeStr}${courseTypeBadge(ev)}</div><div class="ev-title" title="${escapeHtml(ev.title)}">${changeBadgeHtml(ev)}${escapeHtml(ev.title)}</div>${teacherPart}${roomPart}`;
       } else {
-        card.innerHTML = `${badge}<div class="ev-time">${timeStr}</div><div class="ev-title" title="${escapeHtml(ev.title)}">${changeBadgeHtml(ev)}${escapeHtml(ev.title)}</div>${metaHtml(ev, "div")}`;
+        card.innerHTML = `${badge}<div class="ev-time">${timeStr}${courseTypeBadge(ev)}</div><div class="ev-title" title="${escapeHtml(ev.title)}">${changeBadgeHtml(ev)}${escapeHtml(ev.title)}</div>${metaHtml(ev, "div")}`;
       }
       card.addEventListener("click", (e) => { e.stopPropagation(); openDetail(ev); });
       addCurrentNoteButton(card, ev);
@@ -699,6 +776,53 @@ function renderTimeGrid(containerId, days) {
     }
     body.appendChild(col);
   });
+  if (days.length > 1) {
+    days.forEach((d, di) => {
+      const dh = headCells[di];
+      const handle = document.createElement("div");
+      handle.className = "col-resize-handle";
+      handle.title = "Glisser pour élargir · Double-clic pour réinitialiser";
+      handle.addEventListener("dblclick", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        delete colWidths[String(d.getDay())];
+        saveColWidths();
+        render();
+      });
+      handle.addEventListener("pointerdown", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const startX = e.clientX;
+        const startWidths = headCells.map((hc) => Math.round(hc.getBoundingClientRect().width));
+        const startW = startWidths[di];
+        let curW = startW;
+        applyScrollBg();
+        headCells.forEach((hc, idx) => {
+          const w = startWidths[idx];
+          hc.style.flex = `0 0 ${w}px`; hc.style.minWidth = `${w}px`; hc.style.width = `${w}px`;
+          bodyCols[idx].style.flex = `0 0 ${w}px`; bodyCols[idx].style.minWidth = `${w}px`; bodyCols[idx].style.width = `${w}px`;
+        });
+        handle.classList.add("dragging");
+        try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+        const onMove = (ev) => {
+          curW = Math.round(Math.max(80, Math.min(1200, startW + (ev.clientX - startX))));
+          dh.style.flex = `0 0 ${curW}px`; dh.style.minWidth = `${curW}px`; dh.style.width = `${curW}px`;
+          bodyCols[di].style.flex = `0 0 ${curW}px`; bodyCols[di].style.minWidth = `${curW}px`; bodyCols[di].style.width = `${curW}px`;
+        };
+        const onUp = () => {
+          handle.classList.remove("dragging");
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
+          colWidths[String(d.getDay())] = curW;
+          saveColWidths();
+          addResetBtn();
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      });
+      dh.appendChild(handle);
+    });
+  }
   if (!isMobileUI()) {
     // Deux passes : tout de suite, puis une fois polices et images du header chargées.
     const fitAll = () => body.querySelectorAll(".event-card").forEach(fitCard);
@@ -773,7 +897,7 @@ function renderMobileDay() {
       ? `<div class="m-meta">${D.icon("pin")}<button type="button" class="m-room-btn" title="Afficher la salle en grand" style="border:0;background:transparent;color:inherit;font:inherit;padding:0;text-align:left;text-decoration:underline dotted;cursor:pointer;">${escapeHtml(ev.room)}</button></div>`
       : `<div class="m-meta">${D.icon("pin")}<span>Salle à définir</span></div>`;
     card.innerHTML = `<div class="m-time"><b>${pad(ev.startH)}:${pad(ev.startM)}</b><span>${pad(ev.endH)}:${pad(ev.endM)}</span></div>
-      <div class="m-body">${state === "current" ? `<span class="m-badge">${escapeHtml(T("current"))}</span>` : ""}<div class="m-title">${changeBadgeHtml(ev)}${escapeHtml(ev.title)}</div>
+      <div class="m-body">${state === "current" ? `<span class="m-badge">${escapeHtml(T("current"))}</span>` : ""}<div class="m-title">${changeBadgeHtml(ev)}${courseTypeBadge(ev)}${escapeHtml(ev.title)}</div>
       ${teacherHtml}
       ${roomHtml}</div>
       ${notes[eventKey(ev)] ? D.noteBadge("day") : ""}`;
@@ -825,7 +949,7 @@ function renderDayList() {
     evs.forEach(ev => {
       const card = document.createElement("div"); card.className = "day-card"; card.style.position = "relative";
       const badge = notes[eventKey(ev)] ? D.noteBadge("day") : "";
-      card.innerHTML = `<div class="stripe" style="background:${ev.color}"></div><div class="content">${badge}<div class="time">${pad(ev.startH)}:${pad(ev.startM)} <small>${escapeHtml(T("timeSep"))} ${pad(ev.endH)}:${pad(ev.endM)}</small></div><div class="title">${changeBadgeHtml(ev)}${escapeHtml(ev.title)}</div><div class="meta">${metaHtml(ev, "span")}</div></div>`;
+      card.innerHTML = `<div class="stripe" style="background:${ev.color}"></div><div class="content">${badge}<div class="time">${pad(ev.startH)}:${pad(ev.startM)} <small>${escapeHtml(T("timeSep"))} ${pad(ev.endH)}:${pad(ev.endM)}</small></div><div class="title">${changeBadgeHtml(ev)}${courseTypeBadge(ev)}${escapeHtml(ev.title)}</div><div class="meta">${metaHtml(ev, "span")}</div></div>`;
       card.addEventListener("click", () => openDetail(ev));
       list.appendChild(card);
       addCourseProgress(card, ev);
@@ -836,6 +960,7 @@ function renderDayList() {
 }
 
 function render() {
+  ensureCourseKindStyle();
   if (!availableViews().includes(currentView)) currentView = availableViews().includes("week") ? "week" : availableViews()[0];
   updateHeader();
   const week = () => Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(refDate), i))
@@ -945,7 +1070,7 @@ function openImportLinkModal() {
     <div class="modal-head"><h3 id="ilTitle">Importer un lien de partage</h3><button class="close-x" id="ilClose" aria-label="Fermer">✕</button></div>
     <div class="modal-body" style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
       <label>Lien reçu<input id="ilLink" type="text" inputmode="url" autocomplete="off" placeholder="https://kiricoucou.github.io/uca-extension/#e=…" style="width:100%;box-sizing:border-box;padding:8px;margin-top:3px;font:inherit;"></label>
-      <label>Code de partage<input id="ilCode" type="text" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="ABC123" style="width:100%;box-sizing:border-box;padding:8px;margin-top:3px;font:inherit;letter-spacing:.12em;text-transform:uppercase;"></label>
+      <label>Code de partage<input id="ilCode" type="text" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="ABC23DEF45" style="width:100%;box-sizing:border-box;padding:8px;margin-top:3px;font:inherit;letter-spacing:.12em;text-transform:uppercase;"></label>
       <div style="opacity:.8;font-size:12px;">Remplace les données de cet appareil (emploi du temps passé et à venir, notes, notes personnelles) par celles du lien.</div>
       <div id="ilMsg" role="status" style="min-height:1.3em;font-weight:700;"></div>
       <button id="ilGo" type="button" style="font:inherit;font-weight:800;padding:10px;border-radius:10px;cursor:pointer;">Importer</button>
@@ -1578,8 +1703,16 @@ function askUsageOnce() {
   p.then(() => { usageAsking = null; });
   return p;
 }
+let manualDesktopSync = false;
 function doSync() {
   syncBtn.disabled = true;
+  if (window.AndroidUCA && window.AndroidUCA.desktop && sessionIsExpired) {
+    manualDesktopSync = false;
+    toast("Fenêtre de connexion ouverte (cherche « Connexion UCA » dans la barre des tâches)");
+    chrome.runtime.sendMessage({ type: "UCA_SYNC_REQUEST", mode: "login" });
+    return;
+  }
+  manualDesktopSync = !!(window.AndroidUCA && window.AndroidUCA.desktop);
   toast(T("syncing"));
   chrome.runtime.sendMessage({ type: "UCA_SYNC_REQUEST", mode: "resync" });
 }
@@ -1607,6 +1740,13 @@ chrome.runtime.onMessage.addListener((msg) => {
   } else if (msg.type === "UCA_SYNC_RESULT") {
     UCA_CORE.loginHelp(false);
     if (!msg.ok) {
+      if (manualDesktopSync && /expir/i.test(msg.error || "")) {
+        manualDesktopSync = false;
+        toast("Session expirée : ouverture de « Connexion UCA »…");
+        chrome.runtime.sendMessage({ type: "UCA_SYNC_REQUEST", mode: "login" });
+        return;
+      }
+      manualDesktopSync = false;
       if (msg.error && /maintenance/i.test(msg.error)) {
         toast("⚠️ Site Odin en maintenance : le portail IUT est temporairement indisponible.", "warn");
       } else if (msg.error && (/aucun/i.test(msg.error) || /emploi/i.test(msg.error))) {
@@ -1620,6 +1760,7 @@ chrome.runtime.onMessage.addListener((msg) => {
       else syncBtn.disabled = false;
       return;
     }
+    manualDesktopSync = false;
     syncBtn.disabled = false;
     toast(msg.silent ? T("syncSilent") : T("syncOk"), "ok");
     loadFromStorage();

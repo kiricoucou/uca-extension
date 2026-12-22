@@ -21,6 +21,7 @@ data class WSnapshot(
     val at: Long, val lastSync: Long?, val sessionExpired: Boolean, val hasData: Boolean,
     val events: List<WEvent>, val exams: List<WEvent>, val avg: Double?, val matieres: List<WMat>, val evals: List<WEval>,
     val history: List<Double>, val tasks: List<WTask>, val absences: WAbs?,
+    val locked: Set<String> = emptySet(),
 )
 
 data class WPause(val now: Boolean, val fromMs: Long, val untilMs: Long, val min: Int)
@@ -37,6 +38,7 @@ data class WView(
     val tasks: List<WTaskView>, val late: Int, val dueToday: Int,
     val exams: List<Pair<WEvent, Int>>, val avg: Double?, val avgPrev: Double?, val history: List<Double>,
     val matieres: List<WMat>, val best: WMat?, val worst: WMat?, val evals: List<WEval>, val absences: WAbs?,
+    val locked: Set<String> = emptySet(),
 )
 
 object WidgetModel {
@@ -131,6 +133,17 @@ object WidgetModel {
         )
     } catch (_: Exception) { null }
 
+    /** Verrou par code : les rubriques protégées ([locks]) sont retirées du résumé avant tout dessin. */
+    fun redact(s: WSnapshot, locks: Set<String>): WSnapshot {
+        val notes = "notes" in locks
+        return s.copy(
+            avg = if (notes) null else s.avg, matieres = if (notes) emptyList() else s.matieres,
+            evals = if (notes) emptyList() else s.evals, history = if (notes) emptyList() else s.history,
+            absences = if ("absences" in locks) null else s.absences, tasks = if ("tasks" in locks) emptyList() else s.tasks,
+            locked = locks,
+        )
+    }
+
     // ------------------------------------------------------------------------------------------ calculs dépendant de l'heure
     fun derive(s: WSnapshot, now: Long): WView {
         val evs = s.events.filter { !it.cancelled }.sortedBy { it.start }
@@ -184,6 +197,7 @@ object WidgetModel {
             tasks = tasks, late = tasks.count { it.level == "late" }, dueToday = tasks.count { it.level == "today" },
             exams = exams, avg = s.avg, avgPrev = if (s.history.size >= 2) s.history[s.history.size - 2] else null, history = s.history,
             matieres = mats, best = mats.firstOrNull(), worst = if (mats.size > 1) mats.last() else null, evals = s.evals, absences = s.absences,
+            locked = s.locked,
         )
     }
 

@@ -57,7 +57,7 @@ class AdeConnectFragment : Fragment() {
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                 if (ClassSync.upgradeHttp(v, request)) return true
                 val ok = request.url.host in setOf("ent.uca.fr", "edt.uca.fr") && request.url.scheme in setOf("https", "http")
-                if (!ok) { try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, request.url)) } catch (_: Exception) { } }
+                if (!ok && request.hasGesture() && request.url.scheme in setOf("https", "mailto", "tel")) { try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, request.url)) } catch (_: Exception) { } }
                 return !ok
             }
             override fun onPageFinished(v: WebView, url: String?) {

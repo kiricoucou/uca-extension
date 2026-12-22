@@ -7,7 +7,7 @@
     android:targetCellWidth="4"
     android:targetCellHeight="3"
     android:updatePeriodMillis="1800000"
-    android:previewImage="@mipmap/ic_launcher"
+    android:previewImage="@drawable/wp_notes"
     android:initialLayout="@layout/widget_chart"
     android:description="@string/w_notes_desc"
     android:resizeMode="horizontal|vertical"

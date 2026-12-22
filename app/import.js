@@ -87,9 +87,24 @@ if (new URLSearchParams(location.search).has("shared") && "caches" in window) {
   caches.open("uca-share").then((c) => c.match("shared-file")).then((r) => r && r.text()).then((t) => {
     if (!t) return;
     caches.open("uca-share").then((c) => c.delete("shared-file"));
+    // « Partager » n'existe que pour l'app installée, qui s'ouvre dans sa propre fenêtre. Dans un onglet, le dépôt vient d'une
+    // page web (elle peut masquer référent et Origin, le service worker ne peut pas la distinguer) : le fichier est ignoré.
+    if (!["standalone", "fullscreen", "minimal-ui"].some((m) => window.matchMedia(`(display-mode: ${m})`).matches)) {
+      status("Fichier reçu ignoré : il n'a pas été partagé vers l'application installée. Pour l'importer, choisis-le toi-même ci-dessous.", "err");
+      return;
+    }
     // N'importe quel site peut envoyer un fichier ici : c'est l'utilisateur qui décide de l'importer.
     const go = document.createElement("button"); go.type = "button"; go.id = "sharedImportBtn"; go.textContent = "Importer le fichier reçu";
-    go.addEventListener("click", () => { go.remove(); importText(t); });
+    go.addEventListener("click", () => {
+      let snap;
+      try { snap = UCA_TRANSFER.validate(JSON.parse(t)); }
+      catch (e) { go.remove(); status(e instanceof SyntaxError ? "Fichier illisible." : e.message, "err"); return; }
+      const d = new Date(snap.exportedAt || NaN);
+      const when = isNaN(d) ? "date inconnue" : d.toLocaleString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      if (!window.confirm(`Fichier reçu par « Partager », d'origine non vérifiable.\n\nIl contient ${snap.data.uca_events.length} cours (${when}) et remplacera ton emploi du temps, tes notes, tes absences et tes réglages actuels.\n\nImporte-le seulement si tu viens de le partager toi-même. Continuer ?`)) return;
+      go.remove();
+      finish(snap);
+    });
     $("chooseCard").prepend(go);
   });
 }

@@ -105,6 +105,25 @@ class PreferencesFragment : Fragment() {
         else toast("Ce n'est pas un fichier de sauvegarde de l'application (.ucasync).")
     }
 
+    /** Verrou par code actif : le code est demandé avant d'écrire les données en clair dans un fichier. */
+    private fun withCode(run: () -> Unit) {
+        val ctx = context ?: return
+        val lock = AppLock.read(UserBackup.load(ctx)) ?: return run()
+        val prefs = ctx.getSharedPreferences("uca_prefs", android.content.Context.MODE_PRIVATE)
+        val wait = prefs.getLong("export_lock_until", 0L) - System.currentTimeMillis()
+        if (wait > 0) { toast("Trop d'essais. Réessaie dans ${(wait + 999) / 1000} s."); return }
+        UcaDialog.secret(ctx, "🔒 Code de sécurité", "Le fichier contiendra tes notes, absences et devoirs en clair.") { code ->
+            if (AppLock.verify(code, lock)) {
+                prefs.edit().remove("export_fails").remove("export_lock_until").apply()
+                run()
+            } else {
+                val fails = prefs.getInt("export_fails", 0) + 1
+                prefs.edit().putInt("export_fails", fails).putLong("export_lock_until", System.currentTimeMillis() + AppLock.waitAfter(fails)).apply()
+                toast("Code incorrect.")
+            }
+        }
+    }
+
     private fun toast(message: String) {
         context?.let { android.widget.Toast.makeText(it, message, android.widget.Toast.LENGTH_LONG).show() }
     }
@@ -118,6 +137,7 @@ class PreferencesFragment : Fragment() {
         root.findViewById<View>(R.id.backBtn).setOnClickListener {
             requireActivity().supportFragmentManager.popBackStack()
         }
+        root.findViewById<View>(R.id.btnWidgets).setOnClickListener { (activity as? MainActivity)?.openSubScreen(WidgetGalleryFragment()) }
 
         val ctx = requireContext()
 
@@ -241,8 +261,10 @@ class PreferencesFragment : Fragment() {
             if (UserBackup.exportText(ctx) == null) {
                 toast("Aucune donnée à enregistrer : ouvre d'abord l'agenda.")
             } else {
-                val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-                exportData.launch("emploi-du-temps-uca-$day.ucasync")
+                withCode {
+                    val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+                    exportData.launch("emploi-du-temps-uca-$day.ucasync")
+                }
             }
         }
         root.findViewById<View>(R.id.btnImportData)?.setOnClickListener { importData.launch(arrayOf("*/*")) }

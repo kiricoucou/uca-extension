@@ -25,7 +25,7 @@ object AccountGuard {
     fun refusal(owners: Map<String, String>, session: String, id: String?): String? {
         val main = session == Sessions.MAIN
         if (id == null) {
-            return if (!main || owners.keys.any { it != session }) "Impossible de vérifier à qui appartient ce compte : rien n'a été modifié. Réessaie." else null
+            return if (!main || owners[session] != null || owners.keys.any { it != session }) "Impossible de vérifier à qui appartient ce compte : rien n'a été modifié. Réessaie." else null
         }
         val own = owners[session]
         if (own != null && own != id) return "Ce n'est pas le compte de cette session ($own attendu, $id connecté) : rien n'a été modifié. Déconnecte-toi puis reconnecte-toi avec le bon compte."

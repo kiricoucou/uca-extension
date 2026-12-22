@@ -452,7 +452,8 @@ class Session:
             self.net.feed = ("ok", standard_feed(now=now))
         self.blocked, self.errors, self.missing = [], [], []
         self.base, self.url = base, base + "/" + path
-        self.context = browser.new_context(viewport={"width": width, "height": 800}, color_scheme=scheme,
+        self.context = browser.new_context(bypass_csp=True,  # la CSP de la page interdit eval, utilisé par wait_for_function
+            viewport={"width": width, "height": 800}, color_scheme=scheme,
                                            service_workers="block", locale="fr-FR", timezone_id="Europe/Paris")
         self.context.route("**/*", self.route)
         self.context.clock.set_fixed_time(now)     # Date.now() figé ; les minuteries restent réelles

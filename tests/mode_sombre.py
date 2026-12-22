@@ -54,6 +54,8 @@ def main():
         ctx, sw, base = launch(p, viewport={"width": 1300, "height": 850})
         time.sleep(4)   # l'extension écrit les annonces au démarrage : sinon elles écrasent les données déposées
         sw.evaluate("(d) => chrome.storage.local.set(d)", d)
+        # Plus de design installé d'office : sans choix, choose.html?tab=1 ouvre l'assistant (sans les boutons clair / sombre).
+        sw.evaluate("() => chrome.storage.local.set({ uca_design: 'studio' })")
 
         def mode(value):
             sw.evaluate("async (v) => { const d = await chrome.storage.local.get('uca_settings'); await chrome.storage.local.set({ uca_settings: Object.assign({}, d.uca_settings, { themeMode: v }) }); }", value)

@@ -87,7 +87,7 @@ object NotifSystem {
         titles.take(6).forEach { style.addLine(it) }
         // Toucher le groupe replié : la liste des notifications de l'application, où chacune mène à son élément.
         val open = PendingIntent.getActivity(ctx, SUMMARY_ID,
-            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(WidgetRenderer.EXTRA_OPEN, "notifications"),
+            NavToken.sign(ctx, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(WidgetRenderer.EXTRA_OPEN, "notifications")),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         mgr.notify(SUMMARY_ID, NotificationCompat.Builder(ctx, "uca_other".also {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) mgr.createNotificationChannel(NotificationChannel(it, "Autres", NotificationManager.IMPORTANCE_DEFAULT))

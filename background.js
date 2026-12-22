@@ -1,3 +1,4 @@
+// © 2026 kiricoucou — tous droits réservés. Copie, réutilisation et entraînement d'IA interdits sans accord écrit : voir NOTICE.md.
 // Firefox charge core/settings.js via manifest.background.scripts ; Chrome (service worker) ici.
 if (typeof UCA_getSettings === "undefined" && typeof importScripts === "function") importScripts("core/settings.js");
 if (typeof UCA_GRADES === "undefined" && typeof importScripts === "function") importScripts("core/grades.js");
@@ -379,9 +380,8 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   })();
   return false;
 });
-/* Première installation : le design par défaut (Studio) est appliqué et l'onglet de l'agenda s'ouvre tout de suite (calendrier des cours,
-   avec le bouton pour se connecter à Odin). Changer de design reste à un clic (bouton « Design »). Si le registre ne contient pas
-   Studio, on retombe sur le sélecteur. */
+/* Première installation : aucun design n'est imposé. L'assistant (choose.html) s'ouvre : où sont les notes, quelle interface, quel
+   design ; l'agenda s'ouvre après le choix. Un design déjà connu (réinstallation) est respecté et l'agenda s'ouvre directement. */
 chrome.runtime.onInstalled.addListener(async (details) => {
   if (details.reason === "update") {
     try {
@@ -410,9 +410,8 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   if (details.reason !== "install") return;
   try {
     const [{ uca_design }, designs] = await Promise.all([chrome.storage.local.get("uca_design"), loadDesigns()]);
-    const chosen = findDesign(designs, uca_design) || designs.find((d) => d.id === "studio");
+    const chosen = findDesign(designs, uca_design);
     if (chosen) {
-      if (!uca_design) await chrome.storage.local.set({ uca_design: chosen.id });
       await applyDesign();
       await chrome.storage.local.set({ uca_agenda_opened_at: Date.now() });
       await chrome.tabs.create({ url: chrome.runtime.getURL(`${chosen.folder}/agenda.html`) });
@@ -469,7 +468,10 @@ async function checkAnnouncements() {
     const list = Array.isArray(data.annonces) ? data.annonces : [];
     if (!list.length) return;
 
-    await chrome.storage.local.set({ uca_annonces: list });
+    const unsigned = (l) => JSON.stringify((Array.isArray(l) ? l : []).map((a) => Object.assign({}, a, { _signe: undefined })));
+    list.forEach((a) => { if (a) delete a._signe; });
+    const { uca_annonces: known } = await chrome.storage.local.get("uca_annonces");
+    if (unsigned(known) !== unsigned(list)) await chrome.storage.local.set({ uca_annonces: list });
 
     const now = Date.now();
     const active = list.filter((a) => {
@@ -573,7 +575,7 @@ async function navigateAndScrape(tabId) {
   return extractScheduleTextWithRetry(tabId, 60, 1000);
 }
 
-async function trySilentResync() {
+async function trySilentResync(friendId) {   // friendId : lecture de la session d'un ami, le compte affiché n'est pas marqué expiré
   broadcast({ type: "UCA_SYNC_PROGRESS", stage: "resync" });
   let tab, closedByUser = false;
   // L'onglet silencieux (active:false) reste visible dans la barre d'onglets : un utilisateur
@@ -590,8 +592,10 @@ async function trySilentResync() {
     const url = fresh.url || "";
     if (hostOf(url) === "ent.uca.fr") {
       await chrome.tabs.remove(tab.id);
-      await chrome.storage.local.set({ uca_session_expired: true });
-      await setSessionExpiredFlag(await activeSessionId(), true);
+      if (!friendId) {
+        await chrome.storage.local.set({ uca_session_expired: true });
+        await setSessionExpiredFlag(await activeSessionId(), true);
+      }
       return null;
     }
     const text = await extractScheduleTextWithRetry(tab.id, 25, 800);
@@ -1887,6 +1891,7 @@ async function syncSucceeded(text, silent, account, checked) {
 
 /* mode "background" (synchro automatique) : uniquement la reconnexion silencieuse,
    jamais la fenêtre CAS. Session expirée : trySilentResync met uca_session_expired. */
+const PAGE_LOGIN_NEEDED = "Session expirée : reconnecte-toi avec le bouton Synchroniser de l'extension.";
 async function handleSync(mode) {
   try {
     return await handleSyncCore(mode);
@@ -1911,6 +1916,7 @@ async function handleSyncCore(mode) {
     // Autre compte que le principal : jamais de lecture avec la session du navigateur (ce serait le compte principal).
     // Connexion à chaque fois dans une fenêtre privée, fermée juste après (la session privée disparaît avec elle).
     if (mode === "background") return;
+    if (mode === "page") { broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: PAGE_LOGIN_NEEDED, retryAfterMs: 0 }); return; }
     let absences = null, notes = null, moodle = null, adeUrl = null, identity = null;
     // Tout est lu dans l'onglet connecté, avant sa fermeture. Une étape en échec n'empêche pas les suivantes.
     const more = async (tabId) => {
@@ -1940,7 +1946,7 @@ async function handleSyncCore(mode) {
     await syncClassSchedule().catch((e) => diag("ami-ade-echec", String((e && e.message) || e).slice(0, 80)));
     return;
   }
-  if (mode === "resync" || mode === "background") {
+  if (mode === "resync" || mode === "background" || mode === "page") {
     try {
       text = await trySilentResync();
     } catch (e) {
@@ -1954,6 +1960,8 @@ async function handleSyncCore(mode) {
     }
     if (text && DATE_HEADER_RE.test(text)) { await syncSucceeded(text, true, account); return; }
     if (mode === "background") return;
+    // Demande venue d'une page web (pont) : jamais de fenêtre de connexion sans geste dans l'extension.
+    if (mode === "page") { broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: PAGE_LOGIN_NEEDED, retryAfterMs: 0 }); return; }
   }
   try {
     // Connexion demandée explicitement (nouvel utilisateur, session expirée) : on oublie la session CAS déjà ouverte
@@ -2032,19 +2040,17 @@ async function snapshotSession() {
   try { if (chrome.storage.session) await chrome.storage.session.set({ uca_session_snapshot: snap }); } catch (e) { /* la copie en mémoire du service worker suffit */ }
   return snap;
 }
-/* Réglage « Rester connecté » : les cookies sans date (qui disparaissent à la fermeture du navigateur) reçoivent une durée de vie bornée ;
-   le serveur reste juge de la validité de la connexion. */
+/* Réglage « Rester connecté » : c'est le coffre chiffré (plus bas) qui fait la reprise après fermeture du navigateur, 7 jours au plus.
+   Un cookie est toujours remis avec sa nature d'origine : un cookie de session (CAS) n'est jamais rendu persistant sur le disque. */
 const KEEP_LOGIN_SECONDS = 7 * 24 * 3600;
 async function keepLoginOn() { try { return (await UCA_getSettings()).keepLogin !== false; } catch (e) { return true; } }
 async function setCookies(list, storeId) {
-  const keep = await keepLoginOn();
   for (const c of list || []) {
     const host = String(c.domain || "").replace(/^\./, "");
     const details = { url: (c.secure ? "https://" : "http://") + host + c.path, name: c.name, value: c.value, path: c.path, secure: !!c.secure, httpOnly: !!c.httpOnly };
     if (!c.hostOnly) details.domain = c.domain;
     if (c.sameSite && c.sameSite !== "unspecified") details.sameSite = c.sameSite;
     if (!c.session && c.expirationDate) details.expirationDate = c.expirationDate;
-    else if (keep) details.expirationDate = Date.now() / 1000 + KEEP_LOGIN_SECONDS;
     if (c.partitionKey) details.partitionKey = c.partitionKey;
     if (storeId) details.storeId = storeId;
     try { await chrome.cookies.set(details); } catch (e) { /* cookie refusé : la session principale devra être rouverte */ }
@@ -2207,6 +2213,26 @@ function scheduleVault() {
   clearTimeout(vaultTimer);
   vaultTimer = setTimeout(() => { jarQueue = jarQueue.then(saveVault).catch(() => {}); }, 2000);
 }
+/* Phrase du coffre : 5 essais libres puis attente croissante (30 s à 15 min), essais traités un par un. */
+const VAULT_MIN_PIN = 8;
+const VAULT_FAILS = "uca_vault_fails";
+let vaultCheckQueue = Promise.resolve();
+function checkVaultPass(vault, pass) {
+  const run = async () => {
+    const f = (await chrome.storage.local.get(VAULT_FAILS))[VAULT_FAILS] || {};
+    const now = Date.now();
+    if (Number(f.until) > now) return { ok: false, error: "Trop d'essais. Réessaie dans " + Math.ceil((f.until - now) / 1000) + " s." };
+    const n = (Number(f.n) || 0) + 1;
+    const wait = n < 5 ? 0 : Math.min(30000 * Math.pow(2, n - 5), 15 * 60000);
+    await chrome.storage.local.set({ [VAULT_FAILS]: { n, until: wait ? now + wait : 0 } });
+    try { await openJson(vault.data, pass, vault.salt); } catch (_) { return { ok: false, error: "Phrase secrète incorrecte." }; }
+    await chrome.storage.local.remove(VAULT_FAILS);
+    return { ok: true };
+  };
+  const next = vaultCheckQueue.then(run, run);
+  vaultCheckQueue = next.catch(() => {});
+  return next;
+}
 const cookieId = (c) => [c.domain, c.path, c.name, JSON.stringify(c.partitionKey || null)].join("|");
 /* Démarrage du navigateur (storage.session vide) : on remet les copies. Un simple réveil du service worker ne refait rien. */
 async function restoreVault(force = false) {
@@ -2226,6 +2252,7 @@ async function restoreVault(force = false) {
   let jars;
   try { jars = await openJson(vault.data, vault.v === 2 ? pass : "", vault.v === 2 ? vault.salt : ""); }
   catch (e) { try { await diag("coffre-illisible", String((e && e.name) || e).slice(0, 40)); } catch (_) { /* ignoré */ } return false; }
+  if (!(Date.now() - Number(vault.at) < KEEP_LOGIN_SECONDS * 1000)) { await chrome.storage.local.remove(VAULT_KEY); return false; }   // plus de 7 jours : effacée
   try { await chrome.storage.local.remove("uca_vault_locked"); } catch (_) {}
   if (await containersOn()) {   // chaque conteneur retrouve ses cookies manquants
     const stores = await sessionStores();
@@ -2382,6 +2409,58 @@ function switchCookies(target) {
   jarQueue = next.catch(() => {});
   return next;
 }
+async function swapMainSessionCookies(target) {
+  if (!target || target === "session_main") return { ok: true };
+  if (await containersOn()) {
+    const store = await storeFor(target);
+    const mainRaw = await ucaCookies();
+    const targetRaw = store ? await allCookies({ domain: "uca.fr", storeId: store }) : [];
+    const mainList = serializeCookies(mainRaw);
+    const targetList = serializeCookies(targetRaw);
+    await removeCookies(mainRaw);
+    await setCookies(targetList);
+    if (store) {
+      await removeCookies(targetRaw);
+      await setCookies(mainList, store);
+    }
+  } else {
+    if (!(await hasUcaAccess())) return { ok: false, error: "Pour séparer les connexions, l'extension a besoin de l'accès aux sites uca.fr." };
+    await recoverCookieTxn();
+    const owner = await cookieOwner();
+    const jars = await readJars();
+    if (owner === "session_main" || owner === target) jars[owner] = serializeCookies(await ucaCookies());
+    const tmp = jars.session_main;
+    jars.session_main = jars[target] || [];
+    jars[target] = tmp || [];
+    await writeJars(jars);
+    if (owner === "session_main") await chrome.storage.local.set({ uca_cookie_session: target });
+    else if (owner === target) await chrome.storage.local.set({ uca_cookie_session: "session_main" });
+  }
+  const st = await chrome.storage.local.get([EXP_MAP_KEY, "uca_session_owners", "uca_active_profile"]);
+  const expMap = Object.assign({}, st[EXP_MAP_KEY] || {});
+  const oldMainExp = !!expMap.session_main;
+  if (expMap[target]) expMap.session_main = true; else delete expMap.session_main;
+  if (oldMainExp) expMap[target] = true; else delete expMap[target];
+  const owners = Object.assign({}, st.uca_session_owners || {});
+  const mainKey = Object.keys(owners).find((k) => k.startsWith("session_main|")) || ("session_main|" + (st.uca_active_profile || "p1"));
+  const oldMainOwner = owners[mainKey];
+  const oldTargetOwner = owners[target];
+  if (oldTargetOwner) owners[mainKey] = oldTargetOwner; else delete owners[mainKey];
+  if (oldMainOwner) owners[target] = oldMainOwner; else delete owners[target];
+  await chrome.storage.local.set({ [EXP_MAP_KEY]: expMap, uca_session_owners: owners });
+  // Le navigateur doit porter les connexions du nouveau principal, pas celles restées en place avant l'échange.
+  // En cas d'échec l'étiquette des cookies reste juste : le prochain changement de session les remettra.
+  try { await swapCookies("session_main"); } catch (e) { await diag("promotion-cookies", String((e && e.message) || e).slice(0, 80)); }
+  scheduleVault();
+  bannerOnOpenTabs();
+  return { ok: true };
+}
+function promoteSessionCookies(target) {
+  const run = () => swapMainSessionCookies(target);
+  const next = jarQueue.then(run, run);
+  jarQueue = next.catch(() => {});
+  return next;
+}
 // Reprise au démarrage du navigateur ou du service worker.
 // Chaque étape est indépendante : un navigateur qui refuse l'une (chiffrement, IndexedDB, API de cookies limitée) n'empêche pas les autres.
 jarQueue = jarQueue.then(async () => {
@@ -2483,6 +2562,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (!sender.url || sender.url.indexOf(chrome.runtime.getURL("")) !== 0) { sendResponse({ ok: false }); return false; }
     (async () => {
       const pin = String(msg.pin || "");
+      const cur = (await chrome.storage.local.get(VAULT_KEY))[VAULT_KEY];
+      const prot = !!(cur && cur.v === 2 && cur.salt);
+      if (pin && pin.length < VAULT_MIN_PIN) return { ok: false, error: "La phrase secrète doit faire au moins " + VAULT_MIN_PIN + " caractères." };
+      if (!pin && !prot) return { ok: false, error: "Aucune phrase secrète à retirer." };
+      if (prot) {   // changer ou retirer la phrase demande l'ancienne, avec la même limite d'essais qu'au déverrouillage
+        const check = await checkVaultPass(cur, String(msg.oldPin || ""));
+        if (!check.ok) return check;
+      }
       const payload = (await containersOn()) ? await containerJars() : Object.assign({}, await readJars(), { [await cookieOwner()]: serializeCookies(await ucaCookies()) });
       if (!pin) {
         try { await chrome.storage.session.remove(VAULT_PASS_SESSION); } catch (_) {}
@@ -2504,7 +2591,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const pin = String(msg.pin || "");
       const v = (await chrome.storage.local.get(VAULT_KEY))[VAULT_KEY];
       if (!v || v.v !== 2 || !v.salt) return { ok: true, unlocked: true };
-      try { await openJson(v.data, pin, v.salt); } catch (_) { return { ok: false, error: "Phrase secrète incorrecte." }; }
+      const check = await checkVaultPass(v, pin);
+      if (!check.ok) return check;
       try { await chrome.storage.session.set({ [VAULT_PASS_SESSION]: pin }); } catch (_) {}
       await restoreVault(true);
       return { ok: true, unlocked: true };
@@ -2513,17 +2601,23 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   if (msg && msg.type === "UCA_SYNC_ALL_SESSIONS") {
     if (!sender.url || sender.url.indexOf(chrome.runtime.getURL("")) !== 0) { sendResponse({ ok: false }); return false; }
-    syncSecondarySessionsBackground().then((n) => sendResponse({ ok: true, synced: n }), () => sendResponse({ ok: false }));
+    ucaTabsOpen().catch(() => false).then((open) => open
+      ? { ok: false, error: "Ferme d'abord les onglets UCA (messagerie, Moodle, ENT)." }
+      : syncSecondarySessionsBackground(true).then((n) => ({ ok: true, synced: n }))).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
   return false;
 });
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (!msg || (msg.type !== "UCA_COOKIE_SWITCH" && msg.type !== "UCA_COOKIE_FORGET")) return false;
+  if (!msg || (msg.type !== "UCA_COOKIE_SWITCH" && msg.type !== "UCA_COOKIE_FORGET" && msg.type !== "UCA_COOKIE_PROMOTE")) return false;
   if (!sender.url || sender.url.indexOf(chrome.runtime.getURL("")) !== 0 || !/^session_[A-Za-z0-9_]{1,40}$/.test(msg.id)) { sendResponse({ ok: false, error: "refusé" }); return false; }
   if (msg.type === "UCA_COOKIE_FORGET") { forgetSessionCookies(msg.id).then(() => { scheduleVault(); sendResponse({ ok: true }); }); return true; }
   const busy = busyReason();
   if (busy) { sendResponse({ ok: false, error: busy }); return false; }
+  if (msg.type === "UCA_COOKIE_PROMOTE") {
+    promoteSessionCookies(msg.id).then(sendResponse, (e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
+    return true;
+  }
   switchCookies(msg.id).then(sendResponse, (e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
   return true;
 });
@@ -2604,8 +2698,9 @@ async function accountRefusal(id) {
   const key = session === "session_main" ? (await activeAccount()) : session;
   const mainKey = Object.keys(owners).find((k) => k.startsWith("session_main|"));
   if (!id) {
+    // Identité illisible : acceptée seulement tant qu'aucun propriétaire n'est enregistré (et sans ami ni autre profil).
     const several = (d.uca_sessions || []).length > 1 || (d.uca_profiles || []).length > 1;
-    return several ? "Impossible de vérifier à qui appartient ce compte : rien n'a été modifié. Réessaie." : null;
+    return several || Object.keys(owners).length ? "Impossible de vérifier à qui appartient ce compte : rien n'a été modifié. Réessaie." : null;
   }
   const own = owners[key];
   if (own && own !== id) return `Ce n'est pas le compte de cette session (${own} attendu, ${id} connecté) : rien n'a été modifié. Déconnecte-toi puis reconnecte-toi avec le bon compte.`;
@@ -2704,10 +2799,13 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   if (!ALLOWED_SYNC_MODES.has(msg.mode)) return false;
   if (updateLocked) { broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: LOCK_MESSAGE }); return false; }
   const fromPage = !!sender.tab;
+  // « resync » relayé par le pont depuis une page web : reconnexion silencieuse seulement.
+  const webPage = !(sender.url && sender.url.startsWith(chrome.runtime.getURL("")));
+  const syncMode = webPage && msg.mode === "resync" ? "page" : msg.mode;
   const startSync = () => {
     lastSyncRequestAt = Date.now();
     syncInProgress = true;
-    handleSync(msg.mode)
+    handleSync(syncMode)
       .catch((err) => {
         const cancelled = !!(err && err.cancelled);
         broadcast({ type: "UCA_SYNC_RESULT", ok: false, error: String((err && err.message) || err), cancelled, retryAfterMs: cancelled ? 0 : SYNC_RETRY_COOLDOWN_MS });
@@ -2848,8 +2946,11 @@ async function configureAutoSync() {
   if (autoSyncHours > 0) chrome.alarms.create(AUTO_SYNC_ALARM, { periodInMinutes: autoSyncHours * 60 });
 }
 
-async function syncSecondarySessionsBackground() {
-  if (syncInProgress || updateLocked || (await containersOn()) || !(await hasUcaAccess())) return 0;
+/* Les autres sessions se lisent en mettant leurs cookies dans le navigateur : jamais en arrière-plan (un onglet mail ou Moodle
+   agirait alors sous le compte de l'ami). Seulement sur demande (bouton « Tout ») et sans aucun onglet uca.fr ouvert. */
+async function ucaTabsOpen() { return (await chrome.tabs.query({ url: UCA_ORIGINS })).length > 0; }
+async function syncSecondarySessionsBackground(requested) {
+  if (!requested || syncInProgress || updateLocked || (await containersOn()) || !(await hasUcaAccess()) || (await ucaTabsOpen())) return 0;
   const { uca_sessions } = await chrome.storage.local.get("uca_sessions");
   const list = Array.isArray(uca_sessions) ? uca_sessions : [];
   if (list.length <= 1) return 0;
@@ -2857,18 +2958,38 @@ async function syncSecondarySessionsBackground() {
   const originOwner = await cookieOwner();
   let synced = 0;
   syncInProgress = true;
+  // Onglet uca.fr ouvert par la personne pendant l'échange : son compte est remis aussitôt et l'onglet rechargé.
+  let interrupted = false;
+  const seen = new Set();
+  const onTab = (tabId, info, tab) => {
+    const url = (tab && (tab.pendingUrl || tab.url)) || "";
+    if (seen.has(tabId) || !/^https:\/\/([\w-]+\.)*uca\.fr\.?\//i.test(url)) return;
+    setTimeout(async () => {   // le temps que nos propres onglets de lecture soient inscrits dans verrouExemptTabs
+      if (verrouExemptTabs.has(tabId) || seen.has(tabId)) return;
+      seen.add(tabId); interrupted = true;
+      try { await switchCookies(originOwner); await chrome.tabs.reload(tabId); } catch (e) { /* onglet déjà fermé */ }
+    }, 150);
+  };
+  chrome.tabs.onUpdated.addListener(onTab);
   try {
     for (const s of list) {
       if (!s || s.id === originOwner || states[s.id] !== "connected") continue;
+      if (interrupted || (await ucaTabsOpen())) break;   // un onglet UCA vient d'être ouvert : on s'arrête et on remet le compte
       const sw = await switchCookies(s.id);
       if (!sw || !sw.ok) continue;
-      const text = await trySilentResync();
+      const text = await trySilentResync(s.id);
       if (text && !text.startsWith("ERROR:")) {
         const parsed = parseScheduleText(text);
-        if (parsed.length) {
+        // Rien n'est écrit sans avoir vérifié sur Odin que la connexion est bien celle de cette session.
+        const who = parsed.length ? await readIdentity().catch(() => null) : null;
+        const owners = (await chrome.storage.local.get("uca_session_owners")).uca_session_owners || {};
+        const mine = !!who && (owners[s.id] ? owners[s.id] === who : !Object.values(owners).includes(who));
+        if (interrupted) break;
+        if (parsed.length && mine) {
+          if (!owners[s.id]) await chrome.storage.local.set({ uca_session_owners: Object.assign({}, owners, { [s.id]: who }) });
           const key = "uca_session_data_" + s.id;
           const prev = (await chrome.storage.local.get(key))[key] || {};
-          const merged = mergeSchedule(prev.uca_events || [], parsed);
+          const merged = UCA_mergeSchedule(prev.uca_events || [], parsed);
           await chrome.storage.local.set({ [key]: Object.assign({}, prev, { uca_events: merged, uca_last_sync: new Date().toISOString() }) });
           await setSessionExpiredFlag(s.id, false);
           synced++;
@@ -2879,6 +3000,7 @@ async function syncSecondarySessionsBackground() {
     }
   } finally {
     try { await switchCookies(originOwner); } catch (_) {}
+    chrome.tabs.onUpdated.removeListener(onTab);
     syncInProgress = false;
   }
   return synced;
@@ -2892,7 +3014,7 @@ async function runBackgroundSync() {
   try { await handleSync("background"); } catch (e) { /* réessai à la prochaine alarme */ } finally { syncInProgress = false; }
   try {
     const settings = await UCA_getSettings();
-    if (settings.syncAllSessions !== false) await syncSecondarySessionsBackground();
+    if (settings.syncAllSessions !== false) await syncSecondarySessionsBackground();   // sans demande explicite : ne fait rien
   } catch (e) { /* ignoré */ }
 }
 
@@ -3046,7 +3168,8 @@ async function notifyNewGrades(list) {
 
 /* ============ Verrou par code (sites Mail / Moodle / ENT-Odin) ============ */
 const verrouExemptTabs = new Set();
-const verrouUnlockedTabs = new Set();
+const verrouUnlockedTabs = new Map();   // onglet -> { ent|mail|moodle : fin du déverrouillage }
+const VERROU_UNLOCK_MS = 30 * 60 * 1000;
 let verrouCached = { enabled: false, locks: {} };
 const refreshVerrouCache = () => {
   chrome.storage.local.get("uca_verrou", (d) => {
@@ -3073,11 +3196,13 @@ async function verrouState() {
 const VERROU_PAGE = "verrou-bloque.html";
 chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
   if (!info.url && info.status !== "loading" && info.status !== "complete") return;
-  if (!tab || tab.incognito || verrouExemptTabs.has(tabId) || verrouUnlockedTabs.has(tabId)) return;
+  if (!tab || tab.incognito || verrouExemptTabs.has(tabId)) return;
   if (typeof UCA_VERROU === "undefined") return;
   const v = await verrouState();
   const url = info.url || tab.url || tab.pendingUrl;
-  if (!UCA_VERROU.lockedSiteHost(url, v)) return;
+  const key = UCA_VERROU.lockedSiteHost(url, v);
+  if (!key) return;
+  if ((verrouUnlockedTabs.get(tabId) || {})[key] > Date.now()) return;   // code donné pour CE site dans CET onglet
   // Le site n'est jamais affiché : l'onglet part vers la page de blocage de l'extension (un panneau posé sur la page
   // se retirait avec F12). Si la redirection échoue, panneau de secours.
   chrome.tabs.update(tabId, { url: chrome.runtime.getURL(VERROU_PAGE) + "?u=" + encodeURIComponent(url) })
@@ -3091,12 +3216,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     const r = await UCA_VERROU.checkCode(String(msg.code || ""));
     if (!r.ok) { sendResponse({ ok: false, error: r.error || "Code incorrect.", wait: r.wait || 0 }); return; }
     const tabId = sender.tab.id;
-    verrouUnlockedTabs.add(tabId);
     // Retour au site demandé, seulement s'il fait partie des sites verrouillables (jamais une adresse quelconque).
     const st = await verrouState();
     const back = String(msg.url || "");
     const all = Object.assign({}, st, { enabled: true, locks: { ent: true, mail: true, moodle: true } });
-    if (back && UCA_VERROU.lockedSiteHost(back, all)) chrome.tabs.update(tabId, { url: back }).catch(() => {});
+    const key = UCA_VERROU.lockedSiteHost(back, all);
+    if (key) {
+      verrouUnlockedTabs.set(tabId, Object.assign({}, verrouUnlockedTabs.get(tabId), { [key]: Date.now() + VERROU_UNLOCK_MS }));
+      chrome.tabs.update(tabId, { url: back }).catch(() => {});
+    } else {   // panneau de secours posé sur la page elle-même : le site est celui de l'onglet
+      const own = UCA_VERROU.lockedSiteHost(sender.tab.url || sender.url, all);
+      if (own) verrouUnlockedTabs.set(tabId, Object.assign({}, verrouUnlockedTabs.get(tabId), { [own]: Date.now() + VERROU_UNLOCK_MS }));
+    }
     sendResponse({ ok: true });
   })();
   return true;

@@ -83,7 +83,8 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
     }
 
     private fun attachMoodle() {
-        UcaMoodle.attach { r ->
+        val ctx = context ?: return
+        UcaMoodle.attach(ctx) { r ->
             val payload = HashMap<String, Any?>()
             for (key in r.keys()) if (!r.isNull(key)) payload[key] = r.get(key)
             payload["type"] = "UCA_MOODLE_RESULT"
@@ -178,8 +179,8 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
                     (activity as? MainActivity)?.openSubScreen(WebPageFragment.of(request.url.toString(), "UCA"))
                     return true
                 }
-                // Liens externes (Odin, etc.) : navigateur du téléphone, jamais dans cette WebView.
-                if (request.url.scheme == "https") {
+                // Liens externes (Odin, etc.) : navigateur du téléphone, jamais dans cette WebView, et seulement sur un toucher.
+                if (request.hasGesture() && request.url.scheme in setOf("https", "mailto", "tel")) {
                     try { startActivity(Intent(Intent.ACTION_VIEW, request.url)) } catch (_: Exception) { }
                 }
                 return true

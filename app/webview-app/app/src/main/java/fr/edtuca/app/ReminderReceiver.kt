@@ -42,6 +42,7 @@ class ReminderReceiver : BroadcastReceiver() {
             val key = "%s_%02d:%02d_%s".format(java.util.Locale.US, day, startH, startM, title)
             openAppIntent.putExtra(WidgetRenderer.EXTRA_OPEN, "agenda").putExtra(NotifStore.EXTRA_FOCUS, org.json.JSONArray().put(key).toString())
         }
+        NavToken.sign(context, openAppIntent)
         val contentFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val contentPendingIntent = PendingIntent.getActivity(context, ("$title$startAt").hashCode(), openAppIntent, contentFlags)
 
@@ -52,7 +53,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_bell)
             .addAction(0, "Plan des lieux", PendingIntent.getActivity(context, ("lieux$startAt").hashCode(),
-                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(WidgetRenderer.EXTRA_OPEN, "lieux"),
+                NavToken.sign(context, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(WidgetRenderer.EXTRA_OPEN, "lieux")),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             .setContentTitle(title)
             .setContentText(text)

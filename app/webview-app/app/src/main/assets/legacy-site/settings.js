@@ -138,6 +138,9 @@ function sessionsControl() {
       const info = el("div", "session-info");
       const titleRow = el("div", "session-title-row");
       titleRow.append(el("span", "session-icon", "👤"), el("span", "session-name", s.name || "Session"));
+      if (s.id === "session_main") {
+        titleRow.appendChild(el("span", "session-badge-main", "★ Principal"));
+      }
       if (s.isCurrent) {
         titleRow.appendChild(el("span", "session-badge-active", "✓ Session active"));
       }
@@ -171,6 +174,26 @@ function sessionsControl() {
         btnRe.title = "Ouvre la connexion UCA de cette session";
         btnRe.onclick = async () => { btnRe.disabled = true; btnRe.textContent = "Ouverture…"; await UCA_SESSIONS.reconnect(s.id); setTimeout(() => location.reload(), 800); };
         actions.appendChild(btnRe);
+      }
+
+      if (s.id !== "session_main") {
+        const btnMain = el("button", "upd-btn", "Passer en principal");
+        btnMain.type = "button";
+        btnMain.title = "Définir ce compte comme compte principal";
+        btnMain.onclick = async () => {
+          btnMain.disabled = true;
+          btnMain.textContent = "Bascule…";
+          try {
+            const ok = await UCA_SESSIONS.promoteToMain(s.id);
+            if (ok) location.reload();
+            else { btnMain.disabled = false; btnMain.textContent = "Passer en principal"; }
+          } catch (err) {
+            alert(err.message || "Impossible de basculer ce compte en principal.");
+            btnMain.disabled = false;
+            btnMain.textContent = "Passer en principal";
+          }
+        };
+        actions.appendChild(btnMain);
       }
 
       const btnRename = el("button", "upd-btn", "Renommer");
@@ -443,6 +466,7 @@ function setFullArmed(on) {
   else { b.textContent = FULL_LABEL; b.classList.remove("armed"); }
 }
 async function fullWipe() {
+  if (window.UCA_VERROU && !(await window.UCA_VERROU.closeConnections())) { alert("Impossible de fermer les connexions UCA : rien n'a été supprimé. Réessaie."); throw new Error("connexions"); }
   const all = await chrome.storage.local.get(null);
   await chrome.storage.local.remove(Object.keys(all).filter((k) => !FULL_KEEP.includes(k)));
   try { if (chrome.storage.session && chrome.storage.session.clear) await chrome.storage.session.clear(); } catch (e) { /* absent selon le navigateur */ }
@@ -976,7 +1000,10 @@ if ($("verrouEnableCb") && window.UCA_VERROU) {
     if (!vState.enabled) $("verrouSetupRow").hidden = true;
     document.querySelectorAll(".verrou-lock-cb").forEach((cb) => { cb.checked = !!vState.locks[cb.dataset.lock]; });
   };
-  const wipeAll = () => chrome.storage.local.clear().then(() => location.reload());
+  const wipeAll = () => V.closeConnections().then((ok) => {
+    if (!ok) { alert("Impossible de fermer les connexions UCA : rien n'a été supprimé. Réessaie."); return; }
+    return chrome.storage.local.clear().then(() => location.reload());
+  });
   chrome.storage.local.get(V.KEY, (d) => { vState = V.sanitize(d && d[V.KEY]); paintV(); });
 
   $("verrouEnableCb").addEventListener("change", () => {
@@ -1008,6 +1035,12 @@ if ($("verrouEnableCb") && window.UCA_VERROU) {
   $("verrouSaveCodeBtn").addEventListener("click", async () => {
     const code = $("verrouNewCode").value;
     if (!code || code.length < V.MIN_CODE) { $("verrouMsg").textContent = "Au moins " + V.MIN_CODE + " caractères."; return; }
+    // Verrou déjà actif (état relu : un autre onglet a pu l'activer) : remplacer le code demande le code actuel.
+    const cur = V.sanitize(await new Promise((res) => chrome.storage.local.get(V.KEY, (d) => res(d && d[V.KEY]))));
+    if (cur.enabled && !(await new Promise((res) => V.promptCodeModal({
+      title: "🔓 Changer le code", subtitle: "Saisis ton code actuel pour le remplacer.", confirmLabel: "Remplacer",
+      onSuccess: () => res(true), onCancel: () => res(false),
+    })))) return;
     const { hash, salt } = await V.hashCode(code);
     await saveV(Object.assign({}, vState, { enabled: true, hash, salt }));
     $("verrouNewCode").value = "";

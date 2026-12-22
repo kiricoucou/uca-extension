@@ -14,7 +14,7 @@
 #  Variables : UCA_DIR=<dossier>  UCA_BROWSERS=chrome|firefox|both  UCA_YES=1  UCA_NO_OPEN=1 (n'ouvre rien)
 # ----------------------------------------------------------------------------------------------------------------
 # Version de l'installateur : à monter à chaque changement de ce fichier (elle figure dans le nom du fichier téléchargé).
-INSTALLER_VERSION="2.3"
+INSTALLER_VERSION="2.4"
 set -u
 _loc="${UCA_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
 IS_FR=1
@@ -67,6 +67,10 @@ ask_yes_no() {   # ask_yes_no "question" [défaut o|n]  -> 0 = oui
   case "${r:-$def}" in o|O|oui|OUI|y|Y|yes) return 0 ;; *) return 1 ;; esac
 }
 
+consent_unsigned() {   # couper la vérification de signature de Firefox : accord explicite, « non » par défaut (--yes : UCA_ACCEPT_UNSIGNED=1)
+  if [ "$YES" = "1" ]; then [ "${UCA_ACCEPT_UNSIGNED:-0}" = "1" ]; return; fi
+  ask_yes_no "$1" n
+}
 ask_recommended() {   # ask_recommended "question" "pourquoi" -> 0 = oui. Oui est recommandé : un « Non » déclenche une seconde question.
   local q="$1" why="$2" r=""
   [ "$YES" = "1" ] && return 0
@@ -481,6 +485,25 @@ unzip_to() {   # unzip_to fichier.zip dossier
 }
 json_version() { sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$1" | head -n1; }
 
+ver_lt() {   # ver_lt a b -> 0 si la version a est plus ancienne que b
+  awk -v a="$1" -v b="$2" 'BEGIN { split(a, x, "."); split(b, y, "."); for (i = 1; i <= 4; i++) { if (x[i] + 0 < y[i] + 0) exit 0; if (x[i] + 0 > y[i] + 0) exit 1 } exit 1 }'
+}
+pkg_platform() {   # pkg_platform paquet.zip manifest.json : la signature ne dit pas le navigateur, le manifeste si
+  case "$1" in
+    *firefox*) grep -q '"browser_specific_settings"' "$2" ;;
+    *chrome*) grep -q '"service_worker"' "$2" && ! grep -q '"browser_specific_settings"' "$2" ;;
+    *) ! grep -q '"service_worker"\|"browser_specific_settings"' "$2" ;;
+  esac
+}
+not_older() {   # not_older paquet.zip dossier_paquet destination : bon navigateur, et jamais de retour en arrière (même signé)
+  local old="" new
+  pkg_platform "$1" "$2/manifest.json" || { warn "$(T 'Paquet prévu pour un autre navigateur : refusé.' 'Package built for another browser: refused.') ($1)"; return 1; }
+  new="$(json_version "$2/manifest.json")"
+  [ -f "$3/manifest.json" ] && old="$(json_version "$3/manifest.json")"
+  if [ -z "$new" ] || { [ -n "$old" ] && ver_lt "$new" "$old"; }; then
+    warn "$(T "Version plus ancienne que celle installée ($new < $old) : refusée." "Older than the installed version ($new < $old): refused.")"; return 1
+  fi
+}
 pkg_sums() {   # pkg_sums paquet dossier : sommes, lues dans « dossier », de tous les fichiers du paquet
   (cd "$1" && find . -type f -print0) | (cd "$2" && xargs -0 cksum 2>&1) | LC_ALL=C sort
 }
@@ -593,6 +616,7 @@ download_package() {   # download_package nom.zip dossier_destination  -> instal
   unzip_to "$TMP/$zip" "$x" || return 1
   [ -f "$x/manifest.json" ] || { warn "$(T 'Paquet invalide : pas de manifest.json.' 'Invalid package: missing manifest.json.')"; return 1; }
   grep -q 'UCA' "$x/manifest.json" || { warn "$(T 'Paquet inattendu (nom sans « UCA ») : abandon.' 'Unexpected package (missing UCA name): aborted.')"; return 1; }
+  not_older "$zip" "$x" "$dest" || return 1
   [ -f "$dest/manifest.json" ] && old="$(json_version "$dest/manifest.json")"
   new="$(json_version "$x/manifest.json")"
   mkdir -p "$dest" || { warn "$(T 'Impossible de créer' 'Cannot create') $dest"; return 1; }
@@ -877,7 +901,7 @@ install_firefox() {
         tries=$((tries + 1)); sleep 1
       done
     fi
-    ask_yes_no "J'ajoute deux réglages au profil (user.js, sauvegarde faite) : accepter les extensions non signées et ne pas les désactiver ?" o \
+    consent_unsigned "J'ajoute deux réglages au profil (user.js, sauvegarde faite) : accepter les extensions non signées et ne pas les désactiver. N'importe quel programme pourra ensuite y installer une extension non signée. Continuer ?" \
       || { say "Réglages refusés : installation permanente impossible, bascule en mode temporaire."; permanent=0; }
   fi
 

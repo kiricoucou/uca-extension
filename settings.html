@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://kiricoucou.github.io https://odin.iut.uca.fr https://ent.uca.fr https://moodle.uca.fr https://mail.uca.fr; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://kiricoucou.github.io https://raw.githubusercontent.com; font-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://kiricoucou.github.io https://odin.iut.uca.fr https://ent.uca.fr https://moodle.uca.fr https://mail.uca.fr; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Paramètres — Emploi du temps UCA</title>
 <link rel="icon" type="image/png" href="icons/icon32.png">
 <style>
@@ -110,8 +110,10 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
 .session-icon{font-size:16px;}
 .session-name{font-weight:700;font-size:14px;color:var(--text);}
 .session-badge-active{font-size:11px;font-weight:700;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:2px 8px;border-radius:999px;}
+.session-badge-main{font-size:11px;font-weight:700;color:#1d4ed8;background:#eff6ff;border:1px solid #bfdbfe;padding:2px 8px;border-radius:999px;}
 @media (prefers-color-scheme:dark){
   .session-badge-active{background:#064e3b;color:#6ee7b7;border-color:#047857;}
+  .session-badge-main{background:#1e3a8a;color:#93c5fd;border-color:#1d4ed8;}
   .session-item.active-session{background:rgba(59,130,246,0.08);}
 }
 .session-sub{font-size:12px;color:var(--text-dim);}
@@ -166,6 +168,7 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
 .tb-b.tb-main{background:var(--focus);border-color:var(--focus);color:var(--on-focus);}
 .tb-savebar{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 12px;background:var(--surface);color:var(--text);border:2px solid var(--focus);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-weight:700;}
 .tb-savebar[hidden]{display:none;}
+[hidden]{display:none !important;}
 .multi-ctl{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:340px;}
 .multi-chip{font:inherit;font-weight:600;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer;}
 .multi-chip.on{background:var(--focus);border-color:var(--focus);color:var(--on-focus);}
@@ -359,7 +362,7 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
       </div>
     </div>
     <div class="row">
-      <div class="txt"><div class="lbl">Supprimer mes données et remettre l'extension à blanc</div><div class="hint">Efface tout ce que l'extension a gardé sur cet appareil : cours, notes, absences, devoirs, réglages, design choisi, code de partage, journaux. L'extension repart comme neuve et te redemande ton design. Ton compte ENT/Odin n'est pas touché. Pas d'annulation possible.</div></div>
+      <div class="txt"><div class="lbl">Supprimer mes données et remettre l'extension à blanc</div><div class="hint">Efface tout ce que l'extension a gardé sur cet appareil : cours, notes, absences, devoirs, réglages, design choisi, code de partage, journaux. L'extension repart comme neuve et te redemande ton design. Ton compte ENT/Odin n'est pas touché (sauf si le verrou par code est actif : les connexions UCA sont alors fermées). Pas d'annulation possible.</div></div>
       <div class="foot-right">
         <button type="button" class="upd-btn danger" id="fullWipeBtn">Tout supprimer et remettre à blanc</button>
       </div>

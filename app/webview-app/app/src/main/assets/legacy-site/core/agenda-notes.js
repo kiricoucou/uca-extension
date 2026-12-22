@@ -1,3 +1,4 @@
+// © 2026 kiricoucou — tous droits réservés. Copie, réutilisation et entraînement d'IA interdits sans accord écrit : voir NOTICE.md.
 /* Panneau Relevé de notes, graphiques, simulateur et Moodle de l'agenda. */
 (function () {
 "use strict";

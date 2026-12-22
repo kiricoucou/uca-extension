@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://kiricoucou.github.io https://odin.iut.uca.fr https://ent.uca.fr https://moodle.uca.fr https://mail.uca.fr; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://kiricoucou.github.io https://raw.githubusercontent.com; font-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://kiricoucou.github.io https://odin.iut.uca.fr https://ent.uca.fr https://moodle.uca.fr https://mail.uca.fr; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Paramètres — Emploi du temps UCA</title>
 <link rel="icon" type="image/png" href="icons/icon32.png">
 <style>
@@ -161,6 +161,7 @@ select:focus-visible,.switch input:focus-visible + span{outline:2px solid var(--
 .tb-b.tb-main{background:var(--focus);border-color:var(--focus);color:var(--on-focus);}
 .tb-savebar{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 12px;background:var(--surface);color:var(--text);border:2px solid var(--focus);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-weight:700;}
 .tb-savebar[hidden]{display:none;}
+[hidden]{display:none !important;}
 .multi-ctl{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:340px;}
 .multi-chip{font:inherit;font-weight:600;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer;}
 .multi-chip.on{background:var(--focus);border-color:var(--focus);color:var(--on-focus);}

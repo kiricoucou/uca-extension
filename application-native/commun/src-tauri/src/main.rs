@@ -61,6 +61,7 @@ fn main() {
             sessions::set_active_session,
             sessions::sync_session_ids,
             sessions::forget_session,
+            sessions::promote_session,
             update::check_update,
         ])
         .setup(|app| {

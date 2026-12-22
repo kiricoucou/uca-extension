@@ -52,8 +52,9 @@ pub fn identity(text: &str) -> Option<String> {
 pub fn refusal(owners: &HashMap<String, String>, session: &str, id: Option<&str>) -> Option<String> {
     let main = session == MAIN_SESSION;
     let Some(id) = id else {
-        // Compte illisible : accepté seulement s'il n'y a pas d'autre session (rien à mélanger).
-        return if !main || owners.keys().any(|k| k != session) {
+        // Compte illisible : accepté seulement sur le principal tant qu'aucun compte n'est retenu (rien à mélanger). Dès qu'un
+        // propriétaire est connu, y compris celui de cette session, on ne peut pas prouver que c'est le même : refus.
+        return if !main || !owners.is_empty() {
             Some("Impossible de vérifier à qui appartient ce compte : rien n'a été modifié. Réessaie.".to_string())
         } else {
             None
@@ -118,6 +119,17 @@ pub fn forget_owner(app: &AppHandle, session: &str) {
         if o.remove(session).is_some() {
             write_owners_at(&p, &o);
         }
+    }
+}
+
+pub fn swap_owners(app: &AppHandle, a: &str, b: &str) {
+    if let Some(p) = owners_path(app) {
+        let mut o = read_owners_at(&p);
+        let va = o.remove(a);
+        let vb = o.remove(b);
+        if let Some(v) = vb { o.insert(a.to_string(), v); }
+        if let Some(v) = va { o.insert(b.to_string(), v); }
+        write_owners_at(&p, &o);
     }
 }
 
@@ -211,7 +223,7 @@ mod tests {
     #[test]
     fn identite_illisible() {
         assert!(refusal(&HashMap::new(), "session_main", None).is_none());
-        assert!(refusal(&owners(&[("session_main", "moi@etu.uca.fr")]), "session_main", None).is_none());
+        assert!(refusal(&owners(&[("session_main", "moi@etu.uca.fr")]), "session_main", None).is_some());
         assert!(refusal(&owners(&[("session_ami", "ami@etu.uca.fr")]), "session_main", None).is_some());
         assert!(refusal(&HashMap::new(), "session_ami", None).is_some());
     }

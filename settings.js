@@ -26,7 +26,6 @@ const SECTIONS = [
   { title: "Comptes & Sessions", fields: [
     { key: "sessionsManager", type: "sessions", label: "Multi-comptes & Sessions", hint: "Connectez un ami ou un deuxième compte ENT/Odin. Vous pouvez jongler entre vos sessions en un clic depuis l'agenda ou ici." },
     { ext: true, key: "keepLogin", type: "switch", label: "Rester connecté après la fermeture du navigateur", hint: "Quand tu fermes puis rouvres le navigateur, ta session (et celles de tes amis) retrouvent leur connexion : pas besoin de te reconnecter. Les connexions sont copiées sur cet appareil, chiffrées, pendant 7 jours au plus ; elles sont effacées à la déconnexion. Désactivé, tu te reconnectes à chaque ouverture du navigateur." },
-    { ext: true, key: "syncAllSessions", type: "switch", label: "Synchroniser les autres sessions en arrière-plan", hint: "Lors de la synchronisation automatique, rafraîchit aussi en silence les cours des autres sessions connectées sans changer la session affichée." },
     { ext: true, key: "vaultPin", type: "vaultPin", label: "Phrase secrète sur le coffre de cookies", hint: "Optionnel : ajoute une phrase secrète (PBKDF2 + AES-GCM) pour protéger les cookies enregistrés si quelqu'un d'autre utilise ce PC." },
     { ext: true, key: "forceRelogin", type: "forceRelogin", label: "Forcer la reconnexion", hint: "Ferme la connexion de toutes les sessions et efface les copies : la prochaine synchronisation te demande de te reconnecter. Tes données (cours, notes, absences) sont gardées." },
   ] },
@@ -138,6 +137,9 @@ function sessionsControl() {
       const info = el("div", "session-info");
       const titleRow = el("div", "session-title-row");
       titleRow.append(el("span", "session-icon", "👤"), el("span", "session-name", s.name || "Session"));
+      if (s.id === "session_main") {
+        titleRow.appendChild(el("span", "session-badge-main", "★ Principal"));
+      }
       if (s.isCurrent) {
         titleRow.appendChild(el("span", "session-badge-active", "✓ Session active"));
       }
@@ -171,6 +173,26 @@ function sessionsControl() {
         btnRe.title = "Ouvre la connexion UCA de cette session";
         btnRe.onclick = async () => { btnRe.disabled = true; btnRe.textContent = "Ouverture…"; await UCA_SESSIONS.reconnect(s.id); setTimeout(() => location.reload(), 800); };
         actions.appendChild(btnRe);
+      }
+
+      if (s.id !== "session_main") {
+        const btnMain = el("button", "upd-btn", "Passer en principal");
+        btnMain.type = "button";
+        btnMain.title = "Définir ce compte comme compte principal";
+        btnMain.onclick = async () => {
+          btnMain.disabled = true;
+          btnMain.textContent = "Bascule…";
+          try {
+            const ok = await UCA_SESSIONS.promoteToMain(s.id);
+            if (ok) location.reload();
+            else { btnMain.disabled = false; btnMain.textContent = "Passer en principal"; }
+          } catch (err) {
+            alert(err.message || "Impossible de basculer ce compte en principal.");
+            btnMain.disabled = false;
+            btnMain.textContent = "Passer en principal";
+          }
+        };
+        actions.appendChild(btnMain);
       }
 
       const btnRename = el("button", "upd-btn", "Renommer");
@@ -262,10 +284,16 @@ function control(field, value) {
       } catch (_) { status.textContent = "Indisponible"; }
     };
     btnSet.addEventListener("click", async () => {
-      const pin = prompt("Nouvelle phrase secrète pour le coffre de cookies (laisse vide pour revenir à la clé automatique) :");
+      const st = await chrome.runtime.sendMessage({ type: "UCA_VAULT_STATUS" }).catch(() => null);
+      let oldPin = "";
+      if (st && st.protected) {
+        oldPin = prompt("Phrase secrète actuelle :");
+        if (oldPin === null) return;
+      }
+      const pin = prompt("Nouvelle phrase secrète pour le coffre de cookies (8 caractères au moins ; laisse vide pour revenir à la clé automatique) :");
       if (pin === null) return;
-      const r = await chrome.runtime.sendMessage({ type: "UCA_VAULT_SET_PIN", pin }).catch(() => null);
-      status.textContent = r && r.ok ? (r.protected ? "Phrase secrète enregistrée ✓" : "Protection par phrase retirée ✓") : "Échec";
+      const r = await chrome.runtime.sendMessage({ type: "UCA_VAULT_SET_PIN", pin, oldPin }).catch(() => null);
+      status.textContent = r && r.ok ? (r.protected ? "Phrase secrète enregistrée ✓" : "Protection par phrase retirée ✓") : (r && r.error) || "Échec";
       setTimeout(refresh, 900);
     });
     btnUnlock.addEventListener("click", async () => {
@@ -443,6 +471,7 @@ function setFullArmed(on) {
   else { b.textContent = FULL_LABEL; b.classList.remove("armed"); }
 }
 async function fullWipe() {
+  if (window.UCA_VERROU && !(await window.UCA_VERROU.closeConnections())) { alert("Impossible de fermer les connexions UCA : rien n'a été supprimé. Réessaie."); throw new Error("connexions"); }
   const all = await chrome.storage.local.get(null);
   await chrome.storage.local.remove(Object.keys(all).filter((k) => !FULL_KEEP.includes(k)));
   try { if (chrome.storage.session && chrome.storage.session.clear) await chrome.storage.session.clear(); } catch (e) { /* absent selon le navigateur */ }
@@ -976,7 +1005,10 @@ if ($("verrouEnableCb") && window.UCA_VERROU) {
     if (!vState.enabled) $("verrouSetupRow").hidden = true;
     document.querySelectorAll(".verrou-lock-cb").forEach((cb) => { cb.checked = !!vState.locks[cb.dataset.lock]; });
   };
-  const wipeAll = () => chrome.storage.local.clear().then(() => location.reload());
+  const wipeAll = () => V.closeConnections().then((ok) => {
+    if (!ok) { alert("Impossible de fermer les connexions UCA : rien n'a été supprimé. Réessaie."); return null; }
+    return chrome.storage.local.clear().then(() => location.reload());
+  });
   chrome.storage.local.get(V.KEY, (d) => { vState = V.sanitize(d && d[V.KEY]); paintV(); });
 
   $("verrouEnableCb").addEventListener("change", () => {
@@ -1008,6 +1040,12 @@ if ($("verrouEnableCb") && window.UCA_VERROU) {
   $("verrouSaveCodeBtn").addEventListener("click", async () => {
     const code = $("verrouNewCode").value;
     if (!code || code.length < V.MIN_CODE) { $("verrouMsg").textContent = "Au moins " + V.MIN_CODE + " caractères."; return; }
+    // Verrou déjà actif (état relu : un autre onglet a pu l'activer) : remplacer le code demande le code actuel.
+    const cur = V.sanitize(await new Promise((res) => chrome.storage.local.get(V.KEY, (d) => res(d && d[V.KEY]))));
+    if (cur.enabled && !(await new Promise((res) => V.promptCodeModal({
+      title: "🔓 Changer le code", subtitle: "Saisis ton code actuel pour le remplacer.", confirmLabel: "Remplacer",
+      onSuccess: () => res(true), onCancel: () => res(false),
+    })))) return;
     const { hash, salt } = await V.hashCode(code);
     await saveV(Object.assign({}, vState, { enabled: true, hash, salt }));
     $("verrouNewCode").value = "";
@@ -1089,7 +1127,8 @@ if ($("backupExportBtn")) {
   paintBackupState();
   $("backupExportBtn").addEventListener("click", async () => {
     if (!window.UCA_TRANSFER) return;
-    const snap = await UCA_TRANSFER.snapshot();
+    let snap;
+    try { snap = await UCA_TRANSFER.snapshot(); } catch (e) { return; }   // code de sécurité non donné
     UCA_TRANSFER.exportFile(snap);
     setTimeout(paintBackupState, 150);
   });

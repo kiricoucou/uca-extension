@@ -1,3 +1,4 @@
+// © 2026 kiricoucou — tous droits réservés. Copie, réutilisation et entraînement d'IA interdits sans accord écrit : voir NOTICE.md.
 /* Moteur universel de multi-sessions et connexion d'amis pour Emploi du Temps UCA.
    Fonctionne sur :
    - Extensions (Chrome, Firefox, Edge)
@@ -237,6 +238,22 @@
       });
     }
 
+    let namesFixed = false;
+    sessions = sessions.map((s) => {
+      if (s.id === "session_main" && (s.name === "Ami" || s.name === "Ami / 2e compte" || s.name === "Ancien compte principal")) {
+        namesFixed = true;
+        return { ...s, name: "Mon compte principal" };
+      }
+      if (s.id !== "session_main" && s.name === "Mon compte principal") {
+        namesFixed = true;
+        return { ...s, name: "Ancien compte principal" };
+      }
+      return s;
+    });
+    if (namesFixed) {
+      await setStorage({ [SESSIONS_META_KEY]: sessions });
+    }
+
     if (!uca_active_session_id || !sessions.some((s) => s.id === uca_active_session_id)) {
       uca_active_session_id = sessions[0].id;
       await setStorage({ [ACTIVE_SESSION_KEY]: uca_active_session_id });
@@ -442,6 +459,56 @@
     return true;
   }
 
+  // Bascule une session secondaire en compte principal (échange avec session_main)
+  async function promoteToMain(targetId) {
+    const access = askAccess();
+    const { sessions } = await ensureInitialized();
+    if (!targetId || targetId === "session_main") return true;
+
+    const mainSession = sessions.find((s) => s.id === "session_main");
+    const targetSession = sessions.find((s) => s.id === targetId);
+    if (!mainSession || !targetSession) throw new Error("Session introuvable : " + targetId);
+
+    if (!(await access)) return refuse("Sans l'accès aux sites uca.fr, les connexions ne peuvent pas être séparées : la session n'a pas changé.");
+
+    await saveActiveSnapshot();
+    const cookies = await cookieMessage("UCA_COOKIE_PROMOTE", targetId);
+    if (!cookies.ok) return refuse(cookies.error);
+    try { if (root.AndroidUCA && root.AndroidUCA.promoteSession) root.AndroidUCA.promoteSession(targetId); } catch (_) {}
+
+    const mainKey = SESSION_DATA_PREFIX + "session_main";
+    const targetKey = SESSION_DATA_PREFIX + targetId;
+    const stored = await getStorage([mainKey, targetKey]);
+    const nextMainData = (stored[targetKey] && typeof stored[targetKey] === "object") ? stored[targetKey] : { uca_events: [], uca_last_sync: null };
+    const nextTargetData = (stored[mainKey] && typeof stored[mainKey] === "object") ? stored[mainKey] : { uca_events: [], uca_last_sync: null };
+
+    const promotedName = (targetSession.name === "Ami" || targetSession.name === "Ami / 2e compte" || targetSession.name === "Ancien compte principal")
+      ? "Mon compte principal"
+      : targetSession.name;
+    const demotedName = mainSession.name === "Mon compte principal" ? "Ancien compte principal" : mainSession.name;
+
+    const promoted = { ...targetSession, id: "session_main", name: promotedName, lastActiveAt: Date.now() };
+    const demoted = { ...mainSession, id: targetId, name: demotedName };
+    const others = sessions.filter((s) => s.id !== "session_main" && s.id !== targetId);
+    const nextSessions = [promoted, demoted, ...others];
+
+    tellApp("session_main");
+    await removeStorage(SESSION_KEYS);
+    await setStorage(nextMainData);
+    await setStorage({
+      [mainKey]: nextMainData,
+      [targetKey]: nextTargetData,
+      [ACTIVE_SESSION_KEY]: "session_main",
+      [SESSIONS_META_KEY]: nextSessions
+    });
+    tellSessionIds(nextSessions);
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("uca_session_switched", { detail: { targetId: "session_main", session: promoted } }));
+    }
+    return true;
+  }
+
   // Expose l'API globale
   root.UCA_SESSIONS = {
     getAll: getSessions,
@@ -453,6 +520,7 @@
     createSession,
     renameSession,
     deleteSession,
+    promoteToMain,
     saveActiveSnapshot,
     askAccess,
     status,

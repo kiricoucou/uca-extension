@@ -1,20 +1,26 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "version": 1,
-  "derniere_mise_a_jour": "2026-12-12T09:30:00+01:00",
+  "derniere_mise_a_jour": "2026-12-22T23:08:26+01:00",
   "annonces": [
     {
-      "id": "annonce-nouveautes-1-50-0",
+      "id": "annonce-nouveautes-1-50-1",
       "active": true,
       "priorite": 20,
       "diffusion": {
-        "debut": "2026-12-12T00:00:00+01:00",
+        "debut": "2026-12-22T00:00:00+01:00",
         "fin": "2027-06-30T23:59:59+01:00"
       },
       "ciblage": {
-        "os": ["all"],
-        "plateformes": ["all"],
-        "navigateurs": ["all"]
+        "os": [
+          "all"
+        ],
+        "plateformes": [
+          "all"
+        ],
+        "navigateurs": [
+          "all"
+        ]
       },
       "type": "nouveaute",
       "comportement": {
@@ -29,10 +35,10 @@
         "animation": "slide_down"
       },
       "contenu": {
-        "badge": "Nouveautés v1.50.0",
-        "titre": "Sessions multiples, semestres et notes sur téléphone",
-        "sous_titre": "Extension 1.50.0 · App Android 1.4.50 · Bureau 1.2.0",
-        "corps_html": "<p><strong>Sessions multiples et amis :</strong> chaque profil garde désormais sa propre connexion UCA isolée (conteneurs Firefox, échange de cookies chiffré sous Chrome, profils dédiés sur Android et bureau) sans jamais mélanger deux comptes.</p><p><strong>Notes et semestres :</strong> filtre Semestre 1 / 2 / Annuel avec coefficients d'UE, moyenne d'UE en bleu et bouton <strong>Masquer / Afficher</strong> adapté au téléphone.</p><p><strong>Stabilité :</strong> pilotes de mise à jour 3.1 et corrections sur la synchronisation.</p>"
+        "badge": "Nouveautés v1.50.1",
+        "titre": "Widget emploi du temps et sécurité renforcée",
+        "sous_titre": "Extension 1.50.1 · App Android 1.4.52",
+        "corps_html": "<p><strong>Widget Android :</strong> ton emploi du temps en blocs sur l'écran d'accueil, sur 1, 3 ou 5 jours, à la taille que tu veux. Les 26 widgets s'ajoutent depuis Préférences.</p><p><strong>Corrections :</strong> cette fenêtre se ferme même quand le tutoriel est ouvert, et la colonne des heures ne passe plus devant les Notes.</p><p><strong>Sécurité :</strong> effacement des données, verrou par code, sessions d'amis et mises à jour renforcés.</p>"
       },
       "actions": [
         {
@@ -60,9 +66,15 @@
         "fin": "2027-06-30T23:59:59+01:00"
       },
       "ciblage": {
-        "os": ["all"],
-        "plateformes": ["all"],
-        "navigateurs": ["all"]
+        "os": [
+          "all"
+        ],
+        "plateformes": [
+          "all"
+        ],
+        "navigateurs": [
+          "all"
+        ]
       },
       "type": "informatif",
       "comportement": {
@@ -113,9 +125,15 @@
         "fin": "2027-06-30T23:59:59+01:00"
       },
       "ciblage": {
-        "os": ["all"],
-        "plateformes": ["all"],
-        "navigateurs": ["all"]
+        "os": [
+          "all"
+        ],
+        "plateformes": [
+          "all"
+        ],
+        "navigateurs": [
+          "all"
+        ]
       },
       "type": "informatif",
       "comportement": {
@@ -164,9 +182,15 @@
         "fin": "2026-12-31T23:59:59+01:00"
       },
       "ciblage": {
-        "os": ["all"],
-        "plateformes": ["all"],
-        "navigateurs": ["all"],
+        "os": [
+          "all"
+        ],
+        "plateformes": [
+          "all"
+        ],
+        "navigateurs": [
+          "all"
+        ],
         "version_max": "1.47.7"
       },
       "type": "bloquant",

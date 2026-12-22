@@ -510,7 +510,27 @@ function desktopAfter() {
   }).catch(() => {});
   if ($("deskTip") && window.UCA_TIPS) $("deskTip").textContent = "💡 " + window.UCA_TIPS.pick(-1).text;
 }
-function desktopLogin() { toast("Fenêtre de connexion ouverte (cherche « Connexion UCA » dans la barre des tâches)"); chrome.runtime.sendMessage({ type: "UCA_SYNC_REQUEST", mode: "login" }); }
+let desktopLoginPending = false;
+function desktopLogin() { desktopLoginPending = true; toast("Fenêtre de connexion ouverte (cherche « Connexion UCA » dans la barre des tâches)"); chrome.runtime.sendMessage({ type: "UCA_SYNC_REQUEST", mode: "login" }); }
+if (DESKTOP && typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage) {
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (!msg) return;
+    if (msg.type === "UCA_SYNC_RESULT") {
+      const wasLogin = desktopLoginPending;
+      desktopLoginPending = false;
+      if (msg.ok) {
+        if (wasLogin) toast("Emploi du temps synchronisé ✓");
+        show();
+        const f = $("agendaFrame");
+        if (f && f.src) { try { f.contentWindow.location.reload(); } catch (_) {} }
+      } else if (wasLogin && msg.error) {
+        toast(msg.error);
+      }
+    } else if ((msg.type === "UCA_ABSENCES_RESULT" || msg.type === "UCA_NOTES_RESULT") && msg.ok) {
+      show();
+    }
+  });
+}
 async function desktopCheckUpdate(manual) {
   let r;
   try { r = await window.AndroidUCA.checkUpdate(); } catch (e) { if (manual) toast(String(e && e.message || e || "Impossible de vérifier la mise à jour")); return; }
@@ -612,7 +632,7 @@ async function onAction(act, el) {
     $("sheet").hidden = false; $("sheetBackdrop").hidden = false;
   }
   else if (act === "saveData") {
-    window.UCA_TRANSFER.exportFile(await window.UCA_TRANSFER.snapshot());
+    try { window.UCA_TRANSFER.exportFile(await window.UCA_TRANSFER.snapshot()); } catch (e) { return; }   // code de sécurité non donné
     toast("Fichier de sauvegarde enregistré dans tes téléchargements");
   }
   else if (act === "wipeData") {

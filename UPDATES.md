@@ -11,6 +11,15 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.50.1 — app Android 1.4.52 : widget emploi du temps, première utilisation et sécurité
+
+- **Widget « Emploi du temps » (Android) :** ta grille de cours en blocs sur l'écran d'accueil, sur 1, 3 ou 5 jours, à la taille que tu veux, avec un bouton « Synchroniser » ou « Session expirée ».
+- **Aperçus et galerie de widgets (Android) :** les 26 widgets montrent leur vrai rendu, et s'ajoutent depuis Compte → Préférences → Widgets pour l'écran d'accueil.
+- **Première utilisation (extension) :** trois questions simples, où sont tes notes (Moodle, Odin ou les deux), quelle interface de menu, puis quel design.
+- **Corrections :** l'annonce se ferme même quand le tutoriel est ouvert derrière (l'agenda restait bloqué), et la colonne des heures ne passe plus devant la fenêtre Notes.
+- **Sécurité :** effacement complet des données, verrou par code, séparation des sessions d'amis, sauvegardes, mises à jour et installateurs renforcés.
+- **Application de bureau (v1.2.1) :** mêmes corrections et mêmes renforcements.
+
 ## 1.50.0 — app Android 1.4.51 : sessions multiples, semestres et rendu mobile
 
 - **Rendu mobile (app Android 1.4.51) :** panneau Devoirs dimensionné au-dessus des onglets (bouton Ajouter visible), barre d'outils du Cahier sur plusieurs lignes sans coupure, simulateur adapté aux petits écrans sans débordement horizontal et colonnes Maxi/Mini masquées sur téléphone dans le relevé de notes.

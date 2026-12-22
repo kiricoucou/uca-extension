@@ -61,6 +61,21 @@ body.page .cards{grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:24
 .choose-btn:hover{filter:brightness(1.08);}
 .error{color:#c5221f;font-size:13px;margin-top:12px;}
 
+/* Assistant de première utilisation */
+[hidden]{display:none!important;}
+.wiz-bar{display:flex;align-items:center;gap:12px;margin:0 0 14px;}
+.wiz-step{font-size:12px;font-weight:700;color:var(--text-dim);}
+.wiz-back{font:inherit;font-size:13px;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;}
+.wiz-skip{margin-left:auto;border-color:transparent;background:transparent;color:var(--text-dim);text-decoration:underline;}
+.wiz-options{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));}
+.wiz-option{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;cursor:pointer;}
+.wiz-option b{font-size:16px;}
+.wiz-option span{color:var(--text-dim);font-size:13px;}
+.wiz-option:hover,.wiz-option.current{border-color:var(--focus);box-shadow:0 0 0 1px var(--focus) inset;}
+.wiz-option:focus-visible,.wiz-back:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+.wiz-ico{font-size:28px;line-height:1;}
+#title:focus{outline:none;}   /* focus donné au titre à chaque étape (lecteurs d'écran), sans cadre */
+
 /* Agrandissement */
 .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:10;cursor:zoom-out;}
 .lightbox.open{display:flex;}
@@ -74,8 +89,13 @@ body.page .cards{grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:24
 </head>
 <body>
 <main>
-  <h1>Choisis ton design</h1>
-  <p class="lead">Même extension, mêmes fonctionnalités : seul l'affichage change. Fais défiler les captures, puis choisis. Tu pourras changer plus tard avec le bouton « Design ».</p>
+  <div class="wiz-bar" id="wizBar" hidden>
+    <button type="button" class="wiz-back" id="wizBack">← Retour</button>
+    <span class="wiz-step" id="wizStep" aria-live="polite"></span>
+    <button type="button" class="wiz-back wiz-skip" id="wizSkip">Passer cette question</button>
+  </div>
+  <h1 id="title" tabindex="-1">Choisis ton design</h1>
+  <p class="lead" id="lead">Même extension, mêmes fonctionnalités : seul l'affichage change. Fais défiler les captures, puis choisis. Tu pourras changer plus tard avec le bouton « Design ».</p>
   <div class="modes" id="modes" role="group" aria-label="Mode clair ou sombre"></div>
   <div class="cards" id="cards"></div>
   <div class="error" id="error" hidden></div>
@@ -89,6 +109,7 @@ body.page .cards{grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:24
 <script src="core/annonces.js"></script>
 <script src="core/selfupdate.js"></script>
 <script src="core/env.js"></script>
+<script src="core/settings.js"></script>
 <script src="choose.js"></script>
 </body>
 </html>

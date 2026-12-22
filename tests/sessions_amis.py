@@ -50,7 +50,7 @@ def main():
             check("session ami : l'ami démarre dans une session vierge (aucun cookie du principal)", res["during"]["vierge"] == 0, str(res["during"]))
             check("session ami : après la connexion de l'ami, ses cookies ont disparu", all(c["v"] != "ami-secret" for c in res["ent"]) and "ami-secret" not in str(res["odin"]), str(res))
             check("session principale : cookies remis avec les mêmes valeurs (le principal reste connecté)", any(c["n"] == "TGC" and c["v"] == "principal-secret" for c in res["ent"]) and any(c["n"] == "PHPSESSID" and c["v"] == "principal-odin" for c in res["odin"]), str(res))
-            check("session principale : attributs conservés (HttpOnly, Secure, chemin, durée bornée à 7 jours pour un cookie de session)", all(c["h"] and c["s"] for c in res["ent"] + res["odin"]) and any(c["p"] == "/cas/" for c in res["ent"]) and any(c["n"] == "TGC" and not c["session"] and c["exp"] and c["exp"] - time.time() <= 7 * 86400 + 60 for c in res["ent"]), str(res))
+            check("session principale : attributs conservés (HttpOnly, Secure, chemin, cookie de session jamais rendu persistant)", all(c["h"] and c["s"] for c in res["ent"] + res["odin"]) and any(c["p"] == "/cas/" for c in res["ent"]) and any(c["n"] == "TGC" and c["session"] for c in res["ent"]), str(res))
             err = sw.evaluate("""async () => {
               try { await withIsolatedSession(async () => { await chrome.cookies.set({ url: 'https://ent.uca.fr/cas/', name: 'TGC', value: 'ami-2', path: '/cas/', secure: true }); throw new Error('connexion de l ami annulée'); }); } catch (e) { /* attendu */ }
               const c = await chrome.cookies.getAll({ domain: 'ent.uca.fr' });

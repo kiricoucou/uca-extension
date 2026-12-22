@@ -13,6 +13,8 @@
     </string-array>
 
     <!-- Widgets de l'écran d'accueil : nom et description dans le sélecteur de widgets d'Android -->
+    <string name="w_edt">Emploi du temps</string>
+    <string name="w_edt_desc">Ta grille de cours en blocs, sur 1, 3 ou 5 jours, à la taille que tu veux.</string>
     <string name="w_next">Prochain cours</string>
     <string name="w_next_desc">Le cours en cours ou le suivant, avec l\'heure et la salle.</string>
     <string name="w_day">Ma journée</string>

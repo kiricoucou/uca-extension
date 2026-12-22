@@ -94,10 +94,47 @@ function reminderLeads(st) {
   return out.sort((a, b) => b - a).slice(0, 6);
 }
 
+/* Un réglage peut venir d'un fichier importé : valeur hors bornes ou de mauvais type = ignorée (valeur par défaut). */
+const int = (min, max) => (v) => Number.isInteger(v) && v >= min && v <= max;
+const oneOf = (...list) => (v) => list.includes(v);
+const bool = (v) => typeof v === "boolean";
+const designId = (v) => typeof v === "string" && /^[a-z0-9-]{1,30}$/.test(v);
+const RULES = {
+  startView: oneOf("auto", "list", "day", "3day", "5day", "6day", "week", "month"),
+  hideWeekend: bool, remindersEnabled: bool, notifyEdtChanges: bool, notifyNewGrades: bool, compactCards: bool, autoDesign: bool,
+  pinNext: bool, taskReminders: bool, statusWatch: bool, keepLogin: bool, syncAllSessions: bool, moodleNotes: bool,
+  reminderMinutes: int(1, 2880),
+  reminderList: (v) => Array.isArray(v) && v.length <= 12 && v.every(int(1, 2880)),
+  autoSyncHours: oneOf(0, 1, 3, 6, 12, 24),
+  badgeMode: oneOf("next", "remaining", "off"),
+  shareLinkHours: int(1, 720),
+  themeMode: oneOf("", "light", "dark", "system"),
+  designLight: designId, designDark: designId,
+  absenceAlert: int(0, 100), justifDays: int(0, 90), activityKeepDays: int(0, 3650), noteNewDays: int(1, 30),
+  coeffPresets: (v) => Array.isArray(v) && v.length <= COEFF_MAX_PRESETS && v.every((n) => coeffNumber(n) !== null),
+};
+function cleanSettings(raw, knownOnly) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  Object.keys(raw).forEach((k) => {
+    if (Object.prototype.hasOwnProperty.call(RULES, k)) { if (RULES[k](raw[k])) out[k] = raw[k]; }
+    else if (!knownOnly) out[k] = raw[k];
+  });
+  return out;
+}
+const DEVICE_ONLY = ["keepLogin", "syncAllSessions"];
+function importSettings(mine, incoming) {
+  const add = cleanSettings(incoming, true);
+  DEVICE_ONLY.forEach((k) => delete add[k]);
+  return Object.assign({}, mine, add);
+}
+
 function getSettings() {
   return chrome.storage.local.get("uca_settings").then((d) => {
-    const st = Object.assign({}, DEFAULTS, d.uca_settings);
-    ["designLight", "designDark"].forEach((k) => { if (st[k] === "bulletin") st[k] = "lumen"; }); // « bulletin » est devenu « lumen »
+    const raw = Object.assign({}, d.uca_settings);
+    if (raw.designLight === "bulletin") raw.designLight = "lumen";
+    if (raw.designDark === "bulletin") raw.designDark = "lumen";
+    const st = Object.assign({}, DEFAULTS, cleanSettings(raw));
     return st;
   });
 }
@@ -137,5 +174,6 @@ root.UCA_coeffText = coeffText;
 root.UCA_coeffEditor = coeffEditor;
 root.UCA_SETTINGS_DEFAULTS = DEFAULTS;
 root.UCA_getSettings = getSettings;
+root.UCA_importSettings = importSettings;
 root.UCA_saveSettings = saveSettings;
 })(self);

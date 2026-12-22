@@ -16,8 +16,9 @@ object WidgetEventsStore {
 
     fun save(context: Context, json: String) {
         if (json.length > MAX_JSON_LEN) return
+        val sealed = SecureStore.encrypt(json)
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-            .edit().putString(KEY_JSON, SecureStore.encrypt(json) ?: json).apply()
+            .edit().apply { if (sealed == null) remove(KEY_JSON) else putString(KEY_JSON, sealed) }.apply()
     }
 
     fun clear(context: Context) {

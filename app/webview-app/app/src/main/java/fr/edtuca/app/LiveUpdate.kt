@@ -199,7 +199,7 @@ object LiveUpdate {
     fun checkAndApplyNow(context: Context): Result =
         try { run(context.applicationContext) } catch (e: Exception) { Result.Failed(e.message ?: "erreur") }
 
-    /** [force] : réinstalle le paquet publié même s'il porte la même version (ou une plus ancienne) ; la signature et la version native restent vérifiées. */
+    /** [force] : réinstalle le paquet publié même s'il porte la même version ; la signature et la version native restent vérifiées. */
     private fun run(ctx: Context, force: Boolean = false): Result {
         val local = versionCode(ctx)
         val current = liveRoot(ctx)?.let { JSONObject(File(it, "ota.json").readText()).getString("bundle_version") }
@@ -209,7 +209,7 @@ object LiveUpdate {
         if (info.optInt("min_apk_version_code", 0) > local) return Result.NeedsApk
         val announced = info.optString("ota_version", "")
         if (announced.isEmpty() || info.optInt("ota_base_version_code", -1) != local) return Result.UpToDate
-        if (!force && GithubUpdateManager.compareSemver(announced, current) <= 0) return Result.UpToDate
+        if (!otaAcceptable(GithubUpdateManager.compareSemver(announced, current), force)) return Result.UpToDate
 
         val zip = download("$BUNDLE_URL?t=${System.currentTimeMillis()}", MAX_ZIP_BYTES)
         val sig = String(download("$SIG_URL?t=${System.currentTimeMillis()}", 4096))
@@ -220,7 +220,7 @@ object LiveUpdate {
         val meta = JSONObject(File(staging, "ota.json").readText())
         if (meta.getInt("base_version_code") != local) { staging.deleteRecursively(); return Result.Failed("version native différente") }
         val version = meta.getString("bundle_version")
-        if (!force && GithubUpdateManager.compareSemver(version, current) <= 0) { staging.deleteRecursively(); return Result.UpToDate }
+        if (!otaAcceptable(GithubUpdateManager.compareSemver(version, current), force)) { staging.deleteRecursively(); return Result.UpToDate }
         if (!File(staging, "index.html").isFile) { staging.deleteRecursively(); return Result.Failed("paquet incomplet") }
 
         // Remplacement : l'ancien dossier n'est supprimé qu'une fois le nouveau en place.
@@ -238,3 +238,6 @@ object LiveUpdate {
     @Suppress("unused")
     private fun sha256(b: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 }
+
+/** Version acceptée : plus récente, ou identique si [force]. Jamais plus ancienne (un ancien paquet signé peut être vulnérable). */
+internal fun otaAcceptable(comparison: Int, force: Boolean): Boolean = if (force) comparison >= 0 else comparison > 0

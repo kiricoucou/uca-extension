@@ -51,3 +51,4 @@ stats.json
 installation.html
 aide-install/img
 aide-install/steps.json
+onboarding

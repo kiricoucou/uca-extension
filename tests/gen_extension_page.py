@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import shutil
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -396,7 +397,7 @@ def main():
                         continue
                     out[n] = hashlib.sha256(z.read(n)).hexdigest()
             return dict(sorted(out.items()))
-        integ = {"version": ver, "guard": ["manifest.json", "background.js", "core/integrity.js", "core/updategate.js", "core/selfupdate.js"],
+        integ = {"version": ver, "issued": int(time.time()), "guard": ["manifest.json", "background.js", "core/integrity.js", "core/updategate.js", "core/selfupdate.js"],
                  "packages": {"chrome": pkg_hashes(ROOT / "dist" / f"uca-extension-chrome-{ver}.zip"), "firefox": pkg_hashes(ROOT / "dist" / f"uca-extension-firefox-{ver}.zip")}}
         for need in integ["guard"]:
             assert need in integ["packages"]["chrome"], f"fichier sentinelle absent du paquet : {need}"

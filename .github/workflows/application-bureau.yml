@@ -102,13 +102,18 @@ jobs:
             application-native/commun/src-tauri/target/release/bundle/appimage/*.AppImage
             application-native/commun/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
 
-  # Publication : seulement depuis main, une fois les trois systèmes compilés. Seul ce job peut écrire dans le dépôt.
+  # Publication : jamais sur un simple push (qui compile et teste seulement). À lancer à la main depuis main (Actions >
+  # « Run workflow »), une fois les trois systèmes compilés. Seul ce job peut écrire dans le dépôt, sans action tierce.
+  # Pour exiger en plus une approbation : Réglages du dépôt > Environments > « publication » > Required reviewers.
   publier:
     needs: bureau
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-22.04
+    environment: publication
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -137,17 +142,31 @@ jobs:
           (cd publie && sha256sum * > SHA256SUMS.txt)
           ls -la publie
 
-      - name: Release publique
-        uses: softprops/action-gh-release@v2
+      # Preuve de provenance signée par GitHub (vérifiable : gh attestation verify <fichier> --repo <dépôt>). Indisponible sur
+      # un dépôt privé sans offre Enterprise : la publication continue alors sans elle.
+      - name: Attestation de provenance
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v2
         with:
-          tag_name: bureau-v${{ steps.noms.outputs.version }}
-          name: Application de bureau ${{ steps.noms.outputs.version }}
-          make_latest: "true"
-          body: |
-            Application de bureau Emploi du temps UCA ${{ steps.noms.outputs.version }} (projet étudiant non officiel).
-            - Windows : EmploiDuTempsUCA-Windows-setup.exe (conseillé ; détecte une installation existante et la met à jour) ou .msi.
-            - Linux : .deb (Debian, Ubuntu), .rpm (Fedora), .AppImage (toutes distributions).
-            - macOS : .dmg (non signé : clic droit sur l'application puis « Ouvrir » au premier lancement).
-            Empreintes SHA-256 : SHA256SUMS.txt.
-          files: publie/*
-          fail_on_unmatched_files: true
+          subject-path: publie/*
+
+      - name: Release publique
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.noms.outputs.version }}
+        run: |
+          set -euo pipefail
+          TAG="bureau-v$VERSION"
+          cat > notes.md <<NOTES
+          Application de bureau Emploi du temps UCA $VERSION (projet étudiant non officiel).
+          - Windows : EmploiDuTempsUCA-Windows-setup.exe (conseillé ; détecte une installation existante et la met à jour) ou .msi.
+          - Linux : .deb (Debian, Ubuntu), .rpm (Fedora), .AppImage (toutes distributions).
+          - macOS : .dmg (non signé : clic droit sur l'application puis « Ouvrir » au premier lancement).
+          Empreintes SHA-256 : SHA256SUMS.txt.
+          NOTES
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" publie/* --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --latest --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" publie/* --latest --target "$GITHUB_SHA" --title "Application de bureau $VERSION" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          fi

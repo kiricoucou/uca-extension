@@ -10,7 +10,7 @@
 #  Variables : UCA_YES=1 (reponses par defaut)  UCA_NO_OPEN=1 (n'ouvre rien)  UCA_BASE_URL=... (tests)
 # ----------------------------------------------------------------------------------------------------------------
 # Version de l'installateur : à monter à chaque changement de ce fichier (elle figure dans le nom du fichier téléchargé).
-INSTALLER_VERSION="1.4"
+INSTALLER_VERSION="1.5"
 set -u
 _loc="${UCA_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
 if [ -z "$_loc" ] || case "$_loc" in C|C.*|POSIX) true ;; *) false ;; esac; then
@@ -41,6 +41,10 @@ bar() {   # bar pourcentage texte
   return 0
 }
 osa() { osascript "$@" 2>/dev/null; }
+consent_unsigned() {   # couper la vérification de signature de Firefox : accord explicite, « Non » par défaut (UCA_YES : UCA_ACCEPT_UNSIGNED=1)
+  if [ "$YES" = "1" ]; then [ "${UCA_ACCEPT_UNSIGNED:-0}" = "1" ]; return; fi
+  [ "$(osa -e 'button returned of (display dialog "Firefox : une installation permanente coupe la vérification de signature des extensions. N’importe quel programme pourra ensuite installer une extension non signée dans ce profil. Continuer ?" buttons {"Oui", "Non"} default button "Non" with title "My UCA")')" = "Oui" ]
+}
 
 clear 2>/dev/null
 if [ "$IS_FR" = "1" ]; then
@@ -99,6 +103,26 @@ NEED_C=0; NEED_F=0; NEED_S=0
 for i in "${SEL[@]}"; do case "${KINDS[$i]}" in chromium) NEED_C=1 ;; firefox) NEED_F=1 ;; safari) NEED_S=1 ;; esac; done
 
 # ---------------------------------------------------------------- 5) telechargement et fichiers
+json_version() { sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$1" | head -n1; }
+ver_lt() {   # ver_lt a b -> 0 si la version a est plus ancienne que b
+  awk -v a="$1" -v b="$2" 'BEGIN { split(a, x, "."); split(b, y, "."); for (i = 1; i <= 4; i++) { if (x[i] + 0 < y[i] + 0) exit 0; if (x[i] + 0 > y[i] + 0) exit 1 } exit 1 }'
+}
+pkg_platform() {   # pkg_platform paquet.zip manifest.json : la signature ne dit pas le navigateur, le manifeste si
+  case "$1" in
+    *firefox*) grep -q '"browser_specific_settings"' "$2" ;;
+    *chrome*) grep -q '"service_worker"' "$2" && ! grep -q '"browser_specific_settings"' "$2" ;;
+    *) ! grep -q '"service_worker"\|"browser_specific_settings"' "$2" ;;
+  esac
+}
+not_older() {   # not_older paquet.zip dossier_paquet destination : bon navigateur, et jamais de retour en arrière (même signé)
+  local old="" new
+  pkg_platform "$1" "$2/manifest.json" || { warn "$(T 'Paquet prévu pour un autre navigateur : refusé.' 'Package built for another browser: refused.') ($1)"; return 1; }
+  new="$(json_version "$2/manifest.json")"
+  [ -f "$3/manifest.json" ] && old="$(json_version "$3/manifest.json")"
+  if [ -z "$new" ] || { [ -n "$old" ] && ver_lt "$new" "$old"; }; then
+    warn "$(T "Version plus ancienne que celle installée ($new < $old) : refusée." "Older than the installed version ($new < $old): refused.")"; return 1
+  fi
+}
 pkg_signed() {   # pkg_signed fichier.zip fichier.sig -> 0 seulement si la signature du projet est valable
   command -v openssl >/dev/null 2>&1 || return 2
   local d; d="$(mktemp -d)" || return 1
@@ -197,6 +221,7 @@ dl_pkg() {   # dl_pkg nom.zip dossier p0 p1
   local x="$TMP/x-${1%.zip}"; rm -rf "$x"; mkdir -p "$x"
   /usr/bin/unzip -q -o "$DLDIR/$1" -d "$x" || return 1
   [ -f "$x/manifest.json" ] && grep -q 'UCA' "$x/manifest.json" || { warn "$(T 'Paquet invalide.' 'Invalid package.')"; return 1; }
+  not_older "$1" "$x" "$2" || return 1
   mkdir -p "$2" && safe_copy "$x" "$2" || { warn "$(T 'Copie impossible (rien n’a été remplacé).' 'Copy failed (nothing replaced).')"; return 1; }
   find "$2" \( -name desktop.ini -o -name Thumbs.db -o -name .DS_Store \) -type f -delete 2>/dev/null   # Chrome refuse ces fichiers dans un dossier d'extension
   bar "$4" "$(T 'Installé dans' 'Installed in') $2"
@@ -250,7 +275,7 @@ for i in "${SEL[@]}"; do
     fi
   else
     prof="$(firefox_profile)"; ed="release"; [ "$name" = "Firefox Developer Edition" ] && ed="dev"
-    if [ "$ed" = "dev" ] && [ -n "$prof" ]; then
+    if [ "$ed" = "dev" ] && [ -n "$prof" ] && consent_unsigned; then
       uj="$prof/user.js"; [ -f "$uj" ] && cp -p "$uj" "$uj.uca-sauvegarde-$(date +%Y%m%d-%H%M%S)"
       grep -qs 'xpinstall.signatures.required' "$uj" || printf '%s\n' 'user_pref("xpinstall.signatures.required", false);' >> "$uj"
       grep -qs 'extensions.autoDisableScopes' "$uj" || printf '%s\n' 'user_pref("extensions.autoDisableScopes", 0);' >> "$uj"

@@ -39,18 +39,38 @@ object UcaMoodle {
 
     /** Écran qui attend les résultats. Si l'agenda est fermé pendant la recherche, le résultat est gardé pour son retour. */
     private var sink: ((JSONObject) -> Unit)? = null
-    private var parked: JSONObject? = null
+    private var parked: Pair<String, JSONObject>? = null   // session qui a lancé la recherche, résultat
+    private var currentRun: Run? = null
+    private var owner: (() -> String)? = null              // session affichée
 
-    fun attach(listener: (JSONObject) -> Unit) {
+    fun attach(context: Context, listener: (JSONObject) -> Unit) {
+        val app = context.applicationContext
+        owner = { Sessions.active(app) }
         sink = listener
-        parked?.let { parked = null; listener(it) }
+        parked?.let { (session, result) -> parked = null; if (session == Sessions.active(app)) listener(result) }
+    }
+
+    /** Changement de session ou déconnexion : recherche annulée, point de reprise et résultat en attente oubliés. */
+    fun reset() {
+        val work = Runnable {
+            // La page attend une réponse : « busy » clôt sa recherche sans rien écrire (core/env.js, applyMoodleResult).
+            if (running) sink?.invoke(issue("busy"))
+            currentRun?.cancel()
+            currentRun = null
+            running = false
+            checkpoint = ""
+            parked = null
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) work.run() else handler.post(work)
     }
 
     fun detach() { sink = null }
 
-    private fun publish(result: JSONObject) {
+    private fun publish(session: String, result: JSONObject) {
+        val shown = owner?.invoke()
+        if (shown != null && shown != session) return   // résultat d'un autre compte : jeté
         val target = sink
-        if (target != null) target(result) else parked = result
+        if (target != null) target(result) else parked = session to result
     }
 
     /** L'adresse change chaque année (rentrée en septembre) : année en cours, puis la suivante, puis la précédente. */
@@ -78,13 +98,17 @@ object UcaMoodle {
      * Le résultat ({ data?, report?, read?, checkpoint?, issue?, detail? }) est remis à l'écran attaché par [attach].
      */
     fun scrape(context: Context, manual: Boolean, onProgress: (JSONObject) -> Unit) {
-        if (running) { publish(issue("busy")); return }
-        if (!manual && bases().none { hasSessionCookie(context, it) }) { publish(issue("session")); return }
+        val app = context.applicationContext
+        val session = Sessions.active(app)
+        owner = { Sessions.active(app) }
+        if (running) { publish(session, issue("busy")); return }
+        if (!manual && bases().none { hasSessionCookie(context, it) }) { publish(session, issue("session")); return }
         running = true
-        Run(context.applicationContext, onProgress) { result ->
+        currentRun = Run(app, { p -> if (Sessions.active(app) == session) onProgress(p) }) { result ->
             running = false
-            publish(result)
-        }.start()
+            currentRun = null
+            publish(session, result)
+        }.also { it.start() }
     }
 
     private class Run(
@@ -104,6 +128,14 @@ object UcaMoodle {
         fun start() {
             handler.postDelayed(totalTimeout, TOTAL_TIMEOUT_MS)
             open(0)
+        }
+
+        fun cancel() {
+            finished = true
+            handler.removeCallbacks(totalTimeout)
+            val old = web
+            web = null
+            handler.post { old?.destroy() }
         }
 
         private fun finish(result: JSONObject) {

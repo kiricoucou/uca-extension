@@ -81,6 +81,7 @@ def main():
         check("réglage « Notes Moodle » activé par défaut (profil neuf)", sw.evaluate("() => UCA_getSettings().then((s) => s.moodleNotes === true)"))
         data["uca_releve_notes"] = RELEVE
         data["uca_settings"] = {"moodleNotes": True, "notifyNewGrades": True}
+        data["uca_design"] = "studio"   # plus de design installé d'office : sans choix, la notification ouvre l'assistant
         sw.evaluate("(d) => chrome.storage.local.set(d)", data)
         sw.evaluate("() => { self.__notifs = []; chrome.notifications.create = (id, o) => { self.__notifs.push({ id, o }); }; }")
         sw.evaluate(FAKE_FETCH, [OVERVIEW, COURSE, False])

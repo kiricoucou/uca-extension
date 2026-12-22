@@ -15,7 +15,7 @@
 (function (root) {
 "use strict";
 
-const BUILD = "1.50.0";
+const BUILD = "1.50.1";
 const LIST_URL = "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/extension/integrity.json";
 const PUBLIC_KEY = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAonKu45jPQjfHM+Cd9QAjIvEnRkG3SJP1W88Ok0OLyWR7K7DlwVxBPxz1WhEeKrNWyVVf5blUe4+4iiU9gLVDo55T+k8oVp3x14sblS09oN7QE/dTKeGS3GfKF0oTYZAcAwlj6BQadjfyAhf98rimDdt8EdyCGzEO5+yyxVsCwIkBlzvbCPAZvzQWioIzY4hhuYGaYGNpqTnGWnb2BjGOWCsgEGJLFqWknSvkdHEmh+jZQBzGYGmXhetAeJHe4yAw5SaTsi92P9FwFJ46C1+ICnVI/7QnpBYp6pDJ93biCpOoiyICRTcnhTDKtV2gc3REw1paQAauM03nyHGo8b33UQIDAQAB";
 const RESULT = "uca_integrity", CACHE = "uca_integrity_list";
@@ -48,20 +48,32 @@ async function parseSigned(text, sig) {
   if (!text || !sig || !(await verify(new TextEncoder().encode(text), sig))) return null;
   try { const l = JSON.parse(text); return l && l.version && l.packages ? l : null; } catch (e) { return null; }
 }
+/* Anti-retour : la date d'émission « issued » fait partie de la liste signée. Une liste de la version du code sans cette date,
+   ou plus ancienne que celle déjà gardée, est refusée ; les versions antérieures le sont toujours. */
+function acceptable(list, kept) {
+  if (!list) return false;
+  const v = cmp(list.version, BUILD);
+  if (v < 0 || (v === 0 && !Number.isInteger(list.issued))) return false;
+  if (!kept) return true;
+  const k = cmp(list.version, kept.version);
+  return k > 0 || (k === 0 && (list.issued || 0) >= (kept.issued || 0));
+}
 /* Liste signée la plus récente : publiée (réseau, service worker seulement : les pages n'ont pas le droit d'hôte) sinon gardée. */
 async function loadList(allowNetwork) {
+  const c = (await get(CACHE))[CACHE];
+  const stored = c ? await parseSigned(c.text, c.sig) : null;
+  const kept = acceptable(stored, null) ? stored : null;
   if (allowNetwork) {
     try {
       const q = "?t=" + Date.now();
       const [a, b] = await Promise.all([fetch(LIST_URL + q, { cache: "no-store" }), fetch(LIST_URL + ".sig" + q, { cache: "no-store" })]);
       if (a.ok && b.ok) {
         const text = await a.text(), sig = (await b.text()).trim(), list = await parseSigned(text, sig);
-        if (list) { await set({ [CACHE]: { text, sig, at: Date.now() } }); return list; }
+        if (acceptable(list, kept)) { await set({ [CACHE]: { text, sig, at: Date.now() } }); return list; }
       }
     } catch (e) { /* hors ligne : on garde la liste connue */ }
   }
-  const c = (await get(CACHE))[CACHE];
-  return c ? parseSigned(c.text, c.sig) : null;
+  return kept;
 }
 async function localHash(path) {
   try { const r = await fetch(chrome.runtime.getURL(path), { cache: "no-store" }); return r.ok ? await sha256(await r.arrayBuffer()) : null; } catch (e) { return null; }

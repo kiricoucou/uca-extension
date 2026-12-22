@@ -229,6 +229,37 @@
     } catch (_) {}
   }
 
+  /* annonces.json n'est pas un paquet signé : quiconque modifie l'hébergement pourrait s'en servir pour piéger les utilisateurs.
+     - liens, images et vidéos : seulement les adresses du projet, de l'université, et YouTube pour les vidéos ;
+     - aucune action « copier » (piège « colle ceci dans un terminal ») ;
+     - fenêtre bloquante : seulement si le fichier porte la signature du projet (annonces.json.sig, message « UCA-ANN-V1:<sha256> »). */
+  const PUBLIC_KEY = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAonKu45jPQjfHM+Cd9QAjIvEnRkG3SJP1W88Ok0OLyWR7K7DlwVxBPxz1WhEeKrNWyVVf5blUe4+4iiU9gLVDo55T+k8oVp3x14sblS09oN7QE/dTKeGS3GfKF0oTYZAcAwlj6BQadjfyAhf98rimDdt8EdyCGzEO5+yyxVsCwIkBlzvbCPAZvzQWioIzY4hhuYGaYGNpqTnGWnb2BjGOWCsgEGJLFqWknSvkdHEmh+jZQBzGYGmXhetAeJHe4yAw5SaTsi92P9FwFJ46C1+ICnVI/7QnpBYp6pDJ93biCpOoiyICRTcnhTDKtV2gc3REw1paQAauM03nyHGo8b33UQIDAQAB";
+  function parseUrl(u) { try { const x = new URL(String(u || "")); return x.protocol === "https:" && !x.username && !x.password ? x : null; } catch (_) { return null; } }
+  function trustedLink(u) {
+    const x = parseUrl(u); if (!x) return "";
+    const h = x.hostname, p = x.pathname;
+    const ok = (h === "kiricoucou.github.io" && p.startsWith("/uca-extension/")) || (h === "github.com" && p.startsWith("/kiricoucou/"))
+      || h === "uca.fr" || h.endsWith(".uca.fr") || h === "youtube.com" || h === "www.youtube.com" || h === "youtu.be";
+    return ok ? x.href : "";
+  }
+  function trustedMedia(u) {
+    const x = parseUrl(u); if (!x) return "";
+    const ok = x.hostname === "kiricoucou.github.io" || (x.hostname === "raw.githubusercontent.com" && x.pathname.startsWith("/kiricoucou/"));
+    return ok ? x.href : "";
+  }
+  function trustedEmbed(u) {
+    const x = parseUrl(u);
+    return x && (x.hostname === "www.youtube.com" || x.hostname === "www.youtube-nocookie.com") && x.pathname.startsWith("/embed/") ? x.href : "";
+  }
+  async function signedByProject(bytes, sigB64) {
+    try {
+      const b64 = (s) => Uint8Array.from(atob(String(s).trim()), (c) => c.charCodeAt(0));
+      const key = await crypto.subtle.importKey("spki", b64(PUBLIC_KEY), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+      const hex = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
+      return await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64(sigB64), new TextEncoder().encode("UCA-ANN-V1:" + hex));
+    } catch (_) { return false; }
+  }
+
   // Télécharge le fichier annonces.json depuis GitHub avec gestion de secours et cachebuster.
   // En cas d'échec réseau ou avant publication sur GitHub, se replie sur le fichier annonces.json embarqué localement.
   async function fetchRemoteAnnounces() {
@@ -254,8 +285,20 @@
     }
     if (!res || !res.ok) return null;
     try {
-      const data = await res.json();
-      return Array.isArray(data.annonces) ? data.annonces : [];
+      const bytes = await res.arrayBuffer();
+      const data = JSON.parse(new TextDecoder().decode(bytes));
+      const list = Array.isArray(data.annonces) ? data.annonces.filter((a) => a && typeof a === "object") : [];
+      list.forEach((a) => { delete a._signe; });
+      let signed = false;
+      if (res.url && /^https:/.test(res.url)) {
+        try {
+          const u = new URL(res.url);
+          const s = await fetch(u.origin + u.pathname + ".sig" + u.search, { cache: "no-store" });
+          signed = s.ok && (await signedByProject(bytes, await s.text()));
+        } catch (_) { /* pas de signature */ }
+      }
+      if (signed) list.forEach((a) => { a._signe = true; });
+      return list;
     } catch (_) {
       return null;
     }
@@ -474,14 +517,13 @@
         }
         const href = n.tagName === "A" ? n.getAttribute("href") : null;
         Array.from(n.attributes).forEach((a) => n.removeAttribute(a.name));
-        if (href && /^https:\/\//i.test(href)) { n.setAttribute("href", href); n.setAttribute("target", "_blank"); n.setAttribute("rel", "noopener noreferrer"); }
+        if (href && trustedLink(href)) { n.setAttribute("href", trustedLink(href)); n.setAttribute("target", "_blank"); n.setAttribute("rel", "noopener noreferrer"); }
         walk(n);
       });
     };
     walk(tpl.content);
     return tpl.content;
   }
-  const httpsOnly = (u) => (/^https:\/\//i.test(String(u || "")) ? String(u) : "");
 
   // Exécute une action déclenchée par un bouton.
   async function executeAction(action, ann) {
@@ -489,7 +531,7 @@
     const type = action.type_action || "fermer";
     const raw = action.cible || "";
     // Liens et mises à jour : https uniquement (jamais file:, javascript:, ni un protocole qui lancerait une application).
-    const target = (type === "navigation" || type === "copier") ? raw : httpsOnly(raw);
+    const target = type === "navigation" ? raw : trustedLink(raw);
 
     if (type === "lien" && target) {
       if (typeof window !== "undefined" && window.__TAURI__) {
@@ -530,20 +572,15 @@
         location.href = location.pathname.includes("/app/") ? "nouveautes.html" : "../nouveautes.html";
       } else if (target === "agenda") {
         if (typeof window.showTab === "function") window.showTab(0);
-      } else if (/^[\w./-]+\.html(#[\w-]*)?$/.test(target) && !/\.\./.test(target)) {
+      } else if (/^[\w-][\w./-]*\.html(#[\w-]*)?$/.test(target) && !/\.\./.test(target)) {
         location.href = target;   // page du même site seulement
       }
     } else if (type === "application" && target) {
       location.href = target;
-    } else if (type === "copier" && target) {
-      try {
-        await navigator.clipboard.writeText(target);
-        alert("Copié dans le presse-papiers !");
-      } catch (_) {}
     }
 
     // Si l'action demande la fermeture ou si c'est une action classique non bloquante ou en mode consultation ou déjà à jour
-    if (type === "fermer" || !ann.comportement || !ann.comportement.bloquant || ann._isConsultation || checkIsUpToDate(ann, CURRENT_ENV, cachedSystemVersionInfo)) {
+    if (type === "fermer" || !ann._signe || !ann.comportement || !ann.comportement.bloquant || ann._isConsultation || checkIsUpToDate(ann, CURRENT_ENV, cachedSystemVersionInfo)) {
       await dismissCurrent();
     }
   }
@@ -590,7 +627,7 @@
 
     const isConsultation = !!ann._isConsultation;
     const isUpToDate = checkIsUpToDate(ann, CURRENT_ENV, cachedSystemVersionInfo);
-    const isBlocking = !isConsultation && !isUpToDate && !!(ann.comportement && ann.comportement.bloquant);
+    const isBlocking = !!ann._signe && !isConsultation && !isUpToDate && !!(ann.comportement && ann.comportement.bloquant);
     let countdownLeft = isBlocking ? (Number(ann.comportement && ann.comportement.compte_a_rebours_secondes) || 0) : 0;
 
     const card = currentModalEl.querySelector(".uca-ann-card");
@@ -649,14 +686,14 @@
       const mediaWrap = document.createElement("div");
       mediaWrap.className = "uca-ann-media-wrap";
 
-      if (m.type === "image" && m.url) {
+      if (m.type === "image" && trustedMedia(m.url)) {
         const img = document.createElement("img");
         img.src = m.url;
         img.alt = m.alt || "Annonce";
         img.loading = "lazy";
         mediaWrap.appendChild(img);
         card.appendChild(mediaWrap);
-      } else if (m.type === "video" && m.url) {
+      } else if (m.type === "video" && trustedMedia(m.url)) {
         const video = document.createElement("video");
         video.src = m.url;
         video.controls = true;
@@ -667,8 +704,8 @@
       } else if (m.type === "youtube" && m.url && window.AndroidUCA) {
         // App Android : aucun cadre tiers, il recevrait l'interface native AndroidUCA (injectée dans toutes les frames).
         // La vidéo s'ouvre hors de l'application.
-        const url = String(m.url).replace(/\/embed\/([\w-]+).*$/, "/watch?v=$1");
-        if (/^https:\/\//i.test(url)) {
+        const url = trustedLink(String(m.url).replace(/\/embed\/([\w-]+).*$/, "/watch?v=$1"));
+        if (url) {
           const link = document.createElement("a");
           link.className = "uca-ann-video-link";
           link.href = url;
@@ -678,7 +715,7 @@
           mediaWrap.appendChild(link);
           card.appendChild(mediaWrap);
         }
-      } else if (m.type === "youtube" && m.url) {
+      } else if (m.type === "youtube" && trustedEmbed(m.url)) {
         const iframe = document.createElement("iframe");
         iframe.src = m.url;
         iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
@@ -767,7 +804,8 @@
     const actionsWrap = document.createElement("div");
     actionsWrap.className = "uca-ann-actions";
 
-    let actionList = Array.isArray(ann.actions) && ann.actions.length ? [...ann.actions] : [
+    const usable = (Array.isArray(ann.actions) ? ann.actions : []).filter((a) => a && a.type_action !== "copier");
+    let actionList = usable.length ? [...usable] : [
       { id: "fermer_defaut", texte: isBlocking ? "Fermer" : "Compris", style: "primaire", type_action: "fermer" }
     ];
 
@@ -902,7 +940,7 @@
       backdrop.addEventListener("click", (e) => {
         if (e.target === backdrop) {
           const cur = activeQueue[currentIndex];
-          const isBlock = cur && cur.comportement && cur.comportement.bloquant && !cur._isConsultation;
+          const isBlock = cur && cur._signe && cur.comportement && cur.comportement.bloquant && !cur._isConsultation;
           const upToDate = checkIsUpToDate(cur, CURRENT_ENV, cachedSystemVersionInfo);
           if (!isBlock || !countdownTimer || upToDate) {
             dismissCurrent();
@@ -914,7 +952,7 @@
       window.addEventListener("keydown", (e) => {
         if (!currentModalEl) return;
         const cur = activeQueue[currentIndex];
-        const isBlock = cur && cur.comportement && cur.comportement.bloquant && !cur._isConsultation;
+        const isBlock = cur && cur._signe && cur.comportement && cur.comportement.bloquant && !cur._isConsultation;
         const upToDate = checkIsUpToDate(cur, CURRENT_ENV, cachedSystemVersionInfo);
         if (e.key === "Escape") {
           if (!isBlock || !countdownTimer || upToDate) {

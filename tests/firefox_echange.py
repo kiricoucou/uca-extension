@@ -71,9 +71,9 @@ def main():
         ff.fn("switchCookies", "session_main")
         # lecture d'Odin : le compte affiché est celui des cookies en place
         check("lecture d'Odin : compte du principal", ff.fn("readIdentity", timeout=90) == ACCOUNTS["moi"])
-        # attributs : Secure et chemin conservés, durée bornée pour un cookie de session
+        # attributs : Secure et chemin conservés, un cookie de session le reste
         c = [x for x in ff.api("cookies.getAll", {"domain": "ent.uca.fr"}) if x["name"] == "TGC"][0]
-        check("attributs conservés (Secure) et durée bornée à 7 jours", c["secure"] and c.get("expirationDate") and c["expirationDate"] - time.time() <= 7 * 86400 + 60, c)
+        check("attributs conservés (Secure), cookie de session jamais rendu persistant", c["secure"] and c.get("session") is True, c)
         # états
         st = ff.fn("cookieStatuses")["states"]
         check("états des sessions", st.get("session_main") == "connected" and st.get("session_ami") == "connected", st)

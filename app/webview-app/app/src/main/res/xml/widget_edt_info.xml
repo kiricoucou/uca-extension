@@ -5,7 +5,7 @@
     android:targetCellWidth="3"
     android:targetCellHeight="1"
     android:updatePeriodMillis="1800000"
-    android:previewImage="@mipmap/ic_launcher"
+    android:previewImage="@drawable/wp_next"
     android:initialLayout="@layout/widget_edt"
     android:description="@string/w_next_desc"
     android:resizeMode="horizontal|vertical"

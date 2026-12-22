@@ -120,6 +120,22 @@ object UcaDialog {
             box.addView(button(context, Action("Annuler"), dialog))
         }
 
+    /** Saisie masquée d'un code, puis « Valider ». */
+    fun secret(context: Context, title: String, note: String, onDone: (String) -> Unit) = show(context, title) { box, dialog ->
+        box.addView(text(context, note, 13f, R.color.text_dim).apply { setPadding(0, 0, 0, context.dp(10)) })
+        val input = android.widget.EditText(context).apply {
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setTextColor(context.color(R.color.text))
+            minHeight = context.dp(52)
+            hint = "Code de sécurité"
+            setHintTextColor(context.color(R.color.text_dim))
+        }
+        box.addView(input)
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        box.addView(button(context, Action("Valider", primary = true) { onDone(input.text.toString()) }, dialog))
+        box.addView(button(context, Action("Annuler"), dialog))
+    }
+
     /** Liste d'actions sans valeur courante. */
     fun list(context: Context, title: String, options: List<String>, onPick: (Int) -> Unit) = choice(context, title, options, -1, null, onPick)
 

@@ -135,6 +135,7 @@ async function buildSessionSwitcherPanel(panel) {
       try {
         const r = await chrome.runtime.sendMessage({ type: "UCA_SYNC_ALL_SESSIONS" });
         syncAllBtn.textContent = r && r.ok ? `✓ (${r.synced || 0})` : "Échec";
+        if (r && !r.ok && r.error) { alert(r.error); }
         setTimeout(() => buildSessionSwitcherPanel(panel), 700);
       } catch (_) { syncAllBtn.textContent = "Échec"; setTimeout(() => { syncAllBtn.disabled = false; syncAllBtn.textContent = "↻ Tout"; }, 1200); }
     };
@@ -293,10 +294,19 @@ function openActivity(p, e) {
     else if (e.day) { const [y, m, d] = e.day.split("-").map(Number); goToDate(new Date(y, m - 1, d)); }
   }
 }
+/* Notes verrouillées : la cloche signale la nouvelle note sans la montrer. */
+function maskedActivity() {
+  const V = window.UCA_VERROU;
+  if (!V || !V.locked("notes")) return ag.activity;
+  return (ag.activity || []).map((e) => (e && e.kind === "grade" ? Object.assign({}, e, { title: "Nouvelle note", text: "🔒 Notes verrouillées", focus: undefined }) : e));
+}
+document.addEventListener("uca-verrou-state", () => { const p = $("bellPanel"); if (p && p.classList.contains("open")) { p._actLog = null; buildBellPanel(p); } });
 function buildBellPanel(p) {
-  UCA_ACTIVITY.buildPanel(p, { log: ag.activity, seenAt: ag.activitySeenAt,
-    onOpen: (e) => openActivity(p, e),
-    onChange: (next, removed) => {
+  UCA_ACTIVITY.buildPanel(p, { log: maskedActivity(), seenAt: ag.activitySeenAt,
+    onOpen: (e) => openActivity(p, (ag.activity || []).find((x) => x.id === e.id) || e),
+    onChange: (shown, removed) => {
+      const real = new Map((ag.activity || []).map((e) => [e.id, e]));
+      const next = shown.map((e) => (real.has(e.id) ? Object.assign({}, real.get(e.id), { kept: e.kept }) : e));   // le texte réel n'est jamais remplacé
       ag.activity = next;
       chrome.storage.local.get("uca_activity_dismissed", (d) => {
         const gone = Array.from(new Set((Array.isArray(d.uca_activity_dismissed) ? d.uca_activity_dismissed : []).concat(removed))).slice(-500);
@@ -463,6 +473,7 @@ let phoneTimer = 0;
 function closePhoneModal() { clearInterval(phoneTimer); const o = $("phoneOverlay"); if (o) o.remove(); }
 async function openPhoneModal() {
   closePhoneModal();
+  if (window.UCA_VERROU) { try { await window.UCA_VERROU.requireUnlock(["notes", "absences", "tasks"]); } catch (e) { return; } }
   // Ferme les panneaux Notes/Absences/Filtres/Exporter encore ouverts : sinon la modale
   // téléphone se superpose au panneau qui l'a ouverte (chevauchement visuel).
   Object.keys(TOOL_PANELS).forEach((id) => { if ($(id)) $(id).classList.remove("open"); });

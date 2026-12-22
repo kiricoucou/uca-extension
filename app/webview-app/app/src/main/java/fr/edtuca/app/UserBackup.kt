@@ -51,28 +51,70 @@ object UserBackup {
         dir(ctx).listFiles { f -> f.name.startsWith(DAILY_PREFIX) && f.name.endsWith(".json") }?.sortedByDescending { it.name } ?: emptyList()
 
     private val saveExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val stateLock = Any()
     @Volatile private var latestInMemory: String? = null
+    private var generation = 0                        // augmente à chaque effacement : une écriture plus ancienne est abandonnée
+    @Volatile private var frozen = false              // effacé : plus aucune copie acceptée avant la prochaine entrée dans l'app
+    @Volatile private var lockCache: Set<String>? = null
+
+    /** Appelé (hors thread principal) quand le verrou par code change. */
+    @Volatile var onLockChange: (() -> Unit)? = null
+
+    /** Rubriques protégées par le verrou par code (vide si le verrou est coupé). */
+    fun lockedRubrics(ctx: Context): Set<String> =
+        lockCache ?: (AppLock.read(load(ctx))?.rubrics ?: emptySet()).also { lockCache = it }
+
+    fun allowSaves() { frozen = false }
 
     /** Une copie vide ou illisible ne remplace jamais une copie qui contient des données. */
     fun save(ctx: Context, json: String) {
         if (json.length > MAX_CHARS || storeOf(json) == null) return
-        latestInMemory = json
+        val mine: Int
+        synchronized(stateLock) {
+            if (frozen) return
+            latestInMemory = json
+            mine = generation
+        }
         val appCtx = ctx.applicationContext
-        saveExecutor.execute { saveSync(appCtx, json) }
+        saveExecutor.execute {
+            saveSync(appCtx, json, mine)
+            val lock = AppLock.read(json)
+            val rubrics = lock?.rubrics ?: emptySet()
+            if (synchronized(stateLock) { mine == generation } && rubrics != lockCache) {
+                lockCache = rubrics
+                try { WidgetRenderer.updateAll(appCtx) } catch (_: Exception) { }
+                onLockChange?.invoke()
+            }
+        }
     }
 
     @Synchronized
-    private fun saveSync(ctx: Context, json: String) {
+    private fun saveSync(ctx: Context, json: String, mine: Int) {
         try {
+            if (synchronized(stateLock) { mine != generation }) return
             val current = File(dir(ctx), CURRENT)
             val prev = File(dir(ctx), "donnees.prev.json")
             // Avant la première écriture du jour, l'état précédent est mis de côté.
             val today = File(dir(ctx), DAILY_PREFIX + SimpleDateFormat("yyyyMMdd", Locale.US).format(Date()) + ".json")
             if (!today.exists() && current.isFile && storeOf(readPlain(current)) != null) current.copyTo(today)
             if (current.isFile && storeOf(readPlain(current)) != null) current.copyTo(prev, overwrite = true)
-            writeAtomically(current, SecureStore.encrypt(json) ?: json)
+            // Chiffrement impossible : rien n'est écrit en clair.
+            writeAtomically(current, SecureStore.encrypt(json) ?: return)
             dailyFiles(ctx).drop(DAILY_KEPT).forEach { it.delete() }
         } catch (_: Exception) { }
+    }
+
+    /** Anciennes versions : copies écrites en clair (jour-*.json, précédente, import en attente). Chiffrées sur place. */
+    @Synchronized
+    fun sealLegacy(ctx: Context) {
+        dir(ctx).listFiles()?.forEach { f ->
+            try {
+                if (f.name.endsWith(".tmp")) { f.delete(); return@forEach }
+                if (!f.isFile || !f.name.endsWith(".json")) return@forEach
+                val text = f.readText()
+                if (!SecureStore.isEncrypted(text)) SecureStore.encrypt(text)?.let { writeAtomically(f, it) }
+            } catch (_: Exception) { }
+        }
     }
 
     /** La copie la plus récente qui contient des données, ou une chaîne vide. */
@@ -88,12 +130,16 @@ object UserBackup {
 
     /** Effacement demandé par l'utilisateur : sans cela la copie ramènerait les données au démarrage suivant. */
     @Synchronized
-    fun clear(ctx: Context) { File(ctx.filesDir, DIR).deleteRecursively() }
+    fun clear(ctx: Context) {
+        synchronized(stateLock) { generation++; frozen = true; latestInMemory = null; lockCache = null }
+        File(ctx.filesDir, DIR).deleteRecursively()
+    }
 
     /** Contenu d'un fichier .ucasync (même format que l'extension), ou null s'il n'y a rien à enregistrer. */
     fun exportText(ctx: Context): String? {
         val store = storeOf(load(ctx)) ?: return null
         store.remove("uca_share_code")
+        store.remove("uca_verrou")   // condensat et sel du code : attaquables hors ligne
         if (store.optJSONArray("uca_events") == null) store.put("uca_events", JSONArray())
         val now = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).format(Date())
         return JSONObject().put("format", "uca-sync").put("version", 1).put("exportedAt", now).put("data", store).toString()
@@ -103,10 +149,10 @@ object UserBackup {
     fun stageImport(ctx: Context, text: String): Boolean = try {
         val snap = JSONObject(text)
         if (text.length > MAX_CHARS || snap.optString("format") != "uca-sync" || snap.optJSONObject("data")?.optJSONArray("uca_events") == null) false
-        else { writeAtomically(File(dir(ctx), PENDING), text); true }
+        else { val sealed = SecureStore.encrypt(text); if (sealed != null) writeAtomically(File(dir(ctx), PENDING), sealed); sealed != null }
     } catch (_: Exception) { false }
 
-    fun pendingImport(ctx: Context): String = try { File(dir(ctx), PENDING).takeIf { it.isFile }?.readText() ?: "" } catch (_: Exception) { "" }
+    fun pendingImport(ctx: Context): String = readPlain(File(dir(ctx), PENDING)) ?: ""
 
     fun finishImport(ctx: Context) { File(dir(ctx), PENDING).delete() }
 }

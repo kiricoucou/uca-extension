@@ -13,6 +13,7 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 ## 1.50.1 — app Android 1.4.52 : widget emploi du temps, première utilisation et sécurité
 
+- **Pourquoi cette version :** cette version corrige un blocage de l'agenda (l'annonce ne se fermait plus pendant le tutoriel) et des failles de sécurité trouvées en testant nous-mêmes l'extension et les applications. Elle est obligatoire pour que tout le monde profite de ces corrections.
 - **Widget « Emploi du temps » (Android) :** ta grille de cours en blocs sur l'écran d'accueil, sur 1, 3 ou 5 jours, à la taille que tu veux, avec un bouton « Synchroniser » ou « Session expirée ».
 - **Aperçus et galerie de widgets (Android) :** les 26 widgets montrent leur vrai rendu, et s'ajoutent depuis Compte → Préférences → Widgets pour l'écran d'accueil.
 - **Première utilisation (extension) :** trois questions simples, où sont tes notes (Moodle, Odin ou les deux), quelle interface de menu, puis quel design.

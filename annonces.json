@@ -1,8 +1,62 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "version": 1,
-  "derniere_mise_a_jour": "2026-12-22T23:08:26+01:00",
+  "derniere_mise_a_jour": "2026-12-22T23:29:25+01:00",
   "annonces": [
+    {
+      "id": "annonce-pourquoi-1-50-1",
+      "active": true,
+      "priorite": 21,
+      "diffusion": {
+        "debut": "2026-12-22T00:00:00+01:00",
+        "fin": "2027-06-30T23:59:59+01:00"
+      },
+      "ciblage": {
+        "os": [
+          "all"
+        ],
+        "plateformes": [
+          "all"
+        ],
+        "navigateurs": [
+          "all"
+        ]
+      },
+      "type": "nouveaute",
+      "comportement": {
+        "bloquant": false,
+        "compte_a_rebours_secondes": 0,
+        "action_obligatoire": false
+      },
+      "style": {
+        "largeur_max": "540px",
+        "hauteur_max": "85vh",
+        "rayon_bordure": "18px",
+        "animation": "slide_down"
+      },
+      "contenu": {
+        "badge": "Explication",
+        "titre": "Pourquoi la version 1.50.1 ?",
+        "sous_titre": "Elle est obligatoire, voici les raisons.",
+        "corps_html": "<p><strong>Un blocage corrigé :</strong> pendant le tutoriel, la fenêtre d'annonce ne se fermait plus et l'agenda restait inaccessible.</p><p><strong>Tes données mieux protégées :</strong> nous avons testé nous-mêmes la sécurité de l'extension et des applications, puis renforcé ce qui devait l'être : effacement des données, verrou par code, sessions d'amis et mises à jour.</p><p><strong>Pourquoi obligatoire :</strong> une correction de sécurité ne sert que si tout le monde l'installe.</p><p>Tes cours, notes et réglages sont conservés.</p>"
+      },
+      "actions": [
+        {
+          "id": "btn_nouveautes",
+          "texte": "Voir toutes les nouveautés",
+          "style": "primaire",
+          "type_action": "lien",
+          "cible": "https://kiricoucou.github.io/uca-extension/nouveautes.html",
+          "externe": true
+        },
+        {
+          "id": "btn_fermer",
+          "texte": "Compris !",
+          "style": "secondaire",
+          "type_action": "fermer"
+        }
+      ]
+    },
     {
       "id": "annonce-nouveautes-1-50-1",
       "active": true,

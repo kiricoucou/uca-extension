@@ -44,6 +44,30 @@ function pageList(base) {
   };
 }
 
+/* Échéances des ~3 prochains mois : la page « à venir » (limitée par Moodle), puis les jours marqués des mois suivants.
+   Renvoie null si le calendrier n'est pas lisible : les devoirs déjà ajoutés ne bougent pas. Un échec ici ne gêne jamais les notes. */
+const CAL_DAYS = 20;
+async function readCalendar(env, now, sleep) {
+  const M = root.UCA_MOODLE, found = new Map(), done = new Set();
+  const page = async (path) => {
+    const r = await env.get(path), u = new URL(r.url);
+    if (u.origin !== env.origin || LOGIN_PATH.test(u.pathname) || r.status !== 200 || !/calendarwrapper/.test(r.html)) throw new Error("calendrier non lisible");
+    await sleep(DELAY_MIN);
+    return r.html;
+  };
+  const keep = (html) => M.parseDeadlines(html, env.origin).forEach((x) => found.set(x.id, x));
+  try {
+    keep(await page("/calendar/view.php?view=upcoming"));
+    const base = new Date(now), days = [];
+    for (let i = 0; i < 3; i++) {
+      const t = new Date(base.getFullYear(), base.getMonth() + i, 10, 12).getTime();
+      M.parseCalendarDays(await page("/calendar/view.php?view=month&time=" + Math.floor(t / 1000))).forEach((d) => { if ((d + 86400) * 1000 > now && !done.has(d)) { done.add(d); days.push(d); } });
+    }
+    for (const d of days.sort((a, b) => a - b).slice(0, CAL_DAYS)) keep(await page("/calendar/view.php?view=day&time=" + d));
+  } catch (e) { if (!found.size) return null; }
+  return [...found.values()];
+}
+
 async function run(env) {
   const M = root.UCA_MOODLE;
   const now = env.now || (() => Date.now());
@@ -171,8 +195,9 @@ async function run(env) {
     listed: !fallback && !truncated ? courses.map((c) => c.id) : null };
   if (cancelled) out.cancelled = true;   // annulée par l'utilisateur : ni secours, ni message d'erreur
   if (read) out.data = grades;
+  if (env.calendar && read && !session && !stopped) out.deadlines = await readCalendar(env, now(), sleep);
   return out;
 }
 
-root.UCA_MOODLE_SCAN = { run, pageGet, pageList, CHECKPOINT_MAX_AGE };
+root.UCA_MOODLE_SCAN = { run, readCalendar, pageGet, pageList, CHECKPOINT_MAX_AGE };
 })(typeof self !== "undefined" ? self : globalThis);

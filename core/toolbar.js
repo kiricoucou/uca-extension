@@ -22,6 +22,7 @@ const ACTIONS = [
   { id: "links", sel: "#linksWrap", btn: "#linksBtn", label: "Liens", icon: "🔗", desc: "Pages publiées : accueil, aide, installation, mise à jour" },
   { id: "notes", sel: "#notesWrap", btn: "#notesBtn", label: "Notes", icon: "🎓", desc: "Relevé de notes, moyennes par UE, simulateur d'objectif" },
   { id: "tasks", sel: "#tasksWrap", btn: "#tasksBtn", label: "Devoirs", icon: "📝", desc: "Devoirs et examens à venir, avec le lien de chaque devoir" },
+  { id: "search", run: () => window.UCA_SEARCH && window.UCA_SEARCH.open(), label: "Rechercher partout", icon: "🔍", desc: "Cours, salle, enseignant ou date (Ctrl+K)" },
   { id: "notebook", run: () => window.UCA_EXTRAS && window.UCA_EXTRAS.openNotebook(), label: "Mon cahier de cours", icon: "📓", desc: "Une page de notes par matière, avec recherche" },
   { id: "moodle", sel: "header > a[href*='moodle.uca.fr']:not(.tb-custom)", btn: "header > a[href*='moodle.uca.fr']:not(.tb-custom)", label: "Moodle", icon: "📚", desc: "Ouvrir Moodle dans un nouvel onglet", url: "https://moodle.uca.fr/", ext: true },
   { id: "mail", sel: "header > a[href*='zimbra']:not(.tb-custom), header > a[href*='mail.uca']:not(.tb-custom)", btn: "header > a[href*='zimbra']:not(.tb-custom), header > a[href*='mail.uca']:not(.tb-custom)", label: "Mail", icon: "✉️", desc: "Messagerie UCA (Zimbra)", url: "https://mail.uca.fr/zimbra/", ext: true },

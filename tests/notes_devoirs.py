@@ -27,7 +27,9 @@ BOXES = """() => { const r = (id) => { const e = document.getElementById(id); if
 
 
 def apart(b):
-    return b["notes"] and b["tasks"] and b["notes"]["l"] >= b["tasks"]["r"] - 0.5 and b["notes"]["r"] <= b["vw"] + 0.5 and b["tasks"]["l"] >= -0.5
+    """Côte à côte, dans un ordre ou dans l'autre (les notes ne bougent pas, les devoirs se rangent à côté), et dans la fenêtre."""
+    n, t = b["notes"], b["tasks"]
+    return n and t and (n["l"] >= t["r"] - 0.5 or t["l"] >= n["r"] - 0.5) and min(n["l"], t["l"]) >= -0.5 and max(n["r"], t["r"]) <= b["vw"] + 0.5
 
 
 def main():
@@ -43,7 +45,7 @@ def main():
             sw.evaluate("() => { globalThis.fetch = () => Promise.reject(new Error('hors ligne')); }")
             for d in designs():
                 did = d["id"]
-                for width in (760, 1000, 1400):
+                for width in (760, 850, 1000, 1400):
                     page = ctx.new_page(); page.on("pageerror", lambda e: errors.append(str(e)))
                     page.set_viewport_size({"width": width, "height": 860})
                     page.goto(f"{base}/{d['folder']}/agenda.html"); page.wait_for_timeout(1200)
@@ -60,7 +62,7 @@ def main():
                         page.click("#tasksBtn")
                     page.wait_for_timeout(700)
                     b = page.evaluate(BOXES)
-                    check(f"{did} {width}px : devoirs à gauche, notes à droite, aucun chevauchement, tout dans la fenêtre", apart(b), str(b))
+                    check(f"{did} {width}px : côte à côte, aucun chevauchement, tout dans la fenêtre", apart(b), str(b))
                     if shots and width in (760, 1400):
                         Path(shots).mkdir(parents=True, exist_ok=True); page.screenshot(path=str(Path(shots) / f"{did}-{width}.png"))
                     if not apart(b):
@@ -86,6 +88,19 @@ def main():
                     b4 = page.evaluate(BOXES)
                     check(f"{did} {width}px : par le bouton Devoirs de la barre aussi : côte à côte (ou notes fermées)", apart(b4) or not b4["notes"], str(b4))
                     page.close()
+            # Notes redimensionnées à la main (850 px) : elles rétrécissent le temps des devoirs, puis la taille choisie revient et reste modifiable.
+            page = ctx.new_page(); page.on("pageerror", lambda e: errors.append(str(e))); page.set_viewport_size({"width": 850, "height": 860})
+            page.goto(f"{base}/{designs()[-1]['folder']}/agenda.html"); page.wait_for_timeout(900)
+            page.evaluate("() => localStorage.setItem('uca_notes_geom_v1', JSON.stringify({ x: 12, y: 140, w: 640, h: 500 }))")
+            geom = "() => JSON.parse(localStorage.getItem('uca_notes_geom_v1'))"
+            page.click("#notesBtn"); page.wait_for_timeout(600); page.click("#tasksBtn"); page.wait_for_timeout(900)
+            b = page.evaluate(BOXES); check("taille choisie à la main : côte à côte quand même", apart(b), str(b))
+            check("taille choisie : non écrasée par le rétrécissement", page.evaluate(geom)["w"] == 640, str(page.evaluate(geom)))
+            page.click("#tasksBtn"); page.wait_for_timeout(900)
+            b = page.evaluate(BOXES); check("devoirs fermés : la taille choisie revient", b["notes"] and abs(b["notes"]["w"] - 640) <= 2, str(b))
+            page.evaluate("() => document.getElementById('notesPanel').style.setProperty('width', '500px', 'important')"); page.wait_for_timeout(900)
+            check("ensuite, un nouveau redimensionnement est bien mémorisé", abs(page.evaluate(geom)["w"] - 500) <= 2, str(page.evaluate(geom)))
+            page.close()
         finally:
             ctx.close()
     check("aucune erreur JavaScript", not errors, " | ".join(errors[:3]))

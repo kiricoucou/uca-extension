@@ -35,9 +35,21 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + (f" — {detail}" if detail and not ok else ""))
 
 
+def system_path(tmp):
+    """Commandes du système sans aucun Firefox : celui de la machine (serveurs de GitHub) serait choisi à la place du faux."""
+    out = tmp / "systeme"
+    if not out.exists():
+        out.mkdir()
+        for d in os.environ["PATH"].split(os.pathsep):
+            for f in (Path(d).iterdir() if Path(d).is_dir() else ()):
+                if "firefox" not in f.name.lower() and not (out / f.name).is_symlink():
+                    (out / f.name).symlink_to(f)
+    return out.as_posix()
+
+
 def run(env_extra, home, path_dir, *args):
     env = dict(os.environ, HOME=home.as_posix(), UCA_YES="1", UCA_NO_OPEN="1", **env_extra)
-    env["PATH"] = path_dir.as_posix() + os.pathsep + env["PATH"]
+    env["PATH"] = path_dir.as_posix() + os.pathsep + (system_path(path_dir.parent) if os.name == "posix" else env["PATH"])
     return subprocess.run([BASH, SCRIPT.as_posix(), *args], env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL, timeout=240)
 
 

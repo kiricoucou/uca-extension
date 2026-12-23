@@ -230,6 +230,13 @@ async function buildSessionSwitcherPanel(panel) {
   };
 
   row.append(addBtn);
+  const others = sessions.filter((s) => !s.isCurrent);
+  if (others.length && window.UCA_COMMON_FREE) {
+    const free = document.createElement("button");
+    free.type = "button"; free.className = "ss-action-btn"; free.id = "ssCommonFree"; free.textContent = "🕓 Créneaux libres communs";
+    free.onclick = (e) => { e.stopPropagation(); window.UCA_COMMON_FREE.open({ events: ag.personalEvents, sessions: others }); };
+    row.append(free);
+  }
   foot.appendChild(row);
 
   const manageBtn = document.createElement("button");
@@ -389,10 +396,10 @@ function ensureTasksBack() {
   box.appendChild(b); panel.insertBefore(box, panel.firstChild);
 }
 if ($("tasksPanel")) new MutationObserver(ensureTasksBack).observe($("tasksPanel"), { childList: true, attributes: true, attributeFilter: ["class"] });
-/* ---- Devoirs / examens ET Notes ouverts ensemble (ordinateur) : jamais l'une sur l'autre. La liste des devoirs reste sous
-   son bouton et la fenêtre Notes se range à sa droite ; à la fermeture, les Notes reprennent leur place mémorisée. */
+/* ---- Devoirs / examens ET Notes ouverts ensemble (ordinateur) : jamais l'une sur l'autre. Les Notes gardent leur place et
+   les devoirs se rangent à leur droite ; si la fenêtre est trop étroite, les Notes rétrécissent le temps de l'affichage (rien n'est
+   mémorisé) et reprennent leur taille à la fermeture. */
 const SIDE_GAP = 12, NOTES_MIN_W = 340;
-const SIDE_PROPS = ["left", "width", "max-width", "min-width"];
 function layoutTasksAndNotes() {
   const tasksEl = $("tasksPanel"), notesEl = $("notesPanel");
   if (!tasksEl || !notesEl) return;
@@ -401,11 +408,18 @@ function layoutTasksAndNotes() {
     if (tasksEl.dataset.besideNotes) {
       delete tasksEl.dataset.besideNotes;
       tasksEl.style.left = ""; tasksEl.style.right = "";
+      if (notesEl.dataset.squeezed) { delete notesEl.dataset.squeezed; if (notesEl.classList.contains("open") && notesManaged(notesEl)) { applyNotesGeometry(notesEl); } }
     }
     return;
   }
   tasksEl.dataset.besideNotes = "1";
-  const nr = notesEl.getBoundingClientRect();
+  let nr = notesEl.getBoundingClientRect();
+  const room = window.innerWidth - 8 - tasksEl.offsetWidth - SIDE_GAP - nr.left;   // largeur laissée aux Notes
+  if (nr.width > room && room >= NOTES_MIN_W) {
+    ag.notesProgrammaticAt = performance.now(); notesEl.dataset.squeezed = "1";
+    notesEl.style.setProperty("max-width", "none", "important"); notesEl.style.setProperty("width", Math.floor(room) + "px", "important");
+    nr = notesEl.getBoundingClientRect();
+  }
   const host = tasksEl.offsetParent ? tasksEl.offsetParent.getBoundingClientRect().left : 0;
   const targetLeft = Math.min(window.innerWidth - tasksEl.offsetWidth - 8, Math.round(nr.right + SIDE_GAP));
   tasksEl.style.right = "auto";

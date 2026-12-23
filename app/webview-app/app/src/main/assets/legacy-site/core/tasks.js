@@ -149,7 +149,7 @@ function buildPanel(panel, ctx) {
     ctx.save(sanitize(tasks.concat({ id: newId(), title: t, subject: subj.value, due: date.value, url: link.value, done: false, created: Date.now() })));
   });
   panel.appendChild(form);
-  panel.appendChild(el("p", "tk-note", "Les devoirs ajoutés à la main restent en local sur cet appareil : ils ne sont pas synchronisés avec les autres appareils connectés à ton compte."));
+  panel.appendChild(el("p", "tk-note", "Les devoirs à rendre et les quiz de Moodle s'ajoutent tout seuls quand tes notes Moodle sont lues. Ceux que tu écris restent sur cet appareil."));
 
   const dateLabel = (ms) => new Date(ms).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
   const now = Date.now();
@@ -165,6 +165,12 @@ function buildPanel(panel, ctx) {
     ep.style.marginBottom = "8px";
     ep.addEventListener("click", (e) => { e.stopPropagation(); ctx.onToggleExamPeriod(); });
     panel.appendChild(ep);
+  }
+  if (exams.length && root.UCA_REVISION && root.UCA_EXTRAS) {
+    const rv = el("button", "tk-linkbtn", "📆 Planning de révision"); rv.type = "button"; rv.id = "tkRevisionBtn";
+    rv.style.cssText = "margin:0 0 8px 6px";
+    rv.addEventListener("click", (e) => { e.stopPropagation(); root.UCA_REVISION.open({ events: ctx.events, tasks, save: ctx.save }); });
+    panel.appendChild(rv);
   }
   const ul = el("ul"); ul.setAttribute("aria-label", "Devoirs et examens à venir");
   items.forEach((it) => {

@@ -11,6 +11,14 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.50.3 — app Android 1.4.54 : devoirs Moodle, révisions et recherche
+
+- **Devoirs Moodle :** les devoirs à rendre et les quiz s'ajoutent tout seuls à ta liste, avec la date, l'heure et le lien. Un devoir que tu supprimes ne revient pas.
+- **Recherche globale :** cours, salles, enseignants, dates, notes, devoirs et cahier, avec Ctrl+K, « / » ou le menu.
+- **Planning de révision :** dans Devoirs, des séances réparties avant chaque examen, dans les trous de ton emploi du temps.
+- **Créneaux libres communs :** dans « Sessions & Amis », les moments libres que tu partages avec un ami présent sur l'appareil.
+- **Correction :** les fenêtres Notes et Devoirs ne se recouvrent plus sur un écran étroit.
+
 ## 1.50.2 — app Android 1.4.53 : notes attendues, reprise des cours et sécurité
 
 - **Pourquoi cette version :** cette version corrige un site verrouillé par code qui pouvait rester affiché, sépare mieux les sessions d'amis et protège les annonces de mise à jour contre la falsification.

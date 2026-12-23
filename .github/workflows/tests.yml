@@ -46,6 +46,7 @@ jobs:
         run: |
           python -I -X utf8 tests/ci.py node tests/moodle_fiabilite.js
           python -I -X utf8 tests/ci.py node tests/moodle_moteur.js
+          python -I -X utf8 tests/ci.py node tests/moodle_devoirs.js
       - name: Notes Moodle (lecture, validation, fusion)
         if: ${{ !cancelled() }}
         run: python -I -X utf8 tests/ci.py python -I -X utf8 tests/moodle.py
@@ -130,6 +131,9 @@ jobs:
           python -I -X utf8 tests/ci.py python -I -X utf8 tests/annonces_une_par_jour.py
           python -I -X utf8 tests/ci.py python -I -X utf8 tests/notes_attendues.py
           python -I -X utf8 tests/ci.py python -I -X utf8 tests/garde_tout.py
+          python -I -X utf8 tests/ci.py python -I -X utf8 tests/recherche.py
+          python -I -X utf8 tests/ci.py python -I -X utf8 tests/revision.py
+          python -I -X utf8 tests/ci.py python -I -X utf8 tests/creneaux_communs.py
       - name: Nouveautés du site à jour
         if: ${{ !cancelled() }}
         run: python -I -X utf8 tests/ci.py python -I -X utf8 tests/gen_news.py --check

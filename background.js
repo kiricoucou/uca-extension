@@ -1349,6 +1349,14 @@ async function scrapeSecondaryMoodle(tabId) {
   }
   return last;
 }
+/* Devoirs et quiz du calendrier Moodle -> liste « Devoirs » du compte affiché. */
+async function storeMoodleDeadlines(r) {
+  if (!r || !Array.isArray(r.deadlines)) return 0;
+  const d = await chrome.storage.local.get(["uca_tasks", "uca_moodle_tasks_seen"]);
+  const m = UCA_MOODLE.mergeDeadlines(d.uca_tasks, d.uca_moodle_tasks_seen, r.deadlines, Date.now());
+  if (m.added || m.changed) await chrome.storage.local.set({ uca_tasks: m.tasks, uca_moodle_tasks_seen: m.seen });
+  return m.added;
+}
 async function storeSecondaryMoodle(r) {
   await chrome.storage.local.set({ uca_moodle_progress: { active: false, at: Date.now() } });
   if (!r || !r.data) return;
@@ -1356,6 +1364,7 @@ async function storeSecondaryMoodle(r) {
   const { uca_moodle, uca_releve_notes } = await chrome.storage.local.get(["uca_moodle", "uca_releve_notes"]);
   const { store } = UCA_MOODLE.diff(uca_moodle, r.data, uca_releve_notes, Date.now(), { read: r.read, host: r.report && r.report.host, listed: r.listed });
   await chrome.storage.local.set({ uca_moodle: store });
+  await storeMoodleDeadlines(r);
 }
 /* Emploi du temps de la classe d'un compte secondaire : lien ADE lu dans son onglet (aucun lien déjà enregistré). */
 async function secondaryAdeLink(tabId) {
@@ -1454,7 +1463,7 @@ async function scrapeMoodleDirect() {
     try { allowed = await chrome.permissions.contains({ origins: [b + "/*"] }); } catch (e) { allowed = true; }
     if (!allowed) { last = last || { issue: "permission", detail: new URL(b).host }; continue; }
     const r = await UCA_MOODLE_SCAN.run({
-      origin: b, get: UCA_MOODLE_SCAN.pageGet(b), listCourses: UCA_MOODLE_SCAN.pageList(b), checkpoint: await moodleCheckpoint(),
+      origin: b, calendar: true, get: UCA_MOODLE_SCAN.pageGet(b), listCourses: UCA_MOODLE_SCAN.pageList(b), checkpoint: await moodleCheckpoint(),
       onCheckpoint: (c) => chrome.storage.local.set({ uca_moodle_checkpoint: c }),
       onProgress: (p) => moodleProgress({ phase: "cours", done: p.done, total: p.total, label: p.label }),
     });
@@ -1471,7 +1480,7 @@ async function scrapeMoodleDirect() {
 async function moodleInPageScrape(checkpoint) {
   const send = (msg) => { try { chrome.runtime.sendMessage(msg); } catch (e) { /* progression facultative */ } };
   return UCA_MOODLE_SCAN.run({
-    origin: location.origin, get: UCA_MOODLE_SCAN.pageGet(location.origin), listCourses: UCA_MOODLE_SCAN.pageList(location.origin), checkpoint,
+    origin: location.origin, calendar: true, get: UCA_MOODLE_SCAN.pageGet(location.origin), listCourses: UCA_MOODLE_SCAN.pageList(location.origin), checkpoint,
     onCheckpoint: (c) => send({ type: "UCA_MOODLE_CHECKPOINT", checkpoint: c }),
     onProgress: (p) => { if (window.__ucaBusy) window.__ucaBusy.progress(p); send({ type: "UCA_MOODLE_PROGRESS", phase: "cours", done: p.done, total: p.total, label: p.label }); },
     onCourse: (entry, p) => { if (window.__ucaBusy) window.__ucaBusy.course(entry, p); },   // même monde isolé que la fenêtre de l'onglet
@@ -1696,6 +1705,7 @@ async function syncMoodleInner() {
   const { uca_moodle, uca_releve_notes } = await chrome.storage.local.get(["uca_moodle", "uca_releve_notes"]);
   const { store, fresh, firstRun } = UCA_MOODLE.diff(uca_moodle, r.data, uca_releve_notes, Date.now(), { read: r.read, host: r.report && r.report.host, listed: r.listed });
   await chrome.storage.local.set({ uca_moodle: store });
+  await storeMoodleDeadlines(r);
   if (r.issue !== "session") {
     const { uca_session_expired } = await chrome.storage.local.get("uca_session_expired");
     const host = (r.report && r.report.host) ? "https://" + r.report.host : moodleBases()[0];

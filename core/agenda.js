@@ -1145,6 +1145,7 @@ function buildMobileMenu() {
   ((absences && absences.declarations) || []).slice(0, 3).forEach(d => { const n = declarationNode(d); n.classList.add("m-decl"); m.appendChild(n); });
   { const nb = UCA_ACTIVITY.unread(activity, activitySeenAt).length; m.appendChild(menuButton("mi", "🔔 Activité" + (nb ? ` (${nb})` : ""), () => openToolPanel("bellPanel", true))); }
   m.appendChild(menuButton("mi", "📝 Devoirs et examens" + (UCA_TASKS.openCount(tasks) ? ` (${UCA_TASKS.openCount(tasks)})` : ""), () => openToolPanel("tasksPanel", true)));
+  m.appendChild(menuButton("mi", "🔍 Rechercher partout", () => window.UCA_SEARCH.open()));
   m.appendChild(menuButton("mi", "📓 Mon cahier de cours", () => UCA_EXTRAS.openNotebook()));
   m.appendChild(menuButton("mi", "🔗 Liens utiles (accueil, aide…)", () => openToolPanel("linksPanel", true)));
   m.appendChild(Object.assign(document.createElement("div"), { className: "msep" }));
@@ -1790,6 +1791,7 @@ const _parts = window.UCA_AG_PARTS || {};
 if (_parts.absences) Object.assign(ag, _parts.absences(ag));
 if (_parts.notes) Object.assign(ag, _parts.notes(ag));
 if (_parts.panels) Object.assign(ag, _parts.panels(ag));
+if (_parts.search) _parts.search(ag);
 if (_parts.mobile) _parts.mobile(ag);
 
 UCA_CORE.initDesignSwitch(true);

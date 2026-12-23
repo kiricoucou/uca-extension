@@ -6,7 +6,7 @@
 if (window.__ucaMoodleJob) return;
 const job = window.__ucaMoodleJob = { done: 0, total: 0, label: "", beat: 0, checkpoint: null, result: null };
 UCA_MOODLE_SCAN.run({
-  origin: location.origin,
+  origin: location.origin, calendar: true,
   get: UCA_MOODLE_SCAN.pageGet(location.origin),
   listCourses: UCA_MOODLE_SCAN.pageList(location.origin),
   checkpoint: window.__ucaMoodleCheckpoint || null,

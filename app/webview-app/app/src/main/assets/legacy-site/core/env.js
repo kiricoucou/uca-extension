@@ -468,6 +468,10 @@ async function applyMoodleResult(r) {
     if (!found) return;
     const { store, fresh, firstRun } = window.UCA_MOODLE.diff(readAll().uca_moodle, r.data, all.uca_releve_notes, Date.now(), { read: r.read || {}, host: r.report && r.report.host, listed: r.listed });
     await local.set({ uca_moodle: store });
+    if (Array.isArray(r.deadlines)) {
+      const now = readAll(), m = window.UCA_MOODLE.mergeDeadlines(now.uca_tasks, now.uca_moodle_tasks_seen, r.deadlines, Date.now());
+      if (m.added || m.changed) await local.set({ uca_tasks: m.tasks, uca_moodle_tasks_seen: m.seen });
+    }
     answer.read = r.data.length; answer.pending = window.UCA_MOODLE.list(store, "pending").length;
     const news = firstRun ? answer.pending : fresh.length;
     if (news && window.AndroidUCA.notifyMoodle) window.AndroidUCA.notifyMoodle(news);

@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "version": 1,
-  "derniere_mise_a_jour": "2026-12-23T11:55:49+01:00",
+  "derniere_mise_a_jour": "2026-12-23T20:51:36+01:00",
   "annonces": [
     {
-      "id": "annonce-nouveautes-1-50-2",
+      "id": "annonce-nouveautes-1-50-3",
       "active": true,
       "priorite": 22,
       "diffusion": {
@@ -35,10 +35,10 @@
         "animation": "slide_down"
       },
       "contenu": {
-        "badge": "Nouveautés v1.50.2",
-        "titre": "Notes attendues, reprise des cours et sécurité",
-        "sous_titre": "Extension 1.50.2 · App Android 1.4.53",
-        "corps_html": "<p><strong>Notes attendues :</strong> la fenêtre Notes liste tes examens passés dont la note n'est pas encore arrivée.</p><p><strong>Widget Android :</strong> pendant les vacances, il passe à la reprise des cours et en donne la date.</p><p><strong>Pourquoi obligatoire :</strong> le verrou par code et la séparation des sessions d'amis sont plus fiables. Une correction de sécurité ne sert que si tout le monde l'installe.</p><p>Tes cours, notes et réglages sont conservés.</p>"
+        "badge": "Nouveautés v1.50.3",
+        "titre": "Devoirs Moodle, révisions et recherche",
+        "sous_titre": "Extension 1.50.3 · App Android 1.4.54",
+        "corps_html": "<p><strong>Devoirs Moodle :</strong> les devoirs à rendre et les quiz s'ajoutent tout seuls à ta liste, avec la date et le lien.</p><p><strong>Recherche :</strong> un cours, une salle, une date ou une note, avec Ctrl+K ou « Rechercher partout » dans le menu.</p><p><strong>Révisions :</strong> dans Devoirs, un planning calé dans les trous de ton emploi du temps avant chaque examen.</p><p><strong>Entre amis :</strong> vos créneaux libres communs, dans « Sessions & Amis ».</p>"
       },
       "actions": [
         {

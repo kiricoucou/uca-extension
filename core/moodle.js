@@ -525,5 +525,47 @@ function describe(it) {
   return { title: `Nouvelle note détectée sur Moodle`, subject, line: `${subject} : ${it.title} — ${fmt(it.raw)} / ${sur}`, feedback: it.feedback || "" };
 }
 
-root.UCA_MOODLE = { parseOverview, parseReport, parseCourseGrades, resolveChange, mergeStores, codeOf, matieres, matchMatiere, suggestMatiere, similarity, cleanCourseName, customMatieres, CUSTOM_UE, itemId, diff, decide, list, mergeReleve, sameAsOdin, describe, fmt };
+/* ---- Devoirs à rendre et quiz à terminer (calendrier de Moodle) ----
+   Page « jour » ou « à venir » : un bloc data-type="event" par événement, avec son module (mod_assign, mod_quiz…) et son type
+   (due : à rendre, close : fermeture). Tout le reste (ouvertures, événements du site) est ignoré. */
+function parseDeadlines(html, origin) {
+  const out = [], src = String(html || ""), parts = src.split(/<div(?=[^>]*\sdata-type="event")/i).slice(1);
+  parts.forEach((part) => {
+    const tag = part.slice(0, part.indexOf(">")), attr = (n) => { const m = new RegExp("\\s" + n + '="([^"]*)"').exec(tag); return m ? decode(m[1]) : ""; };
+    const id = attr("data-event-id"), mod = /^mod_([a-z0-9_]+)$/.exec(attr("data-event-component")), type = attr("data-event-eventtype");
+    if (!/^\d+$/.test(id) || !mod || (type !== "due" && type !== "close")) return;
+    const when = /<a\s[^>]*href="[^"]*[?&;]time=(\d{9,11})[^"]*"[^>]*>[\s\S]*?<\/a>([^<]*)/i.exec(part);
+    if (!when) return;
+    const d = new Date(Number(when[1]) * 1000), hm = /(\d{1,2}):(\d{2})/.exec(when[2]);
+    if (hm) d.setHours(Number(hm[1]), Number(hm[2]), 0, 0);
+    const course = /<a\s[^>]*href="[^"]*\/course\/view\.php[^"]*"[^>]*>([\s\S]*?)<\/a>/i.exec(part);
+    const link = new RegExp('href="[^"]*(/mod/' + mod[1] + '/view\\.php\\?id=\\d+)', "i").exec(part);
+    const title = attr("data-event-title").replace(/\s+(doit être rendue?|se termine|ferme|is due|closes)\s*$/i, "").trim();
+    if (title) out.push({ id, title, type, mod: mod[1], at: d.getTime(), course: course ? text(course[1]).trim() : "", url: link ? origin + link[1] : "" });
+  });
+  return out;
+}
+/* Jours (horodatage) d'une page « mois » qui portent au moins un événement. */
+function parseCalendarDays(html) {
+  return String(html || "").split(/<td(?=[^>]*\sdata-day-timestamp=")/i).slice(1).filter((c) => /\sdata-event-id="\d+"/.test(c)).map((c) => Number(/\sdata-day-timestamp="(\d+)"/.exec(c)[1]));
+}
+/* Ajoute les échéances aux devoirs. `seen` : identifiants déjà ajoutés un jour ; supprimé par la personne = jamais remis.
+   Une date ou un titre changé sur Moodle est mis à jour, sans toucher à « terminé » ni à un lien modifié à la main. */
+function mergeDeadlines(tasks, seen, deadlines, now) {
+  const list = (Array.isArray(tasks) ? tasks : []).slice(), known = new Set(Array.isArray(seen) ? seen : []), pad = (n) => String(n).padStart(2, "0");
+  let added = 0, changed = 0;
+  (deadlines || []).forEach((x) => {
+    const id = "moodle-" + x.id, d = new Date(x.at), midnight = d.getHours() === 0 && d.getMinutes() === 0;
+    if (midnight) d.setDate(d.getDate() - 1);   // « le 9 à 00:00 » : à rendre le 8 au soir
+    const due = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, hour = midnight ? "avant minuit" : `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const title = `${x.mod === "quiz" && !/quiz/i.test(x.title) ? "Quiz : " : ""}${x.title.slice(0, 130)} (${hour})`, i = list.findIndex((t) => t && t.id === id);
+    if (i >= 0) { if (list[i].due !== due || list[i].title !== title) { list[i] = Object.assign({}, list[i], { due, title }); changed++; } known.add(id); return; }
+    if (known.has(id) || x.at <= now || list.length >= 200) return;
+    known.add(id); added++;
+    list.push({ id, title, subject: x.course.split(/\s+-\s+/)[0].slice(0, 60), due, url: x.url, done: false, created: now });
+  });
+  return { tasks: list, seen: [...known].slice(-1000), added, changed };
+}
+
+root.UCA_MOODLE = { parseDeadlines, parseCalendarDays, mergeDeadlines, parseOverview, parseReport, parseCourseGrades, resolveChange, mergeStores, codeOf, matieres, matchMatiere, suggestMatiere, similarity, cleanCourseName, customMatieres, CUSTOM_UE, itemId, diff, decide, list, mergeReleve, sameAsOdin, describe, fmt };
 })(typeof self !== "undefined" ? self : globalThis);

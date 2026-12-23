@@ -123,6 +123,13 @@ jobs:
           python -I -X utf8 tests/ci.py python -I -X utf8 tests/maj_sh.py
           python -I -X utf8 tests/ci.py python -I -X utf8 tests/install_linux.py
           python -I -X utf8 tests/ci.py python -I -X utf8 tests/installers.py
+      - name: Annonces, tutoriel, notes attendues et sessions d'amis
+        if: ${{ !cancelled() }}
+        run: |
+          python -I -X utf8 tests/ci.py python -I -X utf8 tests/annonce_tutoriel.py
+          python -I -X utf8 tests/ci.py python -I -X utf8 tests/annonces_une_par_jour.py
+          python -I -X utf8 tests/ci.py python -I -X utf8 tests/notes_attendues.py
+          python -I -X utf8 tests/ci.py python -I -X utf8 tests/garde_tout.py
       - name: Nouveautés du site à jour
         if: ${{ !cancelled() }}
         run: python -I -X utf8 tests/ci.py python -I -X utf8 tests/gen_news.py --check

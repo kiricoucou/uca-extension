@@ -90,7 +90,11 @@ def main():
         (bindir / "firefox").unlink()
         fd = bindir / "firefox-developer-edition"; fd.write_text('#!/usr/bin/env bash\necho "Mozilla Firefox 141.0b3"\n', encoding="utf-8"); fd.chmod(0o755)
         (prof / "user.js").write_text('user_pref("browser.startup.homepage", "about:blank");\n', encoding="utf-8")
-        r = run({**base, "UCA_BROWSERS": "firefox", "UCA_DIR": d2.as_posix()}, home, bindir)
+        before = (prof / "user.js").read_text(encoding="utf-8")
+        run({**base, "UCA_BROWSERS": "firefox", "UCA_DIR": d2.as_posix()}, home, bindir)
+        check("Firefox Developer : sans accord explicite, la vérification des signatures n'est pas coupée", (prof / "user.js").read_text(encoding="utf-8") == before and not (prof / "extensions").exists())
+        accord = {**base, "UCA_ACCEPT_UNSIGNED": "1"}
+        r = run({**accord, "UCA_BROWSERS": "firefox", "UCA_DIR": d2.as_posix()}, home, bindir)
         out = r.stdout + r.stderr
         check("Firefox Developer : installation réussie", r.returncode == 0, out[-400:])
         uj = (prof / "user.js").read_text(encoding="utf-8")
@@ -103,7 +107,7 @@ def main():
             with zipfile.ZipFile(xpi) as z:
                 ok_zip = "manifest.json" in z.namelist() and json.loads(z.read("manifest.json"))["browser_specific_settings"]["gecko"]["id"] == GECKO
         check("Firefox Developer : le .xpi contient le bon manifeste Firefox", ok_zip)
-        r2 = run({**base, "UCA_BROWSERS": "firefox", "UCA_DIR": d2.as_posix()}, home, bindir)
+        r2 = run({**accord, "UCA_BROWSERS": "firefox", "UCA_DIR": d2.as_posix()}, home, bindir)
         uj2 = (prof / "user.js").read_text(encoding="utf-8")
         check("Firefox Developer : icône épinglée dans la barre d'outils (default_area)", json.loads(zipfile.ZipFile(xpi).read("manifest.json"))["action"].get("default_area") == "navbar")
         check("Firefox Developer : annonce l icône épinglée dans la barre d outils", "épinglée dans la barre d" in out)

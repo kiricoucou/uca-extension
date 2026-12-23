@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import build_firefox as pkg  # noqa: E402  (mêmes exclusions que le paquet de l'extension)
 
 # Fichiers lus par les clients de mise à jour ou les liens du site, en plus de la liste des pages et du paquet de l'extension.
-EXTRA = ["EdtUca.apk", "ota-bundle.zip", "ota-bundle.sig", "annonces.json", "annonces.json.sig", "version.json", "manifest.json", "background.js",
+EXTRA = ["EdtUca.apk", "ota-bundle.zip", "ota-bundle.sig", "annonces.json", "annonces.json.sig", "version.json", "version.json.sig", "manifest.json", "background.js",
          "content-bridge.js", "NOTICE.md", "LICENSE.md", "robots.txt", "sitemap.xml", "llms.txt", ".nojekyll", "onboarding"]
 # Ne jamais publier, quel que soit l'endroit.
 FORBIDDEN_NAMES = {"keystore.properties", "SignBundle.java", "copie-dev.txt", "copie-dev.txt.sig", "LISEZ-BETA.txt", "pilote-journal.txt"}

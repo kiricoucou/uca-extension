@@ -108,8 +108,10 @@ object GithubUpdateManager {
                 }
 
                 if (conn.responseCode in 200..299) {
-                    val body = conn.inputStream.bufferedReader().use { it.readText() }
-                    val json = JSONObject(body)
+                    val raw = conn.inputStream.use { it.readBytes() }
+                    // Un version.json falsifié ne doit bloquer personne : sans signature du projet, il est ignoré.
+                    if (!LiveUpdate.versionInfoTrusted(appContext, raw)) throw SecurityException("version.json non signé")
+                    val json = JSONObject(String(raw, Charsets.UTF_8))
 
                     // Version annoncée : celle des pages (bundle_version) quand elle est plus récente que l'APK, car l'APK
                     // installé reçoit ensuite ces pages (OTA) : la personne voit le même numéro que dans les nouveautés.
@@ -117,7 +119,7 @@ object GithubUpdateManager {
                     val bundleVersion = json.optString("bundle_version", apkVersion)
                     val remoteVersion = if (compareSemver(bundleVersion, apkVersion) > 0) bundleVersion else apkVersion
                     val remoteVersionCodeRaw = json.optInt("version_code", localVersionCode)
-                    // version.json n'est pas signé : un code absurde (ex. 9999) bloquerait l'app pour tous. Écart borné, sinon ignoré.
+                    // Deuxième barrière : un code absurde (ex. 9999) bloquerait l'app pour tous. Écart borné, sinon ignoré.
                     val remoteVersionCode = if (remoteVersionCodeRaw in 0..(localVersionCode + 50)) remoteVersionCodeRaw else localVersionCode
                     val minApkRaw = json.optInt("min_apk_version_code", 2)
                     val minApkVersionCode = if (minApkRaw in 0..(localVersionCode + 50)) minApkRaw else localVersionCode

@@ -11,6 +11,15 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.50.2 — app Android 1.4.53 : notes attendues, reprise des cours et sécurité
+
+- **Pourquoi cette version :** cette version corrige un site verrouillé par code qui pouvait rester affiché, sépare mieux les sessions d'amis et protège les annonces de mise à jour contre la falsification.
+- **Notes attendues :** la fenêtre Notes liste les examens passés dont la note n'est pas encore arrivée.
+- **Widget « Emploi du temps » (Android) :** pendant les vacances, il passe directement à la reprise et en donne la date.
+- **Annonces :** une seule par jour, et jamais pendant la visite guidée.
+- **Sécurité :** verrou des sites plus fiable, sessions d'amis mieux séparées, informations de mise à jour signées, pages extérieures bloquées dans l'application Android.
+- **Corrections :** plus de barre de défilement inutile sous la grille, étiquettes CM, TD et TP plus lisibles, démo du site jamais vide pendant les vacances.
+
 ## 1.50.1 — app Android 1.4.52 : widget emploi du temps, première utilisation et sécurité
 
 - **Pourquoi cette version :** cette version corrige un blocage de l'agenda (l'annonce ne se fermait plus pendant le tutoriel) et des failles de sécurité trouvées en testant nous-mêmes l'extension et les applications. Elle est obligatoire pour que tout le monde profite de ces corrections.

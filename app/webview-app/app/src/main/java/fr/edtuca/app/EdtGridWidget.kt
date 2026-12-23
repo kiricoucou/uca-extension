@@ -55,20 +55,6 @@ object EdtGridWidget {
         return (if (w > 0) w else 320) to (if (h > 0) h else 260)
     }
 
-    /** Les `count` prochains jours à montrer : à partir d'aujourd'hui, les week-ends seulement s'ils ont des cours. */
-    fun visibleDays(events: List<WEvent>, now: Long, count: Int): List<Pair<Long, List<WEvent>>> {
-        val out = ArrayList<Pair<Long, List<WEvent>>>()
-        var off = 0
-        while (out.size < count && off < 21) {
-            val a = WidgetModel.dayStart(now, off); val b = WidgetModel.dayStart(now, off + 1)
-            val list = events.filter { !it.cancelled && it.start >= a && it.start < b }.sortedBy { it.start }
-            val wd = Calendar.getInstance().apply { timeInMillis = a }.get(Calendar.DAY_OF_WEEK)
-            if (list.isNotEmpty() || (wd != Calendar.SATURDAY && wd != Calendar.SUNDAY)) out.add(a to list)
-            off++
-        }
-        return out
-    }
-
     fun render(ctx: Context, snap: WSnapshot?, now: Long, appWidgetId: Int, forcedDays: Int? = null, forcedSize: Pair<Int, Int>? = null): RemoteViews {
         val rv = RemoteViews(ctx.packageName, R.layout.widget_grid)
         val count = forcedDays ?: days(ctx, appWidgetId)
@@ -78,7 +64,7 @@ object EdtGridWidget {
         val scale = min(density, min(1080f / max(1, wDp - 16), 1500f / max(1, hDp - 66)))
         val bw = max(120, ((wDp - 16) * scale).toInt()); val bh = max(80, ((hDp - 66) * scale).toInt())
 
-        rv.setTextViewText(R.id.wLabel, if (count == 1) "EMPLOI DU TEMPS · 1 JOUR" else "EMPLOI DU TEMPS · $count JOURS")
+        rv.setTextViewText(R.id.wLabel, EdtDays.title(if (snap?.hasData == true) EdtDays.visibleDays(snap.events, now, count) else emptyList(), now, count))
         rv.setImageViewBitmap(R.id.wImg, draw(snap, now, count, bw, bh, scale))
 
         val expired = snap?.sessionExpired == true
@@ -111,7 +97,7 @@ object EdtGridWidget {
             c.drawText("Ouvre l'app et synchronise-toi.", w / 2f, h / 2f, p)
             return bmp
         }
-        val days = visibleDays(snap.events, now, count)
+        val days = EdtDays.visibleDays(snap.events, now, count)
         val all = days.flatMap { it.second }
         val first = if (all.isEmpty()) 8 else min(8, all.minOf { it.sh })
         val last = if (all.isEmpty()) 18 else max(18, all.maxOf { it.eh + if (it.em > 0) 1 else 0 })

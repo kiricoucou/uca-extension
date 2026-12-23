@@ -135,7 +135,8 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
         // shouldOverrideUrlLoading empêche la page principale de quitter les assets ;
         // il ne couvre PAS les iframes : c'est la CSP de chaque page (default-src 'self', frame-src 'self')
         // qui empêche un iframe tiers d'être chargé. Ne pas affaiblir cette CSP.
-        webView.addJavascriptInterface(UcaBridge(requireActivity(), this), "AndroidUCA")
+        val bridge = UcaBridge(requireActivity(), this)
+        webView.addJavascriptInterface(bridge, "AndroidUCA")
 
         bridgeScript = requireContext().assets.open("android-bridge.js").bufferedReader().use { it.readText() }
 
@@ -150,6 +151,9 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val url = request.url
                 val path = url.path ?: ""
+                // Aucune page étrangère ici, même par un formulaire (POST, que shouldOverrideUrlLoading ne voit pas) ou un cadre :
+                // elle recevrait le pont AndroidUCA.
+                if (url.host != ASSET_HOST && (request.isForMainFrame || acceptsHtml(request))) return blockedPage()
                 if (request.method == "GET" && url.host == ASSET_HOST && path.startsWith(ASSET_PREFIX)) {
                     val live = LiveUpdate.liveFile(appCtx, path.removePrefix(ASSET_PREFIX))
                     if (live != null) {
@@ -157,6 +161,18 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
                     }
                 }
                 return assetLoader.shouldInterceptRequest(url)
+            }
+
+            // Deuxième barrière : si une autre page s'affichait quand même, le pont est retiré, puis l'agenda revient avec lui.
+            override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                if (url != null && url != "about:blank" && Uri.parse(url).host != ASSET_HOST) {
+                    view.removeJavascriptInterface("AndroidUCA"); view.stopLoading()
+                    view.post {
+                        if (!isAdded) return@post
+                        view.addJavascriptInterface(bridge, "AndroidUCA")
+                        view.loadUrl("https://$ASSET_HOST${ASSET_PREFIX}index.html")
+                    }
+                }
             }
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {

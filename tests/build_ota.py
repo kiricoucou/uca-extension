@@ -67,7 +67,15 @@ def history(limit=8):
     return out
 
 
+def sign_version():
+    """version.json annonce les mises à jour obligatoires : l'app Android et l'app de bureau l'ignorent sans cette signature."""
+    for mode in ("sign-ver", "verify-ver"):
+        subprocess.run(["java", str(ROOT / "tools" / "SignBundle.java"), mode, str(ROOT / "version.json"), str(ROOT / "version.json.sig"), str(PROPS)], check=True)
+
+
 def main():
+    if sys.argv[1:] == ["--sign-version"]:   # version.json modifié à la main (ex. desktop_version) : seulement la signature
+        return sign_version()
     code, name = gradle_version()
     version = sys.argv[1] if len(sys.argv) > 1 else name
     if not PROPS.exists():
@@ -80,7 +88,8 @@ def main():
     v.update(ota_version=version, ota_base_version_code=code, history=history())
     for k in ("ota_bundle_url", "ota_enabled"):
         v.pop(k, None)
-    (ROOT / "version.json").write_text(json.dumps(v, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (ROOT / "version.json").write_text(json.dumps(v, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    sign_version()
     print(f"paquet : {out_zip.name} ({out_zip.stat().st_size // 1024} Ko, {n} fichiers), version {version}, code natif {code}")
 
 

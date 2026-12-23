@@ -799,6 +799,24 @@ function examsBlock() {
   return box;
 }
 
+/* Notes attendues : examens passés sans note reçue depuis (calcul : core/grades.js). */
+function awaitedBlock() {
+  const list = UCA_GRADES.awaitedGrades(ag.events.filter((ev) => UCA_TOOLS.typeOf(ev.title) === "Examen"), ag.releveNotes, ag.notesSeen, Date.now());
+  if (!list.length) return null;
+  const box = npEl("details", "np-awaited"); box.style.cssText = "margin:8px 16px 0;font-size:13px;";
+  const head = npEl("summary", "", `Notes attendues (${list.length})`); head.style.cssText = "cursor:pointer;font-weight:700;padding:4px 0;";
+  box.append(head);
+  list.slice(0, 12).forEach((x) => {
+    const row = npEl("div", "np-await"); row.style.cssText = "padding:4px 0;line-height:1.35;";
+    row.append(npEl("b", "", x.ev.title), npEl("div", "", x.days < 1 ? "passé aujourd'hui" : `passé il y a ${x.days} jour${x.days > 1 ? "s" : ""}`));
+    box.appendChild(row);
+  });
+  const note = npEl("div", "", "D'après ton emploi du temps et les notes déjà reçues."); note.style.cssText = "font-size:12px;padding:2px 0 4px;";
+  box.appendChild(note);
+  box.addEventListener("click", (e) => e.stopPropagation());
+  return box;
+}
+
 /* Les examens à venir ne sont plus listés dans la fenêtre Notes : un bouton ouvre le panneau « À faire et examens » (celui du
    bouton Devoirs), qui les affiche déjà avec leur compte à rebours. La fenêtre Notes se referme, comme pour tout autre outil. */
 function examsButtonBlock() {
@@ -2604,7 +2622,7 @@ function renderNotesPanelNow() {
     }
     // Évolution de la moyenne générale : un point à chaque synchro qui apporte une nouvelle note ; le graphique se construit tout seul.
     const evoBlock = () => { const box = npEl("div", "np-evo"); box.appendChild(npEl("div", "fp-h", "Évolution de la moyenne générale")); const body = npEl("div"); body.style.cssText = "padding:4px 16px 0;"; body.appendChild(historyChart()); box.appendChild(body); return box; };
-    [examsButtonBlock(), simulatorBlock(), semesterCompareBlock(), chartBlock(), evoBlock(), npEl("div", "fp-h", "Détail des notes")].forEach((b) => { if (b) content.appendChild(inkify(b)); });
+    [examsButtonBlock(), awaitedBlock(), simulatorBlock(), semesterCompareBlock(), chartBlock(), evoBlock(), npEl("div", "fp-h", "Détail des notes")].forEach((b) => { if (b) content.appendChild(inkify(b)); });
     fitNotesPanel();
     const hintPill = document.createElement("div");
     hintPill.className = "notes-hint-pill";

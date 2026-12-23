@@ -30,6 +30,7 @@ import java.util.zip.ZipInputStream
 object LiveUpdate {
     private const val RAW = "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/"
     private const val VERSION_URL = RAW + "version.json"
+    private const val VERSION_SIG_URL = RAW + "version.json.sig"
     private const val BUNDLE_URL = RAW + "ota-bundle.zip"
     private const val SIG_URL = RAW + "ota-bundle.sig"
 
@@ -138,6 +139,11 @@ object LiveUpdate {
         }
     }
 
+    /** version.json signé (« UCA-VER-V1:<sha256> ») : sans signature valable, l'annonce de mise à jour est ignorée. */
+    internal fun versionInfoTrusted(ctx: Context, body: ByteArray): Boolean = try {
+        signatureValid(ctx, versionMessage(body), String(download("$VERSION_SIG_URL?t=${System.currentTimeMillis()}", 4096)))
+    } catch (_: Exception) { false }
+
     /** true seulement si la signature est valable pour un certificat de signature de cette application. */
     private fun signatureValid(ctx: Context, data: ByteArray, sigB64: String): Boolean {
         val sig = try { Base64.decode(sigB64.trim(), Base64.DEFAULT) } catch (_: Exception) { return false }
@@ -237,6 +243,12 @@ object LiveUpdate {
 
     @Suppress("unused")
     private fun sha256(b: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+}
+
+/** Message signé pour version.json (contenu avec des fins de ligne LF, comme GitHub le sert). */
+internal fun versionMessage(body: ByteArray): ByteArray {
+    val lf = body.filter { it != '\r'.code.toByte() }.toByteArray()
+    return ("UCA-VER-V1:" + MessageDigest.getInstance("SHA-256").digest(lf).joinToString("") { "%02x".format(it) }).toByteArray(Charsets.US_ASCII)
 }
 
 /** Version acceptée : plus récente, ou identique si [force]. Jamais plus ancienne (un ancien paquet signé peut être vulnérable). */

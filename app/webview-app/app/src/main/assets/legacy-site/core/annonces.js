@@ -978,6 +978,29 @@
   // LOGIQUE DE SYNCHRONISATION & ÉVALUATION PÉRIODIQUE
   // =========================================================================
 
+  /* Une seule annonce ordinaire par jour, la plus importante : les autres restent dans la cloche et viennent les jours suivants.
+     Une annonce bloquante signée passe toujours. */
+  const ONE_PER_MS = 20 * 3600 * 1000;
+  function pickForDisplay(list, state, now) {
+    const urgent = list.filter((a) => a._signe && a.comportement && a.comportement.bloquant);
+    if (urgent.length) return urgent;
+    const first = list[0], last = (state && state.derniere) || {};
+    if (!first) return [];
+    if (last.id && last.id !== first.id && now - last.at >= 0 && now - last.at < ONE_PER_MS) {
+      const again = list.find((a) => a.id === last.id);   // page rechargée avant de l'avoir fermée : la même, pas une autre
+      return again ? [again] : [];
+    }
+    return [first];
+  }
+
+  // Visite guidée ouverte ici ou dans le cadre de l'agenda : les annonces attendent sa fin.
+  function tourOpen() {
+    const has = (doc) => { try { return !!(doc && doc.getElementById("uxTip")); } catch (_) { return false; } };
+    if (has(document)) return true;
+    return Array.from(document.querySelectorAll("iframe")).some((f) => { try { return has(f.contentDocument); } catch (_) { return false; } });
+  }
+  let tourRetry = null;
+
   async function evaluateAndDisplay(forceCheckRemote = false) {
     // Si la fenêtre de mise à jour obligatoire (updategate) est active, elle est strictement prioritaire
     if (document.getElementById("ucaUpdateGate")) return;
@@ -1034,8 +1057,18 @@
     // Tri par priorité décroissante
     toShow.sort((a, b) => (Number(b.priorite) || 0) - (Number(a.priorite) || 0));
 
-    if (toShow.length && !currentModalEl) {
-      displayQueue(toShow, 0);
+    const chosen = pickForDisplay(toShow, st, now);
+    if (chosen.length && !currentModalEl) {
+      if (tourOpen() && !(chosen[0]._signe && chosen[0].comportement && chosen[0].comportement.bloquant)) {
+        clearTimeout(tourRetry); tourRetry = setTimeout(() => evaluateAndDisplay(false), 3000);
+        return;
+      }
+      if (!st.derniere || st.derniere.id !== chosen[0].id) {
+        const { uca_annonces_state: cur } = await getStorage(STATE_KEY);
+        await setStorage({ [STATE_KEY]: Object.assign({ dismissed: [] }, cur, { derniere: { id: chosen[0].id, at: now } }) });
+        if (currentModalEl) return;
+      }
+      displayQueue(chosen, 0);
     }
   }
 

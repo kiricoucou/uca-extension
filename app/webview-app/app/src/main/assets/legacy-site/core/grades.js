@@ -445,6 +445,41 @@ function examCoeff(evTitle, releve) {
   return entry.coeff != null && isFinite(entry.coeff) && entry.coeff > 0 ? entry.coeff : null;
 }
 
+/* Matière du relevé qui correspond à l'intitulé d'un examen, seulement si elle est unique. */
+function examMatiere(title, releve) {
+  const raw = String(title || ""), code = /\b((?:R|SA[ÉE])\s*\d+(?:\.\d+)*)\b/i.exec(raw);
+  const norm = (c) => foldStr(c).replace(/\s+/g, "");
+  const subj = foldStr(raw.replace(/[\s\-–—:]+(exam\w*|ds\b.*|partiel\b.*|ctrl\b.*|contr[ôo]le\b.*|rattrapage\b.*)/i, "").trim());
+  const hits = new Map();
+  ((releve && releve.ue) || []).forEach((ue) => (ue.matieres || []).forEach((m) => {
+    const mc = /\b((?:r|sae)\s*\d+(?:\.\d+)*)\b/i.exec(foldStr(m.label));
+    if (code ? !!mc && norm(mc[1]) === norm(code[1]) : subj.length >= 3 && foldStr(m.label).includes(subj)) { if (!hits.has(m.label)) hits.set(m.label, m); }
+  }));
+  return hits.size === 1 ? [...hits.values()][0] : null;
+}
+/* Notes attendues : examens passés de l'emploi du temps (120 jours au plus) dont aucune note n'est arrivée depuis dans la même
+   matière. Dans le doute (note sans date d'arrivée connue, matière introuvable ou ambiguë), l'examen n'est pas réclamé. */
+function awaitedGrades(exams, releve, notesSeen, now) {
+  const groups = new Map(), DAY = 86400000;
+  (exams || []).forEach((ev) => {
+    const end = new Date(ev.year, ev.month, ev.day, ev.endH, ev.endM).getTime();
+    if (ev.cancelled || end > now || now - end > 120 * DAY) return;
+    const m = examMatiere(ev.title, releve); if (!m || m.note != null) return;
+    if (!groups.has(m.label)) groups.set(m.label, { m, list: [] });
+    groups.get(m.label).list.push({ ev, end });
+  });
+  const out = [];
+  groups.forEach(({ m, list }) => {
+    const notes = (m.evals || []).filter((e) => e.note != null).map((e) => { const s = (notesSeen || {})[m.label + "|" + (e.key || e.label)]; return (s && s.at) || 0; }).sort((a, b) => a - b);
+    list.sort((a, b) => a.end - b.end).forEach((x) => {
+      const i = notes.findIndex((at) => !at || at >= x.end);
+      if (i >= 0) { notes.splice(i, 1); return; }
+      out.push({ ev: x.ev, matiere: m.label, days: Math.floor((now - x.end) / DAY) });
+    });
+  });
+  return out.sort((a, b) => b.days - a.days);
+}
+
 /* Comparaison Semestre 1 / Semestre 2 : null si le relevé ne permet pas de distinguer les deux semestres. */
 function semesterComparison(releve) {
   const { years } = competences(releve);
@@ -470,5 +505,5 @@ function semesterComparison(releve) {
   return null;
 }
 
-root.UCA_GRADES = { semOf, yearSummary, ueCountAt, ueHistory, reconstructHistory, competences, examCoeff, semesterComparison, maxOf, scaleKey, applyScales, maskEvals, weightedAvg, matiereNote, ueNote, ueValidation, generalAvg, pendingEvals, scopes, simulate, projection, priorities, nextHistory, markSeen, mergeHistory, mergeSeen, matiereSeries, gradedMatieres };
+root.UCA_GRADES = { semOf, yearSummary, ueCountAt, ueHistory, reconstructHistory, competences, examCoeff, awaitedGrades, semesterComparison, maxOf, scaleKey, applyScales, maskEvals, weightedAvg, matiereNote, ueNote, ueValidation, generalAvg, pendingEvals, scopes, simulate, projection, priorities, nextHistory, markSeen, mergeHistory, mergeSeen, matiereSeries, gradedMatieres };
 })(self);

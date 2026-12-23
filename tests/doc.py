@@ -102,7 +102,8 @@ with sync_playwright() as p:
     bad_anchor = set()
     for src, href in links:
         target, frag = to_path(href), urldefrag(href)[1]
-        if frag and "=" not in frag and target in seen and seen[target]["ids"] and unquote(frag) not in seen[target]["ids"]:
+        if frag and "=" not in frag and target in seen and seen[target]["ids"] and unquote(frag) not in seen[target]["ids"] \
+                and f'data-tab="{unquote(frag)}"' not in (ROOT / target).read_text(encoding="utf-8"):   # onglet ouvert par l'adresse
             bad_anchor.add(f"{src} → {target}#{frag}")
     check("aucune ancre cassée (#section)", not bad_anchor, "; ".join(sorted(bad_anchor)))
     print(f"     pages atteintes depuis l'accueil : {len(seen)}")
@@ -207,7 +208,7 @@ with sync_playwright() as p:
     words = {"scripting": r"scripting|lit le contenu des pages", "storage": r"stockage local", "cookies": r"cookie",
              "alarms": r"alarms|alarme|rappel|arrière-plan", "notifications": r"notification"}
     for perm in manifest["permissions"]:
-        check(f"confidentialité : autorisation expliquée : {perm}", bool(re.search(words.get(perm, perm), privacy)))
+        check(f"confidentialité : autorisation expliquée : {perm}", bool(re.search(words.get(perm, perm.lower()), privacy)))
     browser.close()
 
     print("\n== 3. Depuis l'extension chargée (données factices, 5 designs) ==")

@@ -6,6 +6,7 @@ Contrôle :
 - parité Chrome / Firefox / legacy-site (`tests/parity.py`)
 - conformité des designs (`tests/check_design.py`)
 - actualités à jour (`tests/gen_news.py --check`)
+- signatures de annonces.json et version.json (`tests/signatures.js`)
 - fins de ligne (.sh / .command en LF, .bat / .bat.src en CRLF)
 
 Usage : python -I -X utf8 tests/precommit.py
@@ -82,12 +83,20 @@ def run_script(*args):
     return True
 
 
+def check_signatures():
+    r = subprocess.run(["node", str(ROOT / "tests" / "signatures.js")], capture_output=True, text=True, encoding="utf-8")
+    if r.returncode != 0:
+        print(r.stdout + r.stderr)
+    return r.returncode == 0
+
+
 def main():
     t0 = time.time()
     ok = (
         check_js()
         and check_json()
         and check_line_endings()
+        and check_signatures()
         and run_script("tests/parity.py")
         and run_script("tests/check_design.py")
         and run_script("tests/gen_news.py", "--check")

@@ -1,11 +1,11 @@
 {
   "app_name": "My UCA",
-  "version": "1.4.52",
-  "version_code": 39,
-  "bundle_version": "1.4.52",
+  "version": "1.4.53",
+  "version_code": 40,
+  "bundle_version": "1.4.53",
   "commit_sha": "main",
   "branch": "main",
-  "published_at": "2026-12-22T22:08:26Z",
+  "published_at": "2026-12-23T10:55:49Z",
   "min_apk_version_code": 16,
   "raw_base_url": "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/",
   "apk_download_url": "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/EdtUca.apk",
@@ -15,25 +15,37 @@
   "desktop_linux_url": "https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Linux.deb",
   "desktop_macos_url": "https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-macOS.dmg",
   "changelog": [
-    "Widget « Emploi du temps » en blocs, aperçus réels et galerie de widgets.",
-    "L'annonce se ferme même quand le tutoriel est ouvert ; la colonne des heures ne passe plus devant les Notes.",
-    "Sécurité renforcée : effacement, verrou, sessions, sauvegardes et mises à jour."
+    "Notes attendues : tes examens passés dont la note n'est pas arrivée.",
+    "Widget : pendant les vacances, il passe à la reprise des cours.",
+    "Sécurité : verrou, sessions d'amis et mises à jour renforcés."
   ],
-  "ota_version": "1.4.52",
-  "ota_base_version_code": 39,
+  "ota_version": "1.4.53",
+  "ota_base_version_code": 40,
   "history": [
+    {
+      "version": "1.50.2",
+      "app": "1.4.53",
+      "title": "notes attendues, reprise des cours et sécurité",
+      "items": [
+        "Pourquoi cette version : cette version corrige un site verrouillé par code qui pouvait rester affiché, sépare mieux les sessions d'amis et protège les annonces de mise à jour contre la…",
+        "Notes attendues : la fenêtre Notes liste les examens passés dont la note n'est pas encore arrivée.",
+        "Widget « Emploi du temps » (Android) : pendant les vacances, il passe directement à la reprise et en donne la date.",
+        "Annonces : une seule par jour, et jamais pendant la visite guidée.",
+        "Sécurité : verrou des sites plus fiable, sessions d'amis mieux séparées, informations de mise à jour signées, pages extérieures bloquées dans l'application Android.",
+        "Corrections : plus de barre de défilement inutile sous la grille, étiquettes CM, TD et TP plus lisibles, démo du site jamais vide pendant les vacances."
+      ]
+    },
     {
       "version": "1.50.1",
       "app": "1.4.52",
       "title": "widget emploi du temps, première utilisation et sécurité",
       "items": [
-        "Pourquoi cette version : cette version corrige un blocage de l'agenda (l'annonce ne se fermait plus pendant le tutoriel) et des failles de sécurité trouvées en testant nous-mêmes l'extension et les applications. Elle est obligatoire pour que tout le monde profite de ces corrections.",
+        "Pourquoi cette version : cette version corrige un blocage de l'agenda (l'annonce ne se fermait plus pendant le tutoriel) et des failles de sécurité trouvées en testant nous-mêmes…",
         "Widget « Emploi du temps » (Android) : ta grille de cours en blocs sur l'écran d'accueil, sur 1, 3 ou 5 jours, à la taille que tu veux, avec un bouton « Synchroniser » ou « Session…",
         "Aperçus et galerie de widgets (Android) : les 26 widgets montrent leur vrai rendu, et s'ajoutent depuis Compte → Préférences → Widgets pour l'écran d'accueil.",
         "Première utilisation (extension) : trois questions simples, où sont tes notes (Moodle, Odin ou les deux), quelle interface de menu, puis quel design.",
         "Corrections : l'annonce se ferme même quand le tutoriel est ouvert derrière (l'agenda restait bloqué), et la colonne des heures ne passe plus devant la fenêtre Notes.",
-        "Sécurité : effacement complet des données, verrou par code, séparation des sessions d'amis, sauvegardes, mises à jour et installateurs renforcés.",
-        "Application de bureau (v1.2.1) : mêmes corrections et mêmes renforcements."
+        "Sécurité : effacement complet des données, verrou par code, séparation des sessions d'amis, sauvegardes, mises à jour et installateurs renforcés."
       ]
     },
     {
@@ -104,19 +116,6 @@
         "Application de bureau 1.1.2 : mise à jour obligatoire comme l'extension, premier démarrage qui mène directement à l'application ; « Plus tard » sur l'accueil est retenu aux démarrages…",
         "Droits d'auteur : © 2026 kiricoucou, mention ajoutée dans l'application et sur le site.",
         "Mise à jour : obligatoire, comme d'habitude ; tes données sont gardées."
-      ]
-    },
-    {
-      "version": "1.48.1",
-      "app": "1.4.44",
-      "title": "application de bureau 1.1.1, synchro et Moodle réparés",
-      "items": [
-        "Pourquoi cette version : dans l'application de bureau 1.1.0, l'agenda ne parlait pas au moteur de l'application. « Synchroniser » restait grisé, la recherche des notes Moodle ne se…",
-        "Application de bureau 1.1.1 (Windows, Linux, macOS) : « Synchroniser » fonctionne et affiche le résultat ; la recherche Moodle va jusqu'au bout (notes trouvées, ou « Pas encore connecté…",
-        "Mise à jour de l'application de bureau : l'application 1.1.0 annonce « Nouvelle version disponible (v1.1.1) » au démarrage. « Télécharger » ouvre l'installateur, qui ferme l'application,…",
-        "Installateur Windows aux couleurs de l'UCA : bannière et en-tête avec le logo, messages en français.",
-        "Design Animé : la vue Mois garde ses 7 colonnes alignées, même quand un cours a un nom très long ; les cours d'une journée chargée ne sont plus écrasés.",
-        "Notifications de notes (application web et de bureau) : les notes s'écrivent avec une virgule (10,5 au lieu de 10.5)."
       ]
     }
   ]

@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "version": 1,
-  "derniere_mise_a_jour": "2026-12-22T23:29:25+01:00",
+  "derniere_mise_a_jour": "2026-12-23T11:55:49+01:00",
   "annonces": [
     {
-      "id": "annonce-pourquoi-1-50-1",
+      "id": "annonce-nouveautes-1-50-2",
       "active": true,
-      "priorite": 21,
+      "priorite": 22,
       "diffusion": {
-        "debut": "2026-12-22T00:00:00+01:00",
+        "debut": "2026-12-23T00:00:00+01:00",
         "fin": "2027-06-30T23:59:59+01:00"
       },
       "ciblage": {
@@ -35,64 +35,10 @@
         "animation": "slide_down"
       },
       "contenu": {
-        "badge": "Explication",
-        "titre": "Pourquoi la version 1.50.1 ?",
-        "sous_titre": "Elle est obligatoire, voici les raisons.",
-        "corps_html": "<p><strong>Un blocage corrigé :</strong> pendant le tutoriel, la fenêtre d'annonce ne se fermait plus et l'agenda restait inaccessible.</p><p><strong>Tes données mieux protégées :</strong> nous avons testé nous-mêmes la sécurité de l'extension et des applications, puis renforcé ce qui devait l'être : effacement des données, verrou par code, sessions d'amis et mises à jour.</p><p><strong>Pourquoi obligatoire :</strong> une correction de sécurité ne sert que si tout le monde l'installe.</p><p>Tes cours, notes et réglages sont conservés.</p>"
-      },
-      "actions": [
-        {
-          "id": "btn_nouveautes",
-          "texte": "Voir toutes les nouveautés",
-          "style": "primaire",
-          "type_action": "lien",
-          "cible": "https://kiricoucou.github.io/uca-extension/nouveautes.html",
-          "externe": true
-        },
-        {
-          "id": "btn_fermer",
-          "texte": "Compris !",
-          "style": "secondaire",
-          "type_action": "fermer"
-        }
-      ]
-    },
-    {
-      "id": "annonce-nouveautes-1-50-1",
-      "active": true,
-      "priorite": 20,
-      "diffusion": {
-        "debut": "2026-12-22T00:00:00+01:00",
-        "fin": "2027-06-30T23:59:59+01:00"
-      },
-      "ciblage": {
-        "os": [
-          "all"
-        ],
-        "plateformes": [
-          "all"
-        ],
-        "navigateurs": [
-          "all"
-        ]
-      },
-      "type": "nouveaute",
-      "comportement": {
-        "bloquant": false,
-        "compte_a_rebours_secondes": 0,
-        "action_obligatoire": false
-      },
-      "style": {
-        "largeur_max": "540px",
-        "hauteur_max": "85vh",
-        "rayon_bordure": "18px",
-        "animation": "slide_down"
-      },
-      "contenu": {
-        "badge": "Nouveautés v1.50.1",
-        "titre": "Widget emploi du temps et sécurité renforcée",
-        "sous_titre": "Extension 1.50.1 · App Android 1.4.52",
-        "corps_html": "<p><strong>Widget Android :</strong> ton emploi du temps en blocs sur l'écran d'accueil, sur 1, 3 ou 5 jours, à la taille que tu veux. Les 26 widgets s'ajoutent depuis Préférences.</p><p><strong>Corrections :</strong> cette fenêtre se ferme même quand le tutoriel est ouvert, et la colonne des heures ne passe plus devant les Notes.</p><p><strong>Sécurité :</strong> effacement des données, verrou par code, sessions d'amis et mises à jour renforcés.</p>"
+        "badge": "Nouveautés v1.50.2",
+        "titre": "Notes attendues, reprise des cours et sécurité",
+        "sous_titre": "Extension 1.50.2 · App Android 1.4.53",
+        "corps_html": "<p><strong>Notes attendues :</strong> la fenêtre Notes liste tes examens passés dont la note n'est pas encore arrivée.</p><p><strong>Widget Android :</strong> pendant les vacances, il passe à la reprise des cours et en donne la date.</p><p><strong>Pourquoi obligatoire :</strong> le verrou par code et la séparation des sessions d'amis sont plus fiables. Une correction de sécurité ne sert que si tout le monde l'installe.</p><p>Tes cours, notes et réglages sont conservés.</p>"
       },
       "actions": [
         {

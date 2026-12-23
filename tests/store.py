@@ -73,7 +73,7 @@ def main():
         check(f"{label} : description <= 132 caractères (limite Chrome Web Store)", len(m["description"]) <= 132, str(len(m["description"])))
         check(f"{label} : aucun accès à raw.githubusercontent.com", not any("githubusercontent" in h for h in m["host_permissions"]), str(m["host_permissions"]))
         check(f"{label} : pont limité au site publié", all(cs["matches"] == ["https://kiricoucou.github.io/uca-extension/*"] for cs in m["content_scripts"]))
-        expected = ["alarms", "contextualIdentities", "cookies", "notifications", "scripting", "storage"] if label == "Firefox" else ["alarms", "cookies", "notifications", "scripting", "storage"]
+        expected = ["alarms", "contextualIdentities", "cookies", "notifications", "scripting", "storage"] if label == "Firefox" else ["alarms", "cookies", "declarativeNetRequestWithHostAccess", "notifications", "scripting", "storage"]
         check(f"{label} : permissions attendues", sorted(m["permissions"]) == expected, str(m["permissions"]))
         missing = sorted(f for f in referenced(m) if f not in names)
         check(f"{label} : tous les fichiers du manifeste présents", not missing, str(missing))

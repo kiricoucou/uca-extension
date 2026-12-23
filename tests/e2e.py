@@ -119,9 +119,11 @@ def background_checks(ctx, sw, data):
     soon = sw.evaluate(js_event, 30)
     later = sw.evaluate(js_event, 26 * 60)
     sw.evaluate("(evs) => chrome.storage.local.set({uca_events: evs, uca_session_expired: false})", [soon, later])
-    page.wait_for_timeout(800)
-    alarms = sw.evaluate("chrome.alarms.getAll().then(a => a.map(x => ({name: x.name, when: x.scheduledTime, period: x.periodInMinutes || 0})))")
-    rem = [a for a in alarms if a["name"].startswith("uca_rem|")]
+    for _ in range(25):   # machine chargée : on attend les alarmes, pas une durée fixe
+        page.wait_for_timeout(300)
+        alarms = sw.evaluate("chrome.alarms.getAll().then(a => a.map(x => ({name: x.name, when: x.scheduledTime, period: x.periodInMinutes || 0})))")
+        rem = [a for a in alarms if a["name"].startswith("uca_rem|")]
+        if len(rem) == 2 and all("Cours test" in a["name"] for a in rem): break
     check("rappels programmés pour les cours à venir", len(rem) == 2, str([a["name"] for a in rem]))
     auto = [a for a in alarms if a["name"] == "uca_auto_sync"]
     check("synchro automatique toutes les 3 h", bool(auto) and auto[0]["period"] == 180, str(auto))

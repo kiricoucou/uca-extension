@@ -45,8 +45,12 @@ def sync_file():
     return path
 
 
+TERM_DAY = datetime.datetime(2026, 12, 9, 12, 0)   # un mercredi de cours dans le calendrier de core/simulation.js
+
+
 def run_flow(browser, device, base, label, errors, design_id):
     ctx = browser.new_context(**device)
+    ctx.clock.set_fixed_time(TERM_DAY)   # la simulation suit un vrai calendrier : aucun cours pendant les vacances
     page = ctx.new_page()
     # Le WebKit de Playwright sous Windows refuse les service workers (Safari iOS les accepte) : bruit ignoré.
     webkit = browser.browser_type.name == "webkit"
@@ -585,8 +589,8 @@ def site_demo(browser, base, errors):
     check("démo : le téléphone tient en entier dans la hauteur de l'écran", tall <= vh - 100, f"{tall} / {vh}")
     shot(page, "accueil-demo-telephone")
     check("accueil : FAQ de six questions", page.locator("#faq details.qa").count() >= 6)
-    ld = page.evaluate("() => JSON.parse(document.querySelector('script[type=\"application/ld+json\"]').textContent)['@type']")
-    check("accueil : données structurées FAQPage", ld == "FAQPage", str(ld))
+    ld = page.evaluate("() => [...document.querySelectorAll('script[type=\"application/ld+json\"]')].map((s) => JSON.parse(s.textContent)['@type'])")
+    check("accueil : données structurées FAQPage", "FAQPage" in ld, str(ld))
     metas = page.evaluate("() => [...document.querySelectorAll('meta[property^=\"og:\"], link[rel=canonical], link[hreflang]')].map(e => (e.getAttribute('property') || e.getAttribute('rel')) + (e.getAttribute('hreflang') ? ':' + e.getAttribute('hreflang') : ''))")
     check("accueil : balises de partage, canonical et hreflang", all(k in metas for k in ("og:title", "og:image", "og:description", "canonical", "alternate:fr", "alternate:en", "alternate:x-default")), str(metas))
     check("accueil : « Quoi de neuf » avec les trois dernières versions", page.locator("#nouveautes article.card").count() == 3)
@@ -627,7 +631,7 @@ def weekday_clock(browser):
 
     def new_context(*a, **k):
         c = orig(*a, **k)
-        c.clock.install(time=wed)
+        c.clock.set_fixed_time(wed)   # seule la date change : les minuteries restent réelles
         return c
     browser.new_context = new_context
 

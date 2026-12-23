@@ -298,7 +298,13 @@ function showNews() {
 
 /* Au premier lancement (première synchro, hors compte secondaire) : visite guidée (ignorable à tout moment).
    Depuis les paramètres (?tour=1) : visite guidée. Après une mise à jour : « Quoi de neuf ». */
+/* Une annonce est affichée (dans la page ou dans la coque de l'application autour de l'agenda). */
+function announcementOpen() {
+  if (document.getElementById("ucaAnnoncesRoot")) return true;
+  try { return root !== root.top && !!root.top.document.getElementById("ucaAnnoncesRoot"); } catch (e) { return false; }
+}
 async function welcome() {
+  if (announcementOpen()) { setTimeout(() => welcome().catch(() => {}), 1000); return; }   // l'annonce d'abord, la visite ensuite
   if (/[?&]apercu=1/.test(location.search) || (root.UCA_APP && (root.UCA_APP.demo || root.UCA_APP.simulation))) return;
   const d = await chrome.storage.local.get([TOUR, NEWS_SEEN, "uca_last_sync", "uca_intro_test", "uca_tour_pending", "uca_profiles"]);
   if (navigator.webdriver && !d.uca_intro_test && !d.uca_tour_pending && !/[?&]tour=1/.test(location.search)) return;
@@ -338,7 +344,7 @@ if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.onChanged)
       if (d[TOUR] || (Array.isArray(d.uca_profiles) && d.uca_profiles.length > 1)) return;
       const start = () => {
         if (document.querySelector("#uxTip, #uxNews")) return;   // jamais deux fenêtres l'une sur l'autre
-        if (document.querySelector(".modal-overlay.open")) { setTimeout(start, 1000); return; }   // après la question en cours
+        if (document.querySelector(".modal-overlay.open") || announcementOpen()) { setTimeout(start, 1000); return; }   // après la question en cours
         chrome.storage.local.set({ [NEWS_SEEN]: NEWS.id });
         startTour({ firstTime: true });
       };

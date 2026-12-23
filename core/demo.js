@@ -40,11 +40,12 @@ function add(d, s) {
   events.push({ date: iso(d), year: d.getFullYear(), month: d.getMonth(), day: d.getDate(), startH: s[0], startM: s[1], endH: s[2], endM: s[3], title: s[4], teacher: s[5], room: s[6], raw: s[4], color: "#888" });
 }
 const first = day(-70);                                       // dix semaines de passé : de quoi remplir les statistiques
+const liveWeek = (d) => d.getTime() === monday.getTime() || d.getTime() === day(7).getTime();   // semaine en cours et suivante : toujours des cours, même pendant les vacances
 const last = new Date(Math.max(new Date(2027, 8, 24).getTime(), nowMs + 140 * DAY));   // jusqu'à fin septembre 2027
 for (let wk = new Date(first); wk <= last; wk.setDate(wk.getDate() + 7)) {
   const mon = new Date(wk);
-  if (offSet.has(offKey(mon))) continue;
-  if (mon >= new Date(2027, 6, 5) && mon < new Date(2027, 8, 6)) continue;   // juillet-août : stage, pas de cours
+  if (offSet.has(offKey(mon)) && !liveWeek(mon)) continue;
+  if (mon >= new Date(2027, 6, 5) && mon < new Date(2027, 8, 6) && !liveWeek(mon)) continue;   // juillet-août : stage, pas de cours
   const wnum = Math.floor((mon.getTime() - new Date(2026, 8, 1).getTime()) / (7 * DAY));
   const parity = wnum % 2 === 0 ? 2 : 1;
   const tpl = mon >= new Date(2027, 8, 6) ? S3 : mon >= new Date(2027, 0, 25) ? S2 : S1;

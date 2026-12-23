@@ -23,6 +23,7 @@ sw.js
 app.webmanifest
 manifest.json
 version.json
+version.json.sig
 sitemap.xml
 robots.txt
 llms.txt

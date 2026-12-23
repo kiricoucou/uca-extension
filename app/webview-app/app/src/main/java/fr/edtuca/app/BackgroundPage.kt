@@ -60,6 +60,7 @@ object BackgroundPage {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val url = request.url
                 val path = url.path ?: ""
+                if (url.host != "appassets.androidplatform.net" && (request.isForMainFrame || acceptsHtml(request))) return blockedPage()
                 if (request.method == "GET" && url.host == "appassets.androidplatform.net" && path.startsWith(PREFIX)) {
                     val live = LiveUpdate.liveFile(app, path.removePrefix(PREFIX))
                     if (live != null) {

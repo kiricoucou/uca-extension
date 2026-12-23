@@ -601,6 +601,7 @@ function ensureColResizeStyle() {
   const st = document.createElement("style"); st.id = "colResizeStyle";
   st.textContent = ".grid-scroll{isolation:isolate}.grid-daycol-head{position:relative}"
     + ".col-resize-handle{position:absolute;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;z-index:40;touch-action:none;display:flex;align-items:center;justify-content:center}"
+    + ".grid-daycol-head:last-child .col-resize-handle{right:0}"   // la dernière poignée dépassait de la grille : barre de défilement horizontale inutile
     + ".col-resize-handle::after{content:\"\";width:2px;height:55%;border-radius:2px;background:rgba(128,128,128,.32);transition:background .15s,width .15s}"
     + ".col-resize-handle:hover::after,.col-resize-handle.dragging::after{width:3px;background:#3b82f6}"
     + ".col-reset-btn{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border:0;background:transparent;color:inherit;font-size:13px;cursor:pointer;opacity:.7;padding:0}"
@@ -610,7 +611,7 @@ function ensureColResizeStyle() {
 function ensureCourseKindStyle() {
   if (document.getElementById("courseKindStyle")) return;
   const st = document.createElement("style"); st.id = "courseKindStyle";
-  st.textContent = ".ev-kind{display:inline-flex;align-items:center;gap:2px;font-size:10px;font-weight:800;line-height:1;padding:1px 5px;border-radius:999px;margin-left:5px;vertical-align:middle;letter-spacing:.02em;background:rgba(128,128,128,.16);border:1px solid currentColor;opacity:.92}"
+  st.textContent = ".ev-kind{display:inline-flex;align-items:center;gap:2px;font-size:10px;font-weight:800;line-height:1;padding:1px 5px;border-radius:999px;margin-left:5px;vertical-align:middle;letter-spacing:.02em;background:none;border:1px solid currentColor}"
     + ".event-card.cv .ev-kind{font-size:9px;padding:1px 4px;margin-left:3px}"
     + ".event-card.cv.narrow .ev-kind-lbl{display:none}"
     + ".m-title .ev-kind,.list-card .title .ev-kind{margin-left:0;margin-right:6px}";

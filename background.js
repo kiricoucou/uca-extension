@@ -585,8 +585,7 @@ async function trySilentResync(friendId) {   // friendId : lecture de la session
   const onRemoved = (tabId) => { if (tab && tabId === tab.id) closedByUser = true; };
   chrome.tabs.onRemoved.addListener(onRemoved);
   try {
-    tab = await chrome.tabs.create(await inStore({ url: EDT_URL, active: false }));
-    if (tab && tab.id != null) verrouExemptTabs.add(tab.id);
+    tab = await openReadTab(EDT_URL);
     await waitForComplete(tab.id, 30000);
     const fresh = await chrome.tabs.get(tab.id);
     const url = fresh.url || "";
@@ -1023,8 +1022,7 @@ async function scrapeOdinPage(url, isReady, extra) {
   let tab;
   const t0 = Date.now();
   try {
-    tab = await chrome.tabs.create(await inStore({ url, active: false }));
-    if (tab && tab.id != null) verrouExemptTabs.add(tab.id);
+    tab = await openReadTab(url);
     await waitForComplete(tab.id, 20000);
     const fresh = await chrome.tabs.get(tab.id);
     if (hostOf(fresh.url || "") === "ent.uca.fr") { await chrome.tabs.remove(tab.id); return { text: "", issue: "session" }; }
@@ -2948,6 +2946,28 @@ async function configureAutoSync() {
 
 /* Les autres sessions se lisent en mettant leurs cookies dans le navigateur : jamais en arrière-plan (un onglet mail ou Moodle
    agirait alors sous le compte de l'ami). Seulement sur demande (bouton « Tout ») et sans aucun onglet uca.fr ouvert. */
+/* Pendant « Tout », le navigateur porte les cookies d'un ami : toute page uca.fr ouverte ailleurs que dans nos onglets de lecture est
+   bloquée AVANT sa première requête (règle de session, permission sans avertissement, limitée aux sites déjà autorisés). */
+const GUARD_RULE = 9101;
+let ucaGuardOn = false;
+const guardApi = () => (chrome.declarativeNetRequest && chrome.declarativeNetRequest.updateSessionRules ? chrome.declarativeNetRequest : null);
+async function setUcaGuard(on) {
+  const api = guardApi(); if (!api) return;
+  const own = on ? [...verrouExemptTabs] : [];
+  const rule = { id: GUARD_RULE, priority: 1, action: { type: "block" },
+    condition: Object.assign({ requestDomains: ["uca.fr"], resourceTypes: ["main_frame", "sub_frame"] }, own.length ? { excludedTabIds: own } : {}) };
+  await api.updateSessionRules({ removeRuleIds: [GUARD_RULE], addRules: on ? [rule] : [] });
+  ucaGuardOn = on;
+}
+// Service worker arrêté en plein « Tout » : la règle ne doit pas survivre.
+if (guardApi()) setUcaGuard(false).catch(() => {});
+/* Onglet de lecture : sous la garde, il est créé vide, autorisé, puis envoyé vers la page. */
+async function openReadTab(url) {
+  const tab = await chrome.tabs.create(await inStore({ url: ucaGuardOn ? "about:blank" : url, active: false }));
+  if (tab && tab.id != null) verrouExemptTabs.add(tab.id);
+  if (ucaGuardOn) { await setUcaGuard(true); await chrome.tabs.update(tab.id, { url }); }
+  return tab;
+}
 async function ucaTabsOpen() { return (await chrome.tabs.query({ url: UCA_ORIGINS })).length > 0; }
 async function syncSecondarySessionsBackground(requested) {
   if (!requested || syncInProgress || updateLocked || (await containersOn()) || !(await hasUcaAccess()) || (await ucaTabsOpen())) return 0;
@@ -2967,13 +2987,16 @@ async function syncSecondarySessionsBackground(requested) {
     setTimeout(async () => {   // le temps que nos propres onglets de lecture soient inscrits dans verrouExemptTabs
       if (verrouExemptTabs.has(tabId) || seen.has(tabId)) return;
       seen.add(tabId); interrupted = true;
-      try { await switchCookies(originOwner); await chrome.tabs.reload(tabId); } catch (e) { /* onglet déjà fermé */ }
+      try { await switchCookies(originOwner); await setUcaGuard(false); await chrome.tabs.reload(tabId); } catch (e) { /* onglet déjà fermé */ }
     }, 150);
   };
   chrome.tabs.onUpdated.addListener(onTab);
   try {
+    await setUcaGuard(true);
+    const known = (await chrome.storage.local.get("uca_session_owners")).uca_session_owners || {};
     for (const s of list) {
       if (!s || s.id === originOwner || states[s.id] !== "connected") continue;
+      if (!known[s.id]) continue;   // compte jamais identifié : l'ami synchronise d'abord sa session lui-même, rien n'est deviné ici
       if (interrupted || (await ucaTabsOpen())) break;   // un onglet UCA vient d'être ouvert : on s'arrête et on remet le compte
       const sw = await switchCookies(s.id);
       if (!sw || !sw.ok) continue;
@@ -2983,10 +3006,9 @@ async function syncSecondarySessionsBackground(requested) {
         // Rien n'est écrit sans avoir vérifié sur Odin que la connexion est bien celle de cette session.
         const who = parsed.length ? await readIdentity().catch(() => null) : null;
         const owners = (await chrome.storage.local.get("uca_session_owners")).uca_session_owners || {};
-        const mine = !!who && (owners[s.id] ? owners[s.id] === who : !Object.values(owners).includes(who));
+        const mine = !!who && owners[s.id] === who;
         if (interrupted) break;
         if (parsed.length && mine) {
-          if (!owners[s.id]) await chrome.storage.local.set({ uca_session_owners: Object.assign({}, owners, { [s.id]: who }) });
           const key = "uca_session_data_" + s.id;
           const prev = (await chrome.storage.local.get(key))[key] || {};
           const merged = UCA_mergeSchedule(prev.uca_events || [], parsed);
@@ -3000,6 +3022,7 @@ async function syncSecondarySessionsBackground(requested) {
     }
   } finally {
     try { await switchCookies(originOwner); } catch (_) {}
+    await setUcaGuard(false).catch(() => {});   // après le retour de son propre compte
     chrome.tabs.onUpdated.removeListener(onTab);
     syncInProgress = false;
   }
@@ -3194,6 +3217,28 @@ async function verrouState() {
   return typeof UCA_VERROU !== "undefined" ? UCA_VERROU.sanitize(d && d.uca_verrou) : { enabled: false, locks: {} };
 }
 const VERROU_PAGE = "verrou-bloque.html";
+const verrouSending = new Set();
+/* Chrome accepte parfois la redirection puis l'abandonne (page en cours de chargement) : le site verrouillé restait affiché.
+   On vérifie que l'onglet est bien parti, on recommence sinon, et le panneau de secours vient en dernier. */
+async function sendToLockPage(tabId, url) {
+  if (verrouSending.has(tabId)) return;
+  verrouSending.add(tabId);
+  const page = chrome.runtime.getURL(VERROU_PAGE);
+  const go = (u) => chrome.tabs.update(tabId, { url: page + "?u=" + encodeURIComponent(u) }).catch(() => {});
+  try {
+    await go(url);
+    for (let i = 0; i < 16; i++) {
+      await sleep(250);
+      const tab = await chrome.tabs.get(tabId).catch(() => null);
+      if (!tab || String(tab.url || "").startsWith(page)) return;   // onglet fermé, ou page de blocage affichée
+      if (tab.pendingUrl) continue;                                 // une navigation est en route
+      const key = UCA_VERROU.lockedSiteHost(tab.url, await verrouState());
+      if (!key || (verrouUnlockedTabs.get(tabId) || {})[key] > Date.now()) return;
+      if (tab.status === "complete") await go(tab.url);             // le site est toujours affiché : on recommence
+    }
+    await chrome.scripting.executeScript({ target: { tabId }, files: ["core/verrou-site.js"] });
+  } finally { verrouSending.delete(tabId); }
+}
 chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
   if (!info.url && info.status !== "loading" && info.status !== "complete") return;
   if (!tab || tab.incognito || verrouExemptTabs.has(tabId)) return;
@@ -3205,8 +3250,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
   if ((verrouUnlockedTabs.get(tabId) || {})[key] > Date.now()) return;   // code donné pour CE site dans CET onglet
   // Le site n'est jamais affiché : l'onglet part vers la page de blocage de l'extension (un panneau posé sur la page
   // se retirait avec F12). Si la redirection échoue, panneau de secours.
-  chrome.tabs.update(tabId, { url: chrome.runtime.getURL(VERROU_PAGE) + "?u=" + encodeURIComponent(url) })
-    .catch(() => chrome.scripting.executeScript({ target: { tabId }, files: ["core/verrou-site.js"] }).catch(() => {}));
+  sendToLockPage(tabId, url).catch(() => {});
 });
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== "UCA_VERROU_UNLOCK_SITE") return false;

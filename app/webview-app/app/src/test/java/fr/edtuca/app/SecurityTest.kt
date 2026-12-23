@@ -69,6 +69,8 @@ class SecurityTest {
 
     @Test fun forcedUpdateNeverGoesBack() {
         assertTrue(otaAcceptable(0, force = true))
+        assertTrue(versionMessage("{}\r\n".toByteArray()).contentEquals(versionMessage("{}\n".toByteArray())))
+        assertTrue(String(versionMessage(ByteArray(0))) == "UCA-VER-V1:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
         assertFalse(otaAcceptable(0, force = false))
         assertFalse(otaAcceptable(-1, force = true))
         assertTrue(otaAcceptable(1, force = false))

@@ -1,3 +1,8 @@
 *.sh text eol=lf
 *.bat text eol=crlf
 annonces.json text eol=lf
+version.json text eol=lf
+*.command text eol=lf
+*.sh.src text eol=lf
+*.bat.src text eol=crlf
+.githooks/* text eol=lf

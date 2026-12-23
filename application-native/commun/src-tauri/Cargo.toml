@@ -1,6 +1,6 @@
 [package]
 name = "edtuca-desktop"
-version = "1.2.1"
+version = "1.2.2"
 description = "Emploi du temps UCA — application native de bureau"
 edition = "2021"
 rust-version = "1.77"
@@ -19,6 +19,8 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
 url = "2"
+ring = "0.17"
+base64 = "0.22"
 
 [profile.release]
 # Réduit ce qu'une analyse peut lire dans le binaire : symboles de débogage retirés, code et

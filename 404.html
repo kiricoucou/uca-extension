@@ -66,9 +66,9 @@ p{color:var(--text-dim);margin:0 0 24px;}
   <h1 id="title">Ce cours n'est pas à l'emploi du temps</h1>
   <p id="msg">La page demandée n'existe pas (ou plus). Elle a peut-être été déplacée, ou le lien est incomplet.</p>
   <div class="btns">
-    <a class="btn primary" data-path="app/index.html" href="https://kiricoucou.github.io/uca-extension/app/index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Ouvrir l'agenda en ligne</a>
+    <a class="btn primary" data-path="campus.html" href="https://kiricoucou.github.io/uca-extension/campus.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Campus</a>
     <a class="btn" data-path="index.html" href="https://kiricoucou.github.io/uca-extension/index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5z"/></svg>Accueil</a>
-    <a class="btn" data-path="install.html" href="https://kiricoucou.github.io/uca-extension/install.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7v6M9.5 10.5 12 13l2.5-2.5"/></svg>Installer l'app</a>
+    <a class="btn" data-path="installer.html" href="https://kiricoucou.github.io/uca-extension/installer.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7v6M9.5 10.5 12 13l2.5-2.5"/></svg>Installer l'app</a>
     <a class="btn" data-path="aide.html" href="https://kiricoucou.github.io/uca-extension/aide.html" style="grid-column:1 / -1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4M12 17h.01"/></svg>Aide</a>
   </div>
   <p class="path" id="path"></p>
@@ -83,9 +83,22 @@ p{color:var(--text-dim);margin:0 0 24px;}
     document.querySelectorAll("a[data-path]").forEach(function (a) { a.href = base + a.getAttribute("data-path"); });
   }
   document.getElementById("path").textContent = location.pathname.replace(base, "/");
-  if (navigator.onLine === false) {
-    document.getElementById("title").textContent = "Tu es hors ligne";
-    document.getElementById("msg").textContent = "Cette page n'a pas encore été enregistrée sur cet appareil. L'agenda, lui, reste disponible hors ligne.";
+  // Langue : celle du dossier demandé (/en/…), sinon celle déjà choisie sur le site.
+  var T = {
+    fr: ["Ce cours n'est pas à l'emploi du temps", "La page demandée n'existe pas (ou plus). Elle a peut-être été déplacée, ou le lien est incomplet.", "Tu es hors ligne", "Cette page n'a pas encore été enregistrée sur cet appareil. L'agenda, lui, reste disponible hors ligne."],
+    en: ["This class is not on the timetable", "The page you asked for does not exist (any more). It may have moved, or the link is incomplete.", "You are offline", "This page has not been saved on this device yet. The calendar is still available offline.", "Home", "Install the app", "Help"],
+    es: ["Esta clase no está en el horario", "La página solicitada no existe (o ya no existe). Puede haberse movido, o el enlace está incompleto.", "Estás sin conexión", "Esta página aún no se ha guardado en este dispositivo. La agenda sigue disponible sin conexión.", "Inicio", "Instalar la app", "Ayuda"],
+    uk: ["Цієї пари немає в розкладі", "Сторінки, яку ти шукаєш, не існує (або вже не існує). Можливо, її перенесли або посилання неповне.", "Немає з'єднання", "Цю сторінку ще не збережено на пристрої. Календар і далі доступний офлайн.", "Головна", "Встановити застосунок", "Довідка"]
+  };
+  var l = (location.pathname.replace(base, "").match(/^(en|es|uk)(?=\/|$)/) || [])[0];
+  try { l = l || localStorage.getItem("uca-site-lang"); } catch (e) {}
+  var t = T[l] || T.fr, off = navigator.onLine === false ? 2 : 0;
+  document.getElementById("title").textContent = t[off]; document.getElementById("msg").textContent = t[off + 1];
+  if (t[4]) {
+    document.documentElement.lang = l;
+    [["index.html", 4], ["installer.html", 5], ["aide.html", 6], ["campus.html", 0]].forEach(function (x) {
+      var a = document.querySelector('a[data-path="' + x[0] + '"]'); a.href = a.href.replace(x[0], l + "/" + x[0]); if (x[1]) a.lastChild.data = t[x[1]];
+    });
   }
 })();
 </script>

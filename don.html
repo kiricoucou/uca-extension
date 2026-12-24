@@ -31,7 +31,7 @@
   <p class="lead">Gratuit et sans pub. Si l'appli t'aide, un don la fait vivre. Rien d'obligatoire.</p>
   <div class="ways" id="ways"></div>
   <section class="why">
-    <h2>À quoi ça sert ?</h2>
+    <h2 id="q-a-quoi-ca-sert">À quoi ça sert ?</h2>
     <p>À payer les outils (tests, signatures de l'application, publication sur les magasins d'extensions) et à financer le temps passé à corriger, mettre à jour et améliorer le projet quand l'UCA change son site.</p>
     <p>Autre façon d'aider, gratuite : en parler à ta promo, <a href="https://github.com/kiricoucou/uca-extension">étoiler le projet sur GitHub</a>, signaler un bug.</p>
   </section>
@@ -49,9 +49,9 @@ var DON = {
 };
 (function () {
   var box = document.getElementById('ways'), esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var h = '<div class="way"><h2>PayPal</h2><p>Don libre par carte ou compte PayPal, en quelques clics.</p>' +
+  var h = '<div class="way"><h2 id="q-paypal">PayPal</h2><p>Don libre par carte ou compte PayPal, en quelques clics.</p>' +
     (DON.paypal ? '<a class="btn primary" target="_blank" rel="noopener" href="' + esc(DON.paypal) + '">Donner avec PayPal</a>' : '<span class="soon">Bientôt disponible.</span>') + '</div>';
-  h += '<div class="way"><h2>Cryptomonnaie</h2><p>Envoie le montant que tu veux à l\'une de ces adresses.</p>';
+  h += '<div class="way"><h2 id="q-cryptomonnaie">Cryptomonnaie</h2><p>Envoie le montant que tu veux à l\'une de ces adresses.</p>';
   var any = false;
   DON.crypto.forEach(function (c) {
     if (!c.address) return; any = true;

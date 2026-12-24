@@ -310,3 +310,6 @@ dialog.choice .choice-close{margin-top:8px;background:none;border:0;color:var(--
 .demo-load .dl-bar i{display:block;height:100%;width:4%;border-radius:99px;background:var(--accent,#0b6fa8);transition:width .25s}
 .demo-load .dl-p{font-weight:500;font-size:13px;opacity:.7;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.demo-load,.demo-load .dl-bar i{transition:none}}
+
+/* Choix de l'appareil (accueil) et dernières versions, dans une zone qui défile */
+.devs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.dev{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 10px;border-radius:18px;border:2px solid var(--border);background:var(--surface);color:var(--text);text-decoration:none;text-align:center}.dev svg{width:38px;height:38px}.dev b{font-size:18px}.dev small{color:var(--text-dim);font-size:13.5px;line-height:1.35}.dev:hover{border-color:var(--accent)}.dev:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media(max-width:760px){.devs{grid-template-columns:repeat(2,minmax(0,1fr))}}.vers{grid-template-columns:minmax(0,1fr)!important;max-height:560px;overflow-y:auto;padding:4px 6px 4px 2px}

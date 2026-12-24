@@ -55,12 +55,12 @@ def main():
         for who, ua in (("PC", PC), ("Android", ANDROID)):
             for path in PAGES:
                 url = visit(browser, ua, path)
-                check(f"{who} : {path} renvoie à la page d'installation", url == BASE + "appli.html", url)
+                check(f"{who} : {path} renvoie à la page d'installation", url == BASE + "installer.html", url)
         for path in PAGES:
             url = visit(browser, IPHONE, path)
-            check(f"iPhone : {path} reste accessible", not url.endswith("appli.html"), url)
-        check("application de bureau ou Android (pont) : non concernée", not visit(browser, PC, "designs/anime/agenda.html", bridge=True).endswith("appli.html"))
-        check("page d'installation : pas de boucle", visit(browser, PC, "appli.html") == BASE + "appli.html")
+            check(f"iPhone : {path} reste accessible", not url.endswith("installer.html"), url)
+        check("application de bureau ou Android (pont) : non concernée", not visit(browser, PC, "designs/anime/agenda.html", bridge=True).endswith("installer.html"))
+        check("page d'installation : pas de boucle", visit(browser, PC, "appli.html") == BASE + "installer.html")
         ctx = browser.new_context(user_agent=PC, service_workers="block", viewport={"width": 1300, "height": 900})
         ctx.route("**/*", serve)
         page = ctx.new_page()

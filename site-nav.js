@@ -3,7 +3,7 @@
    Chemins relatifs à ce script (racine du site). Styles injectés ici : fonctionne aussi dans les pages à palette propre. */
 (function () {
   "use strict";
-  var s = document.currentScript, root = new URL('.', s.src).href;
+  var s = document.currentScript, base = new URL('.', s.src).href, LANG = (/\/(en|es|uk)\/$/.exec(base) || [])[1] || 'fr', root = LANG === 'fr' ? base : new URL('..', base).href;   // base : pages dans cette langue ; root : images et fichiers communs
   var KEY = 'uca-site-theme';
 
   /* ---------- écran de chargement : seulement si la page met plus de 2 s à se charger complètement ---------- */
@@ -71,39 +71,63 @@
 
   /* ---------- toutes les pages : [titre, lien, icône, description courte, mots-clés pour la recherche] ---------- */
   var L = [
-    ['Utiliser', [
+    ['Le site', [
       ['Accueil', '', 'home', 'My UCA en une minute : ce que ça fait.', 'presentation site demo'],
-      ['Agenda en ligne', 'app/shell.html#home', 'agenda', 'Ton emploi du temps, sans rien installer.', 'edt cours planning odin calendrier web'],
+      ['Installer', 'installer.html', 'install', 'Ordinateur, Android ou iPhone, en images.', 'telecharger telechargement appli app application extension zip chrome edge apk android iphone ios windows linux mac installateur bat exe msi tutoriel images pas a pas qr'],
+      ['Mettre à jour', 'mise-a-jour.html', 'update', 'Vois ta version et mets à jour.', 'maj mise a jour pilote automatique statut version detecter recharger bat sh command'],
       ['Aide', 'aide.html', 'help', 'Questions fréquentes et premiers pas.', 'faq probleme question support connexion'],
       ['Notes Moodle', 'synchro-moodle.html', 'guide', 'Ajoute tes notes Moodle à ton relevé.', 'moodle synchro synchronisation notes valider refuser corbeille coefficient matiere'],
-      ['Nouveautés', 'nouveautes.html', 'news', 'Ce qui change à chaque version.', 'version changelog quoi de neuf historique']
+      ['Campus', 'campus.html', 'pin', 'Carte des lieux, bus et tram.', 'carte plan salle batiment campus bus tram t2c horaires transports mobilite bibliotheque bu restaurant crous'],
+      ['Démo', 'index.html#demo', 'play', 'Essaie l’agenda, avec des données inventées.', 'demo essayer tester edt cours planning calendrier agenda']
     ]],
-    ['Installer', [
-      ['Télécharger l’appli', 'appli.html', 'phone', 'Android ou iPhone : juste le lien.', 'apk android iphone ios pwa telephone mobile application telecharger telechargement appli app'],
-      ['Installer l’app pas à pas', 'app-download.html', 'install', 'Choisis ton appareil, on te guide.', 'ordinateur windows mac linux telephone guide installer'],
-      ['Extension navigateur', 'extension/', 'puzzle', 'Pour Chrome, Edge, Brave et Firefox.', 'zip chrome edge firefox brave extension telecharger'],
-      ['Installateurs automatiques', 'extension/#installateurs', 'install', 'Un fichier qui installe tout seul.', 'bat command sh installateur windows mac linux automatique'],
-      ['Aide à l’installation', 'installation.html', 'guide', 'Chaque étape en images.', 'tutoriel images captures pas a pas'],
-      ['Appli Android (détails)', 'telecharger/', 'phone', 'Captures, versions et téléchargement APK.', 'apk android telecharger captures'],
-      ['Appli sur iPhone et PC', 'app/install.html', 'agenda', 'Ajouter l’agenda à l’écran d’accueil.', 'pwa iphone ios safari ecran accueil installer']
-    ]],
-    ['Mettre à jour', [
-      ['Pilote automatique', 'mise-a-jour.html', 'update', 'Met l’extension à jour tout seul.', 'maj mise a jour bat sh command script pilote automatique recharger'],
-      ['Statut et mise à jour', 'statut.html', 'update', 'Vois ta version et mets à jour en un clic.', 'statut version detecter verifier a jour mettre a jour directe autoriser']
-    ]],
-    ['Pratique', [
-      ['Transports', 'transport.html', 'bus', 'Bus et tram vers les campus.', 'bus tram t2c horaires mobilite'],
-      ['Carte des lieux', 'lieux-map.html', 'pin', 'Trouver une salle ou un campus.', 'carte plan salle batiment campus']
-    ]],
-    ['Projet', [
-      ['Soutenir le projet', 'don.html', 'heart', 'Un don, si l’appli te sert.', 'don paypal crypto soutenir']
-      , ['Merci d’avoir installé', 'merci.html', 'thanks', 'Premiers pas après l’installation.', 'merci bienvenue premiers pas ouvrir agenda']
-      , ['Confidentialité', 'confidentialite.html', 'shield', 'Aucune donnée envoyée à un tiers.', 'vie privee donnees rgpd securite']
-      , ['English', 'en/', 'globe', 'The site in English.', 'anglais english']
+    ['Le projet', [
+      ['Nouveautés', 'nouveautes.html', 'news', 'Ce qui change à chaque version.', 'version changelog quoi de neuf historique'],
+      ['Confidentialité', 'confidentialite.html', 'shield', 'Où vont tes données.', 'vie privee donnees rgpd securite'],
+      ['Soutenir', 'don.html', 'heart', 'Un don, si l’appli te sert.', 'don paypal crypto soutenir']
     ]]
   ];
-  var TOP = { '': 'home', 'index.html': 'home', 'nouveautes.html': 'news', 'transport.html': 'bus', 'aide.html': 'help', 'app/': 'agenda', 'app/index.html': 'agenda', 'en/': 'globe', 'extension/': 'puzzle', 'installation.html': 'guide', 'mise-a-jour.html': 'update', 'statut.html': 'update', 'appli.html': 'phone', 'lieux-map.html': 'pin', 'don.html': 'heart', '#demo': 'play', '#comparatif': 'compare', '#faq': 'faq' };
+  // Agenda dans le navigateur : ouvert seulement sur iPhone et iPad (core/env.js) ; ailleurs, l'adresse mène à la page Installer.
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) L[0][1].splice(1, 0, ['Mon agenda', 'app/shell.html#home', 'agenda', 'Ton emploi du temps sur cet iPhone.', 'edt cours planning odin calendrier web agenda en ligne']);
+  var TOP = { 'index.html#demo': 'play', '': 'home', 'index.html': 'home', 'installer.html': 'install', 'aide.html': 'help', 'campus.html': 'pin', 'mise-a-jour.html': 'update', 'nouveautes.html': 'news', 'app/': 'agenda', 'app/index.html': 'agenda', '#demo': 'play', '#compare': 'compare', '#faq': 'faq', 'aide.html#partage': 'help' };
   I.search = ['currentColor', '', 'M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM20 20l-4.6-4.6'];
+
+  /* ---------- langues : chaque page existe déjà traduite dans en/, es/ et uk/ (tools/site_i18n.py) ---------- */
+  var LANGS = [['fr', 'Fran\u00e7ais'], ['en', 'English'], ['es', 'Espa\u00f1ol'], ['uk', '\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430']], LKEY = 'uca-site-lang';
+  var TRAD = /^(index|installer|mise-a-jour|campus|aide|synchro-moodle|confidentialite|don|merci|nouveautes)\.html$/;
+  function langUrl(l) {
+    var p = location.href.split(/[?#]/)[0], name = p.indexOf(base) === 0 ? p.slice(base.length) : '';
+    if (name === 'index.html' || !TRAD.test(name)) name = '';
+    return root + (l === 'fr' ? '' : l + '/') + name + location.search + location.hash;
+  }
+  function saveLang(l) { try { localStorage.setItem(LKEY, l); } catch (e) {} }
+  // Langue déjà choisie : un lien venu d'ailleurs (extension, message) s'ouvre dans cette langue. Jamais pendant la navigation dans le site.
+  (function () {
+    var want = null, name = location.href.split(/[?#]/)[0].slice(base.length);
+    try { want = localStorage.getItem(LKEY); } catch (e) {}
+    if (/[?&]auto=1/.test(location.search) || !want || want === LANG || !LANGS.some(function (l) { return l[0] === want; }) || (name && !TRAD.test(name)) || location.href.indexOf(base) !== 0) return;
+    if (document.referrer.indexOf(root) === 0 || (window.performance && performance.getEntriesByType && (performance.getEntriesByType('navigation')[0] || {}).type === 'back_forward')) return;
+    location.replace(langUrl(want));
+  })();
+  // Drapeaux dessinés (Windows n'affiche pas les drapeaux en émoji).
+  var FLAG = {
+    fr: '<path fill="#fff" d="M0 0h24v16H0z"/><path fill="#0b3fa8" d="M0 0h8v16H0z"/><path fill="#e1000f" d="M16 0h8v16h-8z"/>',
+    en: '<path fill="#012169" d="M0 0h24v16H0z"/><path stroke="#fff" stroke-width="3.2" d="M0 0l24 16M24 0L0 16"/><path stroke="#c8102e" stroke-width="1.4" d="M0 0l24 16M24 0L0 16"/><path stroke="#fff" stroke-width="5.2" d="M12 0v16M0 8h24"/><path stroke="#c8102e" stroke-width="3" d="M12 0v16M0 8h24"/>',
+    es: '<path fill="#aa151b" d="M0 0h24v16H0z"/><path fill="#f1bf00" d="M0 4h24v8H0z"/>',
+    uk: '<path fill="#0057b7" d="M0 0h24v8H0z"/><path fill="#ffd700" d="M0 8h24v8H0z"/>'
+  };
+  function flag(l) { return '<svg class="nv-flag" viewBox="0 0 24 16" width="24" height="16" aria-hidden="true">' + FLAG[l] + '</svg>'; }
+  function langLinks() { return LANGS.map(function (l) { return '<a href="' + langUrl(l[0]) + '" hreflang="' + l[0] + '" lang="' + l[0] + '" data-lang="' + l[0] + '"' + (l[0] === LANG ? ' aria-current="true"' : '') + '>' + flag(l[0]) + l[1] + '</a>'; }).join(''); }
+  function langBtn() {
+    var w = document.createElement('div'); w.className = 'nv-lang';
+    w.innerHTML = '<button type="button" aria-expanded="false" aria-label="Langue du site" title="Langue du site">' + flag(LANG) + '<b>' + (LANG === 'uk' ? 'UA' : LANG.toUpperCase()) + '</b></button><div class="nv-lpop" hidden></div>';
+    var b = w.firstChild, pop = w.lastChild;
+    function set(o) { pop.hidden = !o; b.setAttribute('aria-expanded', String(o)); if (o) { pop.innerHTML = langLinks(); } }
+    b.addEventListener('click', function () { set(pop.hidden); });
+    document.addEventListener('click', function (e) { if (!w.contains(e.target)) set(false); });
+    w.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { set(false); b.focus(); } });
+    return w;
+  }
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[data-lang]'); if (a) { saveLang(a.dataset.lang); a.href = langUrl(a.dataset.lang); } });
 
   /* ---------- thème ---------- */
   function getTheme() { try { return localStorage.getItem(KEY) || 'auto'; } catch (e) { return 'auto'; } }
@@ -124,6 +148,8 @@
     '.nv-burger{width:44px;padding:0;justify-content:center}.nv-burger svg{width:22px;height:22px}' +
     '.topbar .nv-burger{margin-left:6px;flex-shrink:0}' +
     '.topbar .nav a .nv-i{width:18px;height:18px;margin-right:6px;vertical-align:-4px}' +
+    '.topbar.nv-mini .nav .nv-l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.topbar.nv-mini .nav a{position:relative;padding:9px 10px}.topbar.nv-mini .nav a .nv-i{margin:0;width:20px;height:20px}.topbar.nv-min2 .nv-find .nv-fl,.topbar.nv-min2 .nv-find kbd{display:none}' +
+    '.topbar .nav{flex:0 0 auto}' +
     '.topbar .wrap{max-width:1480px}.topbar .brand{flex-shrink:0}.topbar .brand span{display:inline}.topbar .nav{min-width:0}' +
     '@media (max-width:420px){.topbar .wrap{gap:8px;padding:0 10px}.topbar .brand{gap:7px;font-size:14px}}' +
     '@media (max-width:340px){.topbar .brand img{display:none}}' +
@@ -165,12 +191,20 @@
     '.nv-sin button{border:1px solid var(--border,#e4e4e7);background:transparent;color:inherit;border-radius:8px;padding:6px 10px;font:600 12.5px var(--font,system-ui,sans-serif);cursor:pointer}' +
     '.nv-sres{overflow-y:auto;padding:6px}.nv-sres a{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border-radius:10px;color:inherit;text-decoration:none;font-weight:600}' +
     '.nv-sres a.on,.nv-sres a:hover{background:var(--accent-tint,#e6f3fd)}.nv-sres p{margin:14px;color:var(--text-dim,#52525b);font-size:14px}' +
+    '.nv-lang{position:relative;flex-shrink:0;margin-left:6px}.nv-lang>button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;border-radius:12px;border:1px solid var(--border,#e4e4e7);background:var(--surface,#fff);color:var(--text,#09090b);font:600 13.5px/1 var(--font,system-ui,sans-serif);cursor:pointer}.nv-lang>button:hover{border-color:var(--accent-2,#3d9be9)}.nv-flag{width:24px;height:16px;flex-shrink:0;border-radius:3px;box-shadow:0 0 0 1px rgba(127,127,127,.35)}' +
+    '.nv-tip{position:fixed;z-index:940;top:0;left:0;max-width:260px;padding:10px 14px;border-radius:14px;background:var(--surface,#fff);color:var(--text,#09090b);border:1px solid var(--border,#e4e4e7);box-shadow:0 14px 34px rgba(9,9,11,.18);font-family:var(--font,system-ui,sans-serif);pointer-events:none;opacity:0;visibility:hidden;transform:translateY(-6px) scale(.96);transform-origin:var(--o,50%) 0;transition:opacity .16s ease,transform .2s cubic-bezier(.2,.8,.2,1),visibility 0s .2s}.nv-tip.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}' +
+    '.nv-tip b{display:block;font-size:15px;line-height:1.3}.nv-tip span{display:block;margin-top:2px;font-size:13.5px;line-height:1.4;color:var(--text-dim,#52525b)}@media (prefers-reduced-motion:reduce){.nv-tip,.nv-tip.on{transition:none;transform:none}}' +
+    '.nv-lpop{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:170px;padding:6px;border-radius:16px;background:var(--surface,#fff);border:1px solid var(--border,#e4e4e7);box-shadow:0 18px 40px rgba(9,9,11,.22)}.nv-lpop[hidden]{display:none}' +
+    '.nv-lpop a,.nv-panel .nv-langs a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;color:var(--text,#09090b);text-decoration:none;font:600 15px var(--font,system-ui,sans-serif)}.nv-lpop a:hover,.nv-lpop a[aria-current],.nv-panel .nv-langs a[aria-current]{background:var(--accent-tint,#e6f3fd)}' +
+    '.nv-panel .nv-langs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:12px 14px;border-bottom:1px solid var(--border,#e4e4e7)}.nv-panel .nv-langs a{border:1px solid var(--border,#e4e4e7);padding:9px 6px;font-size:14px}' +
+    '.nv-sres h4{margin:12px 12px 4px;font-size:12.5px;color:var(--text-dim,#52525b)}.nv-sres mark{background:color-mix(in srgb,var(--accent,#0069a4) 22%,transparent);color:inherit;border-radius:3px}' +
+    '@media (max-width:420px){.nv-lang>button b{display:none}.nv-lang{margin-left:0}.topbar .nv-find,.topbar .nv-burger{margin-left:0}}' +
     '.nv-pfind{margin:10px 14px 0;width:calc(100% - 28px);justify-content:flex-start}';
   var st2 = document.createElement('style'); st2.textContent = css2; document.head.appendChild(st2);
 
   function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
   function item(a, cur) {
-    var u = root + a[1];
+    var u = (a[1].indexOf('app/') === 0 ? root : base) + a[1];
     return '<a href="' + u + '"' + (cur && u.split('#')[0] === cur && a[1].indexOf('#') < 0 ? ' aria-current="page"' : '') + '>' + svg(a[2]) + '<span class="nv-t"><span>' + a[0] + '</span><small>' + a[3] + '</small></span></a>';
   }
   function here() { return location.href.split('#')[0].split('?')[0]; }
@@ -198,17 +232,51 @@
     });
     return out.sort(function (x, y) { return y[0] - x[0]; }).map(function (x) { return x[1]; });
   }
+  /* ---------- recherche dans le contenu : titres et questions de toutes les pages (site-index.js, chargé à la première recherche) ---------- */
+  function loadIndex(done) {
+    if (window.UCA_INDEX) { done(); return; }
+    if (loadIndex.asked) return; loadIndex.asked = true;
+    var j = document.createElement('script'); j.src = base + 'site-index.js'; j.onload = done; document.head.appendChild(j);
+  }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function deep(q) {
+    var words = norm(q).split(/[\s'’-]+/).filter(function (w) { return w.length > 1; }), out = [];
+    if (!words.length) return out;
+    (window.UCA_INDEX || []).forEach(function (r) {
+      var t = r.n || (r.n = norm(r[2])), h = r.h || (r.h = t + ' ' + norm(r[3])), score = 0;
+      for (var i = 0; i < words.length; i++) {
+        var w = words[i], stem = w.length > 6 ? w.slice(0, w.length - 3) : w;
+        if (h.indexOf(stem) < 0) return;
+        score += t.indexOf(w) >= 0 ? 5 : t.indexOf(stem) >= 0 ? 4 : 1;
+      }
+      out.push([score, r]);
+    });
+    return out.sort(function (a, b) { return b[0] - a[0]; }).slice(0, 12).map(function (x) { return x[1]; });
+  }
+  function pageName(p) { var n = p; L.forEach(function (g) { g[1].forEach(function (a) { if ((a[1] || 'index.html') === p) n = a[0]; }); }); return n; }
+  function deepItem(r) { return '<a role="option" href="' + base + r[0] + '#' + encodeURIComponent(r[1]) + '">' + svg(TOP[r[0]] || 'faq') + '<span class="nv-t"><span>' + esc(r[2]) + '</span><small>' + esc(pageName(r[0])) + ' · ' + esc(r[3].slice(0, 110)) + '…</small></span></a>'; }
+  // Un lien vers une question fermée l'ouvre.
+  function reveal() {
+    var id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+    var t = id && document.getElementById(id); if (!t) return;
+    for (var d = t.closest('details'), any = false; d; d = d.parentElement && d.parentElement.closest('details')) if (!d.open) { d.open = true; any = true; }
+    if (any || /^q-/.test(id)) setTimeout(function () { var h = document.querySelector('.topbar, .nv-bar'); window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - (h ? h.offsetHeight : 0) - 16, behavior: 'instant' }); }, 150);
+  }
+  window.addEventListener('hashchange', reveal); window.addEventListener('load', reveal);
   function buildSearch() {
-    var box = document.createElement('div'); box.className = 'nv-sbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Rechercher une page');
-    box.innerHTML = '<div class="nv-sdlg"><div class="nv-sin">' + svg('search') + '<input type="search" id="nvSearch" placeholder="Chercher une page : appli, mise à jour, carte…" aria-label="Chercher une page" autocomplete="off"><button type="button">Échap</button></div><div class="nv-sres" id="nvRes" role="listbox"></div></div>';
+    var box = document.createElement('div'); box.className = 'nv-sbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Rechercher sur le site');
+    box.innerHTML = '<div class="nv-sdlg"><div class="nv-sin">' + svg('search') + '<input type="search" id="nvSearch" placeholder="Chercher sur tout le site…" aria-label="Chercher sur tout le site" autocomplete="off"><button type="button">Échap</button></div><div class="nv-sres" id="nvRes" role="listbox"></div></div>';
     document.body.appendChild(box);
     var input = box.querySelector('input'), res = box.querySelector('.nv-sres'), sel = 0;
     function render() {
-      var r = search(input.value); sel = 0;
-      res.innerHTML = r.length ? r.map(function (a, i) { return item(a, null).replace('<a ', '<a role="option" class="' + (i === 0 ? 'on' : '') + '" '); }).join('') : '<p>Aucune page trouvée. Essaie « appli », « mise à jour » ou « aide ».</p>';
+      var r = search(input.value), d = deep(input.value); sel = 0;
+      res.innerHTML = (r.length ? r.map(function (a) { return item(a, null).replace('<a ', '<a role="option" '); }).join('') : '') +
+        (d.length ? '<h4 role="presentation">Dans les pages</h4>' + d.map(deepItem).join('') : '') ||
+        '<p>Rien trouvé. Essaie un autre mot, par exemple « notes », « mise à jour » ou « bus ».</p>';
+      var f = res.querySelector('a'); if (f) f.classList.add('on');
     }
     function mark() { var as = res.querySelectorAll('a'); as.forEach(function (a, i) { a.classList.toggle('on', i === sel); }); if (as[sel]) as[sel].scrollIntoView({ block: 'nearest' }); }
-    function set(o) { box.classList.toggle('open', o); document.body.style.overflow = o ? 'hidden' : ''; if (o) { input.value = ''; render(); setTimeout(function () { input.focus(); }, 30); } }
+    function set(o) { box.classList.toggle('open', o); document.body.style.overflow = o ? 'hidden' : ''; if (o) { input.value = ''; render(); loadIndex(render); setTimeout(function () { input.focus(); }, 30); } }
     input.addEventListener('input', render);
     input.addEventListener('keydown', function (e) {
       var as = res.querySelectorAll('a');
@@ -225,7 +293,7 @@
     return set;
   }
   function findBtn(openSearch, extra) {
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'nv-find' + (extra ? ' ' + extra : ''); b.setAttribute('aria-label', 'Rechercher une page');
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'nv-find' + (extra ? ' ' + extra : ''); b.setAttribute('aria-label', 'Rechercher sur le site');
     b.innerHTML = svg('search') + '<span class="nv-fl">Rechercher</span><kbd>/</kbd>';
     b.addEventListener('click', function () { openSearch(true); });
     return b;
@@ -237,7 +305,7 @@
     var t = getTheme();
     function tb(k, label, ic) { return '<button type="button" data-t="' + k + '" aria-pressed="' + (t === k) + '">' + svg(ic) + label + '</button>'; }
     p.innerHTML = '<header><span>Menu</span><button type="button" aria-label="Fermer le menu">✕</button></header>' +
-      '<div class="nv-theme" role="group" aria-label="Thème">' + tb('light', 'Clair', 'sun') + tb('dark', 'Sombre', 'moon') + tb('auto', 'Auto', 'auto') + '</div><nav>' + links(cur) + '</nav>';
+      '<div class="nv-theme" role="group" aria-label="Thème">' + tb('light', 'Clair', 'sun') + tb('dark', 'Sombre', 'moon') + tb('auto', 'Auto', 'auto') + '</div><div class="nv-langs" role="group" aria-label="Langue du site">' + langLinks() + '</div><nav>' + links(cur) + '</nav>';
     var pf = findBtn(function () { set(false); openSearch(true); }, 'nv-pfind'); p.insertBefore(pf, p.querySelector('.nv-theme'));
     document.body.appendChild(ov); document.body.appendChild(p);
     function set(o) { ov.classList.toggle('open', o); p.classList.toggle('open', o); p.setAttribute('aria-hidden', String(!o)); document.body.style.overflow = o ? 'hidden' : ''; if (o) p.querySelector('header button').focus(); }
@@ -251,36 +319,67 @@
     document.querySelectorAll('.topbar .nav a').forEach(function (a) {
       if (a.querySelector('.nv-i')) return;
       var h = a.getAttribute('href') || '', k = TOP[h] || TOP[h.replace(/^(\.\.\/)+/, '')] || TOP[h.replace(/^.*(#.*)$/, '$1')] || 'home';
+      a.dataset.tip = a.textContent.trim();
+      a.innerHTML = '<span class="nv-l">' + a.innerHTML + '</span>';
       a.insertAdjacentHTML('afterbegin', svg(k));
     });
+  }
+  // Au survol (ou au clavier) d'un bouton du haut : son nom et une courte description ; la bulle se referme en quittant le bouton.
+  function tips() {
+    var nav = document.querySelector('.topbar .nav'); if (!nav) return;
+    var tip = document.createElement('div'), last = 0; tip.className = 'nv-tip'; tip.setAttribute('aria-hidden', 'true'); document.body.appendChild(tip);
+    var info = {}; L.forEach(function (g) { g[1].forEach(function (a) { info[a[1]] = a[3]; }); });
+    function show(a) {
+      if (getComputedStyle(nav).position === 'absolute') return;   // menu déroulant du téléphone
+      clearTimeout(last);
+      tip.textContent = ''; var b = document.createElement('b'), d = document.createElement('span');
+      b.textContent = a.dataset.tip; d.textContent = info[a.getAttribute('href')] || ''; tip.appendChild(b); if (d.textContent) tip.appendChild(d);
+      var r = a.getBoundingClientRect(), w = tip.offsetWidth, mid = r.left + r.width / 2, x = Math.max(10, Math.min(mid - w / 2, document.documentElement.clientWidth - w - 10));
+      tip.style.left = x + 'px'; tip.style.top = r.bottom + 10 + 'px'; tip.style.setProperty('--o', mid - x + 'px'); tip.classList.add('on');
+    }
+    function hide() { clearTimeout(last); last = setTimeout(function () { tip.classList.remove('on'); }, 60); }
+    nav.querySelectorAll('a').forEach(function (a) {
+      a.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch') show(a); }); a.addEventListener('pointerleave', hide);
+      a.addEventListener('focus', function () { if (a.matches(':focus-visible')) show(a); }); a.addEventListener('blur', hide); a.addEventListener('click', hide);
+    });
+    window.addEventListener('scroll', hide, { passive: true }); document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
   }
   // Barre du haut : le titre reste entier ; un lien qui ne tient pas en entier est masqué (il reste dans le menu).
   function fitTop() {
     var nav = document.querySelector('.topbar .nav');
     if (!nav) return;
-    var links = nav.querySelectorAll('a'), i;
+    var links = nav.querySelectorAll('a'), i, top = nav.closest('.topbar'), pb = top.querySelector('.pb:not([hidden]) ol');
     for (i = 0; i < links.length; i++) links[i].style.display = '';
+    top.classList.remove('nv-mini', 'nv-min2');
+    // Avec les parties de la page dans la barre : liens en icônes, puis recherche en icône, puis liens dans le menu seulement.
+    var tight = function () { return pb && pb.scrollWidth > pb.clientWidth + 1; };
+    if (pb && getComputedStyle(nav).position !== 'absolute') {
+      if (tight()) top.classList.add('nv-mini');
+      if (tight()) top.classList.add('nv-min2');
+      for (i = links.length - 1; i >= 0 && tight(); i--) links[i].style.display = 'none';
+      return;
+    }
     if (getComputedStyle(nav).position === 'absolute') return;   // liste déroulante : rien à masquer
     for (i = links.length - 1; i >= 0 && nav.scrollWidth > nav.clientWidth + 1; i--) links[i].style.display = 'none';
   }
   function init() {
     var openSearch = buildSearch();
     var set = build(openSearch);
-    window.UCA_NAV = { open: function () { set(true); }, close: function () { set(false); }, search: function () { openSearch(true); }, menuHtml: function () { return '<div class="nv-menu">' + links(null) + '</div>'; }, homeUrl: root };
-    decorateTop();
+    window.UCA_NAV = { open: function () { set(true); }, close: function () { set(false); }, search: function () { openSearch(true); }, menuHtml: function () { return '<div class="nv-menu">' + links(null) + '</div>'; }, homeUrl: base, fit: fitTop };
+    decorateTop(); tips();
     var b = document.createElement('button'); b.type = 'button'; b.className = 'nv-burger'; b.setAttribute('aria-label', 'Ouvrir le menu'); b.setAttribute('aria-controls', 'nvPanel'); b.innerHTML = svg('burger');
     b.addEventListener('click', function () { set(true); });
     var tb = document.querySelector('.topbar .wrap');
     if (tb) {
-      tb.appendChild(findBtn(openSearch)); tb.appendChild(b); fitTop();
+      tb.appendChild(findBtn(openSearch)); tb.appendChild(langBtn()); tb.appendChild(b); fitTop();
       window.addEventListener('resize', fitTop); window.addEventListener('load', fitTop);
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTop);
       return;
     }
     if (document.body.hasAttribute('data-nv-none')) return;   // pages qui ont leur propre barre (application)
     var bar = document.createElement('header'); bar.className = 'nv-bar';
-    bar.innerHTML = '<a class="nv-home" href="' + root + '">' + svg('home') + 'Accueil</a><span class="nv-spacer"></span>';
-    bar.appendChild(findBtn(openSearch));
+    bar.innerHTML = '<a class="nv-home" href="' + base + '">' + svg('home') + 'Accueil</a><span class="nv-spacer"></span>';
+    bar.appendChild(findBtn(openSearch)); bar.appendChild(langBtn());
     bar.appendChild(b);
     document.body.insertBefore(bar, document.body.firstChild);
   }

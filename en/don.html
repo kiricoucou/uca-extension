@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Page fabriquée par tools/site_i18n.py à partir de ../don.html : modifier la page française et i18n/en.json. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Support My UCA</title>
+<meta name="description" content="Support the My UCA project with a PayPal or cryptocurrency donation. Free, no ads, no obligation.">
+<link rel="icon" type="image/png" href="../app/icons/icon-192.png">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../site-theme.css">
+<style>
+.don{padding:40px 0 30px;text-align:center}
+.don h1{font-size:clamp(30px,5.5vw,46px);margin:0 0 10px;letter-spacing:-.03em}
+.don .lead{color:var(--text-dim);max-width:620px;margin:0 auto 28px;font-size:18px}
+.ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;text-align:left;margin-top:8px}
+.way{padding:22px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.way h2{margin:0;font-size:20px}
+.way p{margin:0;color:var(--text-dim);font-size:15px}
+.addr{display:flex;gap:8px;align-items:center}
+.addr code{flex:1;min-width:0;overflow-wrap:anywhere;padding:9px 11px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);font-size:13px}
+.addr button{flex-shrink:0;min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 13.5px var(--font);cursor:pointer}
+.addr button:hover{border-color:var(--accent-2);color:var(--accent)}
+.soon{color:var(--text-dim);font-style:italic;font-size:14px}
+.why{margin:34px auto 0;max-width:680px;text-align:left;color:var(--text-dim)}
+.why h2{color:var(--text);font-size:22px}
+</style>
+</head>
+<body>
+<main class="wrap don">
+  <h1>Support <span style="color:var(--accent)">My UCA</span></h1>
+  <p class="lead">Free and without ads. If the app helps you, a donation keeps it alive. Nothing is required.</p>
+  <div class="ways" id="ways"></div>
+  <section class="why">
+    <h2 id="q-a-quoi-ca-sert">What is it for?</h2>
+    <p>To pay for tools (tests, app signing, publishing on extension stores) and to fund the time spent fixing, updating and improving the project when UCA changes its site.</p>
+    <p>Another way to help, for free: tell your classmates, <a href="https://github.com/kiricoucou/uca-extension">star the project on GitHub</a>, report a bug.</p>
+  </section>
+</main>
+<footer class="wrap" style="text-align:center;color:var(--text-dim);font-size:13.5px;padding:34px 16px 50px">My UCA · unofficial student project · <a href="confidentialite.html">Privacy</a></footer>
+<script>
+/* Renseigne ici les moyens de don. Une entrée vide ("") est affichée « bientôt disponible ». */
+var DON = {
+  paypal: "",                                   // lien PayPal.me, ex. https://paypal.me/pseudo
+  crypto: [
+    { name: "Bitcoin (BTC)", address: "" },
+    { name: "Ethereum (ETH)", address: "" },
+    { name: "Monero (XMR)", address: "" }
+  ]
+};
+(function () {
+  var box = document.getElementById('ways'), esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var h = '<div class="way"><h2 id="q-paypal">PayPal</h2><p>Any amount by card or PayPal account, in a few clicks.</p>' +
+    (DON.paypal ? '<a class="btn primary" target="_blank" rel="noopener" href="' + esc(DON.paypal) + '">Donate with PayPal</a>' : '<span class="soon">Available soon.</span>') + '</div>';
+  h += '<div class="way"><h2 id="q-cryptomonnaie">Cryptocurrency</h2><p>Send whatever amount you like to one of these addresses.</p>';
+  var any = false;
+  DON.crypto.forEach(function (c) {
+    if (!c.address) return; any = true;
+    h += '<div><b>' + esc(c.name) + '</b><div class="addr"><code>' + esc(c.address) + '</code><button type="button" data-copy="' + esc(c.address) + '">Copy</button></div></div>';
+  });
+  if (!any) h += '<span class="soon">Available soon.</span>';
+  box.innerHTML = h + '</div>';
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-copy]'); if (!b) return;
+    var t = b.getAttribute('data-copy');
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = 'Copied ✓'; setTimeout(function () { b.textContent = 'Copy'; }, 1800); }, function () { window.prompt('Copy the address:', t); });
+  });
+})();
+</script>
+<script src="site-nav.js" defer></script>
+</body>
+</html>

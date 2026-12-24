@@ -87,8 +87,8 @@ def main():
             pg.click("#upd"); pg.wait_for_timeout(500)
             check("aucune demande d'accès au dossier de l'extension", not pg.evaluate("() => document.getElementById('ask').open"))
             check("message « Direction le fichier de mise à jour »", "Direction le fichier de mise à jour" in state(pg), state(pg)[:100])
-            pg.wait_for_url("**/mise-a-jour.html*", timeout=6000)
-            check("redirigé vers la page du pilote, onglet de son système", pg.url.endswith("mise-a-jour.html#windows") or "mise-a-jour.html#" in pg.url, pg.url)
+            pg.wait_for_url("**/mise-a-jour.html#*", timeout=6000); pg.wait_for_timeout(1500)
+            check("amené au pilote plus bas sur la page, onglet de son système", pg.evaluate("() => Math.abs(document.getElementById('pilote').getBoundingClientRect().top) < 320") and (pg.url.endswith("mise-a-jour.html#windows") or "mise-a-jour.html#" in pg.url), pg.url)
             pg.close()
 
             # 6) la détection mémorisée : à la réouverture, version lue sans nouvelle fenêtre
@@ -97,7 +97,7 @@ def main():
 
             # 7) sécurité : le site n'écrit plus jamais dans le dossier de l'extension (plus de mise à jour directe depuis la page)
             pg.close()
-            statut_src = (ROOT / "statut.html").read_text(encoding="utf-8")
+            statut_src = (ROOT / "mise-a-jour.html").read_text(encoding="utf-8")
             check("la page ne demande plus de dossier (showDirectoryPicker) et n'écrit aucun fichier (createWritable)", "showDirectoryPicker" not in statut_src and "createWritable" not in statut_src)
             check("canWrite est fixé à false : « Mettre à jour » mène toujours au fichier signé", "var canWrite = false" in statut_src)
             check("le site efface son ancienne base de mise à jour (uca_selfupdate)", 'deleteDatabase("uca_selfupdate")' in statut_src)

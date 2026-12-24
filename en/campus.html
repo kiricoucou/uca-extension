@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Page fabriquée par tools/site_i18n.py à partir de ../campus.html : modifier la page française et i18n/en.json. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campus — UCA Timetable</title>
+<meta name="description" content="Map of UCA campuses in Clermont-Ferrand (IUT, faculties, libraries, canteens) and next T2C buses and trams.">
+<link rel="canonical" href="https://kiricoucou.github.io/uca-extension/en/campus.html">
+<link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/campus.html">
+<link rel="alternate" hreflang="en" href="https://kiricoucou.github.io/uca-extension/en/campus.html">
+<link rel="alternate" hreflang="es" href="https://kiricoucou.github.io/uca-extension/es/campus.html">
+<link rel="alternate" hreflang="uk" href="https://kiricoucou.github.io/uca-extension/uk/campus.html">
+<link rel="alternate" hreflang="x-default" href="https://kiricoucou.github.io/uca-extension/campus.html">
+<link rel="icon" type="image/png" href="../app/icons/icon-192.png">
+<link rel="stylesheet" href="../campus/maplibre-gl.css">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../site-theme.css">
+<style>
+.page{padding:28px 16px 64px;max-width:1240px}.page h1{font-size:clamp(30px,6vw,46px);margin:0 0 8px;letter-spacing:-.03em}.page .lead{color:var(--text-dim);font-size:19px;margin:0 0 18px;max-width:62ch}
+.bloc{padding:40px 0 0}.bloc h2{font-size:clamp(23px,3.4vw,30px);margin:0 0 8px;letter-spacing:-.02em}.bloc .sub,.petit{color:var(--text-dim);margin:0 0 16px;max-width:70ch}.petit{font-size:14.5px;margin:12px 0 0}
+.cp-f{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.cp-f .seg{min-height:44px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text)}.cp-f .seg[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.cp{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}.cp-map{position:relative;height:600px;border-radius:24px;overflow:hidden;border:1px solid var(--border);background:var(--surface-2);box-shadow:var(--shadow)}
+.cp-map img{width:100%;height:100%;object-fit:cover;display:block}#carteVive{position:absolute;inset:0;opacity:0;transition:opacity .5s}.vive #carteVive{opacity:1}.cp-src{position:absolute;right:8px;bottom:6px;font-size:11.5px;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.85);color:#222}.vive .cp-src{display:none}
+#toutVoir{position:absolute;left:12px;top:12px;z-index:3;min-height:44px;display:none}.vive #toutVoir{display:inline-flex}
+.cp-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:600px;overflow-y:auto}.cp-l li{border:1px solid var(--border);border-radius:16px;background:var(--surface)}.cp-l li.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.cp-l li>button{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:16px}.cp-dot{flex:none;width:14px;height:14px;border-radius:50%}.cp-t b,.cp-t small{display:block}.cp-t b{font-size:15.5px;line-height:1.3}.cp-t small{color:var(--text-dim);font-size:13.5px}
+.cp-go{display:none;flex-wrap:wrap;gap:6px;padding:0 14px 12px}.cp-l li.on .cp-go,.cp-pop .cp-go{display:flex}.cp-go a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;background:var(--surface-2);color:var(--text);font-weight:600;font-size:13.5px;text-decoration:none}.cp-go a:hover{background:var(--accent-tint)}
+.cp-pin{display:block;position:relative;width:26px;height:26px;padding:0;border:3px solid #fff;border-radius:50% 50% 50% 0;transform-origin:bottom;background:var(--c);box-shadow:0 3px 10px rgba(0,0,0,.35);cursor:pointer;rotate:-45deg}.cp-pin span{position:absolute;left:50%;top:50%;translate:-50% -50%;rotate:45deg;white-space:nowrap;font:650 12.5px var(--font);color:#111;background:rgba(255,255,255,.94);padding:2px 8px;border-radius:8px;opacity:0;pointer-events:none;margin:-26px 0 0 26px}.cp-pin:hover span,.cp-pin:focus-visible span{opacity:1}.cp-pin:hover,.cp-pin:focus-visible{z-index:5}
+.cp .maplibregl-popup-content{background:var(--surface);color:var(--text);border-radius:16px;padding:16px 16px 6px;font:15px/1.4 var(--font);box-shadow:0 12px 34px rgba(0,0,0,.3)}.cp-pop b,.cp-pop>span{display:block;padding-right:20px}.cp-pop>span{color:var(--text-dim);font-size:13.5px;margin:2px 0 10px}.cp-pop .cp-go{padding:0 0 10px}
+.cp .maplibregl-popup-anchor-bottom .maplibregl-popup-tip{border-top-color:var(--surface)}.cp .maplibregl-popup-anchor-top .maplibregl-popup-tip{border-bottom-color:var(--surface)}.cp .maplibregl-popup-close-button{width:36px;height:36px;font-size:20px;color:var(--text)}
+#bus{display:block;width:100%;height:900px;border:0;color-scheme:normal}
+@media(max-width:860px){.cp{grid-template-columns:minmax(0,1fr)}.cp-map{height:min(66vh,460px)}.cp-l{max-height:none}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="UCA Timetable"><img src="../app/icons/icon-192.png" alt="" width="192" height="192"><span>UCA Timetable</span></a>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="installer.html">Install</a> <a href="aide.html">Help</a> <a href="campus.html" aria-current="page">Campus</a> <a href="index.html#demo">Demo</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap page">
+  <div data-part="Map" id="lieux-campus">
+    <h1>Campus</h1>
+    <p class="lead">Find a library, a canteen or your school, then your next bus or tram.</p>
+    <div class="cp-f" id="filtres" role="group" aria-label="Type of place"></div>
+    <div class="cp">
+      <div class="cp-map" id="carte"><picture><source srcset="campus/carte-sombre.webp" media="(prefers-color-scheme: dark)"><img src="../campus/carte-claire.webp" alt="Map of UCA campuses in Clermont-Ferrand and Aubière" width="852" height="600"></picture><div id="carteVive"></div>
+        <button type="button" class="btn" id="toutVoir">See all places</button><span class="cp-src">© OpenFreeMap © OpenMapTiles, OpenStreetMap data</span></div>
+      <ul class="cp-l" id="lieux" aria-label="Places"></ul>
+    </div>
+    <p id="carteMsg" class="petit" role="status">The map comes from <a href="https://openfreemap.org">OpenFreeMap</a>, with no account and no cookie. Google Maps, Waze or OpenStreetMap only open if you click them.</p>
+  </div>
+  <section class="bloc" data-part="Bus and tram" id="bus-tram">
+    <h2 id="q-bus-et-tram">Bus and tram</h2>
+    <p class="sub">The next departures in Clermont-Ferrand, live when T2C publishes them.</p>
+    <iframe id="bus" src="transport.html" title="Next buses and trams" loading="lazy"></iframe>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>© 2026 <a href="https://github.com/kiricoucou/" rel="author">kiricoucou</a>. Unofficial student project. All rights reserved (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licence</a>).</span>
+    <nav aria-label="Footer"><a href="nouveautes.html">What's new</a> · <a href="confidentialite.html">Privacy</a> · <a href="don.html">Support</a> · <a href="../" hreflang="fr" lang="fr" data-lang="fr">Français</a> · <a href="../es/" hreflang="es" lang="es" data-lang="es">Español</a> · <a href="../uk/" hreflang="uk" lang="uk" data-lang="uk">Українська</a> · <a href="https://github.com/kiricoucou/uca-extension">GitHub</a></nav>
+  </div>
+</footer>
+<script src="campus.js" defer></script>
+<script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
+</body>
+</html>

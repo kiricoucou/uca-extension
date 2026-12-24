@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Page fabriquée par tools/site_i18n.py à partir de ../mise-a-jour.html : modifier la page française et i18n/en.json. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Update — UCA Timetable</title>
+<meta name="description" content="Update the UCA Timetable extension: see your version, then run the automatic updater on Windows, macOS or Linux.">
+<link rel="canonical" href="https://kiricoucou.github.io/uca-extension/en/mise-a-jour.html">
+<link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/mise-a-jour.html">
+<link rel="alternate" hreflang="en" href="https://kiricoucou.github.io/uca-extension/en/mise-a-jour.html">
+<link rel="alternate" hreflang="es" href="https://kiricoucou.github.io/uca-extension/es/mise-a-jour.html">
+<link rel="alternate" hreflang="uk" href="https://kiricoucou.github.io/uca-extension/uk/mise-a-jour.html">
+<link rel="alternate" hreflang="x-default" href="https://kiricoucou.github.io/uca-extension/mise-a-jour.html">
+<link rel="icon" type="image/png" href="../app/icons/icon-192.png">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../site-theme.css">
+<style>
+.st{max-width:860px;margin:0 auto;padding:28px 16px 70px}
+.st h1{font-size:clamp(28px,5vw,44px);margin:0 0 8px;letter-spacing:-.03em}
+.st .lead{color:var(--text-dim);font-size:19px;max-width:700px;margin:0 0 24px}
+.st .steps{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 20px;padding:0;counter-reset:s}
+.st .steps li{counter-increment:s;display:inline-flex;align-items:center;gap:9px;min-height:40px;padding:0 14px 0 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text-dim);font-weight:700;font-size:14.5px}
+.st .steps li::before{content:counter(s);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surface-2);font-weight:800;font-size:13px;color:var(--text)}
+.st .steps li.on{border-color:var(--accent);color:var(--text);background:var(--accent-tint)}
+.st .steps li.on::before{background:var(--accent);color:var(--on-accent)}
+.st .steps li.ok::before{content:"\2713";background:var(--accent);color:var(--on-accent)}
+.st .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 18px}
+.st .tile{padding:20px;border-radius:20px;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow);min-width:0}
+.st .tile .k{font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--text-dim);margin:0 0 6px}
+.st .tile .v{font-size:clamp(26px,5vw,36px);font-weight:800;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere}
+.st .tile .d{margin:6px 0 0;color:var(--text-dim);font-size:14.5px}
+.st .tile.good{border-color:var(--accent)}
+.st .panel-s{padding:22px;border-radius:20px;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow);margin:0 0 18px}
+.st .panel-s h2{margin:0 0 6px;font-size:clamp(20px,3.4vw,26px);letter-spacing:-.02em}
+.st .panel-s p{margin:0 0 14px;color:var(--text-dim)}
+.st .badge{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;font-weight:800;font-size:13.5px;background:var(--surface-2);color:var(--text);margin:0 0 10px}
+.st .badge.good{background:var(--accent);color:var(--on-accent)}
+.st .badge.warn{background:#ffe3a3;color:#4a3300}
+.st .btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.st .btn-s{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:52px;padding:0 24px;border-radius:14px;border:0;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:700;font-size:16.5px;text-decoration:none;cursor:pointer}
+.st .btn-s[disabled]{opacity:.55;cursor:default}
+.st .btn-l{display:inline-flex;align-items:center;min-height:52px;padding:0 20px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.st .bar{height:12px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin:6px 0 10px}
+.st .bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:999px;transition:width .25s}
+.st .pt{font-size:14.5px;color:var(--text-dim);margin:0}
+.st .spin{display:inline-block;width:18px;height:18px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--accent);animation:sp .8s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.st .tiny{font-size:13.5px;color:var(--text-dim);margin:16px 0 0}
+.st .hl{list-style:none;margin:0 0 14px;padding:0;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.st .hl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:12px 14px;border-top:1px solid var(--border);overflow-wrap:anywhere}
+.st .hl li:first-child{border-top:0}
+.st .hl .dot{width:14px;height:14px;margin-top:5px;border-radius:50%;background:#1f8a4c}
+.st .hl li.bad .dot{background:#c62f35}
+.st .hl b{display:block}
+.st .hl small{display:block;color:var(--text-dim);font-size:14px}
+.st .hl .fix{color:var(--text);font-weight:600}
+.st .hl .hl-tag{white-space:nowrap;font-size:12.5px;font-weight:800;padding:2px 10px;border-radius:999px;background:#d7f2e1;color:#0f5130}
+.st .hl li.bad .hl-tag{background:#fddcdd;color:#8a1b20}
+.st .tiny a,.st .tiny button{color:var(--accent);font:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+dialog.ask{width:min(480px,calc(100vw - 32px));border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text);padding:24px;box-shadow:0 30px 70px -20px rgba(0,0,0,.55)}
+dialog.ask::backdrop{background:rgba(0,0,0,.55)}
+dialog.ask h2{margin:0 0 8px;font-size:22px;letter-spacing:-.01em}
+dialog.ask ul{margin:0 0 16px;padding-left:20px;color:var(--text-dim)}
+dialog.ask li{margin:6px 0}
+dialog.ask .btns{justify-content:flex-end}
+.st :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:620px){.st .tiles{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){.st .spin{animation:none}
+.st .bar i{transition:none}
+}
+
+.ins{max-width:1080px;margin:0 auto;padding:28px 16px 70px}
+.ins h1{font-size:clamp(28px,5vw,44px);margin:0 0 8px;letter-spacing:-.03em}
+.ins .lead{color:var(--text-dim);font-size:19px;max-width:740px;margin:0 0 26px}
+.ins h2{font-size:clamp(22px,3.4vw,30px);margin:42px 0 6px;letter-spacing:-.02em}
+.ins .sub{color:var(--text-dim);margin:0 0 18px;max-width:720px}
+.ins .flow{counter-reset:f;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;list-style:none;margin:0;padding:0}
+.ins .flow li{position:relative;padding:18px;border-radius:20px;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow);display:grid;grid-template-columns:30px 26px minmax(0,1fr);column-gap:10px;row-gap:10px;align-items:center;animation:fl 8s infinite}
+.ins .flow li:nth-child(2){animation-delay:2s}
+.ins .flow li:nth-child(3){animation-delay:4s}
+.ins .flow li:nth-child(4){animation-delay:6s}
+.ins .flow .n{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:800;display:grid;place-items:center;font-size:15px}
+.ins .flow .ic{color:var(--accent);display:grid;place-items:center}
+.ins .flow .ic svg{width:26px;height:26px}
+.ins .flow .ft{font-weight:800;margin:0;font-size:21px;line-height:1.2;letter-spacing:-.01em}
+.ins .flow p{grid-column:1/-1;margin:0;color:var(--text-dim);font-size:15px}
+@keyframes fl{0%,22%{border-color:var(--accent);transform:translateY(-3px)}28%,100%{border-color:var(--border);transform:none}}
+.ins .os-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.ins .os-tab{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 18px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+.ins .os-tab svg{width:20px;height:20px}
+.ins .os-tab[aria-selected="true"]{border-color:var(--accent);background:var(--accent-tint)}
+.ins .os-tab .det{font-size:11.5px;font-weight:800;color:var(--accent)}
+.ins .panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.ins .panel[hidden]{display:none}
+.ins .card-x{padding:22px;border-radius:20px;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow);min-width:0}
+.ins .card-x h3{margin:0 0 6px;font-size:22px;letter-spacing:-.01em}
+.ins .card-x p{margin:0 0 12px;color:var(--text-dim);font-size:15.5px}
+.ins .card-x ol{margin:0 0 14px;padding-left:20px;color:var(--text-dim);font-size:15px}
+.ins .card-x li{margin:5px 0}
+.ins .card-x li b{color:var(--text)}
+.ins .card-x code,.ins .cmd{background:var(--surface-2);padding:2px 7px;border-radius:7px;font:13px ui-monospace,Consolas,monospace}
+.ins .cmd-box{display:block;padding:10px 12px;margin:0 0 14px;border-radius:12px;background:var(--surface-2);font:13px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto;white-space:pre}
+.ins .btns{display:flex;flex-wrap:wrap;gap:10px}
+.ins .btn-dl{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 22px;border-radius:14px;border:0;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.ins .btn-dl svg{width:20px;height:20px}
+.ins .btn-line{display:inline-flex;align-items:center;min-height:50px;padding:0 18px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:600;text-decoration:none}
+.ins .meta{margin:12px 0 0;font-size:13.5px;color:var(--text-dim)}
+.ins .win{border-radius:14px;border:1px solid var(--border);background:var(--surface);box-shadow:0 18px 40px -22px rgba(0,0,0,.45);overflow:hidden}
+.ins .win .bar{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--surface-2);font-size:13px;font-weight:700}
+.ins .win .bar i{width:10px;height:10px;border-radius:50%;background:#ef6b6b;box-shadow:16px 0 0 #ffbd2e,32px 0 0 #28c840;margin-right:36px}
+.ins .win .body{padding:16px}
+.ins .win .wt{font-weight:700;margin:0 0 4px;font-size:16px}
+.ins .win p{margin:0 0 10px;font-size:13.5px;color:var(--text-dim)}
+.ins .win .path{padding:9px 11px;border-radius:9px;border:1px solid var(--border);background:var(--bg);font:12.5px ui-monospace,Consolas,monospace;overflow-x:auto;white-space:nowrap}
+.ins .win .path small{display:block;color:var(--text-dim);font:12px system-ui,sans-serif;margin-top:3px}
+.ins .win .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:flex-end}
+.ins .win .b{padding:8px 14px;border-radius:9px;border:1px solid var(--border);background:var(--surface);font-weight:600;font-size:13.5px}
+.ins .win .b.ok{background:var(--accent);color:var(--on-accent);border-color:transparent;animation:okp 2.6s infinite}
+.ins .win .b.op{animation:opp 2.6s infinite}
+@keyframes okp{0%,55%{outline:2px solid transparent;outline-offset:2px}70%{outline:2px solid var(--accent);outline-offset:4px}100%{outline:2px solid transparent;outline-offset:2px}}
+@keyframes opp{0%,15%{border-color:var(--border)}30%,45%{border-color:var(--accent)}60%,100%{border-color:var(--border)}}
+.ins .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ins .safe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ins .br .card-x ol{margin:0;padding-left:20px;font-size:14.5px}
+.ins .br .card-x code{word-break:break-all}
+.ins .safe .card-x{padding:18px}
+.ins .safe h3{font-size:20px}
+.ins .safe p{margin:0;font-size:14.5px}
+.ins details{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:4px 16px;margin:10px 0}
+.ins summary{cursor:pointer;font-weight:700;padding:12px 0}
+.ins details p{margin:0 0 14px;color:var(--text-dim)}
+.ins :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:900px){.ins .flow{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ins .panel,.ins .two,.ins .safe{grid-template-columns:1fr}
+}
+@media(max-width:520px){.ins .flow{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){.ins .flow li,.ins .win .b.ok,.ins .win .b.op{animation:none}
+}
+.ins .q{display:flex;align-items:center;gap:10px;margin:18px 0 10px}
+.ins .qn{width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:800;display:grid;place-items:center;font-size:14px}
+.ins .ql{font-weight:800;font-size:18px}
+.ins .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.ins .chip{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:0 16px 0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+.ins .chip[aria-checked="true"]{border-color:var(--accent);background:var(--accent-tint)}
+.ins .chip .blogo{display:inline-grid;width:24px;height:24px}
+.ins .chip .blogo svg{width:24px;height:24px}
+.ins .chip .det{font-size:11.5px;font-weight:800;color:var(--accent)}
+.ins .res{display:flex;flex-direction:column;gap:12px}
+.ins .big-dl{min-height:60px;font-size:18px;justify-content:center}
+.ins .todo li{margin:9px 0}
+.ins .mini{margin-left:6px;padding:4px 10px;border-radius:8px;border:1px solid var(--accent);background:transparent;color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.ins .fast{margin-top:10px}
+.ins .fast .cmd-box{white-space:pre-wrap;word-break:break-all}
+.ins .trouble{display:flex;flex-wrap:wrap;gap:8px}
+.ins .tq{min-height:46px;padding:8px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.ins .tq[aria-expanded="true"]{border-color:var(--accent);background:var(--accent-tint)}
+.ins .tans{margin-top:12px;padding:16px 18px;border-radius:16px;border-left:4px solid var(--accent);background:var(--surface);box-shadow:var(--shadow)}
+.ins .tans p{margin:6px 0 0;color:var(--text-dim)}
+
+.page{padding:28px 16px 64px;max-width:1080px}.page h1{font-size:clamp(30px,6vw,46px);margin:0 0 8px;letter-spacing:-.03em}.page>.lead{color:var(--text-dim);font-size:19px;margin:0 0 22px;max-width:64ch}
+.page .st,.page .ins{max-width:none;padding:0;margin:0 0 28px}.st h2{font-size:clamp(22px,3.4vw,30px);margin:0 0 6px;letter-spacing:-.02em}.auto{padding:14px 18px;border-radius:14px;background:var(--ok-tint);color:var(--ok);font-weight:650}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="UCA Timetable"><img src="../app/icons/icon-192.png" alt="" width="192" height="192"><span>UCA Timetable</span></a>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="installer.html">Install</a> <a href="aide.html">Help</a> <a href="campus.html">Campus</a> <a href="index.html#demo">Demo</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap page">
+  <h1>Update</h1>
+  <p class="lead">This page is for your browser <b>extension</b>. The Android app and the native app offer the new version themselves. On iPhone, the app is always up to date.</p>
+  <p id="auto" role="status" class="auto" hidden></p>
+  <div class="st" data-part="My version" id="version">
+  <h2 id="q-ma-version">My version</h2>
+  <p class="lead">See at a glance whether your extension is up to date, and update it in one click. Nothing happens without your consent.</p>
+
+  <ol class="steps" aria-label="Steps" id="steps">
+    <li data-s="1">Turn on detection</li>
+    <li data-s="2">Compare versions</li>
+    <li data-s="3">Update</li>
+  </ol>
+
+  <div class="tiles">
+    <div class="tile" id="tOnline"><p class="k">Online version</p><p class="v" id="vOnline"><span class="spin" aria-hidden="true"></span></p><p class="d" id="dOnline">Reading…</p></div>
+    <div class="tile" id="tLocal"><p class="k">In your browser</p><p class="v" id="vLocal">—</p><p class="d" id="dLocal">Detection is off.</p></div>
+  </div>
+
+  <section class="panel-s" id="main" aria-live="polite"></section>
+
+  <section class="panel-s" aria-labelledby="hT">
+    <h2 id="hT">Installation check</h2>
+    <p>One line per item: green is good; red tells you what to do.</p>
+    <div id="health" aria-live="polite"></div>
+    <div class="btns"><button type="button" class="btn-l" id="hGo">Check the installation</button></div>
+  </section>
+
+  <p class="tiny" id="tinyRow"><span id="revokeWrap" hidden><button type="button" id="revoke">Turn off detection</button> · </span><a href="nouveautes.html">What's new</a></p>
+</div>
+  <div class="ins">
+  <div data-part="Updater" id="pilote">
+  <h2 style="margin-top:0" id="q-le-pilote-automatique">The automatic updater</h2>
+  <p class="lead">It updates your extension by itself. You download a file, double-click it, click “Valider” (confirm). That is all.</p>
+
+  <ol class="flow" aria-label="The four steps">
+    <li><span class="n">1</span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg></span><p class="ft">Download</p><p>The file for your computer, below.</p></li>
+    <li><span class="n">2</span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M10 12l4 2.500-4 2.500z" fill="currentColor"/></svg></span><p class="ft">Double-click</p><p>It finds the extension by itself.</p></li>
+    <li><span class="n">3</span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span><p class="ft">Confirm</p><p>It shows you the folder: click “Valider”.</p></li>
+    <li><span class="n">4</span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14 5.300M4 12a8 8 0 0 1 14-5.300"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></span><p class="ft">Reload</p><p>One click in your browser and it is up to date.</p></li>
+  </ol>
+
+  <h2 id="assistant">Your updater in 2 questions</h2>
+  <p class="sub">We guessed your answers: correct them if needed.</p>
+  <div class="q"><span class="qn">1</span><span class="ql">Your computer?</span></div>
+  <div class="os-tabs" role="tablist" aria-label="Operating system" id="tabs"></div>
+  <div class="q"><span class="qn">2</span><span class="ql">Your browser?</span></div>
+  <div class="chips" role="radiogroup" aria-label="Browser" id="browsers"></div>
+  <div id="panels"></div>
+
+  </div>
+  <div data-part="The window"><h2 id="q-a-quoi-ressemble-la-fenetre">What the window looks like</h2>
+  <p class="sub">Check the path if you like, then “Valider”.</p>
+  <div class="two">
+    <div class="win" aria-hidden="true">
+      <div class="bar"><i></i>Mise à jour de l'extension My UCA</div>
+      <div class="body">
+        <p class="wt">C'est bien le dossier de ton extension ?</p>
+        <p>Je l'ai retrouvé dans ton navigateur. Vérifie que c'est le bon, puis valide.</p>
+        <div class="path">Edge : C:\Users\toi\Bureau\extension_uca_edge<small>version 1.46.45</small></div>
+        <div class="acts"><span class="b op">Ouvrir le dossier</span><span class="b">Autre dossier…</span><span class="b">Annuler</span><span class="b ok">Valider</span></div>
+      </div>
+    </div>
+    <div class="card-x">
+      <h3 id="q-les-boutons">The buttons</h3>
+      <ol>
+        <li><b>Valider</b> (confirm): updates.</li>
+        <li><b>Ouvrir le dossier</b> (open folder): to check by eye.</li>
+        <li><b>Autre dossier…</b> (other folder): if it is not the right one.</li>
+        <li><b>Annuler</b> (cancel): nothing changes.</li>
+      </ol>
+      <p style="margin:0">Several browsers? It updates all their folders at once.</p>
+    </div>
+  </div>
+
+  </div>
+  <div data-part="A problem?"><h2 id="aide">Not working?</h2>
+  <p class="sub">Tap your problem.</p>
+  <div class="trouble" id="trouble"></div>
+  <div class="tans" id="tans" role="status" aria-live="polite" hidden></div>
+
+  </div>
+  <div data-part="Reload"><h2 id="recharger">Reload the extension</h2>
+  <p class="sub">Last step: copy the address, paste it into the address bar, click “Reload”.</p>
+  <div class="safe br">
+    <div class="card-x"><h3 id="q-chrome">Chrome</h3><ol><li>Open <code>chrome://extensions</code>.</li><li>Find “Emploi du temps UCA”.</li><li>Click the round arrow (<b>Reload</b>).</li></ol></div>
+    <div class="card-x"><h3 id="q-edge">Edge</h3><ol><li>Open <code>edge://extensions</code>.</li><li>Find “Emploi du temps UCA”.</li><li>Click <b>Reload</b>.</li></ol></div>
+    <div class="card-x"><h3 id="q-brave">Brave</h3><ol><li>Open <code>brave://extensions</code>.</li><li>Find “Emploi du temps UCA”.</li><li>Click <b>Reload</b>.</li></ol></div>
+    <div class="card-x"><h3 id="q-firefox">Firefox</h3><ol><li>Open <code>about:debugging#/runtime/this-firefox</code>.</li><li>Find “Emploi du temps UCA”.</li><li>Click <b>Reload</b>.</li></ol></div>
+    <div class="card-x"><h3 id="q-vivaldi-opera-chromium">Vivaldi, Opera, Chromium</h3><ol><li>Open <code>vivaldi://extensions</code>, <code>opera://extensions</code> or <code>chrome://extensions</code>.</li><li>Click <b>Reload</b>.</li></ol></div>
+    <div class="card-x"><h3 id="q-sans-rien-faire">Doing nothing</h3><p>Chrome and Edge also reload the extension by themselves at the next check (a few minutes).</p></div>
+  </div>
+
+  </div>
+  <div data-part="Details"><h2 id="q-pour-les-curieux">For the curious</h2>
+  <details id="commande"><summary>The full command and its arguments</summary>
+    <p>The extension's “Mise à jour obligatoire” (mandatory update) screen has a “Télécharger et appliquer la mise à jour” button: it opens the updater (the first time it downloads it and you open it yourself). The updater finds your folder and asks you to confirm. The command below, with <code>/yes</code>, does the same without any question.</p>
+    <span class="cmd-box">maj-extension.bat /browser firefox /os windows /version 1.46.54 /yes
+bash maj-extension.sh --browser firefox --os linux --version 1.46.54 --yes</span>
+    <p><b>/browser</b> (<code>--browser</code>): chrome, edge, brave, vivaldi, chromium or firefox. <b>/version</b>: expected version, checked at the end. <b>/yes</b>: no window. <b>/force</b>: reinstall even if up to date. A <b>path</b> last if the folder is not found (the extension does not know its own folder: the updater looks for it).</p>
+  </details>
+  <details id="plusieurs"><summary>Several browsers, several folders</summary>
+    <p>The Windows installer creates one folder per browser: <code>extension_uca_chrome</code>, <code>extension_uca_edge</code>, <code>extension_uca_firefox</code>… The updater updates them all and writes each browser's name. If you choose the wrong folder, it looks in the subfolders, the neighbouring folders, then above.</p>
+  </details>
+  <details id="q-ce-que-le-pilote-ne-fait-jamais"><summary>What the updater never does</summary>
+    <p>No administrator password, no <code>sudo</code>. It only downloads the official ZIP from this site, over HTTPS. Your data (timetable, grades) is in the browser: it does not touch it.</p>
+  </details>
+  <details id="q-et-sans-pilote"><summary>And without the updater?</summary>
+    <p>With Chrome or Edge, the extension's “Télécharger et appliquer la mise à jour” button can also do everything: choose the folder once, then “Allow on every visit”. <a href="#maj">Details</a>.</p>
+  </details>
+
+  <details class="qa" id="q-ce-que-fait-le-pilote-etape-par-etape"><summary>What the updater does, step by step</summary><div class="a"><p>A window guides you: it finds the extension folder in your browser by itself (or the remembered folder), shows it to you with “Ouvrir le dossier” then “Valider”, looks for the latest version and replaces the files if there is one, keeping a backup of the old ones. No administrator rights: it only touches the extension folder and itself. Started by the extension's “Télécharger et appliquer la mise à jour” button, it opens a console that stays visible to the end and notes each step (reload, download, copy): that is the proof it is the official updater. If you close it too early, the extension notices and asks “Do you really want to update?”: yes starts it again, no leaves the extension locked. The updater also keeps itself up to date: a new version (for example 2.6 after 2.5) is downloaded, verified by signature and started, and it then deletes the old one before updating the extension. At the end, the assistant shows the updated folder with “Ouvrir le dossier”; then click “Reload” in <code>chrome://extensions</code> (or wait for the automatic check).</p><p>Firefox: the same updater recognises a Firefox folder (give it the folder: <code>maj-extension.bat "C:\path\folder"</code>), then click “Reload” in <code>about:debugging#/runtime/this-firefox</code>: Firefox does not allow one-click updates. Extension modified by hand (version number in <code>manifest.json</code> changed, file different from the official version): it locks itself, and the same button starts the updater in “reinstall” mode. <a href="#maj">See the detailed procedure</a>.</p></div></details>
+  <details class="qa" id="maj"><summary>All the ways to update the extension</summary><div class="a"><p>The easiest: download the script for your system, <a href="../extension/maj-extension.bat" download="maj-extension-v3.2.bat">maj-extension-v3.2.bat</a> (Windows), <a href="../extension/maj-extension.command" download="maj-extension-v3.2.command">maj-extension-v3.2.command</a> (macOS) or <a href="../extension/maj-extension.sh" download="maj-extension-v3.2.sh">maj-extension-v3.2.sh</a> (Linux), without administrator rights, and run it. It finds the extension folder in your browser by itself, shows it to you (“Ouvrir le dossier”, then “Valider”), looks for a new version and updates the extension if there is one. <a href="mise-a-jour.html">See the presentation, step by step</a>. Then just click “Reload” in <code>chrome://extensions</code> (or wait for the automatic check). By hand: download the ZIP again, replace the folder's contents and reload. The extension tells you when a new version exists. The script is included in the ZIP, next to <code>manifest.json</code>. Firefox: the same script recognises a Firefox folder (give it the folder: <code>maj-extension.bat "C:\path\folder"</code>), downloads the Firefox package, then click “Reload” in <code>about:debugging#/runtime/this-firefox</code>. Firefox does not allow one-click updates.</p></div></details></div>
+  </div>
+</main>
+<dialog class="ask" id="ask" aria-labelledby="askT">
+  <h2 id="askT">Allow the update?</h2>
+  <p style="margin:0 0 10px;color:var(--text-dim)">This site asks for permission to:</p>
+  <ul>
+    <li>communicate with your extension;</li>
+    <li>download the latest official version (signature verified);</li>
+    <li>modify the extension folder on your computer, then reload it.</li>
+  </ul>
+  <p style="margin:0 0 16px;color:var(--text-dim);font-size:14.5px">You choose the folder yourself in the browser's dialog. If you refuse, you are offered the update file to run by hand.</p>
+  <div class="btns"><button type="button" class="btn-l" id="askNo">Refuse</button><button type="button" class="btn-s" id="askYes">Allow</button></div>
+</dialog>
+
+<footer class="site">
+  <div class="wrap">
+    <span>© 2026 <a href="https://github.com/kiricoucou/" rel="author">kiricoucou</a>. Unofficial student project. All rights reserved (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licence</a>).</span>
+    <nav aria-label="Footer"><a href="nouveautes.html">What's new</a> · <a href="confidentialite.html">Privacy</a> · <a href="don.html">Support</a> · <a href="../" hreflang="fr" lang="fr" data-lang="fr">Français</a> · <a href="../es/" hreflang="es" lang="es" data-lang="es">Español</a> · <a href="../uk/" hreflang="uk" lang="uk" data-lang="uk">Українська</a> · <a href="https://github.com/kiricoucou/uca-extension">GitHub</a></nav>
+  </div>
+</footer>
+<script src="../core/selfupdate.js"></script>
+<script>
+var PILOT_VERSION = "3.2"; document.documentElement.dataset.pilot = PILOT_VERSION;
+</script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var ua = navigator.userAgent || "";
+  var OS = /Windows/i.test(ua) ? "windows" : /Mac/i.test(ua) && !/iPhone|iPad/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) && !/Android/i.test(ua) ? "linux" : "windows";
+  var PILOT_VERSION = window.PILOT_VERSION;
+  var SCRIPT = { windows: "maj-extension-v" + PILOT_VERSION + ".bat", mac: "maj-extension-v" + PILOT_VERSION + ".command", linux: "maj-extension-v" + PILOT_VERSION + ".sh" };
+  var PILOT = "mise-a-jour.html#" + OS;
+  // Mise à jour directe depuis le site retirée (sécurité) : le site ne garde plus aucun accès au dossier de l'extension.
+  var canWrite = false;
+  try { indexedDB.deleteDatabase("uca_selfupdate"); } catch (e) { /* rien à oublier */ }
+  var FLAG = "uca_statut_detect_on", AFTER = "uca_statut_after_update";
+  var st = { online: null, local: null, legacy: false, readySeen: false };
+  var reqSeq = 0, waiters = {};
+
+  function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function cmp(a, b) { var x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0 ? -1 : 1; } return 0; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  /* ---------- dialogue avec l'extension (pont de contenu) ---------- */
+  window.addEventListener("message", function (ev) {
+    if (ev.source !== window) return;
+    var d = ev.data;
+    if (!d || d.source !== "uca-extension") return;
+    if (d.type === "UCA_EXTENSION_READY") { st.readySeen = true; return; }
+    var w = d.reqId && waiters[d.reqId];
+    if (w) w(d);
+  });
+  function ask(type, extra, opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      var id = "r" + (++reqSeq) + "-" + Date.now(), done = false, t;
+      function fin(v) { if (done) return; done = true; clearTimeout(t); delete waiters[id]; resolve(v); }
+      waiters[id] = function (d) {
+        if (d.type.slice(-8) === "_PENDING") { clearTimeout(t); t = setTimeout(function () { fin(null); }, 180000); return; }
+        fin(d);
+      };
+      t = setTimeout(function () { fin(null); }, opts.quick || 1800);
+      window.postMessage(Object.assign({ source: "uca-site", type: type, reqId: id }, extra || {}), location.origin === "null" ? "*" : location.origin);
+    });
+  }
+
+  /* ---------- version en ligne ---------- */
+  function readOnline() {
+    return fetch("../manifest.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (m) {
+      st.online = m.version;
+      $("vOnline").textContent = m.version; $("dOnline").textContent = "Latest version published on GitHub.";
+      return fetch("../news-dates.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
+        if (j && j[m.version]) { try { $("dOnline").textContent = "Published on " + new Date(j[m.version]).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) + "."; } catch (e) {} }
+      }).catch(function () {});
+    }).catch(function () { $("vOnline").textContent = "?"; $("dOnline").textContent = "Cannot read the online version (network?)."; });
+  }
+
+  /* ---------- rendu ---------- */
+  function steps(n) { Array.prototype.forEach.call($("steps").children, function (li) { var s = +li.dataset.s; li.className = s < n ? "ok" : s === n ? "on" : ""; }); }
+  function view(step, html) { steps(step); $("main").innerHTML = html; $("revokeWrap").hidden = !(load(FLAG) === "1" || load("uca_statut_health_on") === "1"); }
+  function setLocal(v, d, good) { $("vLocal").textContent = v; $("dLocal").textContent = d; $("tLocal").classList.toggle("good", !!good); }
+
+  function viewStart() {
+    setLocal("—", "Detection is off.");
+    view(1, '<span class="badge">Detection is off</span><h2 id="q-active-la-detection">Turn on detection</h2><p>One click, then your extension will ask whether it may tell this site its version. Nothing else is read or sent.</p><div class="btns"><button type="button" class="btn-s" id="go">Turn on detection</button></div>');
+    $("go").addEventListener("click", detect);
+  }
+  function viewBusy(t) { view(1, '<span class="badge"><span class="spin" aria-hidden="true"></span> ' + esc(t) + '</span><p>If a window opens on the page, it is your extension asking for your consent.</p>'); }
+
+  function detect() {
+    viewBusy("Detecting…");
+    $("go") && ($("go").disabled = true);
+    ask("UCA_STATUS_REQUEST").then(function (r) {
+      if (r && r.granted) { st.local = r.version; st.legacy = false; store(FLAG, "1"); return compare(); }
+      if (r && r.granted === false) { store(FLAG, null); return viewDenied(); }
+      if (st.readySeen) { st.legacy = true; st.local = null; store(FLAG, "1"); return viewLegacy(); }
+      viewAbsent();
+    });
+  }
+  function viewDenied() {
+    setLocal("—", "Access to the extension refused.");
+    view(1, '<span class="badge warn">Detection refused</span><h2 id="q-pas-de-detection">No detection</h2><p>You refused: the site does not know your version. You can try again, or run the update file directly.</p><div class="btns"><button type="button" class="btn-s" id="go">Try again</button><a class="btn-l" href="' + PILOT + '">Update file</a></div>');
+    $("go").addEventListener("click", detect);
+  }
+  function viewAbsent() {
+    setLocal("—", "Extension not detected.");
+    view(1, '<span class="badge warn">Extension not detected</span><h2 id="q-je-ne-vois-pas-ton-extension">I cannot see your extension</h2><p>It is not installed in this browser, or it is turned off, or this is not the browser where you installed it. Open this page in the right browser, or install the extension.</p><div class="btns"><button type="button" class="btn-s" id="go">Try again</button><a class="btn-l" href="installer.html">Install the extension</a><a class="btn-l" href="' + PILOT + '">Update file</a></div>');
+    $("go").addEventListener("click", detect);
+  }
+  function viewLegacy() {
+    setLocal("Old", "Version too old to answer (before 1.46.66).", false);
+    view(2, '<span class="badge warn">Update recommended</span><h2 id="q-ton-extension-est-ancienne">Your extension is old</h2><p>It is there but cannot tell its version yet. Update it: detection will work afterwards.</p>' + updateButtons());
+    wireUpdate();
+  }
+  function compare() {
+    setLocal(st.local, "Installed in this browser.", true);
+    if (st.online && cmp(st.local, st.online) < 0) {
+      view(3, '<span class="badge warn">Update available</span><h2 id="q-esc-st-local-esc-st-online">' + esc(st.local) + ' → ' + esc(st.online) + '</h2><p>A newer version is online. One-click update, with your consent.</p>' + updateButtons());
+      wireUpdate();
+    } else {
+      var fresh = st.justUpdated && cmp(st.local, st.justUpdated) >= 0; st.justUpdated = null;
+      view(3, '<span class="badge good">' + (fresh ? 'Update successful' : 'À jour') + '</span><h2 id="q-fresh-version-esc-st-local-installee-tout-est-bo">' + (fresh ? 'Version ' + esc(st.local) + ' installed' : 'All good') + '</h2><p>Your extension is the latest published version. I check every time this page opens.</p><div class="btns"><button type="button" class="btn-l" id="again">Check again</button></div>');
+      $("again").addEventListener("click", function () { readOnline().then(detect); });
+    }
+  }
+  function updateButtons() {
+    return '<div class="btns"><button type="button" class="btn-s" id="upd">Update</button><a class="btn-l" href="' + PILOT + '">Update file (' + SCRIPT[OS] + ')</a></div>';
+  }
+  function wireUpdate() { $("upd").addEventListener("click", startUpdate); }
+
+  /* ---------- refus ou impossible : on envoie vers le fichier de mise à jour de son système ---------- */
+  function toPilot(msg) {
+    view(3, '<span class="badge warn">Manual update</span><h2 id="q-direction-le-fichier-de-mise-a-jour">On to the update file</h2><p>' + esc(msg) + ' We are taking you to <b>' + SCRIPT[OS] + '</b> for your system.</p><div class="btns"><a class="btn-s" href="' + PILOT + '" id="gp">Go now</a></div>');
+    setTimeout(function () { location.href = PILOT; document.getElementById("pilote").scrollIntoView(); }, 2600);   // le pilote est plus bas sur cette page
+  }
+
+  /* ---------- mise à jour directe ---------- */
+  function startUpdate() {
+    if (!canWrite) { toPilot("For security, the site never modifies the extension folder: the update goes through the signed file."); return; }
+    var dlg = $("ask");
+    $("askYes").onclick = function () { dlg.close(); permission(); };
+    $("askNo").onclick = function () { dlg.close(); toPilot("You refused the direct update."); };
+    dlg.oncancel = function (e) { e.preventDefault(); dlg.close(); toPilot("You refused the direct update."); };
+    dlg.showModal(); $("askYes").focus();
+  }
+  function permission() {
+    if (st.legacy) { run(); return; }
+    viewBusy("Waiting for the extension's authorisation…");
+    ask("UCA_UPDATE_PERMISSION_REQUEST", null, { quick: 4000 }).then(function (r) {
+      if (r && r.granted) run();
+      else if (r && r.granted === false) toPilot("The extension did not get your authorisation.");
+      else run(); // pas de réponse : l'extension ne sait pas répondre, le dossier choisi reste le vrai droit
+    });
+  }
+  function progressView(text, pct) {
+    view(3, '<span class="badge"><span class="spin" aria-hidden="true"></span> Updating</span><h2 id="pt">' + esc(text) + '</h2><div class="bar" role="progressbar" aria-label="Update progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i id="pb" style="width:' + pct + '%"></i></div><p class="pt" id="ps">Do not close this page.</p>');
+  }
+  function run() {
+    progressView("Choose the extension folder", 5);
+    window.UCA_SELFUPDATE.run({
+      interactive: true,
+      onProgress: function (done, total, text) {
+        var pct = total > 1 ? Math.max(8, Math.min(95, Math.round(done / total * 90) + 8)) : 12;
+        var b = $("pb"); if (!b) return;
+        b.style.width = pct + "%"; b.parentNode.setAttribute("aria-valuenow", pct);
+        if (text) $("pt").textContent = text;
+      }
+    }).then(function (version) {
+      if (!version) { toPilot("The direct update could not start."); return; }
+      finish(version);
+    }).catch(function (e) {
+      if (e && (e.name === "AbortError" || /abort|cancel|annul/i.test(String(e.message || "")))) { toPilot("You did not choose a folder."); return; }
+      if (e && /refus|denied|autorisation/i.test(String(e.message || ""))) { toPilot("Write permission was refused."); return; }
+      view(3, '<span class="badge warn">Failed</span><h2 id="q-la-mise-a-jour-directe-a-echoue">The direct update failed</h2><p>' + esc((e && e.message) || "Unknown error.") + '</p><div class="btns"><button type="button" class="btn-s" id="upd">Try again</button><a class="btn-l" href="' + PILOT + '">Update file (' + SCRIPT[OS] + ')</a></div>');
+      wireUpdate();
+    });
+  }
+  function finish(version) {
+    var b = $("pb"); if (b) { b.style.width = "100%"; b.parentNode.setAttribute("aria-valuenow", 100); }
+    if (st.legacy) {
+      view(3, '<span class="badge good">Files updated</span><h2 id="q-version-esc-version-installee">Version ' + esc(version) + ' installed</h2><p>Last step: open your browser\'s extensions page and click “Reload” (<code>chrome://extensions</code>, <code>edge://extensions</code>, <code>brave://extensions</code>). Then come back here.</p><div class="btns"><a class="btn-l" href="mise-a-jour.html#recharger">See how to reload</a></div>');
+      return;
+    }
+    $("pt").textContent = "Reloading the extension…";
+    ask("UCA_RELOAD_REQUEST", null, { quick: 3000 }).then(function (r) {
+      store(AFTER, version);
+      if (r && r.ok) { setTimeout(function () { location.reload(); }, 2200); }
+      else { view(3, '<span class="badge good">Files updated</span><h2 id="q-version-esc-version-installee-2">Version ' + esc(version) + ' installed</h2><p>You still need to reload the extension by hand: open your browser\'s extensions page and click “Reload”.</p><div class="btns"><a class="btn-l" href="mise-a-jour.html#recharger">See how to reload</a></div>'); }
+    });
+  }
+
+  /* ---------- état de l'installation ---------- */
+  var HEALTH_FLAG = "uca_statut_health_on";
+  var BROWSER = /Android|iPhone|iPad/i.test(ua) ? "" : /Firefox\//.test(ua) ? "Firefox" : /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Vivaldi/i.test(ua) ? "Vivaldi" : navigator.brave ? "Brave" : /Chrome\//.test(ua) ? "Chrome / Chromium" : "";
+  function row(id, title, ok, text, fix) {
+    return '<li data-id="' + id + '" class="' + (ok ? "good" : "bad") + '"><span class="dot" aria-hidden="true"></span><span><b>' + esc(title) + '</b><small>' + esc(text) + '</small>' + (ok ? "" : '<small class="fix">What to do: ' + esc(fix) + '</small>') + '</span><span class="hl-tag">' + (ok ? "OK" : "À corriger") + '</span></li>';
+  }
+  function browserRow() {
+    return row("browser", "Browser", !!BROWSER, BROWSER ? BROWSER + (BROWSER === "Firefox" ? " : after an update, click “Reload” by hand." : " : supported.") : "This browser or device does not load the extension.", "open this page on a computer, in Chrome, Edge, Brave, Vivaldi or Firefox.");
+  }
+  function healthRows(version, h) {
+    var out = [];
+    var upToDate = !st.online || cmp(version, st.online) >= 0;
+    out.push(row("version", "Version", upToDate, upToDate ? "Version " + version + " : up to date." : "Version " + version + ", the latest is " + st.online + ".", "click “Update” above, or run the update file."));
+    var I = { ok: [true, "The files match the published version."], skipped: [true, "Check not applied to this copy (development, beta or store)."], unchecked: [false, "Not checked yet."], modified: [false, "Some files are not the ones published by the project."] }[h.integrity] || [false, "Unknown result."];
+    out.push(row("integrity", "File integrity", I[0], I[1], h.integrity === "unchecked" ? "open the calendar with an Internet connection, then come back here." : "run the update file: it reinstalls the official version."));
+    out.push(row("pilot", "Updater", h.pilot, h.pilot ? "Known to the extension" + (h.pilotResult ? " (last attempt: " + h.pilotResult + ")." : ".") : "No trace of the updater.", "download the update file and run it once: it installs itself."));
+    out.push(row("folder", "Extension folder", h.folder, h.folder ? "Folder found by the updater or allowed in the browser." : "No tool has found the folder yet.", "run the update file and confirm the folder it suggests."));
+    out.push(browserRow());
+    var age = h.lastSync ? Math.floor((Date.now() - h.lastSync) / 86400000) : null;
+    var syncOk = !!h.lastSync && !h.sessionExpired && age < 7;
+    var syncText = !h.lastSync ? "Never synced." : h.sessionExpired ? "Odin session expired." : "Last sync: " + new Date(h.lastSync).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) + ".";
+    out.push(row("sync", "Last sync", syncOk, syncText, h.sessionExpired ? "open the calendar and log in again." : "open the calendar and click “Synchroniser”."));
+    out.push(row("rights", "Permissions", !h.missing.length, h.missing.length ? "Access refused to: " + h.missing.join(", ") + "." : "All necessary access is granted.", "browser's extensions page, “Details”, then allow access to these sites."));
+    return out.join("");
+  }
+  function healthAll(reason, fix) {
+    var out = [["version", "Version"], ["integrity", "File integrity"], ["pilot", "Updater"], ["folder", "Extension folder"]].map(function (r) { return row(r[0], r[1], false, reason, fix); });
+    out.push(browserRow());
+    out.push(row("sync", "Last sync", false, reason, fix), row("rights", "Permissions", false, reason, fix));
+    return out.join("");
+  }
+  function checkHealth() {
+    var box = $("health"), b = $("hGo");
+    b.disabled = true;
+    box.innerHTML = '<p><span class="spin" aria-hidden="true"></span> Checking… If a window opens, it is your extension asking for your consent.</p>';
+    ask("UCA_HEALTH_REQUEST", null, { quick: 2500 }).then(function (r) {
+      b.disabled = false; b.textContent = "Check the installation again";
+      var html;
+      if (r && r.granted && r.health) { store(HEALTH_FLAG, "1"); $("revokeWrap").hidden = false; html = healthRows(r.version, r.health); }
+      else if (r && r.granted === false) { store(HEALTH_FLAG, null); box.innerHTML = '<p>You refused: nothing was read.</p>'; return; }
+      else if (st.readySeen) html = healthAll("Your extension is too old to answer.", "update it, then check again.");
+      else html = healthAll("Extension not detected.", "install or turn on the extension in this browser.");
+      box.innerHTML = '<ul class="hl">' + html + '</ul>';
+    });
+  }
+  $("hGo").addEventListener("click", checkHealth);
+
+  $("revoke").addEventListener("click", function () {
+    ask("UCA_STATUS_REVOKE").then(function () { store(FLAG, null); store(HEALTH_FLAG, null); st.local = null; $("health").innerHTML = ""; viewStart(); });
+  });
+
+  /* ---------- démarrage ---------- */
+  readOnline().then(function () {
+    st.justUpdated = load(AFTER); store(AFTER, null);
+    if (load(FLAG) === "1") detect(); else viewStart();
+    if (load(HEALTH_FLAG) === "1") checkHealth();
+  });
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  var PILOT_VERSION = window.PILOT_VERSION;
+  var ua = navigator.userAgent || "";
+  var det = /Windows/i.test(ua) ? "windows" : /Mac/i.test(ua) && !/iPhone|iPad/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) && !/Android/i.test(ua) ? "linux" : "windows";
+  var detB = /Firefox\//.test(ua) ? "firefox" : /Edg\//.test(ua) ? "edge" : /OPR\//.test(ua) ? "other" : /Vivaldi/i.test(ua) ? "other" : navigator.brave ? "brave" : "chrome";
+  var dl = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>';
+  var OS = [
+    { id: "windows", name: "Windows", ico: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.6 10.5 4.5v6.9H3zM11.6 4.4 21 3v8.4h-9.4zM3 12.6h7.5v6.9L3 18.4zM11.6 12.6H21V21l-9.4-1.3z"/></svg>',
+      file: "maj-extension-v" + PILOT_VERSION + ".bat", source: "maj-extension.bat", size: "9 Ko",
+      open: "Double-click <b>maj-extension-v" + PILOT_VERSION + ".bat</b> in your Downloads. If Windows warns you: “More info”, then “Run anyway”.",
+      cmd: function (b) { return '"%USERPROFILE%\\Downloads\\maj-extension-v' + PILOT_VERSION + '.bat" /browser ' + b + ' /yes'; } },
+    { id: "mac", name: "macOS", ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>',
+      file: "maj-extension-v" + PILOT_VERSION + ".command", source: "maj-extension.command", size: "13 Ko",
+      open: "<b>Right-click</b> <b>maj-extension-v" + PILOT_VERSION + ".command</b>, then <b>Open</b> (only the first time).",
+      cmd: function (b) { return 'bash ~/Downloads/maj-extension-v' + PILOT_VERSION + '.command --browser ' + b + ' --yes'; } },
+    { id: "linux", name: "Linux", ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7.500 9 3 3-3 3M13 15h4"/></svg>',
+      file: "maj-extension-v" + PILOT_VERSION + ".sh", source: "maj-extension.sh", size: "13 Ko",
+      open: "Open a terminal and paste the command below (“Copy” button).",
+      cmd: function (b) { return 'bash ~/Downloads/maj-extension-v' + PILOT_VERSION + '.sh --browser ' + b + ' --yes'; } }
+  ];
+  var BR = [
+    { id: "chrome", name: "Chrome", page: "chrome://extensions", logo: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="lgC"><circle cx="12" cy="12" r="11"/></clipPath></defs><g clip-path="url(#lgC)"><path fill="#ea4335" d="M12 12L29.3 2V-8H-5.3V2z"/><path fill="#34a853" d="M12 12L-5.3 2V32H12z"/><path fill="#fbbc04" d="M12 12V32H29.3V2z"/></g><circle cx="12" cy="12" r="5.2" fill="#fff"/><circle cx="12" cy="12" r="3.9" fill="#4285f4"/></svg>' },
+    { id: "edge", name: "Edge", page: "edge://extensions", logo: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lgE" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0c59a4"/><stop offset="1" stop-color="#35d6a5"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="url(#lgE)"/><path d="M7.2 12.8h9.6a4.8 4.8 0 1 0-1.5 3.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/></svg>' },
+    { id: "brave", name: "Brave", page: "brave://extensions", logo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fb542b" d="M15.68 0l2.096 2.38s1.84-.512 2.709.358c.868.87 1.584 1.638 1.584 1.638l-.562 1.381.715 2.047s-2.104 7.98-2.35 8.955c-.486 1.919-.818 2.66-2.198 3.633-1.38.972-3.884 2.66-4.293 2.916-.409.256-.92.692-1.38.692-.46 0-.97-.436-1.38-.692a185.796 185.796 0 01-4.293-2.916c-1.38-.973-1.712-1.714-2.197-3.633-.247-.975-2.351-8.955-2.351-8.955l.715-2.047-.562-1.381s.716-.768 1.585-1.638c.868-.87 2.708-.358 2.708-.358L8.321 0h7.36zm-3.679 14.936c-.14 0-1.038.317-1.758.69-.72.373-1.242.637-1.409.742-.167.104-.065.301.087.409.152.107 2.194 1.69 2.393 1.866.198.175.489.464.687.464.198 0 .49-.29.688-.464.198-.175 2.24-1.759 2.392-1.866.152-.108.254-.305.087-.41-.167-.104-.689-.368-1.41-.741-.72-.373-1.617-.69-1.757-.69zm0-11.278s-.409.001-1.022.206-1.278.46-1.584.46c-.307 0-2.581-.434-2.581-.434S4.119 7.152 4.119 7.849c0 .697.339.881.68 1.243l2.02 2.149c.192.203.59.511.356 1.066-.235.555-.58 1.26-.196 1.977.384.716 1.042 1.194 1.464 1.115.421-.08 1.412-.598 1.776-.834.364-.237 1.518-1.19 1.518-1.554 0-.365-1.193-1.02-1.413-1.168-.22-.15-1.226-.725-1.247-.95-.02-.227-.012-.293.284-.851.297-.559.831-1.304.742-1.8-.089-.495-.95-.753-1.565-.986-.615-.232-1.799-.671-1.947-.74-.148-.068-.11-.133.339-.175.448-.043 1.719-.212 2.292-.052.573.16 1.552.403 1.632.532.079.13.149.134.067.579-.081.445-.5 2.581-.541 2.96-.04.38-.12.63.288.724.409.094 1.097.256 1.333.256s.924-.162 1.333-.256c.408-.093.329-.344.288-.723-.04-.38-.46-2.516-.541-2.961-.082-.445-.012-.45.067-.579.08-.129 1.059-.372 1.632-.532.573-.16 1.845.009 2.292.052.449.042.487.107.339.175-.148.069-1.332.508-1.947.74-.615.233-1.476.49-1.565.986-.09.496.445 1.241.742 1.8.297.558.304.624.284.85-.02.226-1.026.802-1.247.95-.22.15-1.413.804-1.413 1.169 0 .364 1.154 1.317 1.518 1.554.364.236 1.355.755 1.776.834.422.079 1.08-.4 1.464-1.115.384-.716.039-1.422-.195-1.977-.235-.555.163-.863.355-1.066l2.02-2.149c.341-.362.68-.546.68-1.243 0-.697-2.695-3.96-2.695-3.96s-2.274.436-2.58.436c-.307 0-.972-.256-1.585-.461-.613-.205-1.022-.206-1.022-.206z"/></svg>' },
+    { id: "firefox", name: "Firefox", page: "about:debugging#/runtime/this-firefox", logo: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lgF" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#ffbd4f"/><stop offset=".45" stop-color="#ff5a3c"/><stop offset="1" stop-color="#7542e5"/></linearGradient></defs><path fill="url(#lgF)" d="M12 2a10 10 0 1 0 10 10c0-3.3-1.7-5.6-3.4-7 .3 1.6-.2 2.8-1 3.6C17 6.2 14.8 2.6 12 2z"/><path fill="#fff" fill-opacity=".28" d="M12 6.5a5.5 5.5 0 1 0 5.5 5.5c0-1.7-.9-3-1.9-3.8.1.8-.2 1.4-.6 1.8-.3-1.5-1.3-3.2-3-3.5z"/></svg>' },
+    { id: "other", name: "Other", page: "vivaldi://extensions or opera://extensions", logo: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c3.2 3 3.2 16 0 19M12 2.5c-3.2 3-3.2 16 0 19"/></svg>' }
+  ];
+  var state = { os: det, br: detB };
+  var tabs = document.getElementById("tabs"), panels = document.getElementById("panels"), chips = document.getElementById("browsers");
+
+  OS.forEach(function (o) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "os-tab"; b.id = "tab-" + o.id; b.setAttribute("role", "tab"); b.setAttribute("aria-controls", "p-" + o.id);
+    b.innerHTML = o.ico + o.name + (o.id === det ? ' <span class="det">Detected</span>' : "");
+    b.addEventListener("click", function () { show(o.id); });
+    b.addEventListener("keydown", function (e) { var i = OS.findIndex(function (x) { return x.id === o.id; }); if (e.key === "ArrowRight") { e.preventDefault(); show(OS[(i + 1) % OS.length].id, true); } else if (e.key === "ArrowLeft") { e.preventDefault(); show(OS[(i + OS.length - 1) % OS.length].id, true); } });
+    tabs.appendChild(b);
+    var p = document.createElement("div"); p.className = "panel"; p.id = "p-" + o.id; p.setAttribute("role", "tabpanel"); p.setAttribute("aria-labelledby", "tab-" + o.id); p.hidden = true;
+    p.innerHTML = '<div class="card-x res"><h3 id="q-ton-pilote-o-file">Your updater: ' + o.file + '</h3>'
+      + '<a class="btn-dl big-dl" id="dl-' + o.id + '" href="../extension/' + o.source + '" download="' + o.file + '">' + dl + 'Download the updater</a>'
+      + '<p class="meta">Updater version: <b>' + PILOT_VERSION + '</b>. If your file has another number (or none), download this one.</p>'
+      + '<p class="meta">' + o.file + ' · ' + o.size + ' · no password asked · <a href="https://github.com/kiricoucou/uca-extension/blob/main/extension/' + o.source + '" target="_blank" rel="noopener">see the code</a></p></div>'
+      + '<div class="card-x"><h3 id="q-ensuite">Then</h3><ol class="todo">'
+      + '<li>' + o.open + '</li>'
+      + '<li>Click <b>Valider</b> (confirm) in the window.</li>'
+      + '<li class="rl"></li></ol>'
+      + '<details class="fast" id="q-encore-plus-rapide-une-commande"><summary>Even faster: a command</summary><p>Paste it into a terminal: no questions, all automatic.</p><span class="cmd-box"></span><button type="button" class="btn-line copy">Copy the command</button></details></div>';
+    panels.appendChild(p);
+  });
+  BR.forEach(function (b) {
+    var c = document.createElement("button"); c.type = "button"; c.className = "chip"; c.dataset.b = b.id; c.setAttribute("role", "radio");
+    c.innerHTML = '<span class="blogo">' + b.logo + "</span>" + b.name; if (b.id === detB) c.insertAdjacentHTML("beforeend", ' <span class="det">Detected</span>');
+    c.addEventListener("click", function () { state.br = b.id; render(); });
+    chips.appendChild(c);
+  });
+
+  function render() {
+    var br = BR.filter(function (x) { return x.id === state.br; })[0];
+    chips.querySelectorAll(".chip").forEach(function (c) { c.setAttribute("aria-checked", String(c.dataset.b === state.br)); });
+    OS.forEach(function (o) {
+      var p = document.getElementById("p-" + o.id), arg = state.br === "other" ? "chrome" : state.br;
+      p.querySelector(".rl").innerHTML = "Open <code>" + br.page + "</code> and click <b>Reload</b>." + (state.br === "other" ? "" : ' <button type="button" class="mini cp" data-c="' + br.page + '">Copy the address</button>');
+      var cmd = o.cmd(arg); p.querySelector(".cmd-box").textContent = cmd; p.querySelector(".copy").dataset.c = cmd;
+    });
+  }
+  function show(id, focus) {
+    state.os = id;
+    OS.forEach(function (o) { var on = o.id === id; var t = document.getElementById("tab-" + o.id); t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; document.getElementById("p-" + o.id).hidden = !on; if (on && focus) t.focus(); });
+    if (show.pret) try { history.replaceState(null, "", "#" + id); } catch (e) {}
+  }
+  panels.addEventListener("click", function (e) {
+    var b = e.target.closest(".copy, .cp"); if (!b) return;
+    var t = b.dataset.c, old = b.textContent;
+    var ok = function () { b.textContent = "Copied!"; setTimeout(function () { b.textContent = old; }, 1600); };
+    try { navigator.clipboard.writeText(t).then(ok, function () { b.textContent = t; }); } catch (err) { b.textContent = t; }
+  });
+
+  /* ---------- « Ça ne marche pas ? » : un problème, une réponse ---------- */
+  var T = [
+    ["The browser blocks the file", "Keep it: in Chrome or Edge, click the three dots of the download, then “Keep”. The file comes from this site and needs no special rights."],
+    ["Windows shows “Windows protected your PC”", "Click “More info”, then “Run anyway”. It is the usual warning for a downloaded file."],
+    ["It cannot find my extension", "Click “Autre dossier…” (other folder) and choose the folder where you unzipped the extension (e.g. Desktop\\uca-extension). No need for the exact subfolder: it looks inside and next to it."],
+    ["Mac: “cannot be opened”", "Right-click the file, then “Open”, then “Open” again. Only needed once."],
+    ["It finished but the version has not changed", "The reload is missing: open your browser's extensions page and click “Reload” (see below). On Firefox, it is about:debugging."],
+    ["Firefox forgot the extension", "Standard Firefox removes it at each restart: about:debugging → “Load Temporary Add-on” → choose the manifest.json in the extension_uca_firefox folder."]
+  ];
+  var tr = document.getElementById("trouble"), ans = document.getElementById("tans");
+  T.forEach(function (x, i) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "tq"; b.textContent = x[0]; b.setAttribute("aria-expanded", "false");
+    b.addEventListener("click", function () {
+      tr.querySelectorAll(".tq").forEach(function (o) { o.setAttribute("aria-expanded", String(o === b)); });
+      ans.hidden = false; ans.innerHTML = "<b>" + x[0] + "</b><p>" + x[1] + "</p>";
+    });
+    tr.appendChild(b);
+  });
+
+  var h = (location.hash || "").replace("#", "");
+  show(OS.some(function (o) { return o.id === h; }) ? h : det); show.pret = true;
+  render();
+  window.addEventListener("hashchange", function () { var k = (location.hash || "").replace("#", ""); if (OS.some(function (o) { return o.id === k; })) show(k); });
+})();
+</script>
+<script>
+/* Lien direct vers une réponse (#maj) : elle s'ouvre et s'affiche. */
+(function () { var d = location.hash && document.getElementById(location.hash.slice(1)); if (d && d.tagName === "DETAILS") { d.open = true; setTimeout(function () { window.scrollTo({ top: d.getBoundingClientRect().top + window.scrollY - 140, behavior: "instant" }); }, 200); } })();
+/* ?auto=1 : ouvert par le bouton de mise à jour de l'extension ; le pilote du système se télécharge tout seul. */
+if (/[?&]auto=1/.test(location.search)) setTimeout(function () {
+  var ua = navigator.userAgent || "", f = /Windows/i.test(ua) ? "maj-extension.bat" : (/Mac/i.test(ua) && !/iPhone|iPad/i.test(ua)) ? "maj-extension.command" : "maj-extension.sh";
+  var n = f.replace("maj-extension.", "maj-extension-v" + (document.documentElement.dataset.pilot || "") + "."), a = document.createElement("a"); a.href = "../extension/" + f; a.download = n; document.body.appendChild(a); a.click(); a.remove();
+  var p = document.getElementById("auto"); p.hidden = false; p.textContent = n + " is downloaded: open it, check the suggested folder, then click “Valider”. The extension will update by itself.";
+}, 700);
+</script>
+<script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
+</body>
+</html>

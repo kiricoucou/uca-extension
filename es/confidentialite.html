@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- Page fabriquée par tools/site_i18n.py à partir de ../confidentialite.html : modifier la page française et i18n/es.json. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="../icons/icon32.png">
+<meta name="description" content="Política de privacidad de la extensión Horario UCA (no oficial): ningún dato enviado a terceros.">
+<title>Política de privacidad — Horario UCA (no oficial)</title>
+<link rel="canonical" href="https://kiricoucou.github.io/uca-extension/es/confidentialite.html">
+<link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/confidentialite.html">
+<link rel="alternate" hreflang="en" href="https://kiricoucou.github.io/uca-extension/en/confidentialite.html">
+<link rel="alternate" hreflang="es" href="https://kiricoucou.github.io/uca-extension/es/confidentialite.html">
+<link rel="alternate" hreflang="uk" href="https://kiricoucou.github.io/uca-extension/uk/confidentialite.html">
+<link rel="alternate" hreflang="x-default" href="https://kiricoucou.github.io/uca-extension/confidentialite.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Horario UCA">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Política de privacidad — Horario UCA">
+<meta property="og:description" content="Ningún dato enviado a terceros: todo se queda en tu navegador o en tu dispositivo.">
+<meta property="og:url" content="https://kiricoucou.github.io/uca-extension/es/confidentialite.html">
+<meta property="og:image" content="https://kiricoucou.github.io/uca-extension/app/icons/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root{--bg:#ffffff;--surface:#ffffff;--border:#dadce0;--text:#1f1f1f;--text-dim:#5f6368;--accent:#0b57d0;}@media (prefers-color-scheme:dark){:root{--bg:#131314;--surface:#1e1f20;--border:#444746;--text:#e3e3e3;--text-dim:#a8acb0;--accent:#a8c7fa;}}
+  body{font-family:Roboto,'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);
+    max-width:760px;margin:0 auto;padding:32px 20px 64px;line-height:1.6;}
+  h1{font-size:22px;}
+  h2{font-size:16px;margin-top:32px;color:var(--accent);}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin:16px 0;}
+  .warn{border-color:#e0a030;background:#fff8ec;}
+  code{background:var(--border);padding:1px 5px;border-radius:4px;font-size:.92em;}
+  footer{margin-top:40px;color:var(--text-dim);font-size:12.5px;}
+</style>
+<link rel="stylesheet" href="../site-theme.css">
+</head>
+<body>
+<main>
+
+<p><a href="index.html">← Inicio</a></p>
+<h1>Política de privacidad</h1>
+<p><strong>Horario UCA / Emploi du temps UCA (no oficial)</strong> — extensión de navegador (Chrome, Edge, Firefox), sitio y aplicación web instalable.</p>
+
+<div class="card warn">
+  <strong>Herramienta no oficial, sin relación con la Université Clermont Auvergne (UCA).</strong> Desarrollada de forma independiente para facilitar la lectura de tu propio horario, tus ausencias y tus notas ya accesibles en Odin (ent.uca.fr / odin.iut.uca.fr).
+</div>
+
+<h2 data-part="En breve" id="q-en-bref">En breve</h2>
+<div class="card">
+  <p>Detrás de estas herramientas no hay ningún servidor, ninguna cuenta, ninguna publicidad, ninguna telemetría, ningún rastreador. <strong>Tus clases, notas y ausencias nunca se envían al editor de la herramienta ni a terceros.</strong> Se quedan en tu navegador, en tu dispositivo.</p>
+</div>
+
+<h2 data-part="Tus datos" id="q-ou-sont-stockees-tes-donnees">Dónde se guardan tus datos</h2>
+<div class="card">
+  <ul>
+    <li><strong>Extensión:</strong> en el almacenamiento local de tu perfil del navegador (<code>chrome.storage.local</code> o el equivalente de Firefox): horario, notas personales, tareas que escribes, ausencias, calificaciones, notas de Moodle y tus decisiones, historial de la media, ajustes, colores de materias.</li>
+    <li><strong>Sitio y aplicación web:</strong> en el <code>localStorage</code> de tu navegador (o el de la aplicación instalada), en tu dispositivo. Las páginas las sirve GitHub Pages; nunca reciben tus datos.</li>
+  </ul>
+</div>
+
+<h2 id="q-connexion-uca-cas-odin">Conexión UCA (CAS / Odin)</h2>
+<div class="card">
+  <p>Para obtener tus datos, la extensión abre la página oficial de conexión de la UCA (<code>ent.uca.fr</code>), igual que si fueras directamente a Odin. Tu usuario y contraseña se escriben en el sitio de la UCA: la extensión nunca los lee, guarda ni transmite. Una vez conectado, lee las páginas que tu propia sesión puede ver (horario, ausencias, notas) y las muestra en una interfaz más práctica.</p>
+</div>
+
+<h2 data-part="Conexiones" id="q-toutes-les-connexions-reseau">Todas las conexiones de red</h2>
+<div class="card">
+  <ul>
+    <li><code>ent.uca.fr</code> y <code>odin.iut.uca.fr</code>: conexión y lectura de tus páginas, con tu sesión.</li>
+    <li><code>moodle2026.uca.fr</code> (y los años siguientes): lectura de tus notas y tu calendario (entregas, cuestionarios) en Moodle, con tu sesión, <strong>ajuste «Notes Moodle» activado por defecto, desactivable en Paramètres</strong>. No se envía nada a otro sitio: debes validar cada nota antes de que entre en tus medias.</li>
+    <li><strong>Estado de los sitios</strong> (Paramètres): petición de lectura anónima (sin cookies ni datos) a <code>odin.iut.uca.fr</code>, <code>ent.uca.fr</code>, <code>moodle.uca.fr</code>, <code>mail.uca.fr</code>, <code>kiricoucou.github.io</code> y <code>raw.githubusercontent.com</code>, para saber si responden. Solo con la página de ajustes abierta o si activas la vigilancia en segundo plano.</li>
+    <li><strong>Actualizaciones</strong> (solo el paquete de desarrollo): lectura del archivo público <code>manifest.json</code> en <code>raw.githubusercontent.com</code> para conocer la última versión. Los paquetes de las tiendas (addons.mozilla.org, Chrome Web Store) no lo hacen: la tienda actualiza sola.</li>
+    <li><strong>Aplicación Android:</strong> al abrirse, lee el archivo público <code>version.json</code> en <code>raw.githubusercontent.com</code> para saber si hay un APK nuevo. Para las notas de Moodle (ajuste «Notes Moodle»), abre la dirección de Moodle del año en una página invisible, con la sesión que abriste en la aplicación; antes de una búsqueda automática solo comprueba que existe una cookie de sesión de Moodle, sin guardar ni enviar su valor. Las notas leídas se quedan en tu teléfono. La pantalla Mail abre <code>mail.uca.fr</code>. El mapa de los campus, solo si lo aceptas, descarga sus imágenes de <code>tile.openstreetmap.org</code>. La página Campus del sitio carga su mapa desde <code>tiles.openfreemap.org</code> (sin cuenta ni cookies; ese servicio ve tu dirección IP y la zona mostrada). Si eliges el fondo «Google Maps», Google Maps se muestra en la página (sin clave ni cuenta) y puede dejar cookies de Google; «Abrir con Google Maps / Waze / OpenStreetMap» abre esas aplicaciones, que reciben la posición del lugar elegido. Cada servicio contactado ve tu dirección IP.</li>
+    <li><strong>Página «Transportes»:</strong> cuando eliges una parada (o al abrir si tienes una favorita, y luego cada minuto mientras se muestra la página), carga el archivo de horarios de esa parada en <code>raw.githubusercontent.com</code> (GitHub ve por tanto el código de la parada) y el flujo en tiempo real de toda la red en <code>proxy.transport.data.gouv.fr</code> (que no recibe el código). Como en cualquier sitio, esos servidores ven tu dirección IP. No se envía ningún dato de tu cuenta, tus notas ni tu horario.</li>
+    <li><strong>Pantallas «Lieux» y «Bibliothèques» (aplicación Android):</strong> para mostrar los horarios de apertura, la aplicación lee, sin cookies ni datos personales, los horarios oficiales de las bibliotecas universitarias en <code>admin-tools.bu.uca.fr</code> (día a día) y los de los comedores en los datos abiertos del ministerio en <code>data.enseignementsup-recherche.gouv.fr</code> (licencia abierta). Esos servicios ven tu dirección IP. Los enlaces «Fiche officielle», «Site du Crous» e «Itinéraire» solo se abren si los tocas.</li>
+    <li><code>edt.uca.fr</code>: leer el horario de tu clase, si usas esta función.</li>
+    <li><strong>Actualizaciones fuera de las tiendas:</strong> lectura del número de versión y descarga de la extensión (con su firma) desde <code>raw.githubusercontent.com</code>, y posible apertura de la página de actualización en <code>kiricoucou.github.io</code>. La aplicación Android también descarga las actualizaciones de sus páginas desde <code>raw.githubusercontent.com</code>.</li>
+    <li>Ninguna otra petición. Ningún servicio de análisis. Las fuentes y bibliotecas van incluidas; ninguna se carga de Internet.</li>
+  </ul>
+</div>
+
+<h2 id="q-partage-vers-le-telephone">Envío al teléfono</h2>
+<div class="card">
+  <p>El botón «Envoyer vers le téléphone» crea un enlace cuyos datos van <strong>cifrados</strong> (AES-GCM 256, clave derivada de tu código) y situados después de <code>#</code> en la dirección: esa parte nunca se envía en una petición HTTP y GitHub Pages no la ve. Sin el código, el enlace es ilegible; caduca tras el tiempo que elijas (de 1 hora a 7 días). Tú decides a quién envías el enlace.</p>
+</div>
+
+<h2 data-part="Permisos" id="q-permissions-demandees">Permisos solicitados</h2>
+<div class="card">
+  <ul>
+    <li><code>storage</code>: guardar tus datos y ajustes en tu dispositivo.</li>
+    <li>Acceso a <code>moodle2026.uca.fr</code> (y 2027, 2028): leer tus páginas de notas y tu calendario de Moodle cuando haces clic en «Chercher sur Moodle» y tras cada sincronización correcta, incluida la automática (desactivable con el ajuste «Notes Moodle»). Para la búsqueda automática, la extensión solo comprueba que existe una cookie de sesión de Moodle, sin usar su valor.</li>
+    <li><code>scripting</code> + acceso a <code>ent.uca.fr</code> y <code>odin.iut.uca.fr</code>: abrir esas páginas en segundo plano y leer su texto.</li>
+    <li><code>declarativeNetRequestWithHostAccess</code> (Chrome, Edge, Brave): durante «↻ Tout» (sincronización de las sesiones de amigos), impedir que una página <code>uca.fr</code> abierta en ese momento se cargue con la conexión de un amigo. No se bloquea ni se lee nada más.</li>
+    <li><code>cookies</code>: leer el tiempo restante de tu sesión UCA y, al hacer clic en «Déconnexion» (desconexión), borrar únicamente las cookies de conexión de <code>ent.uca.fr</code>, <code>odin.iut.uca.fr</code> y <code>moodleAAAA.uca.fr</code>. Con «Se déconnecter» en Paramètres puedes elegir mantener tu conexión al ENT (sin volver a pedir la doble autenticación): en ese caso solo se borran las cookies de Odin y Moodle.</li>
+    <li><code>alarms</code>: recordatorios de clases, sincronización automática, distintivo del icono.</li>
+    <li><code>notifications</code>: recordatorios y avisos (desactivables en Paramètres). Ausente en Firefox para Android.</li>
+    <li>Script en <code>kiricoucou.github.io/uca-extension/</code>: conecta el sitio/app con la extensión (botón «Synchroniser» del sitio): sincronización, estado de la sesión y, con tu autorización, versión instalada y actualización. No transmite la lista de notas de Moodle.</li>
+    <li><strong>Aplicación Android — ubicación (aproximada o precisa):</strong> se pide solo cuando tocas «Voir les distances depuis ma position» (Lieux) o «Trier depuis ma position» (Bibliothèques). Solo sirve para calcular, en tu teléfono, la distancia en línea recta: no se guarda ni se envía. Puedes rechazarla o retirarla en los ajustes de Android; el permiso preciso es opcional (el aproximado ordena los lugares con un margen de un kilómetro).</li>
+    <li><strong>Aplicación Android — notificaciones:</strong> los cambios de horario, las nuevas ausencias y las notas de Moodle por validar se crean en tu teléfono a partir de tus propios datos; no se envía nada a un servicio de notificaciones.</li>
+  </ul>
+</div>
+
+<h2 data-part="Borrar" id="q-suppression-de-tes-donnees">Borrado de tus datos</h2>
+<div class="card">
+  <p>Paramètres → Données → «Réinitialiser l'agenda» borra clases, notas (Moodle incluido, con tus decisiones), tareas, ausencias y calificaciones (se puede deshacer durante 10 minutos). Desinstalar la extensión, o borrar los datos del sitio en los ajustes del navegador, lo elimina todo al instante: no se conserva nada en otro lugar.</p>
+</div>
+
+<h2 id="q-code-source-et-responsabilite">Código fuente y responsabilidad</h2>
+<div class="card">
+  <p>El código se puede leer tal cual (sin minificar) en el repositorio <a href="https://github.com/kiricoucou/uca-extension">github.com/kiricoucou/uca-extension</a>. Estas herramientas se desarrollan para uso personal y se ofrecen sin garantía; la UCA puede modificar Odin en cualquier momento. Una pregunta o un problema: abre un ticket en el repositorio.</p>
+</div>
+
+<footer>Última actualización: 2026-11-26.</footer>
+</main>
+<script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
+</body>
+</html>

@@ -316,9 +316,9 @@ def main():
                                   cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
         log_check("Non-Regression", "Suite d'accessibilite a11y.py (37/37 OK)", res_a11y.returncode == 0)
 
-        res_ext = subprocess.run([sys.executable, "-I", "-X", "utf8", "tests/extension_page.py"],
+        res_ext = subprocess.run([sys.executable, "-I", "-X", "utf8", "tests/site_nav.py"],
                                  cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
-        log_check("Non-Regression", "Suite de la page extension_page.py (28/28 OK)", res_ext.returncode == 0)
+        log_check("Non-Regression", "Suite du site site_nav.py", res_ext.returncode == 0)
 
     finally:
         srv.terminate()

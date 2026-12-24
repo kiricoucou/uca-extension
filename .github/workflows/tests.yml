@@ -137,6 +137,9 @@ jobs:
       - name: Nouveautés du site à jour
         if: ${{ !cancelled() }}
         run: python -I -X utf8 tests/ci.py python -I -X utf8 tests/gen_news.py --check
+      - name: Site en quatre langues (pages à jour et traduites)
+        if: ${{ !cancelled() }}
+        run: python -I -X utf8 tests/ci.py python -I -X utf8 tests/site_langues.py
       - name: Connexion Moodle de l'extension (fenêtre par-dessus)
         if: ${{ !cancelled() }}
         run: python -I -X utf8 tests/ci.py node tests/moodle_connexion.js

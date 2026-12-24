@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- Page fabriquée par tools/site_i18n.py à partir de ../transport.html : modifier la page française et i18n/es.json. -->
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://proxy.transport.data.gouv.fr; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Mi próxima salida: autobús y tranvía a los campus — My UCA</title>
+<meta name="description" content="Próximos autobuses y tranvías T2C en las paradas de Clermont-Ferrand, con tus paradas favoritas. Página estudiantil no oficial.">
+<!-- site-only:start -->
+<meta name="uca-site" content="1">
+<link rel="icon" type="image/png" href="../icons/icon128.png">
+<!-- site-only:end -->
+<style>
+  :root {
+    --bg-page: #080d1a;
+    --bg: #0d1527;
+    --surface: #131f37;
+    --surface-2: #1a2b4c;
+    --surface-elevated: #1a2b4c;
+    --surface-card: #15223c;
+    --border: #223559;
+    --border-light: #3d5a8f;
+    --text: #f8fafc;
+    --text-dim: #a8b6ca;
+    --accent: #00bfa5;
+    --accent2: #2fd6cd;
+    --accent-tint: #10333f;
+    --on-accent: #031c18;
+    --live-bg: #0d3b2c;
+    --live-text: #6ee7b7;
+    --planned-bg: #12324d;
+    --planned-text: #93d5fd;
+    --warn-bg: #3d2c0b;
+    --warn-text: #fcd34d;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color-scheme: dark;
+  }
+  /* Thème clair : suit le choix du menu (Clair / Sombre / Auto) et, en Auto, le réglage du système. */
+  :root[data-theme="light"] {
+    --bg-page: #eef3f9;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --surface-elevated: #f1f5f9;
+    --surface-card: #ffffff;
+    --border: #dbe4ef;
+    --border-light: #a9bdd4;
+    --text: #0f172a;
+    --text-dim: #475569;
+    --accent: #00695c;
+    --accent2: #00695c;
+    --accent-tint: #dff3f0;
+    --on-accent: #ffffff;
+    --live-bg: #dcfce7;
+    --live-text: #14532d;
+    --planned-bg: #e0f2fe;
+    --planned-text: #0c4a6e;
+    --warn-bg: #fef3c7;
+    --warn-text: #713f12;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg-page: #eef3f9;
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --surface-elevated: #f1f5f9;
+      --surface-card: #ffffff;
+      --border: #dbe4ef;
+      --border-light: #a9bdd4;
+      --text: #0f172a;
+      --text-dim: #475569;
+      --accent: #00695c;
+      --accent2: #00695c;
+      --accent-tint: #dff3f0;
+      --on-accent: #ffffff;
+      --live-bg: #dcfce7;
+      --live-text: #14532d;
+      --planned-bg: #e0f2fe;
+      --planned-text: #0c4a6e;
+      --warn-bg: #fef3c7;
+      --warn-text: #713f12;
+      color-scheme: light;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg-page);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  a { color: var(--accent2); }
+  mark { background: #ffe27a; color: #18202e; border-radius: 3px; padding: 0 1px; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; overflow-wrap: normal; }
+  :focus-visible { outline: 3px solid #f5b400; outline-offset: 2px; }
+  .app-container { max-width: 760px; margin: 0 auto; padding: 14px 12px 40px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .trans-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-logo { width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0; }
+  h1 { font-size: 20px; line-height: 1.25; margin: 0; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  h3 { font-size: 14px; margin: 14px 0 6px; }
+  .sub { font-size: 13px; color: var(--text-dim); margin: 0; }
+  .back-link { font-size: 14px; font-weight: 700; text-decoration: none; padding: 9px 14px; border-radius: 999px; background: var(--surface-card); border: 1px solid var(--border-light); }
+
+  .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 4px; margin-bottom: 12px; }
+  .tab { min-height: 46px; padding: 6px 4px; border: 2px solid transparent; border-radius: 9px; background: transparent; color: var(--text-dim); font-size: 13px; font-weight: 700; }
+  .tab[aria-selected="true"] { background: var(--surface-elevated); border-color: var(--accent); color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .btn { min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--surface-card); font-size: 14px; font-weight: 700; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .label { display: block; font-weight: 700; margin-bottom: 4px; }
+  .input { width: 100%; min-height: 46px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--surface-card); font-size: 16px; }
+
+  .stop-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+  .stop-option { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; }
+  .stop-option .sub { font-weight: 400; }
+
+  .line-tag { display: inline-block; min-width: 40px; padding: 3px 8px; border-radius: 7px; text-align: center; font-weight: 900; font-size: 14px; flex-shrink: 0; border: 1px solid rgba(127, 127, 127, 0.6); }
+  .stop-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .group { border-top: 1px solid var(--border); padding: 12px 0 4px; }
+  .group-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .group-dest { font-weight: 700; min-width: 0; }
+  .times { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .time { border: 1px solid var(--border); background: var(--surface-card); border-radius: 10px; padding: 8px 10px; }
+  .eta { display: block; font-size: 17px; font-weight: 800; }
+  .clock { display: block; font-size: 13px; color: var(--text-dim); }
+  .badge { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; border: 1px solid currentColor; }
+  .badge.live { background: var(--live-bg); color: var(--live-text); }
+  .badge.planned { background: var(--planned-bg); color: var(--planned-text); }
+  .badge.none { background: var(--surface-2); color: var(--text); }
+  .badge.down { background: var(--warn-bg); color: var(--warn-text); }
+  .state-box { border: 1px dashed var(--border-light); border-radius: 12px; padding: 14px; }
+  .state-box p { margin: 6px 0; }
+  .legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+  .legend .badge { margin: 0 6px 0 0; }
+
+  summary { cursor: pointer; font-weight: 800; min-height: 32px; }
+  details li { margin-bottom: 6px; }
+
+  .routes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 8px; margin-top: 10px; }
+  .route-btn { display: flex; align-items: center; gap: 8px; text-align: left; min-width: 0; }
+  .route-btn span:last-child { min-width: 0; font-size: 12px; font-weight: 400; color: var(--text-dim); }
+  .line-stops { margin: 8px 0 0; padding-left: 26px; }
+  .line-stops li { margin-bottom: 4px; }
+  .line-stops .btn { min-height: 40px; width: 100%; text-align: left; font-weight: 600; }
+
+  .links { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .links a { display: block; padding: 12px 14px; border: 1px solid var(--border-light); border-radius: 12px; text-decoration: none; background: var(--surface-card); }
+  .links strong { display: block; }
+  .links span { display: block; font-size: 13px; color: var(--text-dim); }
+  footer.note { font-size: 13px; color: var(--text-dim); }
+</style>
+</head>
+<body>
+
+<main class="app-container">
+  <header class="trans-header">
+    <div class="brand-group">
+      <!-- site-only:start -->
+      <img src="../icons/icon128.png" class="brand-logo" alt="">
+      <!-- site-only:end -->
+      <div>
+        <h1>Mi próxima salida</h1>
+        <p class="sub">Autobús y tranvía en Clermont-Ferrand. Página estudiantil no oficial.</p>
+      </div>
+    </div>
+    <!-- site-only:start -->
+    <a href="../app/index.html" class="back-link" id="backLink">← Volver a la agenda</a>
+    <!-- site-only:end -->
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Secciones de transportes">
+    <button type="button" class="tab" role="tab" id="tab-departs" aria-controls="pane-departs" aria-selected="true">Salidas</button>
+    <button type="button" class="tab" role="tab" id="tab-lignes" aria-controls="pane-lignes" aria-selected="false" tabindex="-1">Líneas (<span id="routesCount">0</span>)</button>
+    <button type="button" class="tab" role="tab" id="tab-ailleurs" aria-controls="pane-ailleurs" aria-selected="false" tabindex="-1">Viajes y tren</button>
+  </div>
+
+  <!-- ===================== DÉPARTS ===================== -->
+  <div id="pane-departs" role="tabpanel" aria-labelledby="tab-departs">
+    <section class="card" aria-labelledby="favTitle">
+      <h2 id="favTitle">Mis paradas favoritas</h2>
+      <div class="btn-row" id="favList"></div>
+      <p class="sub" id="favEmpty">Aún no hay favoritas. Elige una parada y «Añadir a favoritas»: se mostrará al abrir la página.</p>
+      <p class="sub" id="favNote" role="status"></p>
+
+      <h3 id="campusTitle">Accesos a los campus</h3>
+      <div class="btn-row" id="campusList" role="group" aria-labelledby="campusTitle"></div>
+    </section>
+
+    <section class="card" id="stopPanel" aria-labelledby="stopName">
+      <div class="stop-head">
+        <div>
+          <h2 id="stopName" tabindex="-1">Elige una parada</h2>
+          <p class="sub" id="stopInfo">Usa un acceso a un campus arriba o la búsqueda de abajo.</p>
+        </div>
+        <div class="btn-row" id="stopActions" hidden>
+          <button type="button" class="btn" id="favToggle" aria-pressed="false">☆ Añadir a favoritas</button>
+          <button type="button" class="btn" id="refreshBtn">Actualizar</button>
+        </div>
+      </div>
+      <p class="sub" id="fetchTime"></p>
+      <p class="sr-only" id="announce" role="status"></p>
+      <div id="departures"></div>
+    </section>
+
+    <section class="card">
+      <label class="label" for="stopSearch">Buscar una parada de autobús o tranvía</label>
+      <input type="search" id="stopSearch" class="input" autocomplete="off" placeholder="Parada, municipio o línea" aria-describedby="searchCount">
+      <p class="sub" id="searchCount" role="status"></p>
+      <ul class="stop-list" id="searchResults"></ul>
+      <button type="button" class="btn" id="searchMore" hidden>Mostrar más paradas</button>
+    </section>
+
+    <section class="card" aria-labelledby="legendTitle">
+      <h2 id="legendTitle">Qué significan las menciones</h2>
+      <ul class="legend">
+        <li><span class="badge live">En directo</span>hora del flujo oficial en tiempo real de T2C, publicada hace menos de 5 minutos. Aún puede cambiar.</li>
+        <li><span class="badge planned">Previsto</span>horario oficial previsto, sin seguimiento en tiempo real para este paso.</li>
+        <li><span class="badge none">Ningún paso anunciado</span>los horarios oficiales no prevén ningún paso en las próximas 3 horas en esta parada.</li>
+        <li><span class="badge down">No disponible</span>la página no ha podido leer los horarios oficiales. No significa que no pase ningún autobús.</li>
+      </ul>
+    </section>
+
+    <details class="card">
+      <summary>¿Cómo funciona?</summary>
+      <ol>
+        <li>Elige la parada donde vas a subir. Varias paradas pueden tener nombres parecidos: comprueba el nombre completo y las líneas.</li>
+        <li>La página carga los horarios oficiales de esta parada (preparados cada día en GitHub) y luego el flujo en tiempo real de toda la red en transport.data.gouv.fr. Funciona sin extensión.</li>
+        <li>Los pasos se ordenan por línea y dirección, con hasta tres horarios cada uno. Comprueba la dirección antes de subir.</li>
+        <li>Mientras la página sea visible, la parada mostrada se actualiza cada minuto (unos 300 Ko por actualización).</li>
+        <li>Tus favoritas se quedan en este navegador o aplicación, en este dispositivo.</li>
+        <li>Si el tiempo real no responde, solo se muestran los horarios previstos, y la página lo dice. Sin horarios oficiales legibles, no se inventa nada: consulta el sitio de T2C.</li>
+      </ol>
+      <p class="sub">Fuente: <a href="https://transport.data.gouv.fr/datasets/syndicat-mixte-des-transports-en-commun-de-lagglomeration-clermontoise-smtc-ac-reseau-t2c-gtfs-gtfs-rt" target="_blank" rel="noopener noreferrer">datos abiertos de la red T2C (transport.data.gouv.fr)</a>, Clermont Auvergne Métropole, Licence Ouverte.</p>
+      <p class="sub">Tarifas, billetes, obras y alteraciones: ver <a href="https://www.t2c.fr/" target="_blank" rel="noopener noreferrer">el sitio oficial de T2C (t2c.fr)</a>.</p>
+    </details>
+  </div>
+
+  <!-- ===================== LIGNES ===================== -->
+  <div id="pane-lignes" role="tabpanel" aria-labelledby="tab-lignes" hidden>
+    <section class="card">
+      <h2>Las líneas de la copia T2C</h2>
+      <p class="sub">Elige una línea y luego una de sus paradas para ver sus próximos pasos.</p>
+      <div class="btn-row" id="routeFilters" role="group" aria-label="Filtrar las líneas"></div>
+      <div class="routes-grid" id="routesGrid"></div>
+    </section>
+    <section class="card" id="lineDetail" aria-labelledby="lineTitle" hidden>
+      <h2 id="lineTitle" tabindex="-1"></h2>
+      <p class="sub" id="lineInfo"></p>
+      <ol class="line-stops" id="lineStops"></ol>
+    </section>
+  </div>
+
+  <!-- ===================== SITES OFFICIELS ===================== -->
+  <div id="pane-ailleurs" role="tabpanel" aria-labelledby="tab-ailleurs" hidden>
+    <section class="card">
+      <h2>Preparar un viaje</h2>
+      <p>Esta página no calcula itinerarios ni conoce los horarios, precios o plazas de trenes, autocares o coche compartido. Para eso, ve a los sitios oficiales. Los enlaces abren su página de inicio.</p>
+      <ul class="links">
+        <li><a href="https://www.t2c.fr/" target="_blank" rel="noopener noreferrer"><strong>T2C (t2c.fr)</strong><span>Autobús y tranvía urbanos: itinerarios, horarios, tarifas, alteraciones.</span></a></li>
+        <li><a href="https://www.sncf-connect.com/" target="_blank" rel="noopener noreferrer"><strong>SNCF Connect (sncf-connect.com)</strong><span>Trenes.</span></a></li>
+        <li><a href="https://www.blablacar.fr/" target="_blank" rel="noopener noreferrer"><strong>BlaBlaCar (blablacar.fr)</strong><span>Coche compartido y autocares.</span></a></li>
+        <li><a href="https://www.flixbus.fr/" target="_blank" rel="noopener noreferrer"><strong>FlixBus (flixbus.fr)</strong><span>Autocares de larga distancia.</span></a></li>
+      </ul>
+    </section>
+  </div>
+
+  <footer class="note">
+    <p id="dataDate"></p>
+  </footer>
+</main>
+
+<script src="../core/t2c_data.js"></script>
+<script src="../core/t2c_open.js"></script>
+<script src="../core/mobility.js"></script>
+<script src="transport-page.js"></script>
+
+</body>
+</html>

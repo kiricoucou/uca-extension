@@ -6,6 +6,11 @@
 <title>Aide — Emploi du temps UCA</title>
 <meta name="description" content="Aide complète : installer l'extension et l'app, synchroniser Odin, liens de partage chiffrés, notes, absences, changements d'emploi du temps, mises à jour, confidentialité, dépannage.">
 <link rel="canonical" href="https://kiricoucou.github.io/uca-extension/aide.html">
+<link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/aide.html">
+<link rel="alternate" hreflang="en" href="https://kiricoucou.github.io/uca-extension/en/aide.html">
+<link rel="alternate" hreflang="es" href="https://kiricoucou.github.io/uca-extension/es/aide.html">
+<link rel="alternate" hreflang="uk" href="https://kiricoucou.github.io/uca-extension/uk/aide.html">
+<link rel="alternate" hreflang="x-default" href="https://kiricoucou.github.io/uca-extension/aide.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Emploi du temps UCA">
 <meta property="og:locale" content="fr_FR">
@@ -23,18 +28,17 @@
   <div class="wrap">
     <a class="brand" href="index.html" aria-label="Emploi du temps UCA"><img src="app/icons/icon-192.png" alt=""><span>Emploi du temps UCA</span></a>
     <nav class="nav" aria-label="Navigation principale">
-      <a href="index.html" class="hide-sm">Accueil</a>
-      <a href="index.html#comparatif">Comparatif</a>
-      <a href="nouveautes.html" class="hide-sm">Nouveautés</a>
+      <a href="installer.html">Installer</a>
       <a href="aide.html" aria-current="page">Aide</a>
-      <a href="app/index.html">Agenda en ligne</a>
+      <a href="campus.html">Campus</a>
+      <a href="index.html#demo">Démo</a>
     </nav>
   </div>
 </header>
 
 <div class="wrap help-layout">
   <nav class="toc" aria-label="Sommaire">
-    <h2>Sommaire</h2>
+    <h2 id="q-sommaire">Sommaire</h2>
     <a href="#transports">Transports & Mobilité</a>
     <a href="#debuter">Pour commencer</a>
     <a href="#versions">Site, agenda, extension, app</a>
@@ -63,49 +67,47 @@
     </div>
     <p class="no-results" id="noResults">Aucune réponse ne correspond. Essaie un autre mot, ou <a href="#contact">signale ton problème</a>.</p>
 
-        <section id="transports">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 15h.01M17 15h.01M5 19l2-2h10l2 2"/></svg></span>Transports & Mobilité</h2>
-      <details class="qa" open><summary>Comment voir mon prochain bus ou tram ?</summary><div class="a"><p>La page Transports affiche les prochains passages de bus et de tram à partir des données ouvertes officielles de T2C : « En direct » pour une heure du flux en temps réel, « Prévu » pour l'horaire officiel, « Aucun passage annoncé » s'il n'y en a pas dans les 3 prochaines heures, et « Indisponible » si les horaires ne peuvent pas être lus (aucun horaire de remplacement n'est inventé). Elle fonctionne dans l'extension, sur le site, dans l'app web (iPhone compris) et dans l'application Android 1.4.34 ou plus récente. Elle ne calcule pas d'itinéraire : pour le train, le covoiturage et les cars, elle renvoie vers les sites officiels.</p><p><a class="btn primary" href="transport.html">Ouvrir l'outil Transports & Mobilité</a></p></div></details>
-          <details class="qa"><summary>Où voir les horaires des restaurants et des bibliothèques, et la distance ?</summary><div class="a"><p>Application Android, onglets <b>Lieux</b> et <b>Bibliothèques</b> : chaque lieu indique s'il est ouvert, ferme bientôt ou fermé, avec l'horaire du jour ; touche-le pour la semaine complète (panneau en bas), un itinéraire et la fiche officielle. Les horaires des bibliothèques viennent du site officiel des BU, ceux des restaurants universitaires des données ouvertes du Crous (horaires habituels : vacances et fermetures exceptionnelles non comprises). Pour voir la distance, touche <b>Voir les distances depuis ma position</b> : Android demande l'autorisation de position (approximative ou précise, au choix). La position n'est ni enregistrée ni envoyée, elle sert seulement au calcul sur ton téléphone, à vol d'oiseau.</p></div></details>
-    </section>
+        
 
-    <section id="debuter">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span>Pour commencer</h2>
-      <details class="qa" open><summary>C'est quoi, Emploi du temps UCA ?</summary><div class="a">
+    <section data-part="Débuter" id="debuter">
+      <h2 id="q-pour-commencer"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span>Pour commencer</h2>
+      <details class="qa" open id="q-c-est-quoi-emploi-du-temps-uca"><summary>C'est quoi, Emploi du temps UCA ?</summary><div class="a">
         <p>Un outil étudiant qui lit ton emploi du temps, tes notes et tes absences sur <b>Odin</b> (odin.iut.uca.fr) et les affiche dans un agenda clair, sur ordinateur et sur téléphone. Il ajoute ce qu'Odin ne fait pas : moyenne recalculée, notes récentes en couleur, alertes quand un cours change, rappels, export vers ton agenda, mode hors ligne.</p>
         <p>Ce n'est <b>pas</b> un service officiel de l'Université Clermont Auvergne.</p>
       </div></details>
-      <details class="qa"><summary>Par quoi je commence ?</summary><div class="a">
+      <details class="qa" id="q-par-quoi-je-commence"><summary>Par quoi je commence ?</summary><div class="a">
         <ol>
           <li>Sur ton ordinateur, <a href="#installer-extension">installe l'extension</a> et choisis un design.</li>
           <li>Clique l'icône de l'extension → <b>Se connecter</b>, connecte-toi à l'ENT comme d'habitude.</li>
           <li>Pour l'avoir sur ton téléphone : <a href="#installer-app">installe l'app</a>, puis dans l'extension clique <b>Générer le lien</b> et ouvre ce lien sur le téléphone.</li>
         </ol>
       </div></details>
-      <details class="qa"><summary>C'est gratuit ? Il faut créer un compte ?</summary><div class="a">
+      <details class="qa" id="q-c-est-gratuit-il-faut-creer-un-compte"><summary>C'est gratuit ? Il faut créer un compte ?</summary><div class="a">
         <p>Gratuit, sans compte, sans publicité. Tu utilises uniquement ton compte ENT habituel, directement sur le site de l'université.</p>
       </div></details>
+      <details class="qa" id="q-ou-trouver-le-github-officiel-de-uca-extension-k"><summary>Où trouver le GitHub officiel de uca-extension (kiricoucou) ?</summary><div class="a"><p>Le site officiel est <a href="https://kiricoucou.github.io/uca-extension/">kiricoucou.github.io/uca-extension</a>, le dépôt GitHub du projet est <a href="https://github.com/kiricoucou/uca-extension">github.com/kiricoucou/uca-extension</a> et le profil de l'auteur est <a href="https://github.com/kiricoucou/">github.com/kiricoucou</a>.</p></div></details>
     </section>
 
     <section id="versions">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg></span>Site, agenda en ligne, extension, app</h2>
-      <p>Mêmes vues, mêmes designs, mêmes fonctionnalités d'affichage. Le <a href="index.html#comparatif">comparatif détaillé</a> est sur l'accueil.</p>
-      <details class="qa"><summary>Quelle est la vraie différence entre les quatre ?</summary><div class="a">
-        <p><b>La connexion à Odin.</b> Seule l'<b>extension</b> peut se connecter directement à Odin, parce qu'elle tourne dans ton navigateur avec ta session ENT. L'<b>app</b> et l'<b>agenda en ligne</b> sont de simples pages web : un navigateur interdit à une page d'aller lire un autre site avec tes identifiants. Elles reçoivent donc les données <b>depuis l'extension</b> : par lien de partage chiffré, QR code animé ou fichier.</p>
-        <p>Exception : sur un ordinateur où l'extension est installée, l'app et l'agenda en ligne ouverts <b>dans le même navigateur</b> détectent l'extension et peuvent synchroniser directement (le bouton redevient « Synchroniser »).</p>
-        <p>Le <b>site</b> (accueil, cette aide) ne contient aucune donnée : il présente le projet et héberge le code.</p>
+      <h2 id="q-site-agenda-en-ligne-extension-app"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg></span>Site, agenda en ligne, extension, app</h2>
+      <p>Mêmes vues, mêmes designs, mêmes fonctionnalités d'affichage. Le <a href="installer.html#comparatif">comparatif détaillé</a> est sur l'accueil.</p>
+      <details class="qa" id="q-quelle-est-la-vraie-difference-entre-les-quatre"><summary>Quelle est la vraie différence entre les quatre ?</summary><div class="a">
+        <p><b>La connexion à Odin.</b> L'<b>extension</b>, l'<b>application Android</b> et l'<b>application native</b> (Windows, Linux) se connectent directement à Odin et à Moodle, avec ta propre session.</p>
+        <p>L'appli <b>iPhone</b> et iPad (l'<b>agenda en ligne</b>) est une page web : un navigateur interdit à une page d'aller lire un autre site avec tes identifiants. Elle reçoit donc tes données depuis l'extension, par lien de partage chiffré, QR code animé ou fichier.</p>
+        <p>Le <b>site</b> (accueil, cette aide) ne contient aucune donnée : il présente le projet et héberge le code. <a href="installer.html#comparatif">Tableau comparatif</a></p>
       </div></details>
-      <details class="qa"><summary>Agenda en ligne ou app installée : qu'est-ce qui change ?</summary><div class="a">
-        <p>C'est le même code. Installée, l'app a son icône, s'ouvre en plein écran, sans barre d'adresse, et démarre plus vite. L'agenda en ligne s'ouvre dans un onglet, sans rien installer (pratique sur un poste de l'IUT). Les deux fonctionnent hors ligne après une première visite.</p>
+      <details class="qa" id="q-agenda-en-ligne-ou-app-installee-qu-est-ce-qui-c"><summary>Agenda en ligne ou app installée : qu'est-ce qui change ?</summary><div class="a">
+        <p>C'est le même code. Installée, l'app a son icône, s'ouvre en plein écran, sans barre d'adresse, et démarre plus vite. L'agenda en ligne s'ouvre dans un onglet, sans rien installer. Les deux fonctionnent hors ligne après une première visite.</p>
       </div></details>
-      <details class="qa"><summary>Je peux utiliser seulement l'app, sans l'extension ?</summary><div class="a">
-        <p>Il faut l'extension quelque part pour récupérer les données d'Odin (sur ton ordinateur ou celui d'un proche — chaque compte reste dans son propre navigateur). Une fois les données envoyées, l'app fonctionne seule, même hors ligne. Refais un lien après chaque synchro pour la mettre à jour.</p>
+      <details class="qa" id="q-je-peux-utiliser-seulement-l-app-sans-l-extensio"><summary>Je peux utiliser seulement l'app, sans l'extension ?</summary><div class="a">
+        <p><b>Sur Android, oui</b> : l'application se connecte toute seule à Odin.</p>
+        <p><b>Sur iPhone</b>, il faut l'extension quelque part pour récupérer les données d'Odin (sur ton ordinateur ou celui d'un proche : chaque compte reste dans son propre navigateur). Une fois les données envoyées, l'appli fonctionne seule, même hors ligne. Refais un lien après chaque synchro pour la mettre à jour.</p>
       </div></details>
     </section>
 
-    <section id="installer-extension">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5a2 2 0 1 1 4 0V6h3a1 1 0 0 1 1 1v3h-1.5a2 2 0 1 0 0 4H18v3a1 1 0 0 1-1 1h-3v-1.5a2 2 0 1 0-4 0V18H7a1 1 0 0 1-1-1v-3h1.5a2 2 0 1 0 0-4H6V7a1 1 0 0 1 1-1h3z"/></svg></span>Installer l'extension</h2>
-      <details class="qa" open><summary>Chrome, Edge, Brave, Opera</summary><div class="a">
+    <section data-part="Installer" id="installer-extension">
+      <h2 id="q-installer-l-extension"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5a2 2 0 1 1 4 0V6h3a1 1 0 0 1 1 1v3h-1.5a2 2 0 1 0 0 4H18v3a1 1 0 0 1-1 1h-3v-1.5a2 2 0 1 0-4 0V18H7a1 1 0 0 1-1-1v-3h1.5a2 2 0 1 0 0-4H6V7a1 1 0 0 1 1-1h3z"/></svg></span>Installer l'extension</h2>
+      <details class="qa" open id="q-chrome-edge-brave-opera"><summary>Chrome, Edge, Brave, Opera</summary><div class="a">
         <ol>
           <li>Télécharge le code : <a href="https://github.com/kiricoucou/uca-extension/archive/refs/heads/main.zip">uca-extension-main.zip</a>, puis décompresse-le (clic droit → Extraire tout).</li>
           <li>Ouvre un onglet et tape <code>chrome://extensions</code> (Edge : <code>edge://extensions</code>).</li>
@@ -115,59 +117,59 @@
         </ol>
         <p class="note">Garde ce dossier au même endroit : Chrome le relit à chaque démarrage. Si tu le supprimes, l'extension disparaît.</p>
       </div></details>
-      <details class="qa"><summary>Firefox</summary><div class="a">
+      <details class="qa" id="q-firefox"><summary>Firefox</summary><div class="a">
         <p>Firefox demande un paquet construit avec <code>tests/build_firefox.py</code> (voir le README du dépôt), chargé dans <code>about:debugging</code> → <b>Ce Firefox</b> → <b>Charger un module complémentaire temporaire</b>. Un module temporaire disparaît à la fermeture de Firefox. Une publication sur addons.mozilla.org (installation permanente, et Firefox Android) est prévue.</p>
       </div></details>
-      <details class="qa"><summary>Mac : et Safari ?</summary><div class="a">
+      <details class="qa" id="q-mac-et-safari"><summary>Mac : et Safari ?</summary><div class="a">
         <p><b>Safari n'est pas disponible</b> pour l'extension. Sur Mac, installe <a href="https://www.google.com/chrome/" rel="noopener">Google Chrome</a> (gratuit), puis suis les étapes de « Chrome, Edge, Brave, Opera » ci-dessus : tu profiteras de l'extension au maximum.</p>
       </div></details>
-      <details class="qa"><summary>Pourquoi pas sur le Chrome Web Store ?</summary><div class="a">
+      <details class="qa" id="q-pourquoi-pas-sur-le-chrome-web-store"><summary>Pourquoi pas sur le Chrome Web Store ?</summary><div class="a">
         <p>Le projet n'est pas publié sur le store pour l'instant. Le « mode développeur » est simplement la façon d'installer une extension depuis un dossier : le code est entièrement visible sur GitHub.</p>
       </div></details>
-      <details class="qa"><summary>Chrome affiche « Désactiver les extensions en mode développeur » au démarrage</summary><div class="a">
+      <details class="qa" id="q-chrome-affiche-desactiver-les-extensions-en-mode"><summary>Chrome affiche « Désactiver les extensions en mode développeur » au démarrage</summary><div class="a">
         <p>Message normal pour toute extension chargée depuis un dossier. Ferme-le (croix), ne clique pas sur « Désactiver ».</p>
       </div></details>
     </section>
 
     <section id="installer-app">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span>Installer l'app</h2>
-      <p><a class="btn primary" href="install.html">Ouvrir la page d'installation</a></p>
-      <details class="qa" open><summary>Android (Chrome, Edge, Samsung Internet)</summary><div class="a">
-        <ol><li>Ouvre <a href="install.html">la page d'installation</a> sur le téléphone.</li><li>Appuie sur <b>Installer l'application</b> (ou menu ⋮ → <b>Installer l'application</b> / <b>Ajouter à l'écran d'accueil</b>).</li><li>L'icône EDT UCA apparaît avec tes autres applis.</li></ol>
+      <h2 id="q-installer-l-app"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span>Installer l'app</h2>
+      <p><a class="btn primary" href="installer.html">Ouvrir la page d'installation</a></p>
+      <details class="qa" open id="q-android-chrome-edge-samsung-internet"><summary>Android (Chrome, Edge, Samsung Internet)</summary><div class="a">
+        <ol><li>Ouvre <a href="installer.html">la page d'installation</a> sur le téléphone.</li><li>Appuie sur <b>Installer l'application</b> (ou menu ⋮ → <b>Installer l'application</b> / <b>Ajouter à l'écran d'accueil</b>).</li><li>L'icône EDT UCA apparaît avec tes autres applis.</li></ol>
       </div></details>
-      <details class="qa"><summary>iPhone, iPad (Safari)</summary><div class="a">
-        <ol><li>Ouvre <a href="install.html">la page d'installation</a> <b>dans Safari</b> (pas dans Instagram, Messenger…).</li><li>Bouton <b>Partager</b> (carré avec une flèche) → <b>Sur l'écran d'accueil</b> → <b>Ajouter</b>.</li></ol>
+      <details class="qa" id="q-iphone-ipad-safari"><summary>iPhone, iPad (Safari)</summary><div class="a">
+        <ol><li>Ouvre <a href="installer.html">la page d'installation</a> <b>dans Safari</b> (pas dans Instagram, Messenger…).</li><li>Bouton <b>Partager</b> (carré avec une flèche) → <b>Sur l'écran d'accueil</b> → <b>Ajouter</b>.</li></ol>
         <p>Un lien ouvert depuis une autre appli s'ouvre parfois dans un navigateur intégré : utilise « Ouvrir dans Safari ».</p>
       </div></details>
-      <details class="qa"><summary>Ordinateur (Chrome, Edge)</summary><div class="a">
-        <p>L'app web n'est pas proposée à l'installation sur ordinateur : utilise l'extension, ou l'agenda en ligne. Avec l'extension dans le même navigateur, l'agenda en ligne synchronise directement.</p>
+      <details class="qa" id="q-ordinateur-chrome-edge"><summary>Ordinateur (Chrome, Edge)</summary><div class="a">
+        <p>L'app web n'est pas proposée à l'installation sur ordinateur : utilise l'extension. L'agenda en ligne est réservé à l'iPhone et à l'iPad, qui n'ont pas d'autre application.</p>
       </div></details>
-      <details class="qa"><summary>Raccourcis de l'icône (Aujourd'hui, Notes, Absences)</summary><div class="a">
+      <details class="qa" id="q-raccourcis-de-l-icone-aujourd-hui-notes-absences"><summary>Raccourcis de l'icône (Aujourd'hui, Notes, Absences)</summary><div class="a">
         <p>Sur Android et sur ordinateur, un appui long (ou clic droit) sur l'icône propose des raccourcis vers la vue du jour, les notes et les absences.</p>
       </div></details>
     </section>
 
-    <section id="synchro">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></svg></span>Synchroniser avec Odin</h2>
-      <details class="qa" open><summary>Comment se passe la première connexion ?</summary><div class="a">
+    <section data-part="Synchroniser" id="synchro">
+      <h2 id="q-synchroniser-avec-odin"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></svg></span>Synchroniser avec Odin</h2>
+      <details class="qa" open id="q-comment-se-passe-la-premiere-connexion"><summary>Comment se passe la première connexion ?</summary><div class="a">
         <ol><li>Icône de l'extension → <b>Se connecter</b>.</li><li>Un onglet de l'ENT (ent.uca.fr) s'ouvre : identifiant, mot de passe, double authentification si demandée. Tu tapes tout toi-même sur le site de l'université.</li><li>Une fois connecté, l'extension lit l'emploi du temps, puis les absences et les notes, et ferme l'onglet.</li></ol>
       </div></details>
-      <details class="qa"><summary>La connexion est faite mais rien ne se passe</summary><div class="a">
+      <details class="qa" id="q-la-connexion-est-faite-mais-rien-ne-se-passe"><summary>La connexion est faite mais rien ne se passe</summary><div class="a">
         <p>Un bandeau <b>« C'est fait »</b> apparaît pendant la connexion : clique-le une fois connecté à l'ENT, l'extension reprend la main. Si l'onglet reste bloqué, ferme-le et relance <b>Synchroniser</b>.</p>
       </div></details>
-      <details class="qa"><summary>Synchroniser, c'est quoi exactement ?</summary><div class="a">
+      <details class="qa" id="q-synchroniser-c-est-quoi-exactement"><summary>Synchroniser, c'est quoi exactement ?</summary><div class="a">
         <p>Relire Odin avec ta session encore ouverte, sans retaper ton mot de passe. Si la session a expiré, l'extension te demande de te reconnecter.</p>
       </div></details>
-      <details class="qa"><summary>Synchro automatique</summary><div class="a">
+      <details class="qa" id="q-synchro-automatique"><summary>Synchro automatique</summary><div class="a">
         <p>Dans <b>Paramètres</b> : toutes les 1, 3, 6 ou 12 h. Elle se fait en silence tant que ta session Odin est valide. Si elle a expiré, aucune fenêtre ne s'ouvre toute seule : l'icône affiche <b>« ! »</b>, tu te reconnectes quand tu veux.</p>
       </div></details>
-      <details class="qa"><summary>Me déconnecter</summary><div class="a">
+      <details class="qa" id="q-me-deconnecter"><summary>Me déconnecter</summary><div class="a">
         <p>Bouton <b>Déconnexion</b> de la popup : la session Odin est fermée dans le navigateur. Tes données restent affichées jusqu'à la prochaine synchro.</p>
       </div></details>
     </section>
 
     <section id="partage">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1 1"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1-1"/></svg></span>Envoyer vers le téléphone (liens de partage)</h2>
+      <h2 id="q-envoyer-vers-le-telephone-liens-de-partage"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1 1"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1-1"/></svg></span>Envoyer vers le téléphone (liens de partage)</h2>
       <details class="qa" open id="lien"><summary>Comment envoyer mes données sur mon téléphone ?</summary><div class="a">
         <ol>
           <li>Dans la popup de l'extension, clique <b>Générer le lien</b> (ou dans l'agenda : <b>Exporter</b> → <b>Copier un lien pour l'app</b>). Le lien est copié, et ton <b>code de partage</b> s'affiche.</li>
@@ -175,60 +177,60 @@
           <li>La première fois, l'app demande le code de partage : tape-le, coche « Mémoriser » et c'est fini. Les fois suivantes, l'import est direct.</li>
         </ol>
       </div></details>
-      <details class="qa"><summary>Le lien est-il sécurisé ? Qui peut le lire ?</summary><div class="a">
+      <details class="qa" id="q-le-lien-est-il-securise-qui-peut-le-lire"><summary>Le lien est-il sécurisé ? Qui peut le lire ?</summary><div class="a">
         <p>Les données sont <b>chiffrées</b> dans le lien (AES-GCM 256 bits, clé dérivée de ton code de partage). Sans le code, le lien est une suite de caractères illisible, même pour la personne qui le trouve dans un SMS.</p>
         <p>Le lien n'est <b>stocké nulle part</b> : la partie après le <code>#</code> n'est jamais envoyée à GitHub ni à aucun serveur, elle reste dans le navigateur qui l'ouvre. L'app efface aussitôt le lien de la barre d'adresse et de l'historique.</p>
       </div></details>
-      <details class="qa"><summary>Où trouver ou changer mon code de partage ?</summary><div class="a">
+      <details class="qa" id="q-ou-trouver-ou-changer-mon-code-de-partage"><summary>Où trouver ou changer mon code de partage ?</summary><div class="a">
         <p>Dans l'extension : <b>Paramètres</b> → <b>Partage vers le téléphone</b> → <b>Code de partage</b>. Il est créé automatiquement au premier lien. Tu peux taper le tien (4 caractères minimum) ou cliquer <b>Nouveau</b>. Changer le code rend tous les anciens liens inutilisables.</p>
         <p>Le code n'est jamais inclus dans un lien ni dans un export.</p>
       </div></details>
-      <details class="qa"><summary>Combien de temps un lien reste-t-il valable ?</summary><div class="a">
+      <details class="qa" id="q-combien-de-temps-un-lien-reste-t-il-valable"><summary>Combien de temps un lien reste-t-il valable ?</summary><div class="a">
         <p>Tu choisis : <b>Paramètres</b> → <b>Durée de validité d'un lien</b> (1 h, 6 h, 1 jour, 2 jours, 7 jours ; 2 jours par défaut). La date d'expiration est liée au chiffrement : impossible de la prolonger en modifiant le lien. Passé ce délai, l'app affiche « Ce lien a expiré » : génère un nouveau lien.</p>
       </div></details>
-      <details class="qa"><summary>« Code incorrect »</summary><div class="a">
+      <details class="qa" id="q-code-incorrect"><summary>« Code incorrect »</summary><div class="a">
         <p>Le code tapé (ou mémorisé sur le téléphone) n'est pas celui utilisé pour créer le lien. Vérifie le code dans les Paramètres de l'extension. Si tu l'as changé entre-temps, génère un nouveau lien.</p>
       </div></details>
-      <details class="qa"><summary>Les autres façons : QR code animé et fichier</summary><div class="a">
+      <details class="qa" id="q-les-autres-facons-qr-code-anime-et-fichier"><summary>Les autres façons : QR code animé et fichier</summary><div class="a">
         <ul>
           <li><b>QR code animé</b> : dans l'agenda de l'extension, <b>Exporter</b> → <b>Afficher le QR code</b> ; dans l'app, <b>Importer</b> → <b>Scanner le code animé</b>. Les données passent directement d'un écran à l'autre, par la caméra.</li>
           <li><b>Fichier <code>.ucasync</code></b> : à transférer comme tu veux (câble, Drive, AirDrop…), puis <b>Importer un fichier</b> dans l'app. Sur Android, « Partager → EDT UCA » marche aussi.</li>
         </ul>
         <p>Ces deux méthodes ne passent par aucun lien : rien ne transite par Internet avec le QR code.</p>
       </div></details>
-      <details class="qa"><summary>L'app ne se met pas à jour toute seule après une synchro</summary><div class="a">
+      <details class="qa" id="q-l-app-ne-se-met-pas-a-jour-toute-seule-apres-une"><summary>L'app ne se met pas à jour toute seule après une synchro</summary><div class="a">
         <p>Sur téléphone, l'app ne peut pas joindre Odin : elle affiche les données du dernier lien importé (« Données de l'ordinateur du … »). Après une synchro sur l'ordinateur, génère un nouveau lien. Sur ordinateur avec l'extension dans le même navigateur, la synchro est directe.</p>
       </div></details>
-          <details class="qa"><summary>Envoyer le lien avec le bouton « Partager »</summary><div class="a"><p>Si ton navigateur sait partager (Windows, Android, Mac), <b>Exporter</b> et la fenêtre « Envoyer vers mon téléphone » proposent <b>Partager le lien…</b> : choisis SMS, mail ou une messagerie. Le message ne contient que le lien chiffré ; le <b>code de partage</b> s'affiche à l'écran, envoie-le séparément (ou tape-le une seule fois sur le téléphone, il est mémorisé). Sur le téléphone, ouvre l'app → Importer → <b>Coller un lien</b> : si le lien est dans le presse-papiers, l'import se fait d'un seul geste.</p></div></details>
+          <details class="qa" id="q-envoyer-le-lien-avec-le-bouton-partager"><summary>Envoyer le lien avec le bouton « Partager »</summary><div class="a"><p>Si ton navigateur sait partager (Windows, Android, Mac), <b>Exporter</b> et la fenêtre « Envoyer vers mon téléphone » proposent <b>Partager le lien…</b> : choisis SMS, mail ou une messagerie. Le message ne contient que le lien chiffré ; le <b>code de partage</b> s'affiche à l'écran, envoie-le séparément (ou tape-le une seule fois sur le téléphone, il est mémorisé). Sur le téléphone, ouvre l'app → Importer → <b>Coller un lien</b> : si le lien est dans le presse-papiers, l'import se fait d'un seul geste.</p></div></details>
     </section>
 
-    <section id="agenda">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Utiliser l'agenda</h2>
-      <details class="qa"><summary>Les vues : Jour, 3 jours, 5 jours, 6 jours, Semaine, Mois</summary><div class="a">
+    <section data-part="Agenda" id="agenda">
+      <h2 id="q-utiliser-l-agenda"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Utiliser l'agenda</h2>
+      <details class="qa" id="q-les-vues-jour-3-jours-5-jours-6-jours-semaine-mo"><summary>Les vues : Jour, 3 jours, 5 jours, 6 jours, Semaine, Mois</summary><div class="a">
         <p>Boutons en haut à gauche. La vue d'ouverture se règle dans Paramètres (« Automatique » : semaine sur ordinateur, jour sur téléphone). Flèches ‹ › pour avancer ou reculer, <b>Aujourd'hui</b> pour revenir. La journée la plus chargée tient toujours à l'écran, sans défiler.</p>
       </div></details>
-      <details class="qa"><summary>Zoom</summary><div class="a"><p>Boutons − et + à côté du pourcentage : agrandit ou réduit le texte des cours. Retenu sur cet appareil.</p></div></details>
-      <details class="qa"><summary>Détail d'un cours et note personnelle</summary><div class="a">
+      <details class="qa" id="q-zoom"><summary>Zoom</summary><div class="a"><p>Boutons − et + à côté du pourcentage : agrandit ou réduit le texte des cours. Retenu sur cet appareil.</p></div></details>
+      <details class="qa" id="q-detail-d-un-cours-et-note-personnelle"><summary>Détail d'un cours et note personnelle</summary><div class="a">
         <p>Clique un cours : horaires, salle, enseignant, changements récents, et une zone pour écrire une note personnelle (devoir à rendre, salle à retenir…). Un petit indicateur marque les cours qui ont une note.</p>
       </div></details>
-      <details class="qa"><summary>Filtres</summary><div class="a">
+      <details class="qa" id="q-filtres"><summary>Filtres</summary><div class="a">
         <p>Bouton <b>Filtres</b> : recherche par texte, par type (CM, TD, TP, examen…) ou masquer des matières. Le nombre de filtres actifs s'affiche sur le bouton. Les filtres s'appliquent à toutes les vues.</p>
       </div></details>
-      <details class="qa"><summary>Exporter vers Google Agenda, Outlook, le calendrier du téléphone (.ics)</summary><div class="a">
+      <details class="qa" id="q-exporter-vers-google-agenda-outlook-le-calendrie"><summary>Exporter vers Google Agenda, Outlook, le calendrier du téléphone (.ics)</summary><div class="a">
         <p><b>Exporter</b> → choisis la période (semaine affichée, 4 semaines, tout), avec ou sans les filtres, avec ou sans rappel. Ouvre le fichier <code>.ics</code> téléchargé : ton agenda propose de l'importer. Le rappel inclus fait sonner ton téléphone avant chaque cours, même sans l'extension.</p>
       </div></details>
-      <details class="qa"><summary>Moodle et Mail</summary><div class="a"><p>Raccourcis vers moodle.uca.fr et la messagerie de l'université.</p></div></details>
-      <details class="qa"><summary>Le menu « Liens »</summary><div class="a"><p>Le <b>menu « Liens »</b> rassemble tes raccourcis (Odin, Moodle, Mail, et les liens que tu ajoutes) au même endroit. Tu peux en ajouter, les renommer et les réordonner dans <b>Paramètres → Liens</b>.</p></div></details>
-      <details class="qa"><summary>Partager un jour ou une semaine en image</summary><div class="a"><p>Depuis l'agenda, tu peux <b>partager</b> le jour ou la semaine affichés sous forme d'<b>image</b> : pratique pour l'envoyer à un camarade. L'image est créée sur ton appareil, rien n'est envoyé à un serveur.</p></div></details>
-      <details class="qa"><summary>Sur téléphone : où sont les boutons ?</summary><div class="a"><p>Dans le menu (☰) en haut : vues, notes, absences, filtres, export, paramètres. Fais glisser la bande des jours pour changer de jour.</p></div></details>
-          <details class="qa"><summary>Raccourcis clavier</summary><div class="a"><p><b>← →</b> période précédente / suivante · <b>T</b> aujourd'hui · <b>F</b> filtres · <b>J</b> jour · <b>S</b> semaine · <b>M</b> mois. Ils sont ignorés pendant la saisie dans un champ.</p></div></details>
-      <details class="qa"><summary>Changer la couleur d'une matière</summary><div class="a"><p>Clique un cours, puis une des 10 pastilles « Couleur de la matière » : tous les cours de cette matière (CM, TD, TP) prennent la couleur, dans l'agenda comme dans le popup. « A » revient à la couleur automatique du design.</p></div></details>
-      <details class="qa"><summary>Jours fériés, prochain cours, blocs compacts</summary><div class="a"><p>Les jours fériés français ont leur numéro en rouge avec le nom en infobulle (les vacances universitaires ne sont pas listées). La ligne sous la barre indique le cours en cours ou le prochain. <b>Paramètres → Blocs de cours compacts</b> masque le nom de l'enseignant dans les blocs.</p></div></details>
+      <details class="qa" id="q-moodle-et-mail"><summary>Moodle et Mail</summary><div class="a"><p>Raccourcis vers moodle.uca.fr et la messagerie de l'université.</p></div></details>
+      <details class="qa" id="q-le-menu-liens"><summary>Le menu « Liens »</summary><div class="a"><p>Le <b>menu « Liens »</b> rassemble tes raccourcis (Odin, Moodle, Mail, et les liens que tu ajoutes) au même endroit. Tu peux en ajouter, les renommer et les réordonner dans <b>Paramètres → Liens</b>.</p></div></details>
+      <details class="qa" id="q-partager-un-jour-ou-une-semaine-en-image"><summary>Partager un jour ou une semaine en image</summary><div class="a"><p>Depuis l'agenda, tu peux <b>partager</b> le jour ou la semaine affichés sous forme d'<b>image</b> : pratique pour l'envoyer à un camarade. L'image est créée sur ton appareil, rien n'est envoyé à un serveur.</p></div></details>
+      <details class="qa" id="q-sur-telephone-ou-sont-les-boutons"><summary>Sur téléphone : où sont les boutons ?</summary><div class="a"><p>Dans le menu (☰) en haut : vues, notes, absences, filtres, export, paramètres. Fais glisser la bande des jours pour changer de jour.</p></div></details>
+          <details class="qa" id="q-raccourcis-clavier"><summary>Raccourcis clavier</summary><div class="a"><p><b>← →</b> période précédente / suivante · <b>T</b> aujourd'hui · <b>F</b> filtres · <b>J</b> jour · <b>S</b> semaine · <b>M</b> mois. Ils sont ignorés pendant la saisie dans un champ.</p></div></details>
+      <details class="qa" id="q-changer-la-couleur-d-une-matiere"><summary>Changer la couleur d'une matière</summary><div class="a"><p>Clique un cours, puis une des 10 pastilles « Couleur de la matière » : tous les cours de cette matière (CM, TD, TP) prennent la couleur, dans l'agenda comme dans le popup. « A » revient à la couleur automatique du design.</p></div></details>
+      <details class="qa" id="q-jours-feries-prochain-cours-blocs-compacts"><summary>Jours fériés, prochain cours, blocs compacts</summary><div class="a"><p>Les jours fériés français ont leur numéro en rouge avec le nom en infobulle (les vacances universitaires ne sont pas listées). La ligne sous la barre indique le cours en cours ou le prochain. <b>Paramètres → Blocs de cours compacts</b> masque le nom de l'enseignant dans les blocs.</p></div></details>
     </section>
 
     <section id="changements">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg></span>Changements d'emploi du temps</h2>
-      <details class="qa" open><summary>Quels changements sont détectés ?</summary><div class="a">
+      <h2 id="q-changements-d-emploi-du-temps"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg></span>Changements d'emploi du temps</h2>
+      <details class="qa" open id="q-quels-changements-sont-detectes"><summary>Quels changements sont détectés ?</summary><div class="a">
         <p>À chaque synchro, l'extension compare le nouvel emploi du temps au précédent (à partir d'aujourd'hui) et repère :</p>
         <ul>
           <li><span class="badge-demo" style="background:#1558c0">Déplacé</span> autre heure ou autre jour (jusqu'à 7 jours d'écart) ;</li>
@@ -242,78 +244,86 @@
         </ul>
         <p>Plusieurs changements à la fois (déplacé <i>et</i> nouvelle salle) sont tous listés.</p>
       </div></details>
-      <details class="qa"><summary>Où voir le détail avant / après ?</summary><div class="a">
+      <details class="qa" id="q-ou-voir-le-detail-avant-apres"><summary>Où voir le détail avant / après ?</summary><div class="a">
         <p>Clique le cours marqué : la fenêtre de détail liste chaque changement, par exemple « Salle : B102 → B205 » ou « Horaire : 08:00–10:00 → 10:15–12:15 », avec la date de détection. La notification de l'extension donne le même détail.</p>
       </div></details>
-      <details class="qa"><summary>Combien de temps un cours reste marqué ?</summary><div class="a"><p>7 jours après la détection. Les cours passés ne comptent pas comme annulés quand ils sortent de la fenêtre d'Odin.</p></div></details>
-      <details class="qa"><summary>Rien n'est signalé à la première synchro</summary><div class="a"><p>Normal : il faut un emploi du temps précédent pour comparer. Les changements apparaissent à partir de la deuxième synchro.</p></div></details>
+      <details class="qa" id="q-combien-de-temps-un-cours-reste-marque"><summary>Combien de temps un cours reste marqué ?</summary><div class="a"><p>7 jours après la détection. Les cours passés ne comptent pas comme annulés quand ils sortent de la fenêtre d'Odin.</p></div></details>
+      <details class="qa" id="q-rien-n-est-signale-a-la-premiere-synchro"><summary>Rien n'est signalé à la première synchro</summary><div class="a"><p>Normal : il faut un emploi du temps précédent pour comparer. Les changements apparaissent à partir de la deuxième synchro.</p></div></details>
     </section>
 
-    <section id="notes">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></span>Notes et moyenne</h2>
-      <details class="qa" open><summary>Pourquoi certaines notes sont en orange ou en jaune ?</summary><div class="a">
+    <section data-part="Notes" id="notes">
+      <h2 id="q-notes-et-moyenne"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></span>Notes et moyenne</h2>
+      <details class="qa" open id="q-pourquoi-certaines-notes-sont-en-orange-ou-en-ja"><summary>Pourquoi certaines notes sont en orange ou en jaune ?</summary><div class="a">
         <p>Odin ne date pas les notes. L'extension retient quand chaque note apparaît (ou change) : <b class="c-new">orange</b> pendant quelques jours, puis <b class="c-recent">jaune</b> pendant autant, puis normale. Le délai se règle dans <b>Paramètres</b> → <b>Nouvelles notes en orange</b> (1 à 7 jours, 2 par défaut).</p>
         <p>Concerne les notes d'évaluation, de matière et d'UE. Deux évaluations au même nom dans une matière sont suivies séparément.</p>
       </div></details>
-      <details class="qa"><summary>Une note récente n'est pas en orange</summary><div class="a">
+      <details class="qa" id="q-une-note-recente-n-est-pas-en-orange"><summary>Une note récente n'est pas en orange</summary><div class="a">
         <ul>
           <li><b>Première synchro des notes</b> : tout ce qui existe déjà est considéré comme ancien (sinon tout serait orange).</li>
           <li><b>Délai dépassé</b> : la couleur compte à partir du moment où l'extension a vu la note, pas de sa date de publication. Allonge le délai dans Paramètres si tu synchronises rarement.</li>
           <li><b>Dans l'app</b> : génère un nouveau lien après la synchro pour transmettre aussi l'âge des notes.</li>
         </ul>
       </div></details>
-      <details class="qa"><summary>Comment est calculée la moyenne générale ?</summary><div class="a">
+      <details class="qa" id="q-comment-est-calculee-la-moyenne-generale"><summary>Comment est calculée la moyenne générale ?</summary><div class="a">
         <p>Odin ne remplit souvent la note de matière ou d'UE qu'au jury. En attendant, la moyenne est recalculée à partir des évaluations, avec les coefficients affichés par Odin (évaluation → matière → UE → moyenne générale). Aucun coefficient n'est inventé. C'est une estimation : seule la moyenne officielle fait foi.</p>
       </div></details>
-      <details class="qa"><summary>Notification « Nouvelle note »</summary><div class="a"><p>L'extension prévient quand une note apparaît ou change (désactivable dans Paramètres → Alertes).</p></div></details>
-          <details class="qa"><summary>Simulateur d'objectif : comment ça marche ?</summary><div class="a"><p>Dans la fenêtre <b>Notes</b>, choisis une matière, une UE ou la moyenne générale, puis l'objectif (sur 20). Le simulateur suppose la <b>même note</b> à chaque évaluation à venir (celles qui n'ont pas encore de note) et te dit la note minimale nécessaire, ou si c'est déjà atteint ou impossible. Les notes sont prises sur 20 et les coefficients sont ceux du relevé Odin : c'est une estimation, pas la décision du jury.</p></div></details>
+      <details class="qa" id="q-notification-nouvelle-note"><summary>Notification « Nouvelle note »</summary><div class="a"><p>L'extension prévient quand une note apparaît ou change (désactivable dans Paramètres → Alertes).</p></div></details>
+          <details class="qa" id="q-simulateur-d-objectif-comment-ca-marche"><summary>Simulateur d'objectif : comment ça marche ?</summary><div class="a"><p>Dans la fenêtre <b>Notes</b>, choisis une matière, une UE ou la moyenne générale, puis l'objectif (sur 20). Le simulateur suppose la <b>même note</b> à chaque évaluation à venir (celles qui n'ont pas encore de note) et te dit la note minimale nécessaire, ou si c'est déjà atteint ou impossible. Les notes sont prises sur 20 et les coefficients sont ceux du relevé Odin : c'est une estimation, pas la décision du jury.</p></div></details>
           <details class="qa" id="notes-moodle"><summary>Notes Moodle : comment ça marche ?</summary><div class="a"><ol><li>Dans l'extension, vérifie que <b>Paramètres</b> → <b>Alertes</b> → <b>Notes Moodle</b> est activé (c'est le cas par défaut, sauf si tu as répondu « Odin » à la première connexion).</li><li>Connecte-toi à Moodle dans le même navigateur.</li><li>Ouvre la fenêtre <b>Notes</b> et clique sur <b>Chercher sur Moodle</b>.</li><li>Pour chaque note, vérifie la <b>matière</b> proposée et le <b>coefficient</b> (1 par défaut, il n'est pas lu sur Moodle), puis choisis <b>Valider la note</b> ou <b>Refuser la note</b>.</li></ol><p><b>Rien n'entre dans tes moyennes sans ton accord.</b> La recherche suit aussi chaque synchro Odin réussie. <a href="synchro-moodle.html">Mode d'emploi complet des notes Moodle</a>.</p></div></details>
-      <details class="qa"><summary>Notes Moodle : comment la recherche trouve les notes, et mes données</summary><div class="a"><p>Avec la session déjà ouverte dans ton navigateur, l'extension lit la page « Notes » de ton profil, puis le rapport de notes de chaque cours. Elle y relève le nom de l'évaluation, la note, le barème et le commentaire, convertit la note sur 20 et propose une matière, que tu confirmes. Les notes sont gardées dans le stockage de l'extension. Un lien de partage, un QR code ou un fichier <code>.ucasync</code> les contient : ne les partage pas avec d'autres personnes. Une note peut ne pas être détectée : vérifie toujours sur Moodle. <a href="synchro-moodle.html#comment-ca-marche">Explication pas à pas avec un exemple</a>.</p></div></details>
-      <details class="qa"><summary>Notes Moodle : modifier, refuser ou restaurer une note</summary><div class="a"><p>Dans la fenêtre <b>Notes</b>, clique sur <b>Notes Moodle déjà traitées</b>. Tu peux changer la matière ou le coefficient, ignorer une note ou la remettre en attente. Les notes refusées sont dans la <b>corbeille</b> (🗑) : tu peux les restaurer ou les supprimer. Si la valeur ou le barème d'une note change sur Moodle, elle repasse en attente. <a href="synchro-moodle.html#gerer">En savoir plus</a>.</p></div></details>
-      <details class="qa"><summary>Notes Moodle : « Session Moodle introuvable »</summary><div class="a"><p>Clique sur <b>Me connecter à Moodle</b> et connecte-toi dans l'onglet qui s'ouvre : la recherche reprend toute seule (si la connexion prend moins de 20 minutes). Sinon, clique sur <b>Relancer la recherche</b>. Seules les adresses <code>moodle2026.uca.fr</code>, <code>moodle2027.uca.fr</code> et <code>moodle2028.uca.fr</code> sont prises en charge. <a href="synchro-moodle.html#depannage">Autres problèmes</a>.</p></div></details>
-      <details class="qa"><summary>Notes Moodle sur le téléphone</summary><div class="a"><p>L'<b>application Android</b> (APK 1.4.34 ou plus) cherche elle-même sur Moodle : fenêtre Notes, <b>Chercher sur Moodle</b>. L'<b>app installée</b> ne cherche pas sur Moodle : fais la recherche dans l'extension, puis envoie tes données : lien de partage (APK et app installée), QR code animé ou fichier <code>.ucasync</code> (app installée). Ton emploi du temps Odin doit avoir été synchronisé dans l'extension. Les choix faits sur le téléphone ne reviennent pas sur l'ordinateur. <a href="synchro-moodle.html#telephone">Voir les étapes</a>.</p></div></details>
-      <details class="qa"><summary>Graphique d'évolution et examens à venir</summary><div class="a"><p>La courbe de la moyenne générale gagne un point à chaque synchro où elle change (elle commence donc vide, puis se remplit avec le temps). Pour une matière, les barres comparent ta note à la moyenne de la classe. Les <b>examens à venir</b> sont les cours dont le titre contient Examen, DS ou Partiel, avec le nombre de jours restants.</p></div></details>
-          <details class="qa"><summary>Que veulent dire les couleurs des notes (bleu, turquoise, violet, rose…) ?</summary><div class="a"><p>La couleur dit <b>depuis quand</b> la note est apparue, pas si elle est bonne : orange (récente), jaune, bleu (moins de 7 jours), turquoise (moins de 15 jours), rouge (plus ancienne ou date inconnue). Violet : barème à choisir (sur 20 ou sur N) ; rose : barème choisi (⇄ pour le changer). La légende complète est au pied de la fenêtre Notes.</p></div></details>
-          <details class="qa"><summary>Mes compétences</summary><div class="a"><p>La fenêtre <b>Notes</b> a un onglet <b>Mes compétences</b> : il regroupe tes moyennes par compétence (bloc d'UE), quand Odin les fournit, pour voir d'un coup d'œil où tu es solide et où progresser.</p></div></details>
-          <details class="qa"><summary>Projection du semestre et matières à prioriser</summary><div class="a"><p>À partir de tes notes et des coefficients, l'extension estime une <b>projection du semestre</b> (moyenne probable si la tendance se poursuit) et met en avant les <b>matières à prioriser</b> : celles où un petit effort rapporte le plus. C'est une estimation, jamais la décision du jury.</p></div></details>
-          <details class="qa"><summary>Voir le graphique en grand</summary><div class="a"><p>Clique sur le <b>graphique</b> d'évolution pour l'ouvrir <b>en grand</b> (plein écran) : les points et les semaines sont plus lisibles, avec le détail au survol.</p></div></details>
-          <details class="qa"><summary>Ouvrir une UE d'un clic</summary><div class="a"><p>Dans le relevé, les <b>UE cliquables</b> : un clic (ou un appui) déplie les matières et évaluations qu'elle contient, pour comprendre d'où vient la moyenne.</p></div></details>
-          <details class="qa"><summary>Commentaires personnels sur une note</summary><div class="a"><p>Tu peux écrire des <b>commentaires personnels sur une note</b> (rappel d'un oubli, objectif, remarque du prof). Ils restent sur ton appareil, dans le stockage de l'extension, et ne sont jamais envoyés à Odin.</p></div></details>
-          <details class="qa"><summary>Notes Moodle : coefficients fréquents</summary><div class="a"><p>Au moment de valider une note Moodle, l'extension propose les <b>coefficients fréquents</b> (ceux que tu utilises souvent) pour aller plus vite ; tu peux toujours en saisir un autre.</p></div></details>
+      <details class="qa" id="q-notes-moodle-comment-la-recherche-trouve-les-not"><summary>Notes Moodle : comment la recherche trouve les notes, et mes données</summary><div class="a"><p>Avec la session déjà ouverte dans ton navigateur, l'extension lit la page « Notes » de ton profil, puis le rapport de notes de chaque cours. Elle y relève le nom de l'évaluation, la note, le barème et le commentaire, convertit la note sur 20 et propose une matière, que tu confirmes. Les notes sont gardées dans le stockage de l'extension. Un lien de partage, un QR code ou un fichier <code>.ucasync</code> les contient : ne les partage pas avec d'autres personnes. Une note peut ne pas être détectée : vérifie toujours sur Moodle. <a href="synchro-moodle.html#comment-ca-marche">Explication pas à pas avec un exemple</a>.</p></div></details>
+      <details class="qa" id="q-notes-moodle-modifier-refuser-ou-restaurer-une-n"><summary>Notes Moodle : modifier, refuser ou restaurer une note</summary><div class="a"><p>Dans la fenêtre <b>Notes</b>, clique sur <b>Notes Moodle déjà traitées</b>. Tu peux changer la matière ou le coefficient, ignorer une note ou la remettre en attente. Les notes refusées sont dans la <b>corbeille</b> (🗑) : tu peux les restaurer ou les supprimer. Si la valeur ou le barème d'une note change sur Moodle, elle repasse en attente. <a href="synchro-moodle.html#gerer">En savoir plus</a>.</p></div></details>
+      <details class="qa" id="q-notes-moodle-session-moodle-introuvable"><summary>Notes Moodle : « Session Moodle introuvable »</summary><div class="a"><p>Clique sur <b>Me connecter à Moodle</b> et connecte-toi dans l'onglet qui s'ouvre : la recherche reprend toute seule (si la connexion prend moins de 20 minutes). Sinon, clique sur <b>Relancer la recherche</b>. Seules les adresses <code>moodle2026.uca.fr</code>, <code>moodle2027.uca.fr</code> et <code>moodle2028.uca.fr</code> sont prises en charge. <a href="synchro-moodle.html#depannage">Autres problèmes</a>.</p></div></details>
+      <details class="qa" id="q-notes-moodle-sur-le-telephone"><summary>Notes Moodle sur le téléphone</summary><div class="a"><p>L'<b>application Android</b> (APK 1.4.34 ou plus) cherche elle-même sur Moodle : fenêtre Notes, <b>Chercher sur Moodle</b>. L'<b>app installée</b> ne cherche pas sur Moodle : fais la recherche dans l'extension, puis envoie tes données : lien de partage (APK et app installée), QR code animé ou fichier <code>.ucasync</code> (app installée). Ton emploi du temps Odin doit avoir été synchronisé dans l'extension. Les choix faits sur le téléphone ne reviennent pas sur l'ordinateur. <a href="synchro-moodle.html#telephone">Voir les étapes</a>.</p></div></details>
+      <details class="qa" id="q-graphique-d-evolution-et-examens-a-venir"><summary>Graphique d'évolution et examens à venir</summary><div class="a"><p>La courbe de la moyenne générale gagne un point à chaque synchro où elle change (elle commence donc vide, puis se remplit avec le temps). Pour une matière, les barres comparent ta note à la moyenne de la classe. Les <b>examens à venir</b> sont les cours dont le titre contient Examen, DS ou Partiel, avec le nombre de jours restants.</p></div></details>
+          <details class="qa" id="q-que-veulent-dire-les-couleurs-des-notes-bleu-tur"><summary>Que veulent dire les couleurs des notes (bleu, turquoise, violet, rose…) ?</summary><div class="a"><p>La couleur dit <b>depuis quand</b> la note est apparue, pas si elle est bonne : orange (récente), jaune, bleu (moins de 7 jours), turquoise (moins de 15 jours), rouge (plus ancienne ou date inconnue). Violet : barème à choisir (sur 20 ou sur N) ; rose : barème choisi (⇄ pour le changer). La légende complète est au pied de la fenêtre Notes.</p></div></details>
+          <details class="qa" id="q-mes-competences"><summary>Mes compétences</summary><div class="a"><p>La fenêtre <b>Notes</b> a un onglet <b>Mes compétences</b> : il regroupe tes moyennes par compétence (bloc d'UE), quand Odin les fournit, pour voir d'un coup d'œil où tu es solide et où progresser.</p></div></details>
+          <details class="qa" id="q-projection-du-semestre-et-matieres-a-prioriser"><summary>Projection du semestre et matières à prioriser</summary><div class="a"><p>À partir de tes notes et des coefficients, l'extension estime une <b>projection du semestre</b> (moyenne probable si la tendance se poursuit) et met en avant les <b>matières à prioriser</b> : celles où un petit effort rapporte le plus. C'est une estimation, jamais la décision du jury.</p></div></details>
+          <details class="qa" id="q-voir-le-graphique-en-grand"><summary>Voir le graphique en grand</summary><div class="a"><p>Clique sur le <b>graphique</b> d'évolution pour l'ouvrir <b>en grand</b> (plein écran) : les points et les semaines sont plus lisibles, avec le détail au survol.</p></div></details>
+          <details class="qa" id="q-ouvrir-une-ue-d-un-clic"><summary>Ouvrir une UE d'un clic</summary><div class="a"><p>Dans le relevé, les <b>UE cliquables</b> : un clic (ou un appui) déplie les matières et évaluations qu'elle contient, pour comprendre d'où vient la moyenne.</p></div></details>
+          <details class="qa" id="q-commentaires-personnels-sur-une-note"><summary>Commentaires personnels sur une note</summary><div class="a"><p>Tu peux écrire des <b>commentaires personnels sur une note</b> (rappel d'un oubli, objectif, remarque du prof). Ils restent sur ton appareil, dans le stockage de l'extension, et ne sont jamais envoyés à Odin.</p></div></details>
+          <details class="qa" id="q-notes-moodle-coefficients-frequents"><summary>Notes Moodle : coefficients fréquents</summary><div class="a"><p>Au moment de valider une note Moodle, l'extension propose les <b>coefficients fréquents</b> (ceux que tu utilises souvent) pour aller plus vite ; tu peux toujours en saisir un autre.</p></div></details>
+      <details class="qa" id="q-une-note-moodle-peut-elle-compter-sans-mon-accor"><summary>Une note Moodle peut-elle compter sans mon accord ?</summary><div class="a"><p>Non. Seules les notes que tu valides entrent dans ton tableau et tes moyennes. Vérifie la matière et le coefficient, qui vaut 1 par défaut. Si la valeur ou le barème d'une note validée change sur Moodle, elle repasse en attente.</p></div></details>
+      <details class="qa" id="q-l-app-du-telephone-cherche-t-elle-les-notes-sur"><summary>L'app du téléphone cherche-t-elle les notes sur Moodle ?</summary><div class="a"><p>L'application Android, oui : dans la fenêtre Notes, « Chercher sur Moodle ». Sur iPhone et dans l'agenda en ligne, non : tes notes validées arrivent avec tes données, par lien de partage, QR code ou fichier .ucasync. <a href="synchro-moodle.html#telephone">Voir les étapes</a></p></div></details>
     </section>
 
     <section id="absences">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Absences</h2>
-      <details class="qa"><summary>Que contient le panneau Absences ?</summary><div class="a">
+      <h2 id="q-absences"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Absences</h2>
+      <details class="qa" id="q-que-contient-le-panneau-absences"><summary>Que contient le panneau Absences ?</summary><div class="a">
         <p>Les compteurs d'Odin (déclarées, justifiées, non justifiées, avec motif, journées non justifiées) et la liste de tes déclarations (dates, horaires, motif, statut). Le nombre d'absences non justifiées s'affiche sur le bouton.</p>
       </div></details>
-      <details class="qa"><summary>Il manque le détail de certaines absences</summary><div class="a"><p>Odin ne détaille que les absences que tu as déclarées ; pour les autres, il ne donne que leur nombre.</p></div></details>
-          <details class="qa"><summary>Être prévenu quand j'ai trop d'absences</summary><div class="a"><p><b>Paramètres → Alerte d'absences non justifiées</b> : choisis un seuil (2 à 10). Une fois atteint, un message apparaît dans le panneau Absences et une notification est envoyée (une fois par nouveau total). Désactivée par défaut.</p></div></details>
+      <details class="qa" id="q-il-manque-le-detail-de-certaines-absences"><summary>Il manque le détail de certaines absences</summary><div class="a"><p>Odin ne détaille que les absences que tu as déclarées ; pour les autres, il ne donne que leur nombre.</p></div></details>
+          <details class="qa" id="q-etre-prevenu-quand-j-ai-trop-d-absences"><summary>Être prévenu quand j'ai trop d'absences</summary><div class="a"><p><b>Paramètres → Alerte d'absences non justifiées</b> : choisis un seuil (2 à 10). Une fois atteint, un message apparaît dans le panneau Absences et une notification est envoyée (une fois par nouveau total). Désactivée par défaut.</p></div></details>
     </section>
 
-    <section id="rappels">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>Rappels et notifications</h2>
-      <details class="qa"><summary>Rappel avant chaque cours</summary><div class="a"><p>Extension : notification 5, 10, 15, 30 ou 60 min avant (Paramètres), avec la matière et la salle. Clique-la pour ouvrir l'agenda. Sur téléphone : passe par l'export <code>.ics</code> avec rappel.</p></div></details>
-      <details class="qa"><summary>La pastille sur l'icône</summary><div class="a"><p>« 25m » quand un cours commence dans moins d'une heure, sinon l'heure du prochain cours (« 14h »), ou le nombre de cours restants. « ! » en rouge : session Odin expirée. Réglable ou désactivable.</p></div></details>
-      <details class="qa"><summary>Je ne reçois aucune notification</summary><div class="a"><p>Vérifie que les notifications de Chrome sont autorisées par ton système (Windows : Paramètres → Système → Notifications ; mode « Ne pas déranger » désactivé), et que l'option est active dans Paramètres.</p></div></details>
-          <details class="qa"><summary>Notifications de l'application Android</summary><div class="a"><p>L'application prévient quand ton emploi du temps change (cours déplacé, annulé ou ajouté), qu'une absence est ajoutée ou qu'une note Moodle attend ta validation. Elles sont créées sur ton téléphone à partir de tes données : rien n'est envoyé à un service de notifications. Une pastille rouge sur la cloche compte celles que tu n'as pas lues. Si rien n'apparaît, autorise les notifications de l'application dans les réglages d'Android.</p></div></details>
+    <section data-part="Transports" id="transports">
+      <h2 id="q-transports-mobilite"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 15h.01M17 15h.01M5 19l2-2h10l2 2"/></svg></span>Transports & Mobilité</h2>
+      <details class="qa" open id="q-comment-voir-mon-prochain-bus-ou-tram"><summary>Comment voir mon prochain bus ou tram ?</summary><div class="a"><p>La page <a href="campus.html#bus-tram">Campus</a> affiche les prochains passages de bus et de tram à partir des données ouvertes officielles de T2C : « En direct » pour une heure du flux en temps réel, « Prévu » pour l'horaire officiel, « Aucun passage annoncé » s'il n'y en a pas dans les 3 prochaines heures, et « Indisponible » si les horaires ne peuvent pas être lus (aucun horaire de remplacement n'est inventé). Elle fonctionne dans l'extension, sur le site, dans l'app web (iPhone compris) et dans l'application Android 1.4.34 ou plus récente. Elle ne calcule pas d'itinéraire : pour le train, le covoiturage et les cars, elle renvoie vers les sites officiels.</p><p><a class="btn primary" href="transport.html">Ouvrir l'outil Transports & Mobilité</a></p></div></details>
+          <details class="qa" id="q-ou-voir-les-horaires-des-restaurants-et-des-bibl"><summary>Où voir les horaires des restaurants et des bibliothèques, et la distance ?</summary><div class="a"><p>Application Android, onglets <b>Lieux</b> et <b>Bibliothèques</b> : chaque lieu indique s'il est ouvert, ferme bientôt ou fermé, avec l'horaire du jour ; touche-le pour la semaine complète (panneau en bas), un itinéraire et la fiche officielle. Les horaires des bibliothèques viennent du site officiel des BU, ceux des restaurants universitaires des données ouvertes du Crous (horaires habituels : vacances et fermetures exceptionnelles non comprises). Pour voir la distance, touche <b>Voir les distances depuis ma position</b> : Android demande l'autorisation de position (approximative ou précise, au choix). La position n'est ni enregistrée ni envoyée, elle sert seulement au calcul sur ton téléphone, à vol d'oiseau.</p></div></details>
+    </section>
+
+    <section data-part="Réglages" id="rappels">
+      <h2 id="q-rappels-et-notifications"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>Rappels et notifications</h2>
+      <details class="qa" id="q-rappel-avant-chaque-cours"><summary>Rappel avant chaque cours</summary><div class="a"><p>Extension : notification 5, 10, 15, 30 ou 60 min avant (Paramètres), avec la matière et la salle. Clique-la pour ouvrir l'agenda. Sur téléphone : passe par l'export <code>.ics</code> avec rappel.</p></div></details>
+      <details class="qa" id="q-la-pastille-sur-l-icone"><summary>La pastille sur l'icône</summary><div class="a"><p>« 25m » quand un cours commence dans moins d'une heure, sinon l'heure du prochain cours (« 14h »), ou le nombre de cours restants. « ! » en rouge : session Odin expirée. Réglable ou désactivable.</p></div></details>
+      <details class="qa" id="q-je-ne-recois-aucune-notification"><summary>Je ne reçois aucune notification</summary><div class="a"><p>Vérifie que les notifications de Chrome sont autorisées par ton système (Windows : Paramètres → Système → Notifications ; mode « Ne pas déranger » désactivé), et que l'option est active dans Paramètres.</p></div></details>
+          <details class="qa" id="q-notifications-de-l-application-android"><summary>Notifications de l'application Android</summary><div class="a"><p>L'application prévient quand ton emploi du temps change (cours déplacé, annulé ou ajouté), qu'une absence est ajoutée ou qu'une note Moodle attend ta validation. Elles sont créées sur ton téléphone à partir de tes données : rien n'est envoyé à un service de notifications. Une pastille rouge sur la cloche compte celles que tu n'as pas lues. Si rien n'apparaît, autorise les notifications de l'application dans les réglages d'Android.</p></div></details>
     </section>
 
     <section id="designs">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.6 0-1.3-1-1.6-1-2.9 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg></span>Designs et réglages</h2>
-      <details class="qa"><summary>Changer de design</summary><div class="a"><p>Bouton <b>Design</b> : animé (sombre turquoise), professionnel (clair épuré) ou carnet (papier crème, écriture manuscrite). Seule l'apparence change, toutes les fonctionnalités sont identiques. Le design choisi s'applique aussi à la page Paramètres et à l'app.</p></div></details>
-      <details class="qa"><summary>Où sont les Paramètres ?</summary><div class="a"><p>Bouton <b>Paramètres</b> dans l'agenda et la popup. Les réglages sont enregistrés immédiatement, sur cet appareil uniquement. « Rétablir les valeurs par défaut » remet tout à zéro (sauf le code de partage).</p></div></details>
-      <details class="qa"><summary>À quoi sert « Statut des sites » ?</summary><div class="a"><p>En haut des Paramètres, une pastille par site (Odin, connexion CAS, Moodle, Mail, site de l'extension, mises à jour) : <b>en ligne</b>, <b>lent</b> (plus de 2,5 s) ou <b>en panne</b>, avec le temps de réponse et une petite courbe. Elle se met à jour toute seule toutes les 30 s ; <b>Tester maintenant</b> force un test. Les sondes sont anonymes (aucun cookie ni donnée envoyés). Pour Moodle et Mail, seule la joignabilité du serveur est connue. Le réglage <b>Surveiller Odin en arrière-plan</b> teste Odin et la connexion toutes les 5 min et te notifie à la panne, puis au retour.</p></div></details>
-          <details class="qa"><summary>Design clair le jour, sombre le soir</summary><div class="a"><p><b>Paramètres → Design automatique</b> : active « Suivre le thème clair/sombre du système » et choisis un design pour chaque thème (par défaut professionnel / animé). Le design change tout seul quand ton appareil bascule. Tant que c'est activé, il remplace le design choisi à la main.</p></div></details>
-          <details class="qa"><summary>Changer le design de l'agenda (application Android)</summary><div class="a"><p><b>Préférences → Design de l'agenda</b> (ou menu de l'agenda → <b>Changer de design</b>) : une liste avec l'image de chaque design. Touche l'image pour l'agrandir, <b>Choisir</b> pour l'appliquer, <b>Garder</b> pour rester sur le design actuel. Sur fond sombre, Studio et Professionnel se ressemblent beaucoup.</p></div></details>
-          <details class="qa"><summary>Choisir la vue à l'ouverture</summary><div class="a"><p><b>Paramètres → Vue à l'ouverture</b> : choisis la vue affichée au démarrage de l'agenda (Jour, 6 jours, Semaine, Mois ou Liste).</p></div></details>
-          <details class="qa"><summary>Masquer le week-end</summary><div class="a"><p><b>Paramètres → Masquer le week-end</b> : n'affiche que du lundi au vendredi dans les vues Semaine et 6 jours, pour une grille plus compacte.</p></div></details>
-          <details class="qa"><summary>Conserver les notifications de la cloche</summary><div class="a"><p><b>Paramètres → Conserver les notifications de la cloche</b> : règle la durée de conservation des entrées du journal d'activité (la cloche). Les entrées « gardées » (★) ne sont jamais supprimées.</p></div></details>
-          <details class="qa"><summary>Sauvegarde et restauration de mes données</summary><div class="a"><p><b>Paramètres → Sauvegarde</b> : enregistre toutes tes données (emploi du temps, notes, réglages) dans un fichier, et <b>restaure</b>-les plus tard ou sur un autre appareil en important ce fichier. Pratique avant une réinitialisation ou un changement d'ordinateur.</p></div></details>
+      <h2 id="q-designs-et-reglages"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.6 0-1.3-1-1.6-1-2.9 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg></span>Designs et réglages</h2>
+      <details class="qa" id="q-changer-de-design"><summary>Changer de design</summary><div class="a"><p>Bouton <b>Design</b> : animé (sombre turquoise), professionnel (clair épuré) ou carnet (papier crème, écriture manuscrite). Seule l'apparence change, toutes les fonctionnalités sont identiques. Le design choisi s'applique aussi à la page Paramètres et à l'app.</p></div></details>
+      <details class="qa" id="q-ou-sont-les-parametres"><summary>Où sont les Paramètres ?</summary><div class="a"><p>Bouton <b>Paramètres</b> dans l'agenda et la popup. Les réglages sont enregistrés immédiatement, sur cet appareil uniquement. « Rétablir les valeurs par défaut » remet tout à zéro (sauf le code de partage).</p></div></details>
+      <details class="qa" id="q-a-quoi-sert-statut-des-sites"><summary>À quoi sert « Statut des sites » ?</summary><div class="a"><p>En haut des Paramètres, une pastille par site (Odin, connexion CAS, Moodle, Mail, site de l'extension, mises à jour) : <b>en ligne</b>, <b>lent</b> (plus de 2,5 s) ou <b>en panne</b>, avec le temps de réponse et une petite courbe. Elle se met à jour toute seule toutes les 30 s ; <b>Tester maintenant</b> force un test. Les sondes sont anonymes (aucun cookie ni donnée envoyés). Pour Moodle et Mail, seule la joignabilité du serveur est connue. Le réglage <b>Surveiller Odin en arrière-plan</b> teste Odin et la connexion toutes les 5 min et te notifie à la panne, puis au retour.</p></div></details>
+          <details class="qa" id="q-design-clair-le-jour-sombre-le-soir"><summary>Design clair le jour, sombre le soir</summary><div class="a"><p><b>Paramètres → Design automatique</b> : active « Suivre le thème clair/sombre du système » et choisis un design pour chaque thème (par défaut professionnel / animé). Le design change tout seul quand ton appareil bascule. Tant que c'est activé, il remplace le design choisi à la main.</p></div></details>
+          <details class="qa" id="q-changer-le-design-de-l-agenda-application-androi"><summary>Changer le design de l'agenda (application Android)</summary><div class="a"><p><b>Préférences → Design de l'agenda</b> (ou menu de l'agenda → <b>Changer de design</b>) : une liste avec l'image de chaque design. Touche l'image pour l'agrandir, <b>Choisir</b> pour l'appliquer, <b>Garder</b> pour rester sur le design actuel. Sur fond sombre, Studio et Professionnel se ressemblent beaucoup.</p></div></details>
+          <details class="qa" id="q-choisir-la-vue-a-l-ouverture"><summary>Choisir la vue à l'ouverture</summary><div class="a"><p><b>Paramètres → Vue à l'ouverture</b> : choisis la vue affichée au démarrage de l'agenda (Jour, 6 jours, Semaine, Mois ou Liste).</p></div></details>
+          <details class="qa" id="q-masquer-le-week-end"><summary>Masquer le week-end</summary><div class="a"><p><b>Paramètres → Masquer le week-end</b> : n'affiche que du lundi au vendredi dans les vues Semaine et 6 jours, pour une grille plus compacte.</p></div></details>
+          <details class="qa" id="q-conserver-les-notifications-de-la-cloche"><summary>Conserver les notifications de la cloche</summary><div class="a"><p><b>Paramètres → Conserver les notifications de la cloche</b> : règle la durée de conservation des entrées du journal d'activité (la cloche). Les entrées « gardées » (★) ne sont jamais supprimées.</p></div></details>
+          <details class="qa" id="q-sauvegarde-et-restauration-de-mes-donnees"><summary>Sauvegarde et restauration de mes données</summary><div class="a"><p><b>Paramètres → Sauvegarde</b> : enregistre toutes tes données (emploi du temps, notes, réglages) dans un fichier, et <b>restaure</b>-les plus tard ou sur un autre appareil en important ce fichier. Pratique avant une réinitialisation ou un changement d'ordinateur.</p></div></details>
     </section>
 
     <section id="maj">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg></span>Mises à jour</h2>
+      <h2 id="q-mises-a-jour"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg></span>Mises à jour</h2>
       <details class="qa" open id="maj-app"><summary>App, agenda en ligne, raccourci, site : automatiques</summary><div class="a">
         <p>Que l'app soit installée sur ordinateur, sur téléphone, ajoutée en raccourci ou ouverte dans un onglet : dès qu'elle est en ligne, chaque page est chargée depuis la dernière version publiée. La copie gardée sur l'appareil ne sert qu'hors ligne.</p>
         <p>Si l'app a démarré sur sa copie hors ligne (réseau absent ou trop lent) et qu'une version plus récente existe, un écran <b>Nouvelle version disponible</b> bloque l'app : <b>Mettre à jour</b> vide la copie et recharge. Paramètres → <b>Vérifier les mises à jour</b> force une vérification.</p>
@@ -326,12 +336,12 @@
         </ol>
         <p>Tes données et réglages sont conservés tant que tu gardes le même dossier. Si les fichiers ne sont pas encore à jour, « Mettre à jour » ouvre cette page au lieu de recharger pour rien.</p>
       </div></details>
-      <details class="qa"><summary>« Installée : — · Dernière : — » ou « Vérification impossible »</summary><div class="a"><p>La vérification n'a pas pu joindre GitHub (pas de connexion, réseau de l'IUT filtrant…). Réessaie avec <b>Vérifier les mises à jour</b> une fois en ligne.</p></div></details>
+      <details class="qa" id="q-installee-derniere-ou-verification-impossible"><summary>« Installée : — · Dernière : — » ou « Vérification impossible »</summary><div class="a"><p>La vérification n'a pas pu joindre GitHub (pas de connexion, réseau de l'IUT filtrant…). Réessaie avec <b>Vérifier les mises à jour</b> une fois en ligne.</p></div></details>
     </section>
 
     <section id="confidentialite">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span>Confidentialité</h2>
-      <details class="qa" open><summary>Quelles données, et où vont-elles ?</summary><div class="a">
+      <h2 id="q-confidentialite"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span>Confidentialité</h2>
+      <details class="qa" open id="q-quelles-donnees-et-ou-vont-elles"><summary>Quelles données, et où vont-elles ?</summary><div class="a">
         <ul>
           <li>Emploi du temps, notes, absences, notes personnelles, devoirs et réglages : <b>uniquement dans ton navigateur ou ton téléphone</b>.</li>
           <li><b>Aucun serveur</b> appartenant au projet. <b>Rien n'est stocké sur GitHub</b> : GitHub héberge seulement le code et ces pages.</li>
@@ -340,26 +350,27 @@
           <li>Liens de partage : chiffrés, jamais envoyé à GitHub quand tu ouvres le lien (la messagerie que tu utilises pour l'envoyer, elle, le reçoit et peut le conserver), valables le temps que tu choisis.</li>
         </ul>
       </div></details>
-      <details class="qa"><summary>Effacer toutes mes données</summary><div class="a"><p>Extension : supprime-la dans <code>chrome://extensions</code>. App : désinstalle-la, ou efface les données du site <code>kiricoucou.github.io</code> dans les réglages du navigateur.</p></div></details>
-      <details class="qa"><summary>Le code est-il vérifiable ?</summary><div class="a"><p>Oui, tout est public sur <a href="https://github.com/kiricoucou/uca-extension">github.com/kiricoucou/uca-extension</a>, sans code caché ni minifié.</p></div></details>
+      <details class="qa" id="q-effacer-toutes-mes-donnees"><summary>Effacer toutes mes données</summary><div class="a"><p>Extension : supprime-la dans <code>chrome://extensions</code>. App : désinstalle-la, ou efface les données du site <code>kiricoucou.github.io</code> dans les réglages du navigateur.</p></div></details>
+      <details class="qa" id="q-le-code-est-il-verifiable"><summary>Le code est-il vérifiable ?</summary><div class="a"><p>Oui, tout est public sur <a href="https://github.com/kiricoucou/uca-extension">github.com/kiricoucou/uca-extension</a>, sans code caché ni minifié.</p></div></details>
     </section>
 
-    <section id="depannage">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3.5 17.5l3 3 5.7-5.7a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.6-.4-.4-2.6z"/></svg></span>Dépannage</h2>
-      <details class="qa"><summary>« Aucun emploi du temps détecté sur la page »</summary><div class="a"><p>Odin n'a pas affiché l'emploi du temps à temps (site lent, maintenance) ou la connexion n'a pas abouti. Ouvre odin.iut.uca.fr dans un onglet pour vérifier qu'il répond, puis relance la synchro.</p></div></details>
-      <details class="qa"><summary>L'icône affiche « ! »</summary><div class="a"><p>Ta session Odin a expiré. Clique l'icône → <b>Se connecter</b>.</p></div></details>
-      <details class="qa"><summary>L'app affiche une vieille version ou un affichage cassé</summary><div class="a"><p>Paramètres → <b>Vérifier les mises à jour</b>. En dernier recours : ferme complètement l'app, rouvre-la en ligne ; ou efface les données du site dans le navigateur (puis réimporte un lien).</p></div></details>
-      <details class="qa"><summary>« Ce lien a expiré » / « Ancien format de lien »</summary><div class="a"><p>Le lien a dépassé sa durée de validité, ou date d'avant le chiffrement des liens. Clique <b>Générer le lien</b> dans l'extension pour en créer un nouveau.</p></div></details>
-      <details class="qa"><summary>La caméra ne s'ouvre pas pour scanner</summary><div class="a"><p>Autorise la caméra pour le site dans les réglages du navigateur. Sur iPhone, ouvre l'app depuis l'écran d'accueil ou Safari. Sinon, utilise le lien de partage : pas besoin de caméra.</p></div></details>
-      <details class="qa"><summary>« Copie impossible » en générant un lien</summary><div class="a"><p>Le presse-papiers est bloqué par le navigateur. Dans l'agenda, <b>Exporter</b> → <b>Copier un lien</b> affiche alors le lien dans un champ à copier à la main.</p></div></details>
-      <details class="qa"><summary>Un cours apparaît en double ou mal placé</summary><div class="a"><p>L'affichage reprend exactement Odin. Si Odin est correct mais pas l'agenda, <a href="#contact">signale-le</a> avec une capture (sans données personnelles si possible).</p></div></details>
-      <details class="qa"><summary>Un message rouge dit que les données datent de la dernière synchro</summary><div class="a"><p>Odin était en panne (page d'erreur), ta session avait expiré ou Odin a changé l'affichage de la page des absences ou des notes. Rien n'est perdu : l'ancien contenu reste affiché. Relance une synchro plus tard ; si le message « Odin semble avoir changé sa page » dure, ouvre <b>Paramètres → Diagnostic → Copier</b> et joins-le à ton signalement (il ne contient aucune note ni donnée perso).</p></div></details>
-          <details class="qa"><summary>« Données de plus de 24 h » dans l'app</summary><div class="a"><p>L'app ne se synchronise pas toute seule avec Odin : elle affiche les données du dernier transfert. Le rappel rouge apparaît après 24 h ; clique <b>Refaire un transfert</b> (ou sync sur l'ordinateur puis nouveau lien). Sur Firefox pour Android, installe plutôt l'extension : elle synchronise directement.</p></div></details>
-          <details class="qa"><summary>Comment me déconnecter, et que devient mon compte ?</summary><div class="a"><p><b>Paramètres → Compte → Se déconnecter…</b> (extension, site et application web), ou <b>Préférences → Se déconnecter</b> dans l'application Android. On te demande d'abord si tu veux <b>garder tes données</b> ou <b>tout supprimer</b>. Si tu les gardes, on te demande ensuite si la <b>double authentification (A2F)</b> doit être redemandée : <b>oui</b> ferme aussi ta connexion à l'ENT (mot de passe et code redemandés) ; <b>non</b> la garde tant qu'elle est valable (reconnexion sans code, à éviter sur un appareil partagé). Sur le site et l'application web, aucune connexion UCA n'est gardée : « avec A2F » ouvre la page de déconnexion de l'ENT dans un nouvel onglet.</p></div></details>
+    <section data-part="Dépannage" id="depannage">
+      <h2 id="q-depannage"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3.5 17.5l3 3 5.7-5.7a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.6-.4-.4-2.6z"/></svg></span>Dépannage</h2>
+      <details class="qa" id="q-aucun-emploi-du-temps-detecte-sur-la-page"><summary>« Aucun emploi du temps détecté sur la page »</summary><div class="a"><p>Odin n'a pas affiché l'emploi du temps à temps (site lent, maintenance) ou la connexion n'a pas abouti. Ouvre odin.iut.uca.fr dans un onglet pour vérifier qu'il répond, puis relance la synchro.</p></div></details>
+      <details class="qa" id="q-l-icone-affiche"><summary>L'icône affiche « ! »</summary><div class="a"><p>Ta session Odin a expiré. Clique l'icône → <b>Se connecter</b>.</p></div></details>
+      <details class="qa" id="q-l-app-affiche-une-vieille-version-ou-un-affichag"><summary>L'app affiche une vieille version ou un affichage cassé</summary><div class="a"><p>Paramètres → <b>Vérifier les mises à jour</b>. En dernier recours : ferme complètement l'app, rouvre-la en ligne ; ou efface les données du site dans le navigateur (puis réimporte un lien).</p></div></details>
+      <details class="qa" id="q-ce-lien-a-expire-ancien-format-de-lien"><summary>« Ce lien a expiré » / « Ancien format de lien »</summary><div class="a"><p>Le lien a dépassé sa durée de validité, ou date d'avant le chiffrement des liens. Clique <b>Générer le lien</b> dans l'extension pour en créer un nouveau.</p></div></details>
+      <details class="qa" id="q-la-camera-ne-s-ouvre-pas-pour-scanner"><summary>La caméra ne s'ouvre pas pour scanner</summary><div class="a"><p>Autorise la caméra pour le site dans les réglages du navigateur. Sur iPhone, ouvre l'app depuis l'écran d'accueil ou Safari. Sinon, utilise le lien de partage : pas besoin de caméra.</p></div></details>
+      <details class="qa" id="q-copie-impossible-en-generant-un-lien"><summary>« Copie impossible » en générant un lien</summary><div class="a"><p>Le presse-papiers est bloqué par le navigateur. Dans l'agenda, <b>Exporter</b> → <b>Copier un lien</b> affiche alors le lien dans un champ à copier à la main.</p></div></details>
+      <details class="qa" id="q-un-cours-apparait-en-double-ou-mal-place"><summary>Un cours apparaît en double ou mal placé</summary><div class="a"><p>L'affichage reprend exactement Odin. Si Odin est correct mais pas l'agenda, <a href="#contact">signale-le</a> avec une capture (sans données personnelles si possible).</p></div></details>
+      <details class="qa" id="q-un-message-rouge-dit-que-les-donnees-datent-de-l"><summary>Un message rouge dit que les données datent de la dernière synchro</summary><div class="a"><p>Odin était en panne (page d'erreur), ta session avait expiré ou Odin a changé l'affichage de la page des absences ou des notes. Rien n'est perdu : l'ancien contenu reste affiché. Relance une synchro plus tard ; si le message « Odin semble avoir changé sa page » dure, ouvre <b>Paramètres → Diagnostic → Copier</b> et joins-le à ton signalement (il ne contient aucune note ni donnée perso).</p></div></details>
+          <details class="qa" id="q-donnees-de-plus-de-24-h-dans-l-app"><summary>« Données de plus de 24 h » dans l'app</summary><div class="a"><p>L'app ne se synchronise pas toute seule avec Odin : elle affiche les données du dernier transfert. Le rappel rouge apparaît après 24 h ; clique <b>Refaire un transfert</b> (ou sync sur l'ordinateur puis nouveau lien). Sur Firefox pour Android, installe plutôt l'extension : elle synchronise directement.</p></div></details>
+          <details class="qa" id="q-comment-me-deconnecter-et-que-devient-mon-compte"><summary>Comment me déconnecter, et que devient mon compte ?</summary><div class="a"><p><b>Paramètres → Compte → Se déconnecter…</b> (extension, site et application web), ou <b>Préférences → Se déconnecter</b> dans l'application Android. On te demande d'abord si tu veux <b>garder tes données</b> ou <b>tout supprimer</b>. Si tu les gardes, on te demande ensuite si la <b>double authentification (A2F)</b> doit être redemandée : <b>oui</b> ferme aussi ta connexion à l'ENT (mot de passe et code redemandés) ; <b>non</b> la garde tant qu'elle est valable (reconnexion sans code, à éviter sur un appareil partagé). Sur le site et l'application web, aucune connexion UCA n'est gardée : « avec A2F » ouvre la page de déconnexion de l'ENT dans un nouvel onglet.</p></div></details>
+      <details class="qa" id="q-et-si-odin-change-ou-tombe-en-panne"><summary>Et si Odin change ou tombe en panne ?</summary><div class="a"><p>L'extension le détecte : elle affiche un message clair et garde ton ancien emploi du temps au lieu de l'effacer. Un widget « Statut des sites » dans les Paramètres montre en direct ce qui répond.</p></div></details>
     </section>
 
     <section id="contact">
-      <h2><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg></span>Signaler un problème</h2>
+      <h2 id="q-signaler-un-probleme"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg></span>Signaler un problème</h2>
       <p>Ouvre un ticket sur <a href="https://github.com/kiricoucou/uca-extension/issues">GitHub (Issues)</a> : décris ce que tu faisais, ce que tu attendais, ce qui s'est passé, ton navigateur et le design utilisé. N'y mets jamais ton mot de passe ni un lien de partage.</p>
     </section>
   </main>
@@ -367,8 +378,8 @@
 
 <footer class="site">
   <div class="wrap">
-    <span>© 2026 kiricoucou — Emploi du temps UCA, une idée et un projet de kiricoucou. Tous droits réservés (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licence</a>). Projet étudiant, non affilié à l'Université Clermont Auvergne.</span>
-    <span><a href="index.html">Accueil</a> · <a href="install.html">Installer l'app</a> · <a href="https://github.com/kiricoucou/uca-extension">Code source</a></span>
+    <span>© 2026 <a href="https://github.com/kiricoucou/" rel="author">kiricoucou</a>. Projet étudiant non officiel. Tous droits réservés (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licence</a>).</span>
+    <nav aria-label="Bas de page"><a href="nouveautes.html">Nouveautés</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="don.html">Soutenir</a> · <a href="en/" hreflang="en" lang="en" data-lang="en">English</a> · <a href="es/" hreflang="es" lang="es" data-lang="es">Español</a> · <a href="uk/" hreflang="uk" lang="uk" data-lang="uk">Українська</a> · <a href="https://github.com/kiricoucou/uca-extension">GitHub</a></nav>
   </div>
 </footer>
 
@@ -410,5 +421,6 @@
 </script>
 <script src="site-fx.js"></script>
 <script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
 </body>
 </html>

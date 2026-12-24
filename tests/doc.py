@@ -107,19 +107,15 @@ with sync_playwright() as p:
             bad_anchor.add(f"{src} → {target}#{frag}")
     check("aucune ancre cassée (#section)", not bad_anchor, "; ".join(sorted(bad_anchor)))
     print(f"     pages atteintes depuis l'accueil : {len(seen)}")
-    for name in ["aide.html", "installation.html", "install.html", "app/index.html", "extension/index.html",
-                 "telecharger/index.html", "mise-a-jour.html", "nouveautes.html", "statut.html",
-                 "confidentialite.html", "synchro-moodle.html", "appli.html", "app-download.html",
-                 "transport.html", "lieux-map.html", "don.html", "en/index.html"]:
+    for name in ["aide.html", "installer.html", "mise-a-jour.html", "campus.html", "nouveautes.html", "confidentialite.html", "synchro-moodle.html",
+                 "don.html", "en/index.html"]:
         check(f"accessible depuis l'accueil : {name}", name in seen)
     all_html = sorted(str(f.relative_to(ROOT)).replace("\\", "/") for pat in ("*.html", "app/*.html", "en/*.html", "extension/*.html", "telecharger/*.html")
                       for f in ROOT.glob(pat))
     print("     pages publiées non atteintes par un lien :", ", ".join(h for h in all_html if h not in seen) or "aucune")
 
     print("\n== 2. Contenu expliqué dans la documentation ==")
-    docs = ["aide.html", "synchro-moodle.html", "installation.html", "mise-a-jour.html",
-            "confidentialite.html", "statut.html", "extension/index.html", "install.html", "app/install.html",
-            "appli.html", "app-download.html"]
+    docs = ["aide.html", "synchro-moodle.html", "installer.html", "mise-a-jour.html", "campus.html", "confidentialite.html", "app/install.html"]
     corpus = {}
     for name in docs:
         page.goto(BASE + name)

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<!-- Page fabriquée par tools/site_i18n.py à partir de ../synchro-moodle.html : modifier la page française et i18n/uk.json. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Оцінки Moodle — Розклад UCA</title>
+<meta name="description" content="Отримай оцінки Moodle за допомогою розширення Розклад UCA: кроки, прийняття чи відхилення кожної оцінки, кошик, передавання на телефон, конфіденційність і усунення проблем.">
+<link rel="canonical" href="https://kiricoucou.github.io/uca-extension/uk/synchro-moodle.html">
+<link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/synchro-moodle.html">
+<link rel="alternate" hreflang="en" href="https://kiricoucou.github.io/uca-extension/en/synchro-moodle.html">
+<link rel="alternate" hreflang="es" href="https://kiricoucou.github.io/uca-extension/es/synchro-moodle.html">
+<link rel="alternate" hreflang="uk" href="https://kiricoucou.github.io/uca-extension/uk/synchro-moodle.html">
+<link rel="alternate" hreflang="x-default" href="https://kiricoucou.github.io/uca-extension/synchro-moodle.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Розклад UCA">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:title" content="Оцінки Moodle — Розклад UCA">
+<meta property="og:description" content="Твої оцінки Moodle у відомості за твоєї згоди: інструкція крок за кроком.">
+<meta property="og:url" content="https://kiricoucou.github.io/uca-extension/uk/synchro-moodle.html">
+<meta property="og:image" content="https://kiricoucou.github.io/uca-extension/app/icons/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../app/icons/icon-192.png">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../site-theme.css">
+<style>
+.mdl-page{overflow-wrap:break-word}
+.mdl-page section{scroll-margin-top:80px}
+.mdl-page section > h2{scroll-margin-top:80px;font-size:26px}
+.mdl-page section > h3{font-size:20px;margin:22px 0 8px;scroll-margin-top:80px}
+.mdl-page section > p{color:var(--text-dim)}
+.mdl-flow{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
+.mdl-flow li{position:relative;background:var(--accent-tint);border:1px solid var(--border);border-radius:14px;padding:10px 14px;text-align:center}
+.mdl-flow li b{display:block}
+.mdl-flow li span{display:block;color:var(--text-dim);font-size:14.5px}
+.mdl-flow li + li::before{content:"\2193";position:absolute;left:0;right:0;top:-25px;color:var(--accent);font-weight:800;font-size:18px;line-height:24px}
+.mdl-ex{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;margin:0 0 12px}
+.mdl-ex p{margin:0 0 8px;font-weight:700}
+.mdl-ex dl{display:grid;grid-template-columns:minmax(110px,max-content) minmax(0,1fr);gap:4px 14px;margin:0}
+.mdl-ex dt{color:var(--text-dim)}
+.mdl-ex dd{margin:0;min-width:0}
+.mdl-steps{list-style:none;counter-reset:mdl;margin:0;padding:0;display:grid;gap:10px}
+.mdl-steps > li{counter-increment:mdl;position:relative;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px 14px 62px}
+.mdl-steps > li::before{content:counter(mdl);position:absolute;left:16px;top:13px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font-weight:800}
+.mdl-steps h3{margin:3px 0 6px;font-size:20px}
+.mdl-steps p,.mdl-steps ul{margin:0 0 8px;color:var(--text-dim)}
+.mdl-steps ul{padding-left:20px}
+.mdl-steps li li{margin:3px 0}
+.mdl-steps > li > :last-child{margin-bottom:0}
+.mdl-page .list{color:var(--text-dim);padding-left:22px}
+.mdl-page .list li{margin:5px 0}
+.mdl-page a:not(.btn){color:var(--accent)}
+.mdl-page .note a{font-weight:600}
+@media (max-width:520px){
+  .mdl-steps > li{padding:56px 14px 14px}
+  .mdl-steps > li::before{left:14px;top:14px}
+  .mdl-ex dl{grid-template-columns:minmax(0,1fr)}
+  .mdl-ex dd{margin-bottom:6px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="Розклад UCA"><img src="../app/icons/icon-192.png" alt=""><span>Розклад UCA</span></a>
+    <nav class="nav" aria-label="Головна навігація">
+      <a href="installer.html">Встановити</a> <a href="aide.html" aria-current="page">Довідка</a> <a href="campus.html">Кампус</a> <a href="index.html#demo">Демо</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap help-layout">
+  <nav class="toc" aria-label="Зміст">
+    <h2 id="q-sommaire">Зміст</h2>
+    <a href="#principe">Коротко</a> <a href="#etapes">Крок за кроком</a> <a href="#comment-ca-marche">Як це працює</a> <a href="#gerer">Зміни та кошик</a> <a href="#automatique">Автосинхронізація</a> <a href="#telephone">На телефоні</a> <a href="#premiere-connexion">Перший вхід</a> <a href="#confidentialite">Конфіденційність</a> <a href="#depannage">Проблеми</a> <a href="#faq">Запитання</a>
+  </nav>
+
+  <main class="help mdl-page">
+    <h1>Оцінки Moodle</h1>
+    <p class="lead">Знайди оцінки Moodle у своїй відомості. Ти перевіряєш кожну, перш ніж вона врахується.</p>
+
+    <section data-part="Коротко" id="principe" aria-labelledby="h-principe">
+      <h2 id="h-principe">Коротко</h2>
+      <ul class="list">
+        <li><b>Розширення</b> читає твої оцінки в Moodle через сеанс, відкритий у браузері. Воно нічого не змінює ні в Moodle, ні в Odin.</li>
+        <li>Кожна знайдена оцінка спершу <b>очікує</b>. Ти її <b>приймаєш</b> або <b>відхиляєш</b>.</li>
+        <li>Лише <b>прийняті</b> оцінки потрапляють до таблиці й можуть враховуватися в середньому балі (якщо Odin уже опублікував оцінку блоку, використовується його). Так можна відкинути, наприклад, пробні тести в Moodle.</li>
+        <li>Кожна оцінка переводиться <b>у 20-бальну шкалу</b> (оцінка ÷ шкала × 20). У таблиці її назва закінчується на «· Moodle (sur 20.0)».</li>
+      </ul>
+      <p class="note">Пошук у Moodle виконують <b>розширення</b> та <b>застосунок Android (APK 1.4.34 або новіший)</b>. Вебзастосунок (PWA) й онлайн-календар не шукають у Moodle: вони <a href="#telephone">отримують оцінки з розширення</a>. Показані середні бали приблизні: дійсні лише офіційні оцінки університету.</p>
+    </section>
+
+    <section data-part="Крок за кроком" id="etapes" aria-labelledby="h-etapes">
+      <h2 id="h-etapes">Крок за кроком</h2>
+      <ol class="mdl-steps">
+        <li>
+          <h3 id="q-installe-ou-mets-a-jour-l-extension">Встанови або онови розширення</h3>
+          <p>На комп'ютері: <a href="installer.html">завантаж розширення</a> (<a href="installer.html#etapes">встановлення в зображеннях</a>). Якщо воно вже є, <a href="mise-a-jour.html">перевір, чи актуальне</a>.</p>
+          <p>Перевір, що параметр увімкнено: <b>Paramètres</b> → <b>Alertes</b> → <b>Notes Moodle</b>. Він увімкнений типово, якщо ти не відповів «Odin» на <a href="#premiere-connexion">запитання першого входу</a>.</p>
+        </li>
+        <li>
+          <h3 id="q-connecte-toi-a-moodle-dans-le-meme-navigateur">Увійди в Moodle у тому самому браузері</h3>
+          <p>Користуйся браузером, де встановлено розширення, й увійди в Moodle як зазвичай. Адреса змінюється щороку. Підтримуються <code>moodle2026.uca.fr</code>, <code>moodle2027.uca.fr</code> і <code>moodle2028.uca.fr</code>.</p>
+        </li>
+        <li>
+          <h3 id="q-clique-sur-chercher-sur-moodle">Натисни «Chercher sur Moodle» (шукати в Moodle)</h3>
+          <p>У календарі розширення відкрий вікно <b>Notes</b> й натисни <b>Chercher sur Moodle</b>.</p>
+          <ul>
+            <li>Якщо браузер просить доступ до сайту Moodle, погодься.</li>
+            <li>Смуга показує поступ. Розширення може скористатися вже відкритою вкладкою Moodle або відкрити нову у фоні й потім закрити.</li>
+            <li>Наприкінці повідомлення показує, скільки оцінок прочитано й скільки треба підтвердити. Біля кнопки «Dernière recherche» (останній пошук) вказує час останнього успішного читання.</li>
+          </ul>
+        </li>
+        <li>
+          <h3 id="q-verifie-la-matiere-et-le-coefficient">Перевір предмет і коефіцієнт</h3>
+          <p>Кожна оцінка в очікуванні має картку з назвою, значенням і, якщо є, коментарем із Moodle.</p>
+          <ul>
+            <li><b>Matière</b> (предмет): розширення пропонує його за кодом курсу (R1.07, SAE1.05…), інакше за схожістю назв. Якщо збігів немає, пропонує <b>Créer une nouvelle matière</b> (створити новий). Завжди можна змінити.</li>
+            <li><b>Coefficient</b> (коефіцієнт): Moodle його не надає, тому поле <b>порожнє</b>. Введи правильний (наприклад, оголошений викладачем): без нього оцінку не можна прийняти.</li>
+          </ul>
+          <p>Новий предмет зберігається окремо, у «Matières ajoutées (Moodle)». Ця група враховується в загальному балі з коефіцієнтом 1.</p>
+        </li>
+        <li>
+          <h3 id="q-valide-ou-refuse">Прийми або відхили</h3>
+          <ul>
+            <li><b>Valider la note</b> (прийняти): потрапляє до таблиці й розрахунків.</li>
+            <li><b>Refuser la note</b> (відхилити): потрапляє до кошика й не враховується.</li>
+          </ul>
+          <p>Вікно показує до 20 оцінок в очікуванні водночас. Наступні з'являються поступово.</p>
+        </li>
+      </ol>
+      <p class="note" style="margin-top:12px"><b>Уникай дублів.</b> Якщо прийнята оцінка згодом з'явиться й в Odin, врахуються обидві. Тоді прибери оцінку Moodle через <b>Ignorer la note</b> (див. нижче).</p>
+    </section>
+
+    <section data-part="Як це працює" id="comment-ca-marche" aria-labelledby="h-how">
+      <h2 id="h-how">Як це працює, простими словами</h2>
+      <p>Ця частина пояснює, що робить програма. Щоб користуватися, читати її не обов'язково.</p>
+      <ol class="mdl-flow" aria-label="Схема пошуку в шести кроках">
+        <li><b>1. Твій сеанс Moodle</b><span>Вже відкритий у браузері</span></li>
+        <li><b>2. Сторінка «Оцінки» твого профілю</b><span>Містить список твоїх курсів</span></li>
+        <li><b>3. Звіт з оцінками кожного курсу</b><span>Курс за курсом</span></li>
+        <li><b>4. Читання таблиці</b><span>Назва, оцінка, шкала, коментар</span></li>
+        <li><b>5. Порівняння</b><span>Нова, змінена чи вже відома?</span></li>
+        <li><b>6. Твоє рішення</b><span>Перевіряєш, потім приймаєш або відхиляєш</span></li>
+      </ol>
+
+      <div class="mdl-ex" role="group" aria-label="Вигаданий приклад">
+        <p>Вигаданий приклад (не справжня оцінка)</p>
+        <dl>
+          <dt>Курс</dt><dd>«R1.99 — Кулінарія мереж»</dd>
+          <dt>Робота</dt><dd>«Контрольна з торта»</dd>
+          <dt>Оцінка</dt><dd>7,5</dd>
+          <dt>Шкала</dt><dd>від 0 до 10</dd>
+          <dt>Коментар</dt><dd>«Гарний рецепт.»</dd>
+          <dt>З 20</dt><dd>7,5 ÷ 10 × 20 = <b>15 / 20</b></dd>
+        </dl>
+      </div>
+
+      <h3 id="q-1-quelles-pages-sont-lues-et-dans-quel-ordre">1. Які сторінки читаються і в якому порядку</h3>
+      <p>Розширення користується вже відкритим сеансом: для Moodle запит надходить із твого браузера, ніби ти сам відкриваєш сторінку.</p>
+      <ol class="list">
+        <li>Воно обирає адресу Moodle: спершу для поточного навчального року.</li>
+        <li>Воно використовує вже відкриту вкладку Moodle з входом або відкриває нову у фоні. Програма читання працює в цій вкладці.</li>
+        <li>Воно читає сторінку «Оцінки» профілю (<code>/grade/report/overview/index.php</code>). Там воно знаходить курси й твій номер користувача Moodle.</li>
+        <li>Потім по черзі читає звіт з оцінками кожного курсу (<code>/course/user.php?mode=grade</code>) з короткою паузою між ними, щонайбільше 60 курсів.</li>
+      </ol>
+      <p>Якщо це не вдається, розширення може запитати ті самі два типи сторінок напряму, без вкладки. Завершений сеанс або недоступний сайт зупиняє пошук.</p>
+
+      <h3 id="q-2-comment-le-programme-trouve-la-note">2. Як програма знаходить оцінку</h3>
+      <p>Вебсторінка написана кодом HTML. У звіті курсу програма шукає таблицю оцінок Moodle й читає її рядок за рядком. З кожного рядка вона бере назву завдання та комірки «оцінка», «діапазон» (шкала) і «feedback» (коментар).</p>
+      <p>Вона пропускає рядки без оцінки («-»), без цифри чи придатної шкали, а також категорії й підсумки. У прикладі вона бере «Контрольна з торта» і 7,5.</p>
+
+      <h3 id="q-3-le-bareme-et-la-conversion-sur-20">3. Шкала й переведення у 20 балів</h3>
+      <p>Комірка «діапазон» містить, наприклад, «0–10». Програма бере друге число, тут 10: це шкала. Потім обчислює <b>оцінка ÷ шкала × 20</b>. Результат зберігається щонайбільше з трьома знаками після коми. Якщо оцінка у відсотках, спершу визначаються бали: 75 % від 10 — це 7,5, тобто 15 / 20.</p>
+
+      <h3 id="q-4-le-commentaire">4. Коментар</h3>
+      <p>Текст із комірки «feedback», якщо він є, копіюється без форматування. Він показується з оцінкою й може з'явитися у сповіщенні (лише початок). На розрахунки не впливає.</p>
+
+      <h3 id="q-5-la-matiere">5. Предмет</h3>
+      <ol class="list">
+        <li><b>Код курсу</b>: програма шукає код на зразок R1.99 чи SAE1.05 у назві курсу, потім у назві роботи, і знаходить предмет із таким самим кодом.</li>
+        <li><b>Схожість назв</b>: інакше порівнює важливі слова й пропонує найближчий предмет, лише якщо він достатньо схожий.</li>
+        <li><b>Новий предмет</b>: інакше пропонує створити його з назви курсу.</li>
+      </ol>
+      <p>Порівнюються предмети з Odin і ті, які ти вже створив із прийнятими оцінками Moodle. Це лише пропозиція: <b>підтверджуєш ти</b>, і коефіцієнт теж обираєш ти.</p>
+
+      <h3 id="q-6-nouvelle-note-ou-note-modifiee">6. Нова оцінка чи змінена?</h3>
+      <p>Розширення розпізнає роботу за номером курсу в Moodle та назвою завдання. Воно порівнює прочитане зі збереженим.</p>
+      <ul class="list">
+        <li><b>Невідома робота</b>: нова оцінка, очікує.</li>
+        <li><b>Та сама оцінка й шкала</b>: твоє рішення зберігається. Змінений коментар оновлюється без нового підтвердження.</li>
+        <li><b>Інша оцінка чи шкала</b> (7,5 стає 8): оцінка знову очікує.</li>
+        <li><b>Перейменоване завдання</b>: сприймається як нова оцінка. Стара лишається: перевір, щоб вона не врахувалася двічі.</li>
+      </ul>
+      <p>Розширення пам'ятає щонайбільше 400 оцінок Moodle. Понад це воно забуває найстаріші, навіть прийняті: вони зникають із розрахунків і можуть знову з'явитися в очікуванні під час наступного пошуку.</p>
+
+      <h3 id="mes-donnees">«А мої дані?»</h3>
+      <ul class="list">
+        <li><b>Пароль</b>: для оцінок Moodle розширення його не просить, а програма читання його не читає. Ти входиш на сторінці університету. Після <b>Me connecter à Moodle</b> воно стежить за адресою цієї вкладки, щоб знати, коли ти потрапив до Moodle.</li>
+        <li><b>Кукі</b>: перед автоматичним пошуком через вкладку воно просить у браузера список кукі для адреси Moodle й дивиться на <b>їхні назви</b>, щоб знати, чи є <code>MoodleSession</code>. Браузер дає доступ до кукі повністю, але цей код не використовує їхні значення, не зберігає й не надсилає. Під час читання кукі до запитів Moodle додає сам браузер. Вихід із розширення не видаляє кукі Moodle.</li>
+        <li><b>Зміни в Moodle</b>: пошук лише читає сторінки. Він не заповнює форм і не надсилає змін оцінок. Ці відвідування відбуваються з твого облікового запису, і Moodle може записувати їх, як і будь-які інші.</li>
+        <li><b>Інші сторінки</b>: програма читає сторінку «Оцінки» та звіти курсів, а не повідомлення чи здані роботи.</li>
+        <li><b>Зберігання</b>: оцінки зберігаються у сховищі розширення в браузері. Журнал активності (дзвіночок) теж може містити текст нової оцінки. Історія середнього бала враховує прийняті оцінки. Якщо імпортувати дані на інший пристрій, там залишиться копія.</li>
+        <li><b>Надсилання</b>: пошук у Moodle не надсилає оцінок ні на сервер проєкту, ні третім особам. Зв'язок між розширенням і сайтом не передає списку оцінок Moodle.</li>
+        <li><b>Застосунок Android</b>: пошук виконується на невидимій сторінці застосунку через сеанс, відкритий на офіційній сторінці входу. Застосунок перевіряє наявність кукі <code>MoodleSession</code>, не зберігаючи й не надсилаючи його значення; оцінки лишаються на телефоні. Код читання — в <code>UcaMoodle.kt</code> і <code>core/moodle-app.js</code>.</li>
+        <li><b>Обмін</b>: посилання, анімований QR-код і файл <code>.ucasync</code> <b>містять твої оцінки</b>. Надсилаєш їх ти. Не передавай їх іншим. Посилання зашифроване, але той, хто має посилання й код, може його прочитати, доки воно діє. QR-код і файл не зашифровані. Месенджер чи хмарний сервіс, яким ти користуєшся, теж їх отримує.</li>
+        <li><b>Перевірити</b>: <a href="https://github.com/kiricoucou/uca-extension">код відкритий</a>. Читання Moodle — в <code>core/moodle.js</code> і <code>background.js</code>, обмін — у <code>core/transfer.js</code>, дозволи — в <code>manifest.json</code>.</li>
+      </ul>
+
+      <h3 id="fiabilite">Надійність пошуку</h3>
+      <ul class="list">
+        <li><b>Звіт</b>: після кожного пошуку вікно Notes показує прочитані, невдалі та непрочитані курси й нечитабельні рядки. Якщо чогось бракує, пошук позначено як <b>неповний</b>.</li>
+        <li><b>Змінена оцінка</b>: уже прийнята оцінка зберігає старе значення в середньому балі. Ти обираєш <b>Prendre la nouvelle note</b> (взяти нову) або <b>Garder l'ancienne</b> (залишити стару).</li>
+        <li><b>Перейменоване або зникле завдання</b>: розпізнається за ідентифікатором Moodle. Зниклу оцінку позначено й збережено.</li>
+        <li><b>Збій</b>: пошук пробує ще раз, а потім протягом 30 хвилин продовжує з місця зупинки.</li>
+        <li><b>Коефіцієнти</b>: Moodle їх не надає. Вага, яку він показує в курсі, відображається окремо; коефіцієнт вводиш ти.</li>
+        <li><b>Історія</b>: на картці оцінки <b>Historique</b> показує її зміни (оцінка, шкала, назва, вага, зникнення).</li>
+        <li><b>Сторінку «Оцінки» змінено</b>: тоді список курсів запитується в Moodle іншим способом, а пошук позначається неповним.</li>
+      </ul>
+
+      <h3 id="q-les-limites">Обмеження</h3>
+      <p class="note">Програма залежить від вигляду сторінок Moodle. Якщо він зміниться або курс не завантажиться, оцінка може бути <b>прочитана неправильно чи не виявлена, іноді без повідомлення про помилку</b>. Завжди перевіряй оцінки в Moodle. Список розширення не є офіційною відомістю.</p>
+    </section>
+
+    <section id="gerer" aria-labelledby="h-gerer">
+      <h2 id="h-gerer">Змінити оцінку та користуватися кошиком</h2>
+      <p>У вікні <b>Notes</b> натисни <b>Notes Moodle déjà traitées</b> (вже опрацьовані). Кнопка з'являється, щойно якусь оцінку прийнято або відхилено.</p>
+      <details class="qa" open id="q-modifier-une-note-validee"><summary>Змінити прийняту оцінку</summary><div class="a">
+        <p>Зміни предмет або коефіцієнт, потім обери:</p>
+        <ul>
+          <li><b>Enregistrer les changements</b> (зберегти зміни);</li>
+          <li><b>Ignorer la note</b> (ігнорувати): потрапляє до кошика;</li>
+          <li><b>Remettre en attente</b> (повернути в очікування): зникає з розрахунків до нового підтвердження.</li>
+        </ul>
+      </div></details>
+      <details class="qa" open id="q-restaurer-ou-supprimer-une-note-refusee"><summary>Відновити або видалити відхилену оцінку</summary><div class="a">
+        <p>Відкрий <b>Corbeille</b> (кошик, кнопка 🗑).</p>
+        <ul>
+          <li><b>Restaurer</b> (відновити): оцінка знову очікує. Її можна прийняти у вікні Notes.</li>
+          <li><b>Supprimer</b> (видалити): зникає з кошика, і відновити її звідти вже не можна.</li>
+          <li><b>Vider la corbeille</b> (очистити кошик): видаляє всі оцінки з кошика після другого натискання «Confirmer : tout supprimer».</li>
+        </ul>
+        <p>Відхилена чи видалена оцінка не пропонується знову, доки її назва, значення та шкала в Moodle не змінюються.</p>
+      </div></details>
+    </section>
+
+    <section id="automatique" aria-labelledby="h-auto">
+      <h2 id="h-auto">Що відбувається під час автосинхронізації</h2>
+      <ul class="list">
+        <li>Коли параметр <b>Notes Moodle</b> увімкнено, пошук у Moodle відбувається після кожної <b>успішної синхронізації Odin</b>, ручної чи автоматичної. Якщо вона не вдалася (наприклад, сеанс завершився), Moodle не перевіряється: скористайся <b>Chercher sur Moodle</b>.</li>
+        <li>Під час автосинхронізації, якщо у браузері немає сеансу Moodle, вкладка не відкривається. Повідомлення у вікні Notes пропонує увійти.</li>
+        <li>Якщо сеанс є, розширення може відкрити вкладку Moodle у фоні, а потім закрити.</li>
+        <li>Жодна оцінка ніколи не приймається автоматично.</li>
+        <li>Нова оцінка або та, у якої змінилося значення чи шкала, переходить <b>в очікування</b>, навіть якщо ти її прийняв, відхилив чи видалив. Тож змінена прийнята оцінка <b>зникає із середнього бала</b>, доки ти не приймеш її знову.</li>
+        <li>Після автосинхронізації, якщо сповіщення <b>Nouvelle note</b> увімкнено й система дозволяє, ти отримаєш повідомлення. Під час першого читання або коли новинок більше 3, їх підсумовує одне сповіщення. Після ручної синхронізації чи пошуку сповіщення про оцінки Moodle не показуються.</li>
+        <li>У Chrome та Edge (комп'ютер) сповіщення про одну оцінку має дві кнопки. <b>Refuser la note</b> одразу її відхиляє. <b>Valider la note</b> відкриває картку: перевір предмет і коефіцієнт, потім прийми.</li>
+      </ul>
+    </section>
+
+    <section data-part="Телефон" id="telephone" aria-labelledby="h-tel">
+      <h2 id="h-tel">Оцінки Moodle на телефоні</h2>
+      <h3 id="q-avec-l-application-android-apk-1-4-34-ou-plus">Із застосунком Android (APK 1.4.34 або новіший)</h3>
+      <p>Застосунок сам шукає в Moodle. Відкрий вікно <b>Notes</b> й торкни <b>Chercher sur Moodle</b>. Уперше торкни <b>Me connecter à Moodle</b>: увійди на офіційній сторінці, і пошук продовжиться сам. Далі після кожної синхронізації Odin застосунок шукає й нові оцінки, якщо сеанс Moodle ще відкритий. Кожну оцінку треба прийняти або відхилити.</p>
+      <h3 id="q-avec-l-app-installee-pwa-ou-sans-refaire-la-rech">Із вебзастосунком (PWA) або без повторного пошуку</h3>
+      <p class="note">Вебзастосунок (PWA) <b>не шукає в Moodle</b>. Виконай пошук у розширенні на комп'ютері, потім надішли дані (працює й для APK). Передаються прийняті оцінки, оцінки в очікуванні та кошик.</p>
+      <p>Для цього передавання розклад Odin уже має бути синхронізований у розширенні.</p>
+      <ol class="mdl-steps">
+        <li>
+          <h3 id="q-sur-l-ordinateur-cherche-et-valide">На комп'ютері: шукай і приймай</h3>
+          <p>Запусти пошук і опрацюй оцінки <b>перед</b> створенням посилання чи файлу: він містить стан на той момент.</p>
+        </li>
+        <li>
+          <h3 id="q-choisis-comment-envoyer-tes-donnees">Обери, як надіслати дані</h3>
+          <ul>
+            <li><b>Посилання</b> (APK і вебзастосунок): у вікні розширення <b>Générer le lien</b> або в календарі <b>Exporter</b> → <b>Copier un lien pour l'app</b>.</li>
+            <li><b>Анімований QR-код</b> (вебзастосунок): <b>Exporter</b> → <b>Afficher le QR code</b>, потім <b>Afficher le code animé</b>.</li>
+            <li><b>Файл <code>.ucasync</code></b> (вебзастосунок): у тому самому вікні <b>Fichier de secours (.ucasync)</b>.</li>
+          </ul>
+        </li>
+        <li>
+          <h3 id="q-sur-le-telephone-importe">На телефоні: імпортуй</h3>
+          <ul>
+            <li><b>APK Android</b>: у меню календаря <b>Importer un lien de partage</b>, потім встав посилання й введи код обміну.</li>
+            <li><b>Вебзастосунок</b>: <b>Importer</b>, потім відкрий або встав посилання, скануй анімований код чи обери файл. Зашифроване посилання просить код обміну.</li>
+          </ul>
+        </li>
+      </ol>
+      <p style="margin-top:12px">На телефоні можна приймати, змінювати чи відхиляти отримані оцінки. Але ці рішення <b>не повертаються на комп'ютер</b>, а новий імпорт з оцінками Moodle їх замінює. Краще вирішуй на комп'ютері. Після кожної зміни створюй нове посилання або файл.</p>
+      <p><a href="aide.html#partage">Усе про посилання обміну</a></p>
+    </section>
+
+    <section id="premiere-connexion" aria-labelledby="h-first">
+      <h2 id="h-first">Запитання «Odin, Moodle чи обидва?»</h2>
+      <p>Запитання «Tu utilises quoi à l'UCA ?» (чим ти користуєшся в UCA?) з'являється після першого натискання <b>Synchroniser</b> у календарі (в APK — під час першого відкриття). Відповідь лишається на пристрої.</p>
+      <ul class="list">
+        <li><b>Odin</b>: параметр <b>Notes Moodle</b> вимкнено.</li>
+        <li><b>Moodle</b> або <b>Les deux</b> (обидва): параметр <b>Notes Moodle</b> увімкнено.</li>
+        <li><b>Plus tard</b> (пізніше): нічого не зберігається, запитання з'явиться знову.</li>
+      </ul>
+      <p>Відповідь «Moodle» не вимикає Odin: кнопка <b>Synchroniser</b> й далі звертається до Odin. Щоб читати лише Moodle, користуйся <b>Chercher sur Moodle</b>. Без відомості Odin можна опрацьовувати оцінки Moodle, але таблиця й середні бали не показуються.</p>
+      <p>Щоб змінити рішення: <b>Paramètres</b> → <b>Alertes</b> → <b>Notes Moodle</b>.</p>
+    </section>
+
+    <section id="confidentialite" aria-labelledby="h-priv">
+      <h2 id="h-priv">Конфіденційність</h2>
+      <ul class="list">
+        <li>Сторінки з оцінками Moodle <b>читаються у твоєму браузері</b> через твій сеанс. Розширення не просить пароль: ти входиш на звичній сторінці.</li>
+        <li>Перед автоматичним пошуком розширення перевіряє, чи є кукі сеансу Moodle. <a href="#mes-donnees">Що саме воно читає</a>.</li>
+        <li>Збережені відомості (курс, назва роботи, оцінка, шкала, коментар, предмет, коефіцієнт і твоє рішення) лишаються на пристрої.</li>
+        <li><b>Нічого не надсилається ні проєкту, ні третім особам.</b> Оцінки залишають пристрій, лише якщо ти сам їх передаєш.</li>
+        <li><b>Посилання</b> зашифроване. <b>Файл <code>.ucasync</code></b> — ні, <b>анімований QR-код</b> — теж ні: не показуй і не надсилай їх іншим. Усі три містять і решту твоїх даних (розклад, оцінки…).</li>
+        <li>Скидання календаря в Paramètres також видаляє оцінки Moodle й твої рішення.</li>
+      </ul>
+      <p><a href="confidentialite.html">Політика конфіденційності</a></p>
+    </section>
+
+    <section data-part="Проблеми" id="depannage" aria-labelledby="h-fix">
+      <h2 id="h-fix">Проблеми</h2>
+      <details class="qa" open id="session"><summary>«Session Moodle introuvable» (сеанс Moodle не знайдено)</summary><div class="a">
+        <ol>
+          <li>У повідомленні натисни <b>Me connecter à Moodle</b>. Сторінка входу відкриється в новій вкладці.</li>
+          <li>Увійди, за потреби з двофакторною автентифікацією. Пошук продовжиться сам, коли ти потрапиш до Moodle, якщо вхід триває менше 20 хвилин. Залишайся в тій самій вкладці.</li>
+          <li>Інакше натисни <b>Relancer la recherche</b> (шукати знову).</li>
+        </ol>
+        <p>Користуйся тим самим браузером і профілем, що й розширення.</p>
+      </div></details>
+      <details class="qa" id="q-je-ne-vois-pas-le-bouton-chercher-sur-moodle"><summary>Я не бачу кнопки «Chercher sur Moodle»</summary><div class="a">
+        <ul>
+          <li>Перевір, що ти в календарі <b>розширення</b>. В APK потрібна версія 1.4.34 або новіша. У вебзастосунку й онлайн-календарі цієї кнопки немає.</li>
+          <li>Увімкни <b>Paramètres</b> → <b>Alertes</b> → <b>Notes Moodle</b>.</li>
+          <li><a href="mise-a-jour.html">Онови розширення</a>.</li>
+        </ul>
+      </div></details>
+      <details class="qa" id="q-autorisation-d-acces-a-moodle-manquante"><summary>«Autorisation d'accès à Moodle manquante» (немає дозволу на доступ до Moodle)</summary><div class="a">
+        <p>Натисни <b>Autoriser l'accès à Moodle</b> (дозволити доступ) і погодься. Якщо цього замало, відкрий сторінку розширень браузера (<code>chrome://extensions</code> у Chrome), потім подробиці розширення й дозволь доступ до сайту Moodle.</p>
+      </div></details>
+      <details class="qa" id="q-mon-moodle-a-une-autre-adresse"><summary>Мій Moodle має іншу адресу</summary><div class="a">
+        <p>Підтримуються лише <code>moodle2026.uca.fr</code>, <code>moodle2027.uca.fr</code> і <code>moodle2028.uca.fr</code>. Розширення спершу пробує адресу поточного навчального року (змінюється 1 серпня). Оцінки з іншого Moodle не читаються.</p>
+      </div></details>
+      <details class="qa" id="q-moodle-est-indisponible-lecture-de-moodle-imposs"><summary>«Moodle est indisponible», «Lecture de Moodle impossible» або «Moodle semble avoir changé sa page de notes»</summary><div class="a">
+        <p>Перевір, що сторінка оцінок відкривається в Moodle, і трохи згодом натисни <b>Réessayer</b> (спробувати ще). Якщо Moodle змінив сторінку й повідомлення не зникає, <a href="aide.html#contact">повідом про проблему</a>.</p>
+      </div></details>
+      <details class="qa" id="q-une-note-manque"><summary>Бракує оцінки</summary><div class="a">
+        <ul>
+          <li>Вона має бути у звіті одного з твоїх курсів Moodle з числовим значенням і шкалою.</li>
+          <li>Завдання без оцінки, оцінки без цифр, категорії та підсумки пропускаються.</li>
+          <li>Пошук охоплює щонайбільше 60 курсів. Курс, що не завантажився, цього разу пропускається: запусти пошук знову.</li>
+          <li>Подивися також серед опрацьованих оцінок і в кошику.</li>
+        </ul>
+      </div></details>
+    </section>
+
+    <section data-part="Запитання" id="faq" aria-labelledby="h-faq">
+      <h2 id="h-faq">Поширені запитання</h2>
+      <details class="qa" id="q-une-note-moodle-peut-elle-modifier-ma-moyenne-sa"><summary>Чи може оцінка Moodle змінити мій середній бал без згоди?</summary><div class="a"><p>Ні: оцінка додається, лише якщо ти її приймеш. Але прийнята оцінка, значення чи шкала якої змінилися в Moodle, вилучається з розрахунків до нового підтвердження.</p></div></details>
+      <details class="qa" id="q-comment-la-moyenne-est-elle-calculee-apres-une-v"><summary>Як обчислюється середній бал після прийняття?</summary><div class="a"><p>Бал предмета перераховується з його робіт і коефіцієнтів. Якщо Odin уже опублікував оцінку блоку, використовується вона. Це приблизний розрахунок.</p></div></details>
+      <details class="qa" id="q-le-coefficient-vient-il-de-moodle"><summary>Чи надходить коефіцієнт із Moodle?</summary><div class="a"><p>Ні. Поле порожнє, доки ти його не заповниш, а без цього прийняти не можна. Потім його можна змінити.</p></div></details>
+      <details class="qa" id="q-l-extension-peut-elle-changer-mes-notes-sur-mood"><summary>Чи може розширення змінити мої оцінки в Moodle?</summary><div class="a"><p>Ні. Воно читає сторінки оцінок. Прийняття чи відхилення змінює лише те, що ти бачиш в інструменті.</p></div></details>
+      <details class="qa" id="q-puis-je-tout-faire-depuis-mon-telephone"><summary>Чи можна робити все з телефона?</summary><div class="a"><p>Так, із застосунком Android (APK 1.4.34 або новіший): він шукає в Moodle, і ти приймаєш оцінки на місці. Вебзастосунок у Moodle не шукає: <a href="#telephone">надішли йому дані з розширення</a>.</p></div></details>
+      <details class="qa" id="q-est-ce-un-service-officiel"><summary>Це офіційний сервіс?</summary><div class="a"><p>Ні. Розклад UCA (Emploi du temps UCA) — студентський проєкт, не пов'язаний з Université Clermont Auvergne.</p></div></details>
+      <p style="margin-top:14px"><a href="aide.html">Уся довідка</a></p>
+    </section>
+  </main>
+</div>
+
+<footer class="site">
+  <div class="wrap">
+    <span>© 2026 <a href="https://github.com/kiricoucou/" rel="author">kiricoucou</a>. Неофіційний студентський проєкт. Усі права захищено (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">ліцензія</a>).</span>
+    <nav aria-label="Нижнє меню"><a href="nouveautes.html">Що нового</a> · <a href="confidentialite.html">Конфіденційність</a> · <a href="don.html">Підтримати</a> · <a href="../en/" hreflang="en" lang="en" data-lang="en">English</a> · <a href="../es/" hreflang="es" lang="es" data-lang="es">Español</a> · <a href="../" hreflang="fr" lang="fr" data-lang="fr">Français</a> · <a href="https://github.com/kiricoucou/uca-extension">GitHub</a></nav>
+  </div>
+</footer>
+
+<script>
+/* Lien direct vers une question repliée (#session…) : l'ouvrir. */
+(function () {
+  function openTarget() {
+    var t = location.hash && document.getElementById(location.hash.slice(1));
+    if (t && t.tagName === "DETAILS") t.open = true;
+  }
+  window.addEventListener("hashchange", openTarget);
+  openTarget();
+})();
+</script>
+<script src="site-fx.js"></script>
+<script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
+</body>
+</html>

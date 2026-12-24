@@ -6,6 +6,11 @@
 <title>Notes Moodle — Emploi du temps UCA</title>
 <meta name="description" content="Récupérer tes notes Moodle avec l'extension Emploi du temps UCA : étapes, validation ou refus de chaque note, corbeille, transfert vers le téléphone, confidentialité et dépannage.">
 <link rel="canonical" href="https://kiricoucou.github.io/uca-extension/synchro-moodle.html">
+<link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/synchro-moodle.html">
+<link rel="alternate" hreflang="en" href="https://kiricoucou.github.io/uca-extension/en/synchro-moodle.html">
+<link rel="alternate" hreflang="es" href="https://kiricoucou.github.io/uca-extension/es/synchro-moodle.html">
+<link rel="alternate" hreflang="uk" href="https://kiricoucou.github.io/uca-extension/uk/synchro-moodle.html">
+<link rel="alternate" hreflang="x-default" href="https://kiricoucou.github.io/uca-extension/synchro-moodle.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Emploi du temps UCA">
 <meta property="og:locale" content="fr_FR">
@@ -58,18 +63,17 @@
   <div class="wrap">
     <a class="brand" href="index.html" aria-label="Emploi du temps UCA"><img src="app/icons/icon-192.png" alt=""><span>Emploi du temps UCA</span></a>
     <nav class="nav" aria-label="Navigation principale">
-      <a href="index.html" class="hide-sm">Accueil</a>
-      <a href="index.html#comparatif">Comparatif</a>
-      <a href="nouveautes.html" class="hide-sm">Nouveautés</a>
-      <a href="aide.html">Aide</a>
-      <a href="app/index.html">Agenda en ligne</a>
+      <a href="installer.html">Installer</a>
+      <a href="aide.html" aria-current="page">Aide</a>
+      <a href="campus.html">Campus</a>
+      <a href="index.html#demo">Démo</a>
     </nav>
   </div>
 </header>
 
 <div class="wrap help-layout">
   <nav class="toc" aria-label="Sommaire">
-    <h2>Sommaire</h2>
+    <h2 id="q-sommaire">Sommaire</h2>
     <a href="#principe">En bref</a>
     <a href="#etapes">Pas à pas</a>
     <a href="#comment-ca-marche">Comment ça marche</a>
@@ -86,7 +90,7 @@
     <h1>Notes Moodle</h1>
     <p class="lead">Retrouve tes notes Moodle dans ton relevé. Tu vérifies chaque note avant qu'elle compte.</p>
 
-    <section id="principe" aria-labelledby="h-principe">
+    <section data-part="En bref" id="principe" aria-labelledby="h-principe">
       <h2 id="h-principe">En bref</h2>
       <ul class="list">
         <li>L'<b>extension</b> lit tes notes sur Moodle, avec la session ouverte dans ton navigateur. Elle ne modifie rien sur Moodle ni sur Odin.</li>
@@ -97,20 +101,20 @@
       <p class="note">La recherche sur Moodle se fait dans l'<b>extension</b> et dans l'<b>application Android (APK 1.4.34 ou plus)</b>. L'app installée (PWA) et l'agenda en ligne ne cherchent pas sur Moodle : ils <a href="#telephone">reçoivent tes notes depuis l'extension</a>. Les moyennes affichées sont des estimations : seules les notes officielles de l'université font foi.</p>
     </section>
 
-    <section id="etapes" aria-labelledby="h-etapes">
+    <section data-part="Pas à pas" id="etapes" aria-labelledby="h-etapes">
       <h2 id="h-etapes">Pas à pas</h2>
       <ol class="mdl-steps">
         <li>
-          <h3>Installe ou mets à jour l'extension</h3>
-          <p>Sur ton ordinateur : <a href="extension/">télécharge l'extension</a> (<a href="installation.html">installation en images</a>). Si tu l'as déjà, <a href="statut.html">vérifie qu'elle est à jour</a>.</p>
+          <h3 id="q-installe-ou-mets-a-jour-l-extension">Installe ou mets à jour l'extension</h3>
+          <p>Sur ton ordinateur : <a href="installer.html">télécharge l'extension</a> (<a href="installer.html#etapes">installation en images</a>). Si tu l'as déjà, <a href="mise-a-jour.html">vérifie qu'elle est à jour</a>.</p>
           <p>Vérifie que le réglage est activé : <b>Paramètres</b> → <b>Alertes</b> → <b>Notes Moodle</b>. Il est activé par défaut, sauf si tu as répondu « Odin » à la <a href="#premiere-connexion">question de première connexion</a>.</p>
         </li>
         <li>
-          <h3>Connecte-toi à Moodle dans le même navigateur</h3>
+          <h3 id="q-connecte-toi-a-moodle-dans-le-meme-navigateur">Connecte-toi à Moodle dans le même navigateur</h3>
           <p>Utilise le navigateur où l'extension est installée et connecte-toi à Moodle comme d'habitude. L'adresse change selon l'année universitaire. Les adresses prises en charge sont <code>moodle2026.uca.fr</code>, <code>moodle2027.uca.fr</code> et <code>moodle2028.uca.fr</code>.</p>
         </li>
         <li>
-          <h3>Clique sur « Chercher sur Moodle »</h3>
+          <h3 id="q-clique-sur-chercher-sur-moodle">Clique sur « Chercher sur Moodle »</h3>
           <p>Dans l'agenda de l'extension, ouvre la fenêtre <b>Notes</b>, puis clique sur <b>Chercher sur Moodle</b>.</p>
           <ul>
             <li>Si le navigateur demande l'accès au site Moodle, accepte.</li>
@@ -119,7 +123,7 @@
           </ul>
         </li>
         <li>
-          <h3>Vérifie la matière et le coefficient</h3>
+          <h3 id="q-verifie-la-matiere-et-le-coefficient">Vérifie la matière et le coefficient</h3>
           <p>Chaque note en attente a sa carte, avec son nom, sa valeur et, s'il existe, le commentaire laissé sur Moodle.</p>
           <ul>
             <li><b>Matière</b> : l'extension en propose une d'après le code du cours (R1.07, SAE1.05…), sinon d'après la ressemblance des noms. Si rien ne correspond, elle propose <b>Créer une nouvelle matière</b>. Tu peux toujours changer.</li>
@@ -128,7 +132,7 @@
           <p>Une nouvelle matière est rangée à part, dans « Matières ajoutées (Moodle) ». Ce groupe compte dans la moyenne générale avec un coefficient 1.</p>
         </li>
         <li>
-          <h3>Valide ou refuse</h3>
+          <h3 id="q-valide-ou-refuse">Valide ou refuse</h3>
           <ul>
             <li><b>Valider la note</b> : elle entre dans le tableau et dans les calculs.</li>
             <li><b>Refuser la note</b> : elle va dans la corbeille et ne compte pas.</li>
@@ -139,7 +143,7 @@
       <p class="note" style="margin-top:12px"><b>Évite les doublons.</b> Si une note validée apparaît ensuite aussi dans ton relevé Odin, les deux sont comptées. Retire alors la note Moodle avec <b>Ignorer la note</b> (voir ci-dessous).</p>
     </section>
 
-    <section id="comment-ca-marche" aria-labelledby="h-how">
+    <section data-part="Comment ça marche" id="comment-ca-marche" aria-labelledby="h-how">
       <h2 id="h-how">Comment ça marche, expliqué simplement</h2>
       <p>Cette partie explique ce que fait le programme. Tu n'as pas besoin de la lire pour t'en servir.</p>
       <ol class="mdl-flow" aria-label="Schéma de la recherche, en six étapes">
@@ -163,7 +167,7 @@
         </dl>
       </div>
 
-      <h3>1. Quelles pages sont lues, et dans quel ordre</h3>
+      <h3 id="q-1-quelles-pages-sont-lues-et-dans-quel-ordre">1. Quelles pages sont lues, et dans quel ordre</h3>
       <p>L'extension se sert de la session que tu as déjà ouverte : pour Moodle, la demande vient de ton navigateur, comme quand tu ouvres la page toi-même.</p>
       <ol class="list">
         <li>Elle choisit l'adresse de Moodle : d'abord celle de l'année universitaire en cours.</li>
@@ -173,17 +177,17 @@
       </ol>
       <p>Si cette méthode échoue, l'extension peut demander les deux mêmes types de pages directement, sans passer par un onglet. Une session expirée ou un site indisponible arrête la recherche.</p>
 
-      <h3>2. Comment le programme trouve la note</h3>
+      <h3 id="q-2-comment-le-programme-trouve-la-note">2. Comment le programme trouve la note</h3>
       <p>Une page web est écrite en code HTML. Dans le rapport d'un cours, le programme cherche le tableau des notes de Moodle, puis le lit ligne par ligne. Dans chaque ligne, il prend le nom de l'activité et les cases « note », « plage » (le barème) et « feedback » (le commentaire).</p>
       <p>Il ignore les lignes sans note (« - »), sans chiffre ou sans barème utilisable, ainsi que les catégories et les totaux. Dans l'exemple, il retient « Contrôle gâteau » et 7,5.</p>
 
-      <h3>3. Le barème et la conversion sur 20</h3>
+      <h3 id="q-3-le-bareme-et-la-conversion-sur-20">3. Le barème et la conversion sur 20</h3>
       <p>La case « plage » donne par exemple « 0–10 ». Le programme prend le second nombre, ici 10 : c'est le barème. Il calcule ensuite <b>note ÷ barème × 20</b>. Le résultat est gardé avec trois décimales au maximum. Si la note est écrite en pourcentage, il retrouve d'abord les points : 75 % de 10 donne 7,5, soit 15 / 20.</p>
 
-      <h3>4. Le commentaire</h3>
+      <h3 id="q-4-le-commentaire">4. Le commentaire</h3>
       <p>Le texte de la case « feedback », s'il y en a un, est recopié sans la mise en forme. Il s'affiche avec la note et peut apparaître dans la notification (son début seulement). Il ne change aucun calcul.</p>
 
-      <h3>5. La matière</h3>
+      <h3 id="q-5-la-matiere">5. La matière</h3>
       <ol class="list">
         <li><b>Le code du cours</b> : le programme cherche un code comme R1.99 ou SAE1.05, dans le nom du cours puis dans celui de l'évaluation. Il cherche la matière qui porte le même code.</li>
         <li><b>La ressemblance des noms</b> : sinon, il compare les mots importants des noms. Il propose la matière la plus proche seulement si elle ressemble assez.</li>
@@ -191,7 +195,7 @@
       </ol>
       <p>Les matières comparées sont celles de ton relevé Odin et celles que tu as déjà créées avec des notes Moodle validées. Ce n'est qu'une proposition : <b>c'est toi qui confirmes</b>, et tu choisis aussi le coefficient.</p>
 
-      <h3>6. Nouvelle note ou note modifiée ?</h3>
+      <h3 id="q-6-nouvelle-note-ou-note-modifiee">6. Nouvelle note ou note modifiée ?</h3>
       <p>L'extension reconnaît une évaluation grâce au numéro du cours sur Moodle et au nom de l'activité. Elle compare ce qu'elle lit avec ce qu'elle a gardé.</p>
       <ul class="list">
         <li><b>Évaluation inconnue</b> : nouvelle note, en attente.</li>
@@ -225,14 +229,14 @@
         <li><b>Page « Notes » modifiée</b> : la liste des cours est alors demandée à Moodle par un autre moyen et la recherche est marquée incomplète.</li>
       </ul>
 
-      <h3>Les limites</h3>
+      <h3 id="q-les-limites">Les limites</h3>
       <p class="note">Le programme dépend de la présentation des pages de Moodle. Si elle change, ou si un cours ne se charge pas, une note peut être <b>mal lue ou ne pas être détectée, parfois sans message d'erreur</b>. Vérifie toujours tes notes sur Moodle. La liste de l'extension n'est pas un relevé officiel.</p>
     </section>
 
     <section id="gerer" aria-labelledby="h-gerer">
       <h2 id="h-gerer">Modifier une note et utiliser la corbeille</h2>
       <p>Dans la fenêtre <b>Notes</b>, clique sur <b>Notes Moodle déjà traitées</b>. Le bouton apparaît dès qu'une note est validée ou refusée.</p>
-      <details class="qa" open><summary>Modifier une note validée</summary><div class="a">
+      <details class="qa" open id="q-modifier-une-note-validee"><summary>Modifier une note validée</summary><div class="a">
         <p>Change la matière ou le coefficient, puis choisis :</p>
         <ul>
           <li><b>Enregistrer les changements</b> ;</li>
@@ -240,7 +244,7 @@
           <li><b>Remettre en attente</b> : elle sort des calculs jusqu'à une nouvelle validation.</li>
         </ul>
       </div></details>
-      <details class="qa" open><summary>Restaurer ou supprimer une note refusée</summary><div class="a">
+      <details class="qa" open id="q-restaurer-ou-supprimer-une-note-refusee"><summary>Restaurer ou supprimer une note refusée</summary><div class="a">
         <p>Ouvre la <b>Corbeille</b> (bouton 🗑).</p>
         <ul>
           <li><b>Restaurer</b> : la note repasse en attente. Tu peux la valider dans la fenêtre Notes.</li>
@@ -264,20 +268,20 @@
       </ul>
     </section>
 
-    <section id="telephone" aria-labelledby="h-tel">
+    <section data-part="Téléphone" id="telephone" aria-labelledby="h-tel">
       <h2 id="h-tel">Avoir ses notes Moodle sur le téléphone</h2>
-      <h3>Avec l'application Android (APK 1.4.34 ou plus)</h3>
+      <h3 id="q-avec-l-application-android-apk-1-4-34-ou-plus">Avec l'application Android (APK 1.4.34 ou plus)</h3>
       <p>L'application cherche elle-même sur Moodle. Ouvre la fenêtre <b>Notes</b> et touche <b>Chercher sur Moodle</b>. La première fois, touche <b>Me connecter à Moodle</b> : tu te connectes sur la page officielle, puis la recherche reprend toute seule. Ensuite, après chaque synchro d'Odin, l'application cherche aussi les nouvelles notes si ta session Moodle est toujours ouverte. Chaque note reste à valider ou à refuser.</p>
-      <h3>Avec l'app installée (PWA), ou sans refaire la recherche</h3>
+      <h3 id="q-avec-l-app-installee-pwa-ou-sans-refaire-la-rech">Avec l'app installée (PWA), ou sans refaire la recherche</h3>
       <p class="note">L'app installée (PWA) <b>ne cherche pas sur Moodle</b>. Fais la recherche dans l'extension, sur ton ordinateur, puis envoie tes données (cela marche aussi vers l'APK). Les notes validées, les notes en attente et la corbeille sont transférées.</p>
       <p>Pour ce transfert, ton emploi du temps Odin doit déjà avoir été synchronisé dans l'extension.</p>
       <ol class="mdl-steps">
         <li>
-          <h3>Sur l'ordinateur : cherche et valide</h3>
+          <h3 id="q-sur-l-ordinateur-cherche-et-valide">Sur l'ordinateur : cherche et valide</h3>
           <p>Lance la recherche et traite tes notes <b>avant</b> de créer le lien ou le fichier : il contient l'état du moment.</p>
         </li>
         <li>
-          <h3>Choisis comment envoyer tes données</h3>
+          <h3 id="q-choisis-comment-envoyer-tes-donnees">Choisis comment envoyer tes données</h3>
           <ul>
             <li><b>Lien de partage</b> (APK et app installée) : dans la fenêtre de l'extension, <b>Générer le lien</b> ; ou, dans l'agenda, <b>Exporter</b> → <b>Copier un lien pour l'app</b>.</li>
             <li><b>QR code animé</b> (app installée) : <b>Exporter</b> → <b>Afficher le QR code</b>, puis <b>Afficher le code animé</b>.</li>
@@ -285,7 +289,7 @@
           </ul>
         </li>
         <li>
-          <h3>Sur le téléphone : importe</h3>
+          <h3 id="q-sur-le-telephone-importe">Sur le téléphone : importe</h3>
           <ul>
             <li><b>APK Android</b> : dans le menu de l'agenda, <b>Importer un lien de partage</b>, puis colle le lien et saisis le code de partage.</li>
             <li><b>App installée</b> : <b>Importer</b>, puis ouvre ou colle le lien, scanne le code animé ou choisis le fichier. Un lien chiffré demande ton code de partage.</li>
@@ -321,7 +325,7 @@
       <p><a href="confidentialite.html">Politique de confidentialité</a></p>
     </section>
 
-    <section id="depannage" aria-labelledby="h-fix">
+    <section data-part="Dépannage" id="depannage" aria-labelledby="h-fix">
       <h2 id="h-fix">Dépannage</h2>
       <details class="qa" open id="session"><summary>« Session Moodle introuvable »</summary><div class="a">
         <ol>
@@ -331,23 +335,23 @@
         </ol>
         <p>Utilise bien le même navigateur et le même profil que ceux de l'extension.</p>
       </div></details>
-      <details class="qa"><summary>Je ne vois pas le bouton « Chercher sur Moodle »</summary><div class="a">
+      <details class="qa" id="q-je-ne-vois-pas-le-bouton-chercher-sur-moodle"><summary>Je ne vois pas le bouton « Chercher sur Moodle »</summary><div class="a">
         <ul>
           <li>Vérifie que tu es dans l'agenda de l'<b>extension</b>. Dans l'APK, il faut la version 1.4.34 ou plus. Le bouton n'existe pas dans l'app installée ni dans l'agenda en ligne.</li>
           <li>Active <b>Paramètres</b> → <b>Alertes</b> → <b>Notes Moodle</b>.</li>
-          <li><a href="statut.html">Mets l'extension à jour</a>.</li>
+          <li><a href="mise-a-jour.html">Mets l'extension à jour</a>.</li>
         </ul>
       </div></details>
-      <details class="qa"><summary>« Autorisation d'accès à Moodle manquante »</summary><div class="a">
+      <details class="qa" id="q-autorisation-d-acces-a-moodle-manquante"><summary>« Autorisation d'accès à Moodle manquante »</summary><div class="a">
         <p>Clique sur <b>Autoriser l'accès à Moodle</b> et accepte. Si cela ne suffit pas, ouvre la page des extensions de ton navigateur (<code>chrome://extensions</code> sur Chrome), puis les détails de l'extension, et autorise l'accès au site Moodle.</p>
       </div></details>
-      <details class="qa"><summary>Mon Moodle a une autre adresse</summary><div class="a">
+      <details class="qa" id="q-mon-moodle-a-une-autre-adresse"><summary>Mon Moodle a une autre adresse</summary><div class="a">
         <p>Seules les adresses <code>moodle2026.uca.fr</code>, <code>moodle2027.uca.fr</code> et <code>moodle2028.uca.fr</code> sont prises en charge. L'extension essaie en priorité celle de l'année universitaire en cours (elle change au 1<sup>er</sup> août). Les notes d'un autre Moodle ne sont pas lues.</p>
       </div></details>
-      <details class="qa"><summary>« Moodle est indisponible », « Lecture de Moodle impossible » ou « Moodle semble avoir changé sa page de notes »</summary><div class="a">
+      <details class="qa" id="q-moodle-est-indisponible-lecture-de-moodle-imposs"><summary>« Moodle est indisponible », « Lecture de Moodle impossible » ou « Moodle semble avoir changé sa page de notes »</summary><div class="a">
         <p>Vérifie que ta page de notes s'ouvre sur Moodle, puis clique sur <b>Réessayer</b> un peu plus tard. Si Moodle a changé sa page et que le message persiste, <a href="aide.html#contact">signale le problème</a>.</p>
       </div></details>
-      <details class="qa"><summary>Une note manque</summary><div class="a">
+      <details class="qa" id="q-une-note-manque"><summary>Une note manque</summary><div class="a">
         <ul>
           <li>Elle doit apparaître dans le rapport de notes d'un de tes cours sur Moodle, avec une valeur chiffrée et un barème.</li>
           <li>Les activités sans note, les notes sans chiffre, les catégories et les totaux sont ignorés.</li>
@@ -357,14 +361,14 @@
       </div></details>
     </section>
 
-    <section id="faq" aria-labelledby="h-faq">
+    <section data-part="Questions" id="faq" aria-labelledby="h-faq">
       <h2 id="h-faq">Questions fréquentes</h2>
-      <details class="qa"><summary>Une note Moodle peut-elle modifier ma moyenne sans mon accord ?</summary><div class="a"><p>Non : une note n'est ajoutée que si tu la valides. En revanche, une note validée dont la valeur ou le barème change sur Moodle est retirée des calculs jusqu'à ta nouvelle validation.</p></div></details>
-      <details class="qa"><summary>Comment la moyenne est-elle calculée après une validation ?</summary><div class="a"><p>La moyenne de la matière est recalculée à partir de ses évaluations et de leurs coefficients. Si Odin a déjà publié la note de l'UE, cette note d'UE reste utilisée. C'est une estimation.</p></div></details>
-      <details class="qa"><summary>Le coefficient vient-il de Moodle ?</summary><div class="a"><p>Non. La case est vide tant que tu ne l'as pas saisi, et il faut le saisir pour valider. Tu peux le modifier ensuite.</p></div></details>
-      <details class="qa"><summary>L'extension peut-elle changer mes notes sur Moodle ?</summary><div class="a"><p>Non. Elle lit les pages de notes. Valider ou refuser ne change que ce que tu vois dans l'outil.</p></div></details>
-      <details class="qa"><summary>Puis-je tout faire depuis mon téléphone ?</summary><div class="a"><p>Oui avec l'application Android (APK 1.4.34 ou plus) : elle cherche sur Moodle et tu valides les notes sur place. L'app installée ne cherche pas sur Moodle : <a href="#telephone">envoie-lui tes données depuis l'extension</a>.</p></div></details>
-      <details class="qa"><summary>Est-ce un service officiel ?</summary><div class="a"><p>Non. Emploi du temps UCA est un projet étudiant, non affilié à l'Université Clermont Auvergne.</p></div></details>
+      <details class="qa" id="q-une-note-moodle-peut-elle-modifier-ma-moyenne-sa"><summary>Une note Moodle peut-elle modifier ma moyenne sans mon accord ?</summary><div class="a"><p>Non : une note n'est ajoutée que si tu la valides. En revanche, une note validée dont la valeur ou le barème change sur Moodle est retirée des calculs jusqu'à ta nouvelle validation.</p></div></details>
+      <details class="qa" id="q-comment-la-moyenne-est-elle-calculee-apres-une-v"><summary>Comment la moyenne est-elle calculée après une validation ?</summary><div class="a"><p>La moyenne de la matière est recalculée à partir de ses évaluations et de leurs coefficients. Si Odin a déjà publié la note de l'UE, cette note d'UE reste utilisée. C'est une estimation.</p></div></details>
+      <details class="qa" id="q-le-coefficient-vient-il-de-moodle"><summary>Le coefficient vient-il de Moodle ?</summary><div class="a"><p>Non. La case est vide tant que tu ne l'as pas saisi, et il faut le saisir pour valider. Tu peux le modifier ensuite.</p></div></details>
+      <details class="qa" id="q-l-extension-peut-elle-changer-mes-notes-sur-mood"><summary>L'extension peut-elle changer mes notes sur Moodle ?</summary><div class="a"><p>Non. Elle lit les pages de notes. Valider ou refuser ne change que ce que tu vois dans l'outil.</p></div></details>
+      <details class="qa" id="q-puis-je-tout-faire-depuis-mon-telephone"><summary>Puis-je tout faire depuis mon téléphone ?</summary><div class="a"><p>Oui avec l'application Android (APK 1.4.34 ou plus) : elle cherche sur Moodle et tu valides les notes sur place. L'app installée ne cherche pas sur Moodle : <a href="#telephone">envoie-lui tes données depuis l'extension</a>.</p></div></details>
+      <details class="qa" id="q-est-ce-un-service-officiel"><summary>Est-ce un service officiel ?</summary><div class="a"><p>Non. Emploi du temps UCA est un projet étudiant, non affilié à l'Université Clermont Auvergne.</p></div></details>
       <p style="margin-top:14px"><a href="aide.html">Voir toute l'aide</a></p>
     </section>
   </main>
@@ -372,8 +376,8 @@
 
 <footer class="site">
   <div class="wrap">
-    <span>© 2026 kiricoucou — Emploi du temps UCA, une idée et un projet de kiricoucou. Tous droits réservés (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licence</a>). Projet étudiant, non affilié à l'Université Clermont Auvergne.</span>
-    <span><a href="index.html">Accueil</a> · <a href="aide.html">Aide</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="https://github.com/kiricoucou/uca-extension">Code source</a></span>
+    <span>© 2026 <a href="https://github.com/kiricoucou/" rel="author">kiricoucou</a>. Projet étudiant non officiel. Tous droits réservés (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licence</a>).</span>
+    <nav aria-label="Bas de page"><a href="nouveautes.html">Nouveautés</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="don.html">Soutenir</a> · <a href="en/" hreflang="en" lang="en" data-lang="en">English</a> · <a href="es/" hreflang="es" lang="es" data-lang="es">Español</a> · <a href="uk/" hreflang="uk" lang="uk" data-lang="uk">Українська</a> · <a href="https://github.com/kiricoucou/uca-extension">GitHub</a></nav>
   </div>
 </footer>
 
@@ -390,5 +394,6 @@
 </script>
 <script src="site-fx.js"></script>
 <script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<!-- Page fabriquée par tools/site_i18n.py à partir de ../installer.html : modifier la page française et i18n/uk.json. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Встановити — Розклад UCA</title>
+<meta name="description" content="Встановлення Розкладу UCA крок за кроком із зображеннями: розширення Chrome та Edge на комп'ютері, застосунок Android, iPhone.">
+<link rel="canonical" href="https://kiricoucou.github.io/uca-extension/uk/installer.html">
+<link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/installer.html">
+<link rel="alternate" hreflang="en" href="https://kiricoucou.github.io/uca-extension/en/installer.html">
+<link rel="alternate" hreflang="es" href="https://kiricoucou.github.io/uca-extension/es/installer.html">
+<link rel="alternate" hreflang="uk" href="https://kiricoucou.github.io/uca-extension/uk/installer.html">
+<link rel="alternate" hreflang="x-default" href="https://kiricoucou.github.io/uca-extension/installer.html">
+<link rel="icon" type="image/png" href="../app/icons/icon-192.png">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../site-theme.css">
+<style>
+.steps{display:grid;gap:22px}
+.st{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
+.st-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.st-head .n{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font-weight:800}
+.st-head h3{margin:0;font-size:20px}
+.shot{display:block;position:relative;width:100%;padding:0;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface-2);cursor:zoom-in}
+.shot img{display:block;width:100%;height:auto}
+.shot .zoom{position:absolute;right:10px;bottom:10px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(9,9,11,.8);color:#fff}
+.st-txt p{margin:12px 0 0}.st-txt .why{color:var(--text-dim)}
+.lb{position:fixed;inset:0;z-index:3000;background:rgba(9,9,11,.88);display:flex;align-items:center;justify-content:center;padding:56px 14px 20px}.lb[hidden]{display:none}
+.lb figure{margin:0;max-width:min(1500px,100%);display:flex;flex-direction:column;align-items:center;gap:10px}
+.lb img{max-width:100%;max-height:calc(100vh - 120px);border-radius:12px;background:#fff}.lb figcaption{color:#e6e8ee;font-size:14px;text-align:center}
+.lb button{position:absolute;top:12px;right:12px;width:46px;height:46px;border-radius:50%;border:0;background:#fff;color:#16181d;font-size:22px;font-weight:700;cursor:pointer}
+.page{padding:28px 16px 64px}.page h1{font-size:clamp(30px,6vw,46px);margin:0 0 8px;letter-spacing:-.03em}.page .lead{color:var(--text-dim);font-size:19px;margin:0 0 22px;max-width:62ch}
+.bloc{padding:34px 0}.bloc h2{font-size:clamp(23px,3.4vw,30px);margin:0 0 8px;letter-spacing:-.02em}.bloc .sub{color:var(--text-dim);margin:0 0 18px;max-width:68ch}
+.devs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.dev{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 10px;border-radius:18px;border:2px solid var(--border);background:var(--surface);color:var(--text);text-decoration:none;text-align:center}
+.dev svg{width:38px;height:38px}.dev b{font-size:18px}.dev small{color:var(--text-dim);font-size:13.5px;line-height:1.35}.dev:hover{border-color:var(--accent)}.dev[aria-current]{border-color:var(--accent);background:var(--accent-tint)}
+.js .dev-p:not(.on){display:none}.reco{display:inline-block;margin:0 0 10px;padding:4px 12px;border-radius:999px;background:var(--ok-tint);color:var(--ok);font-weight:750;font-size:14px}.reco.wip{background:var(--warn-tint);color:var(--warn)}
+.logos{display:flex;gap:12px;margin:0 0 16px}.logos svg{width:40px;height:40px}.meth{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:16px;border:1px solid var(--border);background:var(--surface);margin:0 0 14px}
+.meth .seg{min-height:44px}.gros{min-height:54px;padding:0 24px;font-size:17px}.gros small{font-weight:500}.num{padding-left:22px;display:grid;gap:8px;max-width:68ch}.petit{color:var(--text-dim);font-size:14.5px;max-width:68ch}
+.caps{display:flex;gap:16px;overflow-x:auto;padding:4px 2px 12px}.cap{flex:0 0 210px;text-align:center;font-size:14px}.cap img{display:block;width:100%;height:auto;border-radius:20px;border:1px solid var(--border);margin:0 0 8px}.cap b,.cap span{display:block}.cap span{color:var(--text-dim)}
+.card .ic{font-size:26px;line-height:1}.share{display:flex;flex-wrap:wrap;gap:20px;align-items:center}.qr{width:156px;height:156px;padding:8px;border-radius:14px;background:#fff;border:1px solid var(--border);cursor:zoom-in}.qr svg{width:100%;height:100%;display:block}
+.lb .qrg{width:min(80vmin,460px);height:min(80vmin,460px);background:#fff;padding:18px;border-radius:18px}.lb .qrg svg{width:100%;height:100%}.txt code,.bloc code{overflow-wrap:anywhere}
+.bloque{border-color:var(--warn)!important}@media(max-width:760px){.devs{grid-template-columns:repeat(2,minmax(0,1fr))}.bloc{padding:26px 0}.gros{width:100%}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="Розклад UCA"><img src="../app/icons/icon-192.png" alt="" width="192" height="192"><span>Розклад UCA</span></a>
+    <nav class="nav" aria-label="Головна навігація">
+      <a href="installer.html" aria-current="page">Встановити</a> <a href="aide.html">Довідка</a> <a href="campus.html">Кампус</a> <a href="index.html#demo">Демо</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap page">
+  <div id="appareil" data-part="Пристрій">
+    <h1>Встановити</h1>
+    <p class="lead">Обери пристрій і дій за зображеннями. Це безкоштовно й без реєстрації.</p>
+    <div class="devs" role="group" aria-label="Твій пристрій"><a class="dev" href="#windows" data-dev="windows"><svg viewBox="0 0 24 24" fill="none" stroke="#0b7bc4" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM12.5 4.2L21 3v8.5h-8.5zM3 13h7.5v7L3 19zM12.5 13H21v8l-8.5-1.2z" fill="#0b7bc4" fill-opacity=".15"/></svg><b>Windows</b><small>Розширення для Chrome і Edge</small></a><a class="dev" href="#android" data-dev="android"><svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a7 7 0 0114 0v7H5z" fill="#22c55e" fill-opacity=".15"/><path d="M8 4l1.5 2.5M16 4l-1.5 2.5M9 13h.01M15 13h.01"/></svg><b>Android</b><small>Samsung, Xiaomi, Pixel…</small></a><a class="dev" href="#iphone" data-dev="iphone"><svg viewBox="0 0 24 24" fill="none" stroke="#0b7bc4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5" fill="#0b7bc4" fill-opacity=".15"/><path d="M11 18.5h2"/></svg><b>iPhone</b><small>Через Safari</small></a><a class="dev" href="#mac" data-dev="mac"><svg viewBox="0 0 24 24" fill="none" stroke="#8a8f98" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" fill="#8a8f98" fill-opacity=".15"/><path d="M8 20h8M12 16v4"/></svg><b>macOS</b><small>Незабаром</small></a><a class="dev" href="#linux" data-dev="linux"><svg viewBox="0 0 24 24" fill="none" stroke="#e0a000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-2.5 0-3.5 2.2-3.5 4.5 0 1.6-.6 2.7-1.6 4.1C5.6 13.4 5 15.2 5 17c0 2.2 3 4 7 4s7-1.8 7-4c0-1.8-.6-3.6-1.9-5.4-1-1.4-1.6-2.5-1.6-4.1C15.5 5.2 14.5 3 12 3z" fill="#e0a000" fill-opacity=".15"/><path d="M10.5 8h.01M13.5 8h.01M11 10.5h2"/></svg><b>Linux</b><small>Ubuntu, Debian, Fedora…</small></a></div>
+  </div>
+
+  <div class="dev-p" id="windows" data-for="windows">
+    <section class="bloc" data-part="Встановити" id="extension">
+      <p class="reco">Рекомендовано</p>
+      <h2 id="q-l-extension-pour-chrome-et-edge">Розширення для Chrome і Edge</h2>
+      <p class="sub">Воно додається до браузера й читає твій розклад, оцінки та пропуски в Odin. Потрібно близько 3 хвилин.</p>
+      <div class="logos" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="lgC"><circle cx="12" cy="12" r="11"/></clipPath></defs><g clip-path="url(#lgC)"><path fill="#ea4335" d="M12 12L29.3 2V-8H-5.3V2z"/><path fill="#34a853" d="M12 12L-5.3 2V32H12z"/><path fill="#fbbc04" d="M12 12V32H29.3V2z"/></g><circle cx="12" cy="12" r="5.2" fill="#fff"/><circle cx="12" cy="12" r="3.9" fill="#4285f4"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lgE" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0c59a4"/><stop offset="1" stop-color="#35d6a5"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="url(#lgE)"/><path d="M7.2 12.8h9.6a4.8 4.8 0 1 0-1.5 3.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/></svg></div>
+      <div class="meth" role="group" aria-label="Спосіб">
+        <button type="button" class="seg" data-m="installateur" aria-pressed="true">Інсталятор (найпростіше)</button>
+        <button type="button" class="seg" data-m="zip" aria-pressed="false">ZIP-файл</button>
+      </div>
+      <div data-meth="installateur"><p>Вікно веде тебе й усе готує. Залишається два натискання у браузері.</p>
+        <p><a class="btn primary gros" id="dlInst" href="../extension/installer-windows.bat" data-inst="installer-windows.bat" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Завантажити інсталятор</a></p></div>
+      <div data-meth="zip" hidden><p>Ти завантажуєш теку й сам додаєш її до браузера. Стане в пригоді, якщо Windows блокує інсталятор.</p>
+        <p><a class="btn primary gros" id="dlZip" href="../extension/uca-extension-chrome.zip" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Завантажити ZIP <small>(<span data-sz="zip">4,2 Mo</span>)</small></a></p></div>
+    </section>
+    <section class="bloc" data-part="Кроки" id="etapes">
+      <h2 id="q-les-etapes-en-images">Кроки в зображеннях</h2>
+      <p class="sub">Червоне коло показує, куди натиснути. Торкнись зображення, щоб збільшити. Знімки зроблено на справжній французькій Windows 11 із Chrome; теки наведено як приклад.</p>
+      <div id="installateur" data-meth="installateur"><div class="steps"><article class="st" id="installateur-1">
+  <div class="st-head"><span class="n">1</span><h3 id="q-telecharge-l-installateur">Завантаж інсталятор</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-01.webp" data-cap="Крок 1: Завантаж інсталятор"><img src="../aide-install/img/inst-01.webp" alt="Знімок екрана, крок 1: Завантаж інсталятор" loading="lazy" width="1600" height="1075"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Натисни «Завантажити інсталятор» угорі цієї сторінки.</p><p class="why"><b>Навіщо це.</b> Інсталятор сам завантажує, копіює й готує все: не треба мати справу з ZIP.</p></div>
+</article><article class="st" id="installateur-2">
+  <div class="st-head"><span class="n">2</span><h3 id="q-le-fichier-bat-se-telecharge">Файл .bat завантажується</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-02.webp" data-cap="Крок 2: Файл .bat завантажується"><img src="../aide-install/img/inst-02.webp" alt="Знімок екрана, крок 2: Файл .bat завантажується" loading="lazy" width="1600" height="939"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Chrome завантажує <b data-inst="installer-windows.bat">installer-windows.bat</b> (приблизно 22 Ko). Натисни на файл у списку завантажень, щоб відкрити його.</p><p class="why"><b>Навіщо це.</b> Скрипт відкритий і читабельний: перед запуском його можна переглянути в Блокноті.</p></div>
+</article><article class="st" id="installateur-3">
+  <div class="st-head"><span class="n">3</span><h3 id="q-autorise-l-execution">Дозволь запуск</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-03.webp" data-cap="Крок 3: Дозволь запуск"><img src="../aide-install/img/inst-03.webp" alt="Знімок екрана, крок 3: Дозволь запуск" loading="lazy" width="1600" height="755"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Windows показує «Відкриття файлу — попередження системи безпеки», бо файл з Інтернету. Перевір назву <b data-inst="installer-windows.bat">installer-windows.bat</b> і натисни «Запустити».</p><p class="why"><b>Навіщо це.</b> Це звичайний захист Windows для будь-якого завантаженого файлу без цифрового підпису.</p></div>
+</article><article class="st" id="installateur-4">
+  <div class="st-head"><span class="n">4</span><h3 id="q-choisis-ou-installer-et-ou-telecharger">Обери, куди встановити й завантажити</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-04.webp" data-cap="Крок 4: Обери, куди встановити й завантажити"><img src="../aide-install/img/inst-04.webp" alt="Знімок екрана, крок 4: Обери, куди встановити й завантажити" loading="lazy" width="1600" height="984"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Відкривається помічник. Залиш запропоновані теки або зміни їх через «Parcourir…» (огляд): тека для розширення, потім тека для ZIP. Доступна версія перевіряється сама. Натисни «Suivant» (далі).</p><p class="why"><b>Навіщо це.</b> Тека встановлення має лишатися на місці: Chrome читає її під час кожного запуску.</p></div>
+</article><article class="st" id="installateur-5">
+  <div class="st-head"><span class="n">5</span><h3 id="q-choisis-tes-navigateurs">Обери браузери</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-05.webp" data-cap="Крок 5: Обери браузери"><img src="../aide-install/img/inst-05.webp" alt="Знімок екрана, крок 5: Обери браузери" loading="lazy" width="1600" height="999"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Помічник показує знайдені браузери (тут Chrome, Brave і Firefox). Познач ті, де потрібне розширення, — один, два чи всі — і натисни «Installer» (встановити).</p><p class="why"><b>Навіщо це.</b> Інсталятор готує правильний пакет для кожного обраного браузера.</p></div>
+</article><article class="st" id="installateur-6">
+  <div class="st-head"><span class="n">6</span><h3 id="q-l-installation-se-fait-toute-seule">Встановлення відбувається саме</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-06.webp" data-cap="Крок 6: Встановлення відбувається саме"><img src="../aide-install/img/inst-06.webp" alt="Знімок екрана, крок 6: Встановлення відбувається саме" loading="lazy" width="1600" height="982"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Смуга поступу й журнал показують кожен крок: знайдена версія, завантаження, копіювання файлів.</p><p class="why"><b>Навіщо це.</b> Ти бачиш, що саме відбувається, не вводячи жодної команди.</p></div>
+</article><article class="st" id="installateur-7">
+  <div class="st-head"><span class="n">7</span><h3 id="q-ferme-tes-navigateurs">Закрий браузери</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-07.webp" data-cap="Крок 7: Закрий браузери"><img src="../aide-install/img/inst-07.webp" alt="Знімок екрана, крок 7: Закрий браузери" loading="lazy" width="1600" height="917"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Помічник просить коректно закрити обрані браузери. Збережи свою роботу, закрий їх (тут Chrome, хрестиком угорі праворуч) і натисни «OK».</p><p class="why"><b>Навіщо це.</b> Відкритий браузер блокує свої файли: закриття запобігає помилкам. Ті, що лишилися відкритими, буде закрито примусово.</p></div>
+</article><article class="st" id="installateur-8">
+  <div class="st-head"><span class="n">8</span><h3 id="q-lis-la-derniere-etape">Прочитай останній крок</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-08.webp" data-cap="Крок 8: Прочитай останній крок"><img src="../aide-install/img/inst-08.webp" alt="Знімок екрана, крок 8: Прочитай останній крок" loading="lazy" width="1600" height="875"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Коли смуга показує «Termine !» (готово), вікно пояснює останній ручний крок і дає шлях до теки розширення. Chrome також відкриває сторінку «Дякуємо за встановлення My UCA». Натисни «OK».</p><p class="why"><b>Навіщо це.</b> Нові версії Chrome забороняють автоматично завантажувати розширення не з магазину: це правило браузера, а не недогляд інсталятора.</p></div>
+</article><article class="st" id="installateur-9">
+  <div class="st-head"><span class="n">9</span><h3 id="q-ouvre-la-page-des-extensions">Відкрий сторінку розширень</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-09.webp" data-cap="Крок 9: Відкрий сторінку розширень"><img src="../aide-install/img/inst-09.webp" alt="Знімок екрана, крок 9: Відкрий сторінку розширень" loading="lazy" width="1600" height="949"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> У Chrome натисни три крапки ⋮, потім «Розширення» і «Керувати розширеннями».</p><p class="why"><b>Навіщо це.</b> На цій сторінці Chrome керує всіма розширеннями.</p></div>
+</article><article class="st" id="installateur-10">
+  <div class="st-head"><span class="n">10</span><h3 id="q-active-le-mode-developpeur">Увімкни режим розробника</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-10.webp" data-cap="Крок 10: Увімкни режим розробника"><img src="../aide-install/img/inst-10.webp" alt="Знімок екрана, крок 10: Увімкни режим розробника" loading="lazy" width="1600" height="940"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Угорі праворуч натисни перемикач «Режим розробника»: він стане синім і з'являться три кнопки.</p><p class="why"><b>Навіщо це.</b> Без цього режиму Chrome відмовляється завантажувати розширення не з Chrome Web Store.</p></div>
+</article><article class="st" id="installateur-11">
+  <div class="st-head"><span class="n">11</span><h3 id="q-clique-sur-charger-l-extension-non-empaquetee">Натисни «Завантажити розпаковане розширення»</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-11.webp" data-cap="Крок 11: Натисни «Завантажити розпаковане розширення»"><img src="../aide-install/img/inst-11.webp" alt="Знімок екрана, крок 11: Натисни «Завантажити розпаковане розширення»" loading="lazy" width="1600" height="895"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Кнопка — угорі ліворуч над списком. Натисни її: відкриється вікно вибору теки.</p><p class="why"><b>Навіщо це.</b> «Розпаковане» означає звичайну теку — ту, яку щойно заповнив інсталятор.</p></div>
+</article><article class="st" id="installateur-12">
+  <div class="st-head"><span class="n">12</span><h3 id="q-choisis-le-dossier-installe">Обери встановлену теку</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-12.webp" data-cap="Крок 12: Обери встановлену теку"><img src="../aide-install/img/inst-12.webp" alt="Знімок екрана, крок 12: Обери встановлену теку" loading="lazy" width="1600" height="940"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Встав шлях, показаний інсталятором (Ctrl+V: він уже скопійований), або перейди до теки extension_uca_chrome на робочому столі й натисни «Вибір папки».</p><p class="why"><b>Навіщо це.</b> Цю теку читатиме Chrome. У ній мають бути core, designs, icons і vendor.</p></div>
+</article><article class="st" id="installateur-13">
+  <div class="st-head"><span class="n">13</span><h3 id="q-connecte-toi-a-odin">Увійди в Odin</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-13.webp" data-cap="Крок 13: Увійди в Odin"><img src="../aide-install/img/inst-13.webp" alt="Знімок екрана, крок 13: Увійди в Odin" loading="lazy" width="1600" height="939"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Відкривається календар розширення. Натисни «Synchroniser» (синхронізувати): відкриється сторінка входу UCA. Введи логін і пароль та натисни «Se connecter» (увійти).</p><p class="why"><b>Навіщо це.</b> Пароль вводиться на справжній сторінці UCA: розширення його ніколи не бачить.</p></div>
+</article></div></div>
+      <div id="zip" data-meth="zip" hidden><div class="steps"><article class="st" id="zip-1">
+  <div class="st-head"><span class="n">1</span><h3 id="q-clique-sur-telecharger-le-zip">Натисни «Завантажити ZIP»</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/zip-01.webp" data-cap="Крок 1: Натисни «Завантажити ZIP»"><img src="../aide-install/img/zip-01.webp" alt="Знімок екрана, крок 1: Натисни «Завантажити ZIP»" loading="lazy" width="1600" height="1075"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Натисни «Завантажити ZIP» угорі цієї сторінки.</p><p class="why"><b>Навіщо це.</b> ZIP містить лише код розширення: жодних особистих даних.</p></div>
+</article><article class="st" id="zip-2">
+  <div class="st-head"><span class="n">2</span><h3 id="q-le-fichier-arrive-dans-telechargements">Файл з'являється в Завантаженнях</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/zip-02.webp" data-cap="Крок 2: Файл з'являється в Завантаженнях"><img src="../aide-install/img/zip-02.webp" alt="Знімок екрана, крок 2: Файл з'являється в Завантаженнях" loading="lazy" width="1600" height="936"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Chrome показує завантаження вгорі праворуч: «uca-extension-chrome.zip», 2,7 Mo, «OK» після завершення.</p><p class="why"><b>Навіщо це.</b> Ти перевіряєш, що файл завантажився повністю, перш ніж продовжити.</p></div>
+</article><article class="st" id="zip-3">
+  <div class="st-head"><span class="n">3</span><h3 id="q-extrais-le-zip">Розпакуй ZIP</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/zip-03.webp" data-cap="Крок 3: Розпакуй ZIP"><img src="../aide-install/img/zip-03.webp" alt="Знімок екрана, крок 3: Розпакуй ZIP" loading="lazy" width="1600" height="950"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> У Файловому провіднику відкрий Завантаження, натисни ZIP правою кнопкою, потім «Видобути все…». Обери теку призначення, залиш позначку показу видобутих файлів і натисни «Видобути». Порада: візьми власну порожню теку (наприклад, Робочий стіл\extension_uca_chrome), а не самі Документи чи Робочий стіл, де Windows ховає файл desktop.ini, який Chrome відхиляє.</p><p class="why"><b>Навіщо це.</b> Chrome не може завантажити розширення просто із ZIP: йому потрібна тека.</p></div>
+</article><article class="st" id="zip-4">
+  <div class="st-head"><span class="n">4</span><h3 id="q-attends-la-fin-de-l-extraction">Дочекайся завершення розпакування</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/zip-04.webp" data-cap="Крок 4: Дочекайся завершення розпакування"><img src="../aide-install/img/zip-04.webp" alt="Знімок екрана, крок 4: Дочекайся завершення розпакування" loading="lazy" width="1600" height="950"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Смуга поступу показує копіювання файлів (тут 233 елементи). Коли вона дійде до 100 %, розпакована тека відкриється сама.</p><p class="why"><b>Навіщо це.</b> Розширення працює лише після копіювання всіх файлів.</p></div>
+</article><article class="st" id="zip-5">
+  <div class="st-head"><span class="n">5</span><h3 id="q-ouvre-la-page-des-extensions-de-chrome">Відкрий сторінку розширень Chrome</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/zip-05.webp" data-cap="Крок 5: Відкрий сторінку розширень Chrome"><img src="../aide-install/img/zip-05.webp" alt="Знімок екрана, крок 5: Відкрий сторінку розширень Chrome" loading="lazy" width="1600" height="942"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> У Chrome натисни три крапки ⋮ угорі праворуч, потім «Розширення» і «Керувати розширеннями». Також можна ввести chrome://extensions в адресному рядку.</p><p class="why"><b>Навіщо це.</b> На цій сторінці Chrome показує всі розширення й керує ними.</p></div>
+</article><article class="st" id="zip-6">
+  <div class="st-head"><span class="n">6</span><h3 id="q-active-le-mode-developpeur-2">Увімкни режим розробника</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/zip-06.webp" data-cap="Крок 6: Увімкни режим розробника"><img src="../aide-install/img/zip-06.webp" alt="Знімок екрана, крок 6: Увімкни режим розробника" loading="lazy" width="1600" height="853"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Угорі праворуч на сторінці «Розширення» натисни перемикач «Режим розробника»: він стане синім.</p><p class="why"><b>Навіщо це.</b> Chrome дозволяє завантажувати теку розширення лише в цьому режимі.</p></div>
+</article><article class="st" id="zip-7">
+  <div class="st-head"><span class="n">7</span><h3 id="q-charge-l-extension-non-empaquetee">Завантаж розпаковане розширення</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/zip-07.webp" data-cap="Крок 7: Завантаж розпаковане розширення"><img src="../aide-install/img/zip-07.webp" alt="Знімок екрана, крок 7: Завантаж розпаковане розширення" loading="lazy" width="1600" height="945"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Натисни «Завантажити розпаковане розширення». У вікні перейди до розпакованої теки (де є core, designs, icons, vendor і manifest.json) і натисни «Вибір папки».</p><p class="why"><b>Навіщо це.</b> Chrome читає розширення просто з цієї теки: не переміщуй і не видаляй її потім.</p></div>
+</article><article class="st" id="zip-8">
+  <div class="st-head"><span class="n">8</span><h3 id="q-l-extension-est-installee-connecte-toi">Розширення встановлено: увійди</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/zip-08.webp" data-cap="Крок 8: Розширення встановлено: увійди"><img src="../aide-install/img/zip-08.webp" alt="Знімок екрана, крок 8: Розширення встановлено: увійди" loading="lazy" width="1600" height="943"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Календар розширення відкривається в новій вкладці. Натисни «Synchroniser» (синхронізувати): відкриється сторінка входу UCA (CAS). Введи логін і пароль на цій офіційній сторінці.</p><p class="why"><b>Навіщо це.</b> Пароль вводиться на справжній сторінці UCA: розширення його ніколи не бачить.</p></div>
+</article></div></div>
+    </section>
+    <section class="bloc" data-part="Проблема?" id="souci">
+      <h2 id="q-un-souci">Проблема?</h2>
+      <details class="qa bloque" id="installateur-bloque" style="margin:0 0 24px;padding:14px 18px;border-radius:18px;box-shadow:0 0 0 1.5px #d97706 inset"><summary style="cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center">Windows показує, що «Розумне керування програмами» заблокувало файл?</summary><p><b>1. Спершу спробуй нічого не вимикати.</b> У Завантаженнях натисни правою кнопкою файл <code>installer-windows…​.bat</code>, <b>Властивості</b>, познач <b>Розблокувати</b> внизу, потім <b>OK</b>. Запусти його знову.</p><p><b>2. Інакше скористайся <a href="#zip">ZIP</a></b>: жодного скрипта запускати не треба.</p><p><b>3. У крайньому разі вимкни захист.</b> Увага: розумне керування програмами захищає весь твій ПК, а не лише від цього файлу. Увімкни його одразу після встановлення. У Windows без оновлень за квітень 2026 року <b>його не можна ввімкнути знову без скидання ПК</b>: спершу встанови оновлення Windows або користуйся ZIP.</p><ol style="display:grid;gap:16px;padding-left:22px;max-width:720px"><li><p><b>Знайди «Безпека у Windows» у меню «Пуск» і відкрий</b></p><button type="button" class="shot" data-full="aide-install/img/sac-1.webp" data-cap="Знайди «Безпека у Windows» у меню «Пуск» і відкрий"><img src="../aide-install/img/sac-1.webp" alt="Знайди «Безпека у Windows» у меню «Пуск» і відкрий" loading="lazy" width="1152" height="957"><span class="zoom">Збільшити</span></button></li><li><p><b>Відкрий «Керування програмами та браузером»</b></p><button type="button" class="shot" data-full="aide-install/img/sac-2.webp" data-cap="Відкрий «Керування програмами та браузером»"><img src="../aide-install/img/sac-2.webp" alt="Відкрий «Керування програмами та браузером»" loading="lazy" width="1600" height="847"><span class="zoom">Збільшити</span></button></li><li><p><b>Відкрий параметри розумного керування програмами</b></p><button type="button" class="shot" data-full="aide-install/img/sac-3.webp" data-cap="Відкрий параметри розумного керування програмами"><img src="../aide-install/img/sac-3.webp" alt="Відкрий параметри розумного керування програмами" loading="lazy" width="1600" height="828"><span class="zoom">Збільшити</span></button></li><li><p><b>Обери «Вимкнуто»</b></p><button type="button" class="shot" data-full="aide-install/img/sac-4.webp" data-cap="Обери «Вимкнуто»"><img src="../aide-install/img/sac-4.webp" alt="Обери «Вимкнуто»" loading="lazy" width="1600" height="815"><span class="zoom">Збільшити</span></button></li><li><p><b>Запусти інсталятор знову й натисни «Запустити»</b></p><button type="button" class="shot" data-full="aide-install/img/sac-5.webp" data-cap="Запусти інсталятор знову й натисни «Запустити»"><img src="../aide-install/img/sac-5.webp" alt="Запусти інсталятор знову й натисни «Запустити»" loading="lazy" width="1600" height="853"><span class="zoom">Збільшити</span></button></li></ol><p><b>Після встановлення:</b> повернися туди ж і обери <b>«Увімкнуто»</b>.</p></details>
+      <details class="qa" id="q-est-ce-que-le-zip-contient-mes-donnees"><summary>Чи містить ZIP мої дані?</summary><div class="a"><p>Ні. ZIP створюється з відкритого коду: пари, оцінки й облікові дані існують лише в браузері кожної людини. Кожен починає з порожнього стану й входить зі своїм обліковим записом UCA.</p></div></details><details class="qa" id="q-et-mon-mot-de-passe"><summary>А мій пароль?</summary><div class="a"><p>Він вводиться на справжній сторінці входу UCA (CAS). Розширення його не бачить і не зберігає.</p></div></details><details class="qa" id="q-chrome-affiche-desactiver-les-extensions-en-mode"><summary>Chrome показує «Вимкнути розширення в режимі розробника»</summary><div class="a"><p>Звичайне повідомлення для розширень, завантажених вручну: закрий його, нічого не вимикаючи. Не переміщуй і не видаляй розпаковану теку, інакше розширення зникне.</p></div></details><details class="qa" id="desktop-ini"><summary>Chrome показує «Cannot load extension with file or directory name desktop.ini»</summary><div class="a"><p>Windows додала прихований файл <code>desktop.ini</code> до обраної теки (тека з особливим виглядом, синхронізована з OneDrive або корінь Документів/Робочого столу), і Chrome відмовляється її завантажувати. Завантаж <a href="../extension/nettoyer-dossier-extension.bat" download>nettoyer-dossier-extension.bat</a>, поклади його в теку розширення (поруч із <code>manifest.json</code>) і двічі клацни: він видалить ці файли. Повернися до <code>chrome://extensions</code> і завантаж теку знову. Порада: обери окрему теку, як-от <code>Робочий стіл\extension_uca_chrome</code>, а не самі Документи чи Робочий стіл. <a href="../extension/installer-windows.bat" download="installer-windows-v1.4.bat">Інсталятор Windows</a> видаляє ці файли сам.</p></div></details>
+      <details class="qa" id="q-quel-dossier-choisir-et-comment-epingler-l-icone"><summary>Яку теку обрати і як закріпити значок?</summary><div class="a"><p><b>Збережи теку: не видаляй і не переміщуй її.</b> Chrome читає її під час кожного запуску.</p>
+          <p>Тека безпосередньо містить <code>manifest.json</code>. Обери власну теку, як-от <code>Робочий стіл\extension_uca_chrome</code> (підтека Робочого столу), <b>а не самі Документи чи Робочий стіл</b>: там Windows ховає файл <code>desktop.ini</code>, який Chrome відхиляє.</p>
+          <p>Якщо Chrome усе одно показує «desktop.ini … illegal», двічі клацни <code>nettoyer-dossier-extension.bat</code>, який уже лежить поруч із <code>manifest.json</code>.</p>
+        
+          <p>Потім натисни значок пазла на панелі інструментів і шпильку біля розширення, щоб воно завжди було під рукою.</p>
+        <button type="button" class="shot" style="max-width:560px;margin:12px 0" data-full="extension/tuto/etape-2-mode-developpeur.webp" data-cap="«Режим розробника» увімкнено вгорі праворуч, три кнопки — просто під ним"><img src="../extension/tuto/etape-2-mode-developpeur.webp" alt="«Режим розробника» увімкнено вгорі праворуч, три кнопки — просто під ним" loading="lazy" width="1024" height="610"><span class="zoom">Збільшити</span></button><button type="button" class="shot" style="max-width:560px;margin:12px 0" data-full="extension/tuto/etape-3-choisir-le-dossier.webp" data-cap="Розпаковану теку вибрано: натисни «Вибір папки»"><img src="../extension/tuto/etape-3-choisir-le-dossier.webp" alt="Розпаковану теку вибрано: натисни «Вибір папки»" loading="lazy" width="1024" height="572"><span class="zoom">Збільшити</span></button></div></details>
+      <details class="qa" id="q-le-telechargement-n-a-pas-abouti"><summary>Завантаження не завершилося</summary><div class="a"><p>Перевір з'єднання й натисни кнопку ще раз. Файл має бути в теці «Завантаження». Якщо браузер показує попередження, обери збереження файлу. Також можна взяти файл напряму: <a href="../extension/installer-windows.bat" download>інсталятор</a> або <a href="../extension/uca-extension-chrome.zip" download>ZIP</a>.</p></div></details>
+      <details class="qa" id="q-que-fait-exactement-l-installateur"><summary>Що саме робить інсталятор?</summary><div class="a"><p>Вікно веде тебе: куди встановити, куди завантажити, для яких браузерів (одного чи кількох), смуга поступу. Без прав адміністратора інсталятори отримують останню версію, закривають браузери (за твоєї згоди), а потім відкривають сторінку входу розширення та сторінку подяки. У Windows запусти від імені адміністратора (права кнопка, «Запуск від імені адміністратора»), щоб усе встановилося само: браузери закриваються автоматично, Firefox Developer/Nightly/ESR — для всіх профілів. Наприкінці помічник показує теку з кнопками «Copier le chemin» (копіювати шлях) і «Ouvrir le dossier» (відкрити теку). Якщо її не видно: Вигляд &gt; Показати &gt; Приховані елементи.</p><p>Обмеження браузерів: Chrome (v137 і новіші) відмовляється автоматично завантажувати розширення не з магазину, а звичайний Firefox назавжди відхиляє непідписані розширення. Інсталятор це виявляє, відкриває потрібну сторінку й веде тебе у два натискання. Edge, Brave і Vivaldi завантажують розширення самі (у Windows створюється ярлик).</p></div></details>
+      <details class="qa" id="q-j-utilise-brave-vivaldi-ou-firefox"><summary>Я користуюся Brave, Vivaldi або Firefox</summary><div class="a"><p>Brave і Vivaldi використовують той самий файл, що й Chrome, та інсталятор їх розпізнає. Для Firefox візьми <a href="../extension/uca-extension-firefox.zip" download>ZIP Firefox</a>: звичайний Firefox не зберігає непідписане розширення після закриття.</p></div></details>
+    </section>
+    <section class="bloc" data-part="Нативний застосунок" id="native">
+      <p class="reco wip">У розробці</p>
+      <h2 id="q-l-application-native-windows">Нативний застосунок для Windows</h2>
+      <p class="sub">Застосунок, установлений на твоєму ПК, із власним входом до ENT: пароль вводиться на справжній сторінці університету й ніколи не зберігається. Його вже можна спробувати, але він не завершений. Для щоденного користування бери розширення.</p>
+      <p class="btns"><a class="btn" href="https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Windows-setup.exe">Завантажити .exe</a><a class="btn" href="https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Windows.msi">Завантажити .msi (адміністратор)</a></p>
+      <ol class="num"><li>Відкрий завантажений файл.</li><li>Якщо Windows попереджає: <b>Докладніше</b>, потім <b>Усе одно запустити</b> (застосунок не підписаний).</li><li>Обери теку: ярлик з'явиться на робочому столі та в меню «Пуск».</li></ol>
+      <p class="petit">Уже встановлено? Той самий файл оновить його у своїй теці. Контрольні суми SHA-256 і версії: <a href="https://github.com/kiricoucou/uca-extension/releases/latest">сторінка випуску</a>.</p>
+    </section>
+  </div>
+
+  <div class="dev-p" id="android" data-for="android">
+    <section class="bloc" data-part="Встановити">
+      <h2 id="q-l-application-android">Застосунок Android</h2>
+      <p class="sub">Розклад, оцінки, пропуски та місця в одному застосунку. Сам підключається до Odin і Moodle. Android 7 або новіший.</p>
+      <p><a class="btn primary gros" id="dlApk" href="https://github.com/kiricoucou/uca-extension/raw/main/EdtUca.apk" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Завантажити застосунок <small>(<span data-sz="apk">7,6 Mo</span>)</small></a></p>
+      <ol class="num"><li>Відкрий завантажений файл <b>EdtUca.apk</b>.</li><li>Якщо Android запитає, <b>дозволь</b> браузеру встановлювати застосунки. Це запитують лише раз, бо застосунку немає в Play Store.</li><li>Торкни <b>Установити</b>, відкрий My UCA та увійди на офіційній сторінці UCA.</li></ol>
+    </section>
+    <section class="bloc" data-part="Вигляд"><h2 id="q-a-quoi-ca-ressemble">Як це виглядає</h2><p class="sub">Знімки зроблено з демонстраційними даними.</p><div class="caps" tabindex="0" role="region" aria-label="Знімки екрана"><div class="cap"><img src="../telecharger/shots/agenda-anime.webp" alt="" loading="lazy" width="780" height="1688"><b>Календар</b><span>Дизайн Anime</span></div><div class="cap"><img src="../telecharger/shots/home.webp" alt="" loading="lazy" width="780" height="1688"><b>Головна</b><span>Стан наживо</span></div><div class="cap"><img src="../telecharger/shots/etudes.webp" alt="" loading="lazy" width="780" height="1688"><b>Навчання</b><span>Найближчі пари, успішність</span></div><div class="cap"><img src="../telecharger/shots/lieux.webp" alt="" loading="lazy" width="780" height="1688"><b>Місця</b><span>Карта кампусу</span></div><div class="cap"><img src="../telecharger/shots/agenda-carnet.webp" alt="" loading="lazy" width="780" height="1688"><b>Календар</b><span>Дизайн Carnet</span></div><div class="cap"><img src="../telecharger/shots/agenda-professionnel.webp" alt="" loading="lazy" width="780" height="1688"><b>Календар</b><span>Дизайн Professionnel</span></div></div></section>
+    <section class="bloc" data-part="Що він уміє"><h2 id="q-ce-qu-elle-fait">Що він уміє</h2><div class="cards"><div class="card"><div class="ic">📅</div><h3 id="q-emploi-du-temps">Розклад</h3><p>Список на день, день блоками, 3 дні, тиждень і місяць. Гортай убік, щоб змінити день.</p></div><div class="card"><div class="ic">📊</div><h3 id="q-notes-et-absences">Оцінки та пропуски</h3><p>Твої оцінки з Odin із середніми балами, графіком динаміки та сповіщенням про нову оцінку.</p></div><div class="card"><div class="ic">🔔</div><h3 id="q-notifications">Сповіщення</h3><p>Пару перенесено чи скасовано, змінено аудиторію — ти дізнаєшся. За бажання нагадування перед кожною парою.</p></div><div class="card"><div class="ic">📍</div><h3 id="q-lieux-du-campus">Місця кампусу</h3><p>Бібліотеки, їдальні CROUS, IUT, школи: карта й маршрут одним дотиком через Google Maps, Waze або OSM.</p></div><div class="card"><div class="ic">🟢</div><h3 id="q-statut-des-services">Стан сервісів</h3><p>Не працює Odin, CAS, Moodle чи пошта? Головний екран скаже про це, перш ніж ти змарнуєш час.</p></div><div class="card"><div class="ic">🧩</div><h3 id="q-widgets">Віджети</h3><p>26 віджетів для головного екрана, зокрема твій розклад блоками.</p></div></div></section>
+    <section class="bloc" data-part="Запитання"><h2 id="q-questions">Запитання</h2><details class="qa" id="q-est-ce-sur"><summary>Чи це безпечно?</summary><div class="a"><p>APK підписаний, а код відкритий на GitHub. Пароль вводиться на справжній сторінці входу UCA: застосунок його не бачить і не зберігає.</p></div></details><details class="qa" id="q-comment-avoir-les-mises-a-jour"><summary>Як отримувати оновлення?</summary><div class="a"><p>Застосунок сам перевіряє, чи є нова версія, і пропонує встановити її.</p></div></details></section>
+  </div>
+
+  <div class="dev-p" id="iphone" data-for="iphone">
+    <section class="bloc" data-part="Встановити">
+      <h2 id="q-sur-iphone">На iPhone</h2>
+      <p class="sub">Apple не дозволяє сторінці запускати встановлення: його пропонує Safari, у три дотики.</p>
+      <p><a class="btn primary gros" id="openPwa" href="../app/index.html?source=pwa">Відкрити застосунок у Safari</a></p>
+      <ol class="num"><li>Торкни <b>Поширити</b>: квадрат зі стрілкою внизу Safari.</li><li>Прокрути й обери <b>На початковий екран</b>.</li><li>Торкни <b>Додати</b>: значок з'явиться серед твоїх застосунків.</li></ol>
+      <p class="petit">Відкрий цю сторінку в Safari: інші браузери на iPhone не пропонують встановлення.</p>
+    </section>
+    <section class="bloc" data-part="Твої дані"><h2 id="q-remplir-l-appli-avec-tes-cours">Заповни застосунок своїми парами</h2>
+      <p>На iPhone застосунок не може сам підключитися до Odin: браузер ізолює вебсторінку від інших сайтів. Пари надходять із <a href="#windows" data-dev="windows">розширення на твоєму комп'ютері</a> зашифрованим посиланням, QR-кодом або файлом.</p>
+      <p><a class="btn" href="aide.html#partage">Надіслати мої дані на телефон</a></p></section>
+  </div>
+
+  <div class="dev-p" id="mac" data-for="mac">
+    <section class="bloc" data-part="Незабаром">
+      <p class="reco wip">Незабаром</p><h2 id="q-l-application-native-macos">Нативний застосунок для macOS</h2>
+      <p class="sub">Нативний застосунок для macOS готується. А поки можна спробувати календар із вигаданими даними.</p>
+      <p><a class="btn primary" href="index.html#demo">Спробувати демо</a></p></section>
+  </div>
+
+  <div class="dev-p" id="linux" data-for="linux">
+    <section class="bloc" data-part="Встановити"><h2 id="q-l-extension-sur-linux">Розширення на Linux</h2>
+      <p class="sub">Для Chrome, Chromium, Edge і Brave. Без пароля адміністратора.</p>
+      <p class="btns"><a class="btn primary gros" href="../extension/install-linux.sh" data-inst="install-linux.sh" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Завантажити інсталятор</a><a class="btn gros" href="../extension/uca-extension-chrome.zip" download>ZIP-файл</a></p>
+      <div class="txt"><p>Завантаж <a href="../extension/install-linux.sh" download="install-linux-v2.4.sh">install-linux-v2.4.sh</a> і запусти <code>bash install-linux-v2.4.sh</code> (або одним рядком: <code>curl -fsSLO https://kiricoucou.github.io/uca-extension/extension/install-linux.sh &amp;&amp; bash install-linux.sh</code>). Він запитає (у файловому менеджері, якщо є zenity / kdialog), куди встановити розширення, завантажить останню версію й проведе тебе для Chrome / Chromium / Brave / Edge. Для Firefox він перевіряє профіль і видання (режим розробника), просить згоди та встановлює розширення. Без sudo, нічого не записується поза домашньою текою. Firefox «release» назавжди відхиляє непідписані розширення: тоді скрипт готує тимчасове завантаження або використовує Firefox Developer Edition / Nightly / ESR для постійного встановлення.</p></div></section>
+    <section class="bloc" data-part="Нативний застосунок"><p class="reco wip">У розробці</p><h2 id="q-l-application-native-linux">Нативний застосунок для Linux</h2>
+      <p class="sub">Його вже можна спробувати, але він не завершений.</p>
+      <p class="btns"><a class="btn" href="https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Linux.deb">.deb (Ubuntu, Debian, Mint)</a><a class="btn" href="https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Linux.rpm">.rpm (Fedora)</a><a class="btn" href="https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Linux.AppImage">.AppImage</a></p>
+      <ol class="num"><li>Ubuntu, Debian, Mint: відкрий <b>.deb</b> (або <code>sudo apt install ./EmploiDuTempsUCA-Linux.deb</code>).</li><li>Застосунок з'явиться в меню та пошуку.</li><li>Щоб оновити: встанови новий файл поверх старого.</li></ol></section>
+  </div>
+
+  <section class="bloc" data-part="Порівняти" id="comparatif">
+    <h2 id="q-laquelle-est-faite-pour-moi">Що підійде мені?</h2>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Порівняльна таблиця"><table class="compare">
+      <thead><tr><th scope="col">Порівняння</th><th scope="col">Розширення<small>Chrome, Edge, комп'ютер</small></th><th scope="col">Застосунок Android<small>телефон</small></th><th scope="col">iPhone та iPad<small>вебсторінка в Safari</small></th><th scope="col">Нативний застосунок<small>Windows і Linux, у розробці</small></th></tr></thead>
+      <tbody>
+      <tr class="key"><th scope="row">Сам підключається до Odin</th><td><span class="pill yes">Так</span></td><td><span class="pill yes">Так</span></td><td><span class="pill part">Через розширення</span><br>Посиланням, QR-кодом або файлом.</td><td><span class="pill yes">Так</span></td></tr>
+      <tr><th scope="row">Шукає твої оцінки та завдання в Moodle</th><td><span class="pill yes">Так</span></td><td><span class="pill yes">Так</span></td><td><span class="pill no">Ні</span><br>Підтверджені оцінки надходять із твоїми даними.</td><td><span class="pill yes">Так</span></td></tr>
+      <tr><th scope="row">Встановлення</th><td>3 хвилини, із зображеннями</td><td>Відкрити один файл</td><td>Три дотики в Safari</td><td>Відкрити один файл</td></tr>
+      <tr><th scope="row">Автоматична синхронізація</th><td><span class="pill yes">Так</span><br>Кожні 1–12 год.</td><td><span class="pill yes">Так</span></td><td><span class="pill no">Ні</span><br>Створи нове посилання після синхронізації.</td><td>Кнопка «Synchroniser»</td></tr>
+      <tr><th scope="row">Сповіщення про зміну пари чи нову оцінку</th><td><span class="pill yes">Так</span><br>Із деталями до і після.</td><td><span class="pill yes">Так</span></td><td>Показані в календарі</td><td><span class="pill yes">Так</span></td></tr>
+      <tr><th scope="row">Нагадування перед парами</th><td><span class="pill yes">Так</span><br>За 5–60 хв.</td><td><span class="pill yes">Так</span></td><td>Через календар телефона (.ics)</td><td>Коли він відкритий</td></tr>
+      <tr><th scope="row">Надсилання даних на інший пристрій</th><td><span class="pill yes">Так</span><br>Посилання, зашифроване кодом, термін на вибір, анімований QR або файл.</td><td><span class="pill yes">Так</span></td><td>Отримує їх</td><td><span class="pill yes">Так</span></td></tr>
+      <tr><th scope="row">Працює офлайн</th><td><span class="pill yes">Так</span></td><td><span class="pill yes">Так</span></td><td><span class="pill yes">Так</span><br>Після першого відвідування.</td><td><span class="pill yes">Так</span></td></tr>
+      <tr><th scope="row">Де твої дані</th><td>У цьому браузері</td><td>На твоєму телефоні</td><td>У цьому браузері</td><td>На цьому комп'ютері</td></tr>
+      </tbody></table></div>
+    <p class="legend">Усі версії показують ті самі подання (день, 3, 5 і 6 днів, тиждень, місяць), оцінки, середній бал, пропуски, фільтри та експорт .ics.</p>
+  </section>
+
+  <section class="bloc" data-part="Телефон" id="telephone">
+    <h2 id="q-passer-cette-page-sur-ton-telephone">Відкрити цю сторінку на телефоні</h2>
+    <div class="share"><button type="button" class="qr" id="qr" aria-label="Збільшити QR-код"></button><div><p>Скануй цей код камерою телефона або надішли туди посилання.</p><p class="btns"><button type="button" class="btn" id="copy">Копіювати посилання</button></p></div></div>
+  </section>
+</main>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Збільшене зображення" hidden><button type="button" id="lbx" aria-label="Закрити">✕</button><figure><img id="lbi" alt=""><figcaption id="lbc"></figcaption></figure></div>
+
+<footer class="site">
+  <div class="wrap">
+    <span>© 2026 <a href="https://github.com/kiricoucou/" rel="author">kiricoucou</a>. Неофіційний студентський проєкт. Усі права захищено (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">ліцензія</a>).</span>
+    <nav aria-label="Нижнє меню"><a href="nouveautes.html">Що нового</a> · <a href="confidentialite.html">Конфіденційність</a> · <a href="don.html">Підтримати</a> · <a href="../en/" hreflang="en" lang="en" data-lang="en">English</a> · <a href="../es/" hreflang="es" lang="es" data-lang="es">Español</a> · <a href="../" hreflang="fr" lang="fr" data-lang="fr">Français</a> · <a href="https://github.com/kiricoucou/uca-extension">GitHub</a></nav>
+  </div>
+</footer>
+<script>document.documentElement.classList.add("js");</script>
+<script src="../vendor/qrcode.js"></script>
+<script>
+var INSTALLER_VERSIONS = {"windows": "1.4", "mac": "1.5", "linux": "2.4"};
+</script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }, id = function (x) { return document.getElementById(x); };
+  // Nom de fichier avec son numéro de version (l'adresse, elle, ne change pas).
+  $("[data-inst]").forEach(function (e) { var f = e.dataset.inst, k = /windows/.test(f) ? "windows" : /mac/.test(f) ? "mac" : "linux", v = f.replace(/\.(\w+)$/, "-v" + INSTALLER_VERSIONS[k] + ".$1"); if (e.tagName === "A") e.setAttribute("download", v); else e.textContent = v; });
+  var ua = navigator.userAgent || "", guess = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "iphone" : /Android/i.test(ua) ? "android" : /Windows/i.test(ua) ? "windows" : /Mac/i.test(ua) ? "mac" : /Linux|X11|CrOS/i.test(ua) ? "linux" : "windows";
+  function device(d) {
+    $(".dev-p").forEach(function (p) { p.classList.toggle("on", p.dataset.for === d); });
+    $(".dev").forEach(function (a) { if (a.dataset.dev === d) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+    if (window.UCA_PARTS) UCA_PARTS.refresh();
+  }
+  function method(m) {
+    $("[data-meth]").forEach(function (e) { e.hidden = e.dataset.meth !== m; });
+    $(".meth .seg").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.m === m)); });
+    if (window.UCA_PARTS) UCA_PARTS.refresh();
+  }
+  function show(e) { if (e) window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - 130, behavior: "auto" }); }
+  function open(hash) {   // #android, #zip, #zip-3, #installateur-bloque, #desktop-ini…
+    var t = hash && id(hash.slice(1)), p = t && t.closest(".dev-p");
+    device(p ? p.dataset.for : guess);
+    if (!t) return;
+    if (t.classList.contains("dev-p")) { setTimeout(function () { window.scrollTo(0, 0); }, 60); return; }
+    if (t.closest("#zip") || hash === "#zip") method("zip"); else if (t.closest("#installateur")) method("installateur");
+    if (t.tagName === "DETAILS") t.open = true;
+    if (!t.classList.contains("dev-p")) setTimeout(function () { show(t); }, 60);
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest("a[data-dev]"); if (a) { e.preventDefault(); device(a.dataset.dev); history.replaceState(null, "", "#" + a.dataset.dev); if (!a.classList.contains("dev")) window.scrollTo(0, 0); return; }
+    a = e.target.closest('main a[href^="#"]'); if (a) { e.preventDefault(); history.replaceState(null, "", a.getAttribute("href")); open(a.getAttribute("href")); }
+  });
+  $(".meth .seg").forEach(function (b) { b.addEventListener("click", function () { method(b.dataset.m); }); });
+  window.addEventListener("hashchange", function () { open(location.hash); });
+  open(/^#partie-/.test(location.hash) ? "" : location.hash);
+
+  var lb = id("lb"), li = id("lbi"), lc = id("lbc"), from = null;
+  function big(b, node) { from = b; lb.hidden = false; document.body.style.overflow = "hidden"; var old = lb.querySelector(".qrg"); if (old) old.remove(); li.hidden = !!node; if (node) lb.querySelector("figure").prepend(node); id("lbx").focus(); }
+  $(".shot").forEach(function (b) { b.addEventListener("click", function () { li.src = b.dataset.full; li.alt = b.querySelector("img").alt; lc.textContent = b.dataset.cap; big(b); }); });
+  function close() { lb.hidden = true; li.removeAttribute("src"); document.body.style.overflow = ""; if (from) from.focus(); }
+  id("lbx").addEventListener("click", close); lb.addEventListener("click", function (e) { if (e.target === lb) close(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !lb.hidden) close(); });
+  var url = "https://kiricoucou.github.io/uca-extension/installer.html", svg = "";
+  try { var q = qrcode(0, "M"); q.addData(url); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); id("qr").innerHTML = svg; } catch (e) { id("qr").hidden = true; }
+  id("qr").addEventListener("click", function () { var d = document.createElement("div"); d.className = "qrg"; d.innerHTML = svg; lc.textContent = "Скануй телефоном"; big(id("qr"), d); });
+  id("copy").addEventListener("click", function () { var b = this; navigator.clipboard.writeText(url).then(function () { b.textContent = "Посилання скопійовано"; }, function () { b.textContent = url; }); });
+})();
+</script>
+<script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
+</body>
+</html>

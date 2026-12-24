@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- Page fabriquée par tools/site_i18n.py à partir de ../synchro-moodle.html : modifier la page française et i18n/es.json. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notas de Moodle — Horario UCA</title>
+<meta name="description" content="Recupera tus notas de Moodle con la extensión Horario UCA: pasos, validación o rechazo de cada nota, papelera, transferencia al teléfono, privacidad y problemas.">
+<link rel="canonical" href="https://kiricoucou.github.io/uca-extension/es/synchro-moodle.html">
+<link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/synchro-moodle.html">
+<link rel="alternate" hreflang="en" href="https://kiricoucou.github.io/uca-extension/en/synchro-moodle.html">
+<link rel="alternate" hreflang="es" href="https://kiricoucou.github.io/uca-extension/es/synchro-moodle.html">
+<link rel="alternate" hreflang="uk" href="https://kiricoucou.github.io/uca-extension/uk/synchro-moodle.html">
+<link rel="alternate" hreflang="x-default" href="https://kiricoucou.github.io/uca-extension/synchro-moodle.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Horario UCA">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Notas de Moodle — Horario UCA">
+<meta property="og:description" content="Tus notas de Moodle en tu expediente, con tu acuerdo: instrucciones paso a paso.">
+<meta property="og:url" content="https://kiricoucou.github.io/uca-extension/es/synchro-moodle.html">
+<meta property="og:image" content="https://kiricoucou.github.io/uca-extension/app/icons/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../app/icons/icon-192.png">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../site-theme.css">
+<style>
+.mdl-page{overflow-wrap:break-word}
+.mdl-page section{scroll-margin-top:80px}
+.mdl-page section > h2{scroll-margin-top:80px;font-size:26px}
+.mdl-page section > h3{font-size:20px;margin:22px 0 8px;scroll-margin-top:80px}
+.mdl-page section > p{color:var(--text-dim)}
+.mdl-flow{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
+.mdl-flow li{position:relative;background:var(--accent-tint);border:1px solid var(--border);border-radius:14px;padding:10px 14px;text-align:center}
+.mdl-flow li b{display:block}
+.mdl-flow li span{display:block;color:var(--text-dim);font-size:14.5px}
+.mdl-flow li + li::before{content:"\2193";position:absolute;left:0;right:0;top:-25px;color:var(--accent);font-weight:800;font-size:18px;line-height:24px}
+.mdl-ex{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;margin:0 0 12px}
+.mdl-ex p{margin:0 0 8px;font-weight:700}
+.mdl-ex dl{display:grid;grid-template-columns:minmax(110px,max-content) minmax(0,1fr);gap:4px 14px;margin:0}
+.mdl-ex dt{color:var(--text-dim)}
+.mdl-ex dd{margin:0;min-width:0}
+.mdl-steps{list-style:none;counter-reset:mdl;margin:0;padding:0;display:grid;gap:10px}
+.mdl-steps > li{counter-increment:mdl;position:relative;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px 14px 62px}
+.mdl-steps > li::before{content:counter(mdl);position:absolute;left:16px;top:13px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font-weight:800}
+.mdl-steps h3{margin:3px 0 6px;font-size:20px}
+.mdl-steps p,.mdl-steps ul{margin:0 0 8px;color:var(--text-dim)}
+.mdl-steps ul{padding-left:20px}
+.mdl-steps li li{margin:3px 0}
+.mdl-steps > li > :last-child{margin-bottom:0}
+.mdl-page .list{color:var(--text-dim);padding-left:22px}
+.mdl-page .list li{margin:5px 0}
+.mdl-page a:not(.btn){color:var(--accent)}
+.mdl-page .note a{font-weight:600}
+@media (max-width:520px){
+  .mdl-steps > li{padding:56px 14px 14px}
+  .mdl-steps > li::before{left:14px;top:14px}
+  .mdl-ex dl{grid-template-columns:minmax(0,1fr)}
+  .mdl-ex dd{margin-bottom:6px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="Horario UCA"><img src="../app/icons/icon-192.png" alt=""><span>Horario UCA</span></a>
+    <nav class="nav" aria-label="Navegación principal">
+      <a href="installer.html">Instalar</a> <a href="aide.html" aria-current="page">Ayuda</a> <a href="campus.html">Campus</a> <a href="index.html#demo">Demo</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap help-layout">
+  <nav class="toc" aria-label="Índice">
+    <h2 id="q-sommaire">Índice</h2>
+    <a href="#principe">En breve</a> <a href="#etapes">Paso a paso</a> <a href="#comment-ca-marche">Cómo funciona</a> <a href="#gerer">Modificar y papelera</a> <a href="#automatique">Sincronización automática</a> <a href="#telephone">En el teléfono</a> <a href="#premiere-connexion">Primera conexión</a> <a href="#confidentialite">Privacidad</a> <a href="#depannage">Problemas</a> <a href="#faq">Preguntas frecuentes</a>
+  </nav>
+
+  <main class="help mdl-page">
+    <h1>Notas de Moodle</h1>
+    <p class="lead">Encuentra tus notas de Moodle en tu expediente. Compruebas cada nota antes de que cuente.</p>
+
+    <section data-part="En breve" id="principe" aria-labelledby="h-principe">
+      <h2 id="h-principe">En breve</h2>
+      <ul class="list">
+        <li>La <b>extensión</b> lee tus notas en Moodle, con la sesión abierta en tu navegador. No modifica nada en Moodle ni en Odin.</li>
+        <li>Cada nota encontrada queda primero <b>en espera</b>. Tú la <b>validas</b> o la <b>rechazas</b>.</li>
+        <li>Solo las notas <b>validadas</b> entran en tu tabla y pueden contar en tus medias (si Odin ya publicó la nota de una UE, se sigue usando la suya). Así puedes descartar, por ejemplo, los controles ficticios de Moodle.</li>
+        <li>Cada nota se convierte <b>sobre 20</b> (nota ÷ baremo × 20). En la tabla, su nombre termina en «· Moodle (sur 20.0)».</li>
+      </ul>
+      <p class="note">La búsqueda en Moodle se hace en la <b>extensión</b> y en la <b>aplicación Android (APK 1.4.34 o posterior)</b>. La app web instalada (PWA) y la agenda en línea no buscan en Moodle: <a href="#telephone">reciben tus notas desde la extensión</a>. Las medias mostradas son estimaciones: solo valen las notas oficiales de la universidad.</p>
+    </section>
+
+    <section data-part="Paso a paso" id="etapes" aria-labelledby="h-etapes">
+      <h2 id="h-etapes">Paso a paso</h2>
+      <ol class="mdl-steps">
+        <li>
+          <h3 id="q-installe-ou-mets-a-jour-l-extension">Instala o actualiza la extensión</h3>
+          <p>En tu ordenador: <a href="installer.html">descarga la extensión</a> (<a href="installer.html#etapes">instalación en imágenes</a>). Si ya la tienes, <a href="mise-a-jour.html">comprueba que está al día</a>.</p>
+          <p>Comprueba que el ajuste está activado: <b>Paramètres</b> → <b>Alertes</b> → <b>Notes Moodle</b>. Lo está por defecto, salvo si respondiste «Odin» a la <a href="#premiere-connexion">pregunta de la primera conexión</a>.</p>
+        </li>
+        <li>
+          <h3 id="q-connecte-toi-a-moodle-dans-le-meme-navigateur">Conéctate a Moodle en el mismo navegador</h3>
+          <p>Usa el navegador donde está la extensión y conéctate a Moodle como siempre. La dirección cambia según el curso. Las admitidas son <code>moodle2026.uca.fr</code>, <code>moodle2027.uca.fr</code> y <code>moodle2028.uca.fr</code>.</p>
+        </li>
+        <li>
+          <h3 id="q-clique-sur-chercher-sur-moodle">Haz clic en «Chercher sur Moodle» (buscar en Moodle)</h3>
+          <p>En la agenda de la extensión, abre la ventana <b>Notes</b> y haz clic en <b>Chercher sur Moodle</b>.</p>
+          <ul>
+            <li>Si el navegador pide acceso al sitio Moodle, acepta.</li>
+            <li>Una barra muestra el avance. La extensión puede usar una pestaña de Moodle ya abierta, o abrir una en segundo plano y cerrarla después.</li>
+            <li>Al final, un mensaje indica cuántas notas se han leído y cuántas hay que confirmar. Junto al botón, «Dernière recherche» (última búsqueda) indica la fecha de la última lectura correcta.</li>
+          </ul>
+        </li>
+        <li>
+          <h3 id="q-verifie-la-matiere-et-le-coefficient">Comprueba la materia y el coeficiente</h3>
+          <p>Cada nota en espera tiene su tarjeta, con su nombre, su valor y, si existe, el comentario de Moodle.</p>
+          <ul>
+            <li><b>Matière</b> (materia): la extensión propone una según el código del curso (R1.07, SAE1.05…) o, si no, según el parecido de los nombres. Si nada coincide, propone <b>Créer une nouvelle matière</b> (crear una nueva). Siempre puedes cambiarla.</li>
+            <li><b>Coefficient</b> (coeficiente): Moodle no lo da, la casilla está <b>vacía</b>. Escribe el correcto (el anunciado por tu profesor, por ejemplo): sin él, la nota no se puede validar.</li>
+          </ul>
+          <p>Una materia nueva se guarda aparte, en «Matières ajoutées (Moodle)». Ese grupo cuenta en la media general con coeficiente 1.</p>
+        </li>
+        <li>
+          <h3 id="q-valide-ou-refuse">Valida o rechaza</h3>
+          <ul>
+            <li><b>Valider la note</b> (validar): entra en la tabla y en los cálculos.</li>
+            <li><b>Refuser la note</b> (rechazar): va a la papelera y no cuenta.</li>
+          </ul>
+          <p>La ventana muestra hasta 20 notas en espera a la vez. Las siguientes aparecen a medida que avanzas.</p>
+        </li>
+      </ol>
+      <p class="note" style="margin-top:12px"><b>Evita los duplicados.</b> Si una nota validada aparece después también en Odin, se cuentan las dos. Quita entonces la de Moodle con <b>Ignorer la note</b> (ver más abajo).</p>
+    </section>
+
+    <section data-part="Cómo funciona" id="comment-ca-marche" aria-labelledby="h-how">
+      <h2 id="h-how">Cómo funciona, explicado de forma sencilla</h2>
+      <p>Esta parte explica lo que hace el programa. No necesitas leerla para usarlo.</p>
+      <ol class="mdl-flow" aria-label="Esquema de la búsqueda, en seis pasos">
+        <li><b>1. Tu sesión de Moodle</b><span>Ya abierta en tu navegador</span></li>
+        <li><b>2. La página «Calificaciones» de tu perfil</b><span>Da la lista de tus cursos</span></li>
+        <li><b>3. El informe de notas de cada curso</b><span>Un curso tras otro</span></li>
+        <li><b>4. Lectura de la tabla</b><span>Nombre, nota, baremo, comentario</span></li>
+        <li><b>5. Comparación</b><span>¿Nueva, modificada o ya conocida?</span></li>
+        <li><b>6. Tu decisión</b><span>Compruebas y luego validas o rechazas</span></li>
+      </ol>
+
+      <div class="mdl-ex" role="group" aria-label="Ejemplo inventado">
+        <p>Ejemplo inventado (no es una nota real)</p>
+        <dl>
+          <dt>Curso</dt><dd>«R1.99 - Cocina de redes»</dd>
+          <dt>Evaluación</dt><dd>«Control pastel»</dd>
+          <dt>Nota</dt><dd>7,5</dd>
+          <dt>Baremo</dt><dd>de 0 a 10</dd>
+          <dt>Comentario</dt><dd>«Buena receta.»</dd>
+          <dt>Sobre 20</dt><dd>7,5 ÷ 10 × 20 = <b>15 / 20</b></dd>
+        </dl>
+      </div>
+
+      <h3 id="q-1-quelles-pages-sont-lues-et-dans-quel-ordre">1. Qué páginas se leen y en qué orden</h3>
+      <p>La extensión usa la sesión que ya tienes abierta: para Moodle, la petición viene de tu navegador, como cuando abres la página tú mismo.</p>
+      <ol class="list">
+        <li>Elige la dirección de Moodle: primero la del curso actual.</li>
+        <li>Usa una pestaña de Moodle ya abierta y conectada, o abre una en segundo plano. El programa de lectura se ejecuta en esa pestaña.</li>
+        <li>Lee la página «Calificaciones» de tu perfil (<code>/grade/report/overview/index.php</code>). Allí encuentra tus cursos y tu número de usuario de Moodle.</li>
+        <li>Luego lee, uno por uno, el informe de notas de cada curso (<code>/course/user.php?mode=grade</code>), con una breve pausa entre cursos, hasta 60 cursos.</li>
+      </ol>
+      <p>Si este método falla, la extensión puede pedir los mismos dos tipos de páginas directamente, sin pestaña. Una sesión caducada o un sitio no disponible detiene la búsqueda.</p>
+
+      <h3 id="q-2-comment-le-programme-trouve-la-note">2. Cómo encuentra la nota el programa</h3>
+      <p>Una página web está escrita en código HTML. En el informe de un curso, el programa busca la tabla de notas de Moodle y la lee línea por línea. En cada línea toma el nombre de la actividad y las casillas «nota», «rango» (el baremo) y «feedback» (el comentario).</p>
+      <p>Ignora las líneas sin nota («-»), sin cifra o sin baremo utilizable, así como las categorías y los totales. En el ejemplo, se queda con «Control pastel» y 7,5.</p>
+
+      <h3 id="q-3-le-bareme-et-la-conversion-sur-20">3. El baremo y la conversión sobre 20</h3>
+      <p>La casilla «rango» da por ejemplo «0–10». El programa toma el segundo número, aquí 10: es el baremo. Luego calcula <b>nota ÷ baremo × 20</b>. El resultado se guarda con tres decimales como máximo. Si la nota está en porcentaje, primero recupera los puntos: el 75 % de 10 da 7,5, es decir 15 / 20.</p>
+
+      <h3 id="q-4-le-commentaire">4. El comentario</h3>
+      <p>El texto de la casilla «feedback», si existe, se copia sin formato. Se muestra con la nota y puede aparecer en la notificación (solo el principio). No cambia ningún cálculo.</p>
+
+      <h3 id="q-5-la-matiere">5. La materia</h3>
+      <ol class="list">
+        <li><b>El código del curso</b>: el programa busca un código como R1.99 o SAE1.05, en el nombre del curso y luego en el de la evaluación. Busca la materia con el mismo código.</li>
+        <li><b>El parecido de los nombres</b>: si no, compara las palabras importantes. Propone la materia más cercana solo si se parece lo suficiente.</li>
+        <li><b>Una materia nueva</b>: si no, propone crear una a partir del nombre del curso.</li>
+      </ol>
+      <p>Las materias comparadas son las de Odin y las que ya creaste con notas de Moodle validadas. Es solo una propuesta: <b>tú confirmas</b> y también eliges el coeficiente.</p>
+
+      <h3 id="q-6-nouvelle-note-ou-note-modifiee">6. ¿Nota nueva o modificada?</h3>
+      <p>La extensión reconoce una evaluación por el número del curso en Moodle y el nombre de la actividad. Compara lo que lee con lo que ha guardado.</p>
+      <ul class="list">
+        <li><b>Evaluación desconocida</b>: nota nueva, en espera.</li>
+        <li><b>Misma nota y mismo baremo</b>: se conserva tu decisión. Un comentario modificado se actualiza sin nueva validación.</li>
+        <li><b>Nota o baremo distinto</b> (7,5 pasa a 8): la nota vuelve a quedar en espera.</li>
+        <li><b>Actividad renombrada</b>: se ve como una nota nueva. La antigua sigue guardada: comprueba que no se cuente dos veces.</li>
+      </ul>
+      <p>La extensión recuerda como máximo 400 notas de Moodle. Más allá, olvida las más antiguas, incluso validadas: salen de los cálculos y pueden volver en espera en la próxima búsqueda.</p>
+
+      <h3 id="mes-donnees">«¿Y mis datos?»</h3>
+      <ul class="list">
+        <li><b>Contraseña</b>: para las notas de Moodle, la extensión no te la pide y su programa de lectura no la lee. Te conectas en la página de la universidad. Tras <b>Me connecter à Moodle</b>, vigila la dirección de esa pestaña para saber cuándo has llegado a Moodle.</li>
+        <li><b>Cookies</b>: antes de una búsqueda automática por pestaña, pide al navegador la lista de cookies de la dirección de Moodle y mira <b>su nombre</b>, para saber si existe una cookie <code>MoodleSession</code>. El navegador le da acceso a las cookies completas, pero este código no usa su valor, no lo guarda ni lo envía. Durante la lectura, es el navegador quien adjunta las cookies a sus peticiones a Moodle. Desconectarse de la extensión no borra las cookies de Moodle.</li>
+        <li><b>Modificaciones en Moodle</b>: la búsqueda pide leer páginas. No rellena ningún formulario ni envía cambios de notas. Esas visitas se hacen con tu cuenta y Moodle puede registrarlas como las demás.</li>
+        <li><b>Otras páginas</b>: el programa de lectura pide la página «Calificaciones» y los informes de notas, no tus mensajes ni tus entregas.</li>
+        <li><b>Almacenamiento</b>: las notas se guardan en el almacenamiento de la extensión, en tu navegador. El registro de actividad (la campana) también puede contener el texto de una nota nueva. El historial de tu media tiene en cuenta las notas validadas. Si importas tus datos en otro dispositivo, este guarda una copia.</li>
+        <li><b>Envío</b>: la búsqueda en Moodle no envía tus notas a un servidor del proyecto ni a terceros. El puente entre la extensión y el sitio no transmite la lista de notas de Moodle.</li>
+        <li><b>Aplicación Android</b>: la búsqueda se hace en una página invisible de la aplicación, con la sesión que abriste en la página oficial. La aplicación comprueba que existe una cookie <code>MoodleSession</code>, sin guardar ni enviar su valor; las notas se quedan en tu teléfono. La lectura está en <code>UcaMoodle.kt</code> y <code>core/moodle-app.js</code>.</li>
+        <li><b>Compartir</b>: el enlace, el código QR animado y el archivo <code>.ucasync</code> <b>contienen tus notas</b>. Eres tú quien los envía. No los compartas con otras personas. El enlace está cifrado, pero quien tenga el enlace y el código puede leerlo mientras sea válido. El código QR y el archivo no están cifrados. La mensajería o el servicio de almacenamiento que uses para enviarlos también los recibe.</li>
+        <li><b>Comprobar</b>: el <a href="https://github.com/kiricoucou/uca-extension">código es público</a>. La lectura de Moodle está en <code>core/moodle.js</code> y <code>background.js</code>, el envío en <code>core/transfer.js</code>, los permisos en <code>manifest.json</code>.</li>
+      </ul>
+
+      <h3 id="fiabilite">Fiabilidad de una búsqueda</h3>
+      <ul class="list">
+        <li><b>Informe</b>: tras cada búsqueda, la ventana Notes indica los cursos leídos, fallidos o no leídos y las líneas ilegibles. Si falta algo, la búsqueda se anuncia como <b>incompleta</b>.</li>
+        <li><b>Nota modificada</b>: una nota ya validada conserva su valor antiguo en tu media. Eliges <b>Prendre la nouvelle note</b> (tomar la nueva) o <b>Garder l'ancienne</b> (conservar la antigua).</li>
+        <li><b>Actividad renombrada o desaparecida</b>: se reconoce por el identificador que le da Moodle. Una nota desaparecida se señala y se conserva.</li>
+        <li><b>Corte</b>: la búsqueda reintenta y luego se reanuda durante 30 minutos donde se detuvo.</li>
+        <li><b>Coeficientes</b>: Moodle no los da. La ponderación que muestra en un curso aparece aparte; el coeficiente lo escribes tú.</li>
+        <li><b>Historial</b>: en la tarjeta de una nota, <b>Historique</b> muestra sus cambios (nota, baremo, nombre, ponderación, desaparición).</li>
+        <li><b>Página «Calificaciones» modificada</b>: la lista de cursos se pide entonces a Moodle por otro medio y la búsqueda se marca como incompleta.</li>
+      </ul>
+
+      <h3 id="q-les-limites">Los límites</h3>
+      <p class="note">El programa depende de la presentación de las páginas de Moodle. Si cambia, o si un curso no se carga, una nota puede <b>leerse mal o no detectarse, a veces sin mensaje de error</b>. Comprueba siempre tus notas en Moodle. La lista de la extensión no es un expediente oficial.</p>
+    </section>
+
+    <section id="gerer" aria-labelledby="h-gerer">
+      <h2 id="h-gerer">Modificar una nota y usar la papelera</h2>
+      <p>En la ventana <b>Notes</b>, haz clic en <b>Notes Moodle déjà traitées</b> (ya tratadas). El botón aparece en cuanto una nota se valida o se rechaza.</p>
+      <details class="qa" open id="q-modifier-une-note-validee"><summary>Modificar una nota validada</summary><div class="a">
+        <p>Cambia la materia o el coeficiente y elige:</p>
+        <ul>
+          <li><b>Enregistrer les changements</b> (guardar los cambios);</li>
+          <li><b>Ignorer la note</b> (ignorar): va a la papelera;</li>
+          <li><b>Remettre en attente</b> (poner en espera): sale de los cálculos hasta una nueva validación.</li>
+        </ul>
+      </div></details>
+      <details class="qa" open id="q-restaurer-ou-supprimer-une-note-refusee"><summary>Restaurar o borrar una nota rechazada</summary><div class="a">
+        <p>Abre la <b>Corbeille</b> (papelera, botón 🗑).</p>
+        <ul>
+          <li><b>Restaurer</b> (restaurar): la nota vuelve a quedar en espera. Puedes validarla en la ventana Notes.</li>
+          <li><b>Supprimer</b> (borrar): desaparece de la papelera y ya no se puede restaurar desde ella.</li>
+          <li><b>Vider la corbeille</b> (vaciar la papelera): borra todas las notas de la papelera, tras un segundo clic en «Confirmer : tout supprimer».</li>
+        </ul>
+        <p>Una nota rechazada o borrada no se vuelve a proponer mientras su nombre, su valor y su baremo sigan iguales en Moodle.</p>
+      </div></details>
+    </section>
+
+    <section id="automatique" aria-labelledby="h-auto">
+      <h2 id="h-auto">Lo que pasa en la sincronización automática</h2>
+      <ul class="list">
+        <li>Con el ajuste <b>Notes Moodle</b> activado, la búsqueda en Moodle sigue a cada sincronización <b>correcta de Odin</b>, manual o automática. Si falla (sesión caducada, por ejemplo), Moodle no se consulta: usa <b>Chercher sur Moodle</b>.</li>
+        <li>En sincronización automática, si el navegador no tiene sesión de Moodle, no se abre ninguna pestaña. Un mensaje en la ventana Notes te propone conectarte.</li>
+        <li>Con una sesión, la extensión puede abrir una pestaña de Moodle en segundo plano y luego cerrarla.</li>
+        <li>Ninguna nota se valida nunca automáticamente.</li>
+        <li>Una nota nueva, o cuyo valor o baremo ha cambiado, queda <b>en espera</b>, aunque la hubieras validado, rechazado o borrado. Una nota validada que cambia <b>sale por tanto de las medias</b> hasta que la valides de nuevo.</li>
+        <li>Tras una sincronización automática, si la notificación <b>Nouvelle note</b> está activada y tu sistema lo permite, recibes un aviso. En la primera lectura, o con más de 3 novedades, una sola notificación las resume. Tras una sincronización o búsqueda manual, el sistema no muestra ninguna notificación de Moodle.</li>
+        <li>En Chrome y Edge (ordenador), la notificación de una sola nota tiene dos botones. <b>Refuser la note</b> la rechaza directamente. <b>Valider la note</b> abre su tarjeta: comprueba la materia y el coeficiente y valida.</li>
+      </ul>
+    </section>
+
+    <section data-part="Teléfono" id="telephone" aria-labelledby="h-tel">
+      <h2 id="h-tel">Tener tus notas de Moodle en el teléfono</h2>
+      <h3 id="q-avec-l-application-android-apk-1-4-34-ou-plus">Con la aplicación Android (APK 1.4.34 o posterior)</h3>
+      <p>La aplicación busca ella misma en Moodle. Abre la ventana <b>Notes</b> y toca <b>Chercher sur Moodle</b>. La primera vez, toca <b>Me connecter à Moodle</b>: te conectas en la página oficial y la búsqueda se reanuda sola. Después, tras cada sincronización de Odin, la aplicación también busca notas nuevas si tu sesión de Moodle sigue abierta. Cada nota queda por validar o rechazar.</p>
+      <h3 id="q-avec-l-app-installee-pwa-ou-sans-refaire-la-rech">Con la app web instalada (PWA), o sin repetir la búsqueda</h3>
+      <p class="note">La app web instalada (PWA) <b>no busca en Moodle</b>. Haz la búsqueda en la extensión, en tu ordenador, y envía tus datos (también funciona hacia el APK). Se transfieren las notas validadas, las que están en espera y la papelera.</p>
+      <p>Para esta transferencia, tu horario de Odin ya debe haberse sincronizado en la extensión.</p>
+      <ol class="mdl-steps">
+        <li>
+          <h3 id="q-sur-l-ordinateur-cherche-et-valide">En el ordenador: busca y valida</h3>
+          <p>Lanza la búsqueda y trata tus notas <b>antes</b> de crear el enlace o el archivo: contiene el estado de ese momento.</p>
+        </li>
+        <li>
+          <h3 id="q-choisis-comment-envoyer-tes-donnees">Elige cómo enviar tus datos</h3>
+          <ul>
+            <li><b>Enlace</b> (APK y app instalada): en la ventana de la extensión, <b>Générer le lien</b>; o, en la agenda, <b>Exporter</b> → <b>Copier un lien pour l'app</b>.</li>
+            <li><b>Código QR animado</b> (app instalada): <b>Exporter</b> → <b>Afficher le QR code</b> y luego <b>Afficher le code animé</b>.</li>
+            <li><b>Archivo <code>.ucasync</code></b> (app instalada): en la misma ventana, <b>Fichier de secours (.ucasync)</b>.</li>
+          </ul>
+        </li>
+        <li>
+          <h3 id="q-sur-le-telephone-importe">En el teléfono: importa</h3>
+          <ul>
+            <li><b>APK Android</b>: en el menú de la agenda, <b>Importer un lien de partage</b>, pega el enlace y escribe el código.</li>
+            <li><b>App instalada</b>: <b>Importer</b>, luego abre o pega el enlace, escanea el código animado o elige el archivo. Un enlace cifrado pide tu código.</li>
+          </ul>
+        </li>
+      </ol>
+      <p style="margin-top:12px">En el teléfono puedes validar, modificar o rechazar las notas recibidas. Pero esas elecciones <b>no vuelven al ordenador</b>, y una nueva importación con notas de Moodle las sustituye. Elige preferiblemente en el ordenador. Tras cada cambio, crea un enlace o un archivo nuevo.</p>
+      <p><a href="aide.html#partage">Todo sobre los enlaces para compartir</a></p>
+    </section>
+
+    <section id="premiere-connexion" aria-labelledby="h-first">
+      <h2 id="h-first">La pregunta «¿Odin, Moodle o ambos?»</h2>
+      <p>La pregunta «Tu utilises quoi à l'UCA ?» (¿qué usas en la UCA?) aparece en el primer clic en <b>Synchroniser</b> en la agenda (en el APK, al abrirla por primera vez). Tu respuesta se queda en el dispositivo.</p>
+      <ul class="list">
+        <li><b>Odin</b>: el ajuste <b>Notes Moodle</b> queda desactivado.</li>
+        <li><b>Moodle</b> o <b>Les deux</b> (ambos): el ajuste <b>Notes Moodle</b> queda activado.</li>
+        <li><b>Plus tard</b> (más tarde): no se guarda nada, la pregunta volverá.</li>
+      </ul>
+      <p>La respuesta «Moodle» no desactiva Odin: el botón <b>Synchroniser</b> sigue dirigiéndose a Odin. Para leer solo Moodle, usa <b>Chercher sur Moodle</b>. Sin notas de Odin, puedes tratar las de Moodle, pero la tabla y las medias no se muestran.</p>
+      <p>Para cambiar de opinión: <b>Paramètres</b> → <b>Alertes</b> → <b>Notes Moodle</b>.</p>
+    </section>
+
+    <section id="confidentialite" aria-labelledby="h-priv">
+      <h2 id="h-priv">Privacidad</h2>
+      <ul class="list">
+        <li>Tus páginas de notas de Moodle se <b>leen en tu navegador</b>, con tu propia sesión. La extensión no te pide la contraseña: te conectas en la página habitual.</li>
+        <li>Antes de una búsqueda automática, la extensión mira si existe una cookie de sesión de Moodle. <a href="#mes-donnees">Detalle de lo que lee</a>.</li>
+        <li>La información conservada (curso, nombre de la evaluación, nota, baremo, comentario, materia, coeficiente y tu decisión) se guarda en tu dispositivo.</li>
+        <li><b>No se envía nada al proyecto ni a terceros.</b> Tus notas solo salen del dispositivo si las transfieres tú.</li>
+        <li>El <b>enlace</b> está cifrado. El <b>archivo <code>.ucasync</code></b> no, y el <b>código QR animado</b> tampoco: no los muestres ni los envíes a otras personas. Los tres contienen también tus otros datos (horario, notas…).</li>
+        <li>Restablecer la agenda, en Paramètres, también borra las notas de Moodle y tus decisiones.</li>
+      </ul>
+      <p><a href="confidentialite.html">Política de privacidad</a></p>
+    </section>
+
+    <section data-part="Problemas" id="depannage" aria-labelledby="h-fix">
+      <h2 id="h-fix">Problemas</h2>
+      <details class="qa" open id="session"><summary>«Session Moodle introuvable» (sesión de Moodle no encontrada)</summary><div class="a">
+        <ol>
+          <li>En el mensaje, haz clic en <b>Me connecter à Moodle</b>. La página de conexión se abre en una pestaña nueva.</li>
+          <li>Conéctate, con doble autenticación si se pide. La búsqueda se reanuda sola al llegar a Moodle, si tardas menos de 20 minutos. Conserva la misma pestaña.</li>
+          <li>Si no, haz clic en <b>Relancer la recherche</b> (buscar de nuevo).</li>
+        </ol>
+        <p>Usa el mismo navegador y el mismo perfil que la extensión.</p>
+      </div></details>
+      <details class="qa" id="q-je-ne-vois-pas-le-bouton-chercher-sur-moodle"><summary>No veo el botón «Chercher sur Moodle»</summary><div class="a">
+        <ul>
+          <li>Comprueba que estás en la agenda de la <b>extensión</b>. En el APK hace falta la versión 1.4.34 o posterior. El botón no existe en la app web instalada ni en la agenda en línea.</li>
+          <li>Activa <b>Paramètres</b> → <b>Alertes</b> → <b>Notes Moodle</b>.</li>
+          <li><a href="mise-a-jour.html">Actualiza la extensión</a>.</li>
+        </ul>
+      </div></details>
+      <details class="qa" id="q-autorisation-d-acces-a-moodle-manquante"><summary>«Autorisation d'accès à Moodle manquante» (falta el permiso de acceso a Moodle)</summary><div class="a">
+        <p>Haz clic en <b>Autoriser l'accès à Moodle</b> (autorizar el acceso) y acepta. Si no basta, abre la página de extensiones de tu navegador (<code>chrome://extensions</code> en Chrome), luego los detalles de la extensión, y autoriza el acceso al sitio Moodle.</p>
+      </div></details>
+      <details class="qa" id="q-mon-moodle-a-une-autre-adresse"><summary>Mi Moodle tiene otra dirección</summary><div class="a">
+        <p>Solo se admiten <code>moodle2026.uca.fr</code>, <code>moodle2027.uca.fr</code> y <code>moodle2028.uca.fr</code>. La extensión prueba primero la del curso actual (cambia el 1 de agosto). Las notas de otro Moodle no se leen.</p>
+      </div></details>
+      <details class="qa" id="q-moodle-est-indisponible-lecture-de-moodle-imposs"><summary>«Moodle est indisponible», «Lecture de Moodle impossible» o «Moodle semble avoir changé sa page de notes»</summary><div class="a">
+        <p>Comprueba que tu página de notas se abre en Moodle y haz clic en <b>Réessayer</b> (reintentar) un poco más tarde. Si Moodle cambió su página y el mensaje persiste, <a href="aide.html#contact">informa del problema</a>.</p>
+      </div></details>
+      <details class="qa" id="q-une-note-manque"><summary>Falta una nota</summary><div class="a">
+        <ul>
+          <li>Debe aparecer en el informe de notas de uno de tus cursos en Moodle, con un valor numérico y un baremo.</li>
+          <li>Se ignoran las actividades sin nota, las notas sin cifra, las categorías y los totales.</li>
+          <li>La búsqueda abarca 60 cursos como máximo. Un curso que no carga se ignora esa vez: repite la búsqueda.</li>
+          <li>Mira también en las notas ya tratadas y en la papelera.</li>
+        </ul>
+      </div></details>
+    </section>
+
+    <section data-part="Preguntas" id="faq" aria-labelledby="h-faq">
+      <h2 id="h-faq">Preguntas frecuentes</h2>
+      <details class="qa" id="q-une-note-moodle-peut-elle-modifier-ma-moyenne-sa"><summary>¿Puede una nota de Moodle cambiar mi media sin mi acuerdo?</summary><div class="a"><p>No: una nota solo se añade si la validas. En cambio, una nota validada cuyo valor o baremo cambia en Moodle se retira de los cálculos hasta tu nueva validación.</p></div></details>
+      <details class="qa" id="q-comment-la-moyenne-est-elle-calculee-apres-une-v"><summary>¿Cómo se calcula la media tras una validación?</summary><div class="a"><p>La media de la materia se recalcula con sus evaluaciones y coeficientes. Si Odin ya publicó la nota de la UE, se sigue usando esa. Es una estimación.</p></div></details>
+      <details class="qa" id="q-le-coefficient-vient-il-de-moodle"><summary>¿El coeficiente viene de Moodle?</summary><div class="a"><p>No. La casilla está vacía hasta que la rellenas, y hay que rellenarla para validar. Después puedes cambiarla.</p></div></details>
+      <details class="qa" id="q-l-extension-peut-elle-changer-mes-notes-sur-mood"><summary>¿Puede la extensión cambiar mis notas en Moodle?</summary><div class="a"><p>No. Lee las páginas de notas. Validar o rechazar solo cambia lo que ves en la herramienta.</p></div></details>
+      <details class="qa" id="q-puis-je-tout-faire-depuis-mon-telephone"><summary>¿Puedo hacerlo todo desde mi teléfono?</summary><div class="a"><p>Sí, con la aplicación Android (APK 1.4.34 o posterior): busca en Moodle y validas las notas allí mismo. La app web instalada no busca en Moodle: <a href="#telephone">envíale tus datos desde la extensión</a>.</p></div></details>
+      <details class="qa" id="q-est-ce-un-service-officiel"><summary>¿Es un servicio oficial?</summary><div class="a"><p>No. Horario UCA (Emploi du temps UCA) es un proyecto estudiantil, sin relación con la Université Clermont Auvergne.</p></div></details>
+      <p style="margin-top:14px"><a href="aide.html">Ver toda la ayuda</a></p>
+    </section>
+  </main>
+</div>
+
+<footer class="site">
+  <div class="wrap">
+    <span>© 2026 <a href="https://github.com/kiricoucou/" rel="author">kiricoucou</a>. Proyecto estudiantil no oficial. Todos los derechos reservados (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licencia</a>).</span>
+    <nav aria-label="Pie de página"><a href="nouveautes.html">Novedades</a> · <a href="confidentialite.html">Privacidad</a> · <a href="don.html">Apoyar</a> · <a href="../en/" hreflang="en" lang="en" data-lang="en">English</a> · <a href="../" hreflang="fr" lang="fr" data-lang="fr">Français</a> · <a href="../uk/" hreflang="uk" lang="uk" data-lang="uk">Українська</a> · <a href="https://github.com/kiricoucou/uca-extension">GitHub</a></nav>
+  </div>
+</footer>
+
+<script>
+/* Lien direct vers une question repliée (#session…) : l'ouvrir. */
+(function () {
+  function openTarget() {
+    var t = location.hash && document.getElementById(location.hash.slice(1));
+    if (t && t.tagName === "DETAILS") t.open = true;
+  }
+  window.addEventListener("hashchange", openTarget);
+  openTarget();
+})();
+</script>
+<script src="site-fx.js"></script>
+<script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
+</body>
+</html>

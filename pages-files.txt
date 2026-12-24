@@ -3,6 +3,10 @@ index.html
 aide.html
 synchro-moodle.html
 install.html
+installer.html
+campus.html
+campus
+bureau.html
 app-download.html
 mise-a-jour.html
 statut.html
@@ -39,6 +43,8 @@ app/splash
 core
 designs
 en
+es
+uk
 icons
 vendor
 telecharger
@@ -46,6 +52,8 @@ extension
 site-fx.js
 site-theme.css
 site-nav.js
+site-parts.js
+site-index.js
 merci.html
 don.html
 stats.json

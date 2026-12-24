@@ -57,7 +57,7 @@ def run_flow(browser, device, base, label, errors, design_id):
     page.on("pageerror", lambda e: None if (webkit and "sw.js" in str(e)) or "ResizeObserver" in str(e) else errors.append(f"[{label}] {e}"))
     page.goto(base + "app/"); page.wait_for_load_state("networkidle")
     # Lien ouvert dans un navigateur : on demande d'abord « consulter la page » ou « agenda en ligne », rien d'autre n'est affiché.
-    check(f"{label} : le lien /app/ demande d'abord consulter la page ou l'agenda en ligne", page.locator("#gate").is_visible() and not page.locator("#boot").is_visible() and "install.html" not in page.url and page.locator("#gatePage").get_attribute("href") == "../appli.html", page.url)
+    check(f"{label} : le lien /app/ demande d'abord consulter la page ou l'agenda en ligne", page.locator("#gate").is_visible() and not page.locator("#boot").is_visible() and "install.html" not in page.url and page.locator("#gatePage").get_attribute("href") == "../installer.html", page.url)
     # Calendrier en ligne = simulation pure : « Bienvenue », « Bienvenue sur la simulation », choix du design, puis l'application sans import.
     page.click("#gateAgenda"); page.wait_for_url("**/app/simulation.html", timeout=10000); page.wait_for_timeout(500)
     check(f"{label} : première chose vue : « Bienvenue »", page.locator("#step1.on").count() == 1 and "Bienvenue sur Emploi du temps UCA" in page.inner_text("#step1"), page.url)
@@ -207,10 +207,6 @@ def site_pages(browser, base, errors):
     page.on("pageerror", lambda e: errors.append(f"[site] {e}"))
     page.goto(base); page.wait_for_timeout(800)
     check("accueil : reste sur la racine (plus de redirection)", page.url.rstrip("/") == base.rstrip("/") or page.url.endswith("index.html"), page.url)
-    heads = page.locator("table.compare thead th").all_inner_texts()
-    check("accueil : comparatif aide / agenda en ligne / extension / app",
-          all(any(k in h for h in heads) for k in ["Aide", "Agenda en ligne", "Extension", "App"]), str(heads))
-    check("accueil : ligne « connexion directe à Odin » mise en avant", page.locator("tr.key th", has_text="directement à Odin").count() == 1)
     check("accueil : pas de défilement horizontal", page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
     shot(page, "accueil")
     page.goto(base + "aide.html"); page.wait_for_timeout(600)
@@ -227,8 +223,8 @@ def site_pages(browser, base, errors):
     page.goto(base + "404.html"); page.wait_for_timeout(600)
     hrefs = page.eval_on_selector_all("a.btn", "els => els.map(a => a.getAttribute('href'))")
     labels = " ".join(page.locator("a.btn").all_inner_texts())
-    check("404 : boutons Accueil, Agenda en ligne, Installer, Aide",
-          all(k in labels for k in ["Accueil", "agenda en ligne", "Installer l'app", "Aide"]), labels)
+    check("404 : boutons Accueil, Campus, Installer, Aide",
+          all(k in labels for k in ["Accueil", "Campus", "Installer", "Aide"]), labels)
     check("404 : liens vers ce même site en local", all(h.startswith("/") for h in hrefs), str(hrefs))
     check("404 : logo animé", page.evaluate("getComputedStyle(document.querySelector('.logo .float')).animationName") == "float")
     shot(page, "404")
@@ -533,7 +529,7 @@ def install_guide(browser, base, errors):
         page = ctx.new_page()
         page.goto(base + "app/install.html"); page.wait_for_timeout(900)
         # L'installation de l'application est retirée de cette page : étape 1 = l'extension (lien vers les installateurs), étape 2 = Synchroniser.
-        ok = (page.locator("#extCard").is_visible() and (page.get_attribute("#extBtn", "href") or "").endswith("app-download.html")
+        ok = (page.locator("#extCard").is_visible() and (page.get_attribute("#extBtn", "href") or "").endswith("installer.html")
               and page.locator("#installBtn, #iosCard, #androidCard").count() == 0 and "Synchroniser" in page.inner_text("#dataCard"))
         check(f"installation : {label} : « Installer l'extension » (guide pas à pas) puis « Récupérer tes données »", ok, page.locator("main").inner_text()[:200])
         if label == "iPhone Chrome":
@@ -594,7 +590,12 @@ def site_demo(browser, base, errors):
     metas = page.evaluate("() => [...document.querySelectorAll('meta[property^=\"og:\"], link[rel=canonical], link[hreflang]')].map(e => (e.getAttribute('property') || e.getAttribute('rel')) + (e.getAttribute('hreflang') ? ':' + e.getAttribute('hreflang') : ''))")
     check("accueil : balises de partage, canonical et hreflang", all(k in metas for k in ("og:title", "og:image", "og:description", "canonical", "alternate:fr", "alternate:en", "alternate:x-default")), str(metas))
     check("accueil : « Quoi de neuf » avec les trois dernières versions", page.locator("#nouveautes article.card").count() == 3)
-    check("accueil : liens Démo, FAQ, Nouveautés, English", all(page.locator(f".nav a[href='{h}']").count() == 1 for h in ("#demo", "#faq", "nouveautes.html", "en/")))
+    check("accueil : liens Installer, Aide, Campus et Démo en haut, Nouveautés et English en bas",
+          all(page.locator(f".nav a[href='{h}']").count() == 1 for h in ("installer.html", "aide.html", "campus.html", "index.html#demo")) and all(page.locator(f"footer.site a[href='{h}']").count() == 1 for h in ("nouveautes.html", "en/")))
+    page.goto(base + "installer.html"); page.wait_for_timeout(500)
+    heads = [t.split("\n")[0] for t in page.locator("table.compare thead th").all_inner_texts()[1:]]
+    check("installer : comparatif extension / Android / iPhone / application native", heads == ["Extension", "Application Android", "iPhone et iPad", "Application native"], str(heads))
+    check("installer : ligne « Se connecte seule à Odin » mise en avant", page.locator("tr.key th", has_text="seule à Odin").count() == 1)
     check("accueil : pas de défilement horizontal (ordinateur)", page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
     ctx.close()
     ctx = browser.new_context(viewport={"width": 390, "height": 844})

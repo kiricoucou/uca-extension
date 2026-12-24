@@ -165,19 +165,33 @@ def teaser(vs, dates):
     return "\n        ".join(parts)
 
 
+def part_of(v, vs, shown=5):
+    """Barre de progression : une partie par série (1.50, 1.49…), les plus anciennes regroupées."""
+    serie = lambda x: x["version"].rsplit(".", 1)[0]
+    series = list(dict.fromkeys(serie(x) for x in vs))
+    if next(x for x in vs if serie(x) == serie(v)) is not v or series.index(serie(v)) > shown:
+        return ""
+    return f' data-part="{serie(v) if series.index(serie(v)) < shown else "Avant"}"'
+
+
 def page(vs, dates):
     sections = "\n".join(
-        f'<section class="news-item" id="v{v["version"].replace(".", "-")}">{meta_html(v, dates)}<h2>{html.escape(v["title"][:1].upper() + v["title"][1:], quote=False)}</h2>\n{md_to_html(v["body"])}\n</section>' for v in vs)
+        f'<section class="news-item"{part_of(v, vs)} id="v{v["version"].replace(".", "-")}">{meta_html(v, dates)}<h2>{html.escape(v["title"][:1].upper() + v["title"][1:], quote=False)}</h2>\n{md_to_html(v["body"])}\n</section>' for v in vs)
     return f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Quoi de neuf — Emploi du temps UCA</title>
+<title>Nouveautés — Emploi du temps UCA</title>
 <meta name="description" content="Les nouveautés de chaque version de l'extension, de l'app et du site Emploi du temps UCA (projet étudiant non officiel).">
 <link rel="canonical" href="{SITE}nouveautes.html">
+<link rel="alternate" hreflang="fr" href="{SITE}nouveautes.html">
+<link rel="alternate" hreflang="en" href="{SITE}en/nouveautes.html">
+<link rel="alternate" hreflang="es" href="{SITE}es/nouveautes.html">
+<link rel="alternate" hreflang="uk" href="{SITE}uk/nouveautes.html">
+<link rel="alternate" hreflang="x-default" href="{SITE}nouveautes.html">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Quoi de neuf — Emploi du temps UCA">
+<meta property="og:title" content="Nouveautés — Emploi du temps UCA">
 <meta property="og:description" content="Les nouveautés de chaque version de l'extension, de l'app et du site.">
 <meta property="og:url" content="{SITE}nouveautes.html">
 <meta property="og:image" content="{SITE}app/icons/og-image.png">
@@ -191,27 +205,27 @@ def page(vs, dates):
   <div class="wrap">
     <a class="brand" href="index.html" aria-label="Emploi du temps UCA"><img src="app/icons/icon-192.png" alt=""><span>Emploi du temps UCA</span></a>
     <nav class="nav" aria-label="Navigation principale">
-      <a href="index.html" class="hide-sm">Accueil</a>
-      <a href="index.html#demo">Démo</a>
-      <a href="nouveautes.html" aria-current="page">Nouveautés</a>
+      <a href="installer.html">Installer</a>
       <a href="aide.html">Aide</a>
-      <a href="app/index.html">Agenda en ligne</a>
+      <a href="campus.html">Campus</a>
+      <a href="index.html#demo">Démo</a>
     </nav>
   </div>
 </header>
 <main class="wrap news">
-  <h1>Quoi de neuf</h1>
+  <h1>Nouveautés</h1>
   <p class="lead">Ce qui change à chaque version, la plus récente en haut.</p>
 {sections}
 </main>
 <footer class="site">
   <div class="wrap">
-    <span>© 2026 kiricoucou — Emploi du temps UCA, une idée et un projet de kiricoucou. Tous droits réservés (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licence</a>). Projet étudiant, non affilié à l'Université Clermont Auvergne.</span>
-    <span><a href="aide.html">Aide</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="https://github.com/kiricoucou/uca-extension">Code source</a></span>
+    <span>© 2026 <a href="https://github.com/kiricoucou/" rel="author">kiricoucou</a>. Projet étudiant non officiel. Tous droits réservés (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licence</a>).</span>
+    <nav aria-label="Bas de page"><a href="nouveautes.html">Nouveautés</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="don.html">Soutenir</a> · <a href="en/" hreflang="en" lang="en" data-lang="en">English</a> · <a href="es/" hreflang="es" lang="es" data-lang="es">Español</a> · <a href="uk/" hreflang="uk" lang="uk" data-lang="uk">Українська</a> · <a href="https://github.com/kiricoucou/uca-extension">GitHub</a></nav>
   </div>
 </footer>
 <script src="site-fx.js"></script>
 <script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
 </body>
 </html>
 """

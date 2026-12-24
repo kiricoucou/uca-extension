@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<!-- Page fabriquée par tools/site_i18n.py à partir de ../aide.html : modifier la page française et i18n/uk.json. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Довідка — Розклад UCA</title>
+<meta name="description" content="Повна довідка: встановлення розширення й застосунку, синхронізація Odin, зашифровані посилання, оцінки, пропуски, зміни розкладу, оновлення, конфіденційність, усунення проблем.">
+<link rel="canonical" href="https://kiricoucou.github.io/uca-extension/uk/aide.html">
+<link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/aide.html">
+<link rel="alternate" hreflang="en" href="https://kiricoucou.github.io/uca-extension/en/aide.html">
+<link rel="alternate" hreflang="es" href="https://kiricoucou.github.io/uca-extension/es/aide.html">
+<link rel="alternate" hreflang="uk" href="https://kiricoucou.github.io/uca-extension/uk/aide.html">
+<link rel="alternate" hreflang="x-default" href="https://kiricoucou.github.io/uca-extension/aide.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Розклад UCA">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:title" content="Довідка — Розклад UCA">
+<meta property="og:description" content="Встановлення розширення й застосунку, синхронізація Odin, зашифровані посилання, оцінки, пропуски, завдання, оновлення: понад п'ятдесят запитань із пошуком.">
+<meta property="og:url" content="https://kiricoucou.github.io/uca-extension/uk/aide.html">
+<meta property="og:image" content="https://kiricoucou.github.io/uca-extension/app/icons/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../app/icons/icon-192.png">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../site-theme.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="Розклад UCA"><img src="../app/icons/icon-192.png" alt=""><span>Розклад UCA</span></a>
+    <nav class="nav" aria-label="Головна навігація">
+      <a href="installer.html">Встановити</a> <a href="aide.html" aria-current="page">Довідка</a> <a href="campus.html">Кампус</a> <a href="index.html#demo">Демо</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap help-layout">
+  <nav class="toc" aria-label="Зміст">
+    <h2 id="q-sommaire">Зміст</h2>
+    <a href="#transports">Транспорт</a> <a href="#debuter">Початок роботи</a> <a href="#versions">Сайт, календар, розширення, застосунок</a> <a href="#installer-extension">Встановити розширення</a> <a href="#installer-app">Встановити застосунок</a> <a href="#synchro">Синхронізація з Odin</a> <a href="#partage">Надсилання на телефон</a> <a href="#agenda">Користування календарем</a> <a href="#changements">Зміни розкладу</a> <a href="#notes">Оцінки й середній бал</a> <a href="#absences">Пропуски</a> <a href="#rappels">Нагадування та сповіщення</a> <a href="#designs">Дизайни й налаштування</a> <a href="#maj">Оновлення</a> <a href="#confidentialite">Конфіденційність</a> <a href="#depannage">Усунення проблем</a> <a href="#contact">Повідомити про проблему</a>
+  </nav>
+
+  <main class="help">
+    <h1>Довідка</h1>
+    <p class="lead">Введи ключове слово — відповідь з'явиться.</p>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+      <input type="search" id="q" placeholder="Пошук: прострочене посилання, код, аудиторія, помаранчева оцінка, iPhone…" autocomplete="off" aria-label="Шукати в довідці">
+    </div>
+    <p class="no-results" id="noResults">Відповідей не знайдено. Спробуй інше слово або <a href="#contact">повідом про проблему</a>.</p>
+
+        
+
+    <section data-part="Початок" id="debuter">
+      <h2 id="q-pour-commencer"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span>Початок роботи</h2>
+      <details class="qa" open id="q-c-est-quoi-emploi-du-temps-uca"><summary>Що таке Розклад UCA (Emploi du temps UCA)?</summary><div class="a">
+        <p>Студентський інструмент, що читає твій розклад, оцінки та пропуски в <b>Odin</b> (odin.iut.uca.fr) і показує їх у зрозумілому календарі на комп'ютері й телефоні. Він додає те, чого немає в Odin: перерахунок середнього бала, кольорові нові оцінки, сповіщення про зміни пар, нагадування, експорт до календаря, офлайн-режим.</p>
+        <p>Це <b>не</b> офіційний сервіс Université Clermont Auvergne.</p>
+      </div></details>
+      <details class="qa" id="q-par-quoi-je-commence"><summary>З чого почати?</summary><div class="a">
+        <ol>
+          <li>На комп'ютері <a href="#installer-extension">встанови розширення</a> й обери дизайн.</li>
+          <li>Натисни значок розширення → <b>Se connecter</b> (увійти) й увійди до ENT як зазвичай.</li>
+          <li>Щоб мати його на телефоні: <a href="#installer-app">встанови застосунок</a>, потім у розширенні натисни <b>Générer le lien</b> (створити посилання) й відкрий його на телефоні.</li>
+        </ol>
+      </div></details>
+      <details class="qa" id="q-c-est-gratuit-il-faut-creer-un-compte"><summary>Це безкоштовно? Чи потрібен обліковий запис?</summary><div class="a">
+        <p>Безкоштовно, без реєстрації та реклами. Ти користуєшся лише звичним обліковим записом ENT прямо на сайті університету.</p>
+      </div></details>
+      <details class="qa" id="q-ou-trouver-le-github-officiel-de-uca-extension-k"><summary>Де офіційний GitHub uca-extension (kiricoucou)?</summary><div class="a"><p>Офіційний сайт — <a href="https://kiricoucou.github.io/uca-extension/">kiricoucou.github.io/uca-extension</a>, репозиторій GitHub — <a href="https://github.com/kiricoucou/uca-extension">github.com/kiricoucou/uca-extension</a>, профіль автора — <a href="https://github.com/kiricoucou/">github.com/kiricoucou</a>.</p></div></details>
+    </section>
+
+    <section id="versions">
+      <h2 id="q-site-agenda-en-ligne-extension-app"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg></span>Сайт, онлайн-календар, розширення, застосунок</h2>
+      <p>Ті самі подання, дизайни та можливості. <a href="installer.html#comparatif">Докладне порівняння</a> — на сторінці встановлення.</p>
+      <details class="qa" id="q-quelle-est-la-vraie-difference-entre-les-quatre"><summary>У чому справжня різниця між чотирма?</summary><div class="a">
+        <p><b>Підключення до Odin.</b> <b>Розширення</b>, <b>застосунок Android</b> і <b>нативний застосунок</b> (Windows, Linux) підключаються безпосередньо до Odin і Moodle через твій власний сеанс.</p>
+        <p>Застосунок для <b>iPhone</b> та iPad (<b>онлайн-календар</b>) — це вебсторінка: браузер забороняє сторінці читати інший сайт із твоїм входом. Тому вона отримує дані з розширення зашифрованим посиланням, анімованим QR-кодом або файлом.</p>
+        <p><b>Сайт</b> (головна, ця довідка) не містить даних: він представляє проєкт і розміщує код. <a href="installer.html#comparatif">Порівняльна таблиця</a></p>
+      </div></details>
+      <details class="qa" id="q-agenda-en-ligne-ou-app-installee-qu-est-ce-qui-c"><summary>Онлайн-календар чи встановлений застосунок: у чому різниця?</summary><div class="a">
+        <p>Це той самий код. Встановлений застосунок має значок, відкривається на весь екран без адресного рядка й запускається швидше. Онлайн-календар відкривається у вкладці без встановлення. Обидва працюють офлайн після першого відвідування.</p>
+      </div></details>
+      <details class="qa" id="q-je-peux-utiliser-seulement-l-app-sans-l-extensio"><summary>Чи можна користуватися лише застосунком, без розширення?</summary><div class="a">
+        <p><b>На Android — так</b>: застосунок сам підключається до Odin.</p>
+        <p><b>На iPhone</b> розширення має десь бути, щоб отримати дані Odin (на твоєму комп'ютері або комп'ютері близької людини: кожен обліковий запис лишається у своєму браузері). Після надсилання даних застосунок працює сам, навіть офлайн. Створюй нове посилання після кожної синхронізації, щоб оновити його.</p>
+      </div></details>
+    </section>
+
+    <section data-part="Встановити" id="installer-extension">
+      <h2 id="q-installer-l-extension"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5a2 2 0 1 1 4 0V6h3a1 1 0 0 1 1 1v3h-1.5a2 2 0 1 0 0 4H18v3a1 1 0 0 1-1 1h-3v-1.5a2 2 0 1 0-4 0V18H7a1 1 0 0 1-1-1v-3h1.5a2 2 0 1 0 0-4H6V7a1 1 0 0 1 1-1h3z"/></svg></span>Встановити розширення</h2>
+      <details class="qa" open id="q-chrome-edge-brave-opera"><summary>Chrome, Edge, Brave, Opera</summary><div class="a">
+        <ol>
+          <li>Завантаж код: <a href="https://github.com/kiricoucou/uca-extension/archive/refs/heads/main.zip">uca-extension-main.zip</a>, потім розпакуй (права кнопка → Видобути все).</li>
+          <li>Відкрий вкладку й введи <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>).</li>
+          <li>Увімкни <b>Режим розробника</b> (угорі праворуч).</li>
+          <li>Натисни <b>Завантажити розпаковане розширення</b> й обери розпаковану теку (з <code>manifest.json</code>).</li>
+          <li>Закріпи значок на панелі інструментів (пазл → шпилька). Відкриється вкладка для вибору дизайну.</li>
+        </ol>
+        <p class="note">Залиш цю теку на тому самому місці: Chrome читає її під час кожного запуску. Якщо її видалити, розширення зникне.</p>
+      </div></details>
+      <details class="qa" id="q-firefox"><summary>Firefox</summary><div class="a">
+        <p>Firefox потребує пакета, зібраного за допомогою <code>tests/build_firefox.py</code> (див. README репозиторію), завантаженого в <code>about:debugging</code> → <b>Цей Firefox</b> → <b>Завантажити тимчасовий додаток</b>. Тимчасовий додаток зникає після закриття Firefox. Планується публікація на addons.mozilla.org (постійне встановлення та Firefox для Android).</p>
+      </div></details>
+      <details class="qa" id="q-mac-et-safari"><summary>Mac: а як щодо Safari?</summary><div class="a">
+        <p><b>Safari не підтримує</b> розширення. На Mac встанови <a href="https://www.google.com/chrome/" rel="noopener">Google Chrome</a> (безкоштовно) й виконай кроки «Chrome, Edge, Brave, Opera» вище, щоб користуватися всіма можливостями.</p>
+      </div></details>
+      <details class="qa" id="q-pourquoi-pas-sur-le-chrome-web-store"><summary>Чому не в Chrome Web Store?</summary><div class="a">
+        <p>Проєкт поки не опубліковано в магазині. «Режим розробника» — це просто спосіб установити розширення з теки: код повністю видно на GitHub.</p>
+      </div></details>
+      <details class="qa" id="q-chrome-affiche-desactiver-les-extensions-en-mode"><summary>Під час запуску Chrome показує «Вимкнути розширення в режимі розробника»</summary><div class="a">
+        <p>Звичайне повідомлення для розширень, завантажених із теки. Закрий його (хрестик), не натискай «Вимкнути».</p>
+      </div></details>
+    </section>
+
+    <section id="installer-app">
+      <h2 id="q-installer-l-app"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span>Встановити застосунок</h2>
+      <p><a class="btn primary" href="installer.html">Відкрити сторінку встановлення</a></p>
+      <details class="qa" open id="q-android-chrome-edge-samsung-internet"><summary>Android (Chrome, Edge, Samsung Internet)</summary><div class="a">
+        <ol><li>Відкрий <a href="installer.html">сторінку встановлення</a> на телефоні.</li><li>Торкни <b>Установити застосунок</b> (або меню ⋮ → <b>Установити застосунок</b> / <b>Додати на головний екран</b>).</li><li>Значок EDT UCA з'явиться серед інших застосунків.</li></ol>
+      </div></details>
+      <details class="qa" id="q-iphone-ipad-safari"><summary>iPhone, iPad (Safari)</summary><div class="a">
+        <ol><li>Відкрий <a href="installer.html">сторінку встановлення</a> <b>у Safari</b> (не в Instagram, Messenger…).</li><li>Кнопка <b>Поширити</b> (квадрат зі стрілкою) → <b>На початковий екран</b> → <b>Додати</b>.</li></ol>
+        <p>Посилання з іншого застосунку інколи відкривається у вбудованому браузері: скористайся «Відкрити в Safari».</p>
+      </div></details>
+      <details class="qa" id="q-ordinateur-chrome-edge"><summary>Комп'ютер (Chrome, Edge)</summary><div class="a">
+        <p>Вебзастосунок не пропонується для встановлення на комп'ютер: користуйся розширенням. Онлайн-календар призначено для iPhone та iPad, які не мають іншого застосунку.</p>
+      </div></details>
+      <details class="qa" id="q-raccourcis-de-l-icone-aujourd-hui-notes-absences"><summary>Ярлики значка (Сьогодні, Оцінки, Пропуски)</summary><div class="a">
+        <p>На Android і комп'ютері довге натискання (або права кнопка) на значку пропонує ярлики до дня, оцінок і пропусків.</p>
+      </div></details>
+    </section>
+
+    <section data-part="Синхронізація" id="synchro">
+      <h2 id="q-synchroniser-avec-odin"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></svg></span>Синхронізація з Odin</h2>
+      <details class="qa" open id="q-comment-se-passe-la-premiere-connexion"><summary>Як відбувається перший вхід?</summary><div class="a">
+        <ol><li>Значок розширення → <b>Se connecter</b> (увійти).</li><li>Відкривається вкладка ENT (ent.uca.fr): логін, пароль, двофакторна автентифікація, якщо потрібно. Усе вводиш ти сам на сайті університету.</li><li>Після входу розширення читає розклад, потім пропуски й оцінки та закриває вкладку.</li></ol>
+      </div></details>
+      <details class="qa" id="q-la-connexion-est-faite-mais-rien-ne-se-passe"><summary>Вхід виконано, але нічого не відбувається</summary><div class="a">
+        <p>Під час входу з'являється банер <b>«C'est fait»</b> (готово): натисни його після входу до ENT, і розширення продовжить. Якщо вкладка зависла, закрий її та знову запусти <b>Synchroniser</b>.</p>
+      </div></details>
+      <details class="qa" id="q-synchroniser-c-est-quoi-exactement"><summary>Що таке синхронізація?</summary><div class="a">
+        <p>Повторне читання Odin через відкритий сеанс без повторного введення пароля. Якщо сеанс завершився, розширення попросить увійти знову.</p>
+      </div></details>
+      <details class="qa" id="q-synchro-automatique"><summary>Автоматична синхронізація</summary><div class="a">
+        <p>У <b>Paramètres</b> (налаштування): кожні 1, 3, 6 або 12 год. Вона виконується непомітно, доки дійсний сеанс Odin. Якщо він завершився, жодне вікно само не відкривається: значок показує <b>«!»</b>, і ти входиш знову, коли захочеш.</p>
+      </div></details>
+      <details class="qa" id="q-me-deconnecter"><summary>Вийти</summary><div class="a">
+        <p>Кнопка <b>Déconnexion</b> (вихід) у спливному вікні: сеанс Odin закривається у браузері. Дані лишаються видимими до наступної синхронізації.</p>
+      </div></details>
+    </section>
+
+    <section id="partage">
+      <h2 id="q-envoyer-vers-le-telephone-liens-de-partage"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1 1"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1-1"/></svg></span>Надсилання на телефон (посилання)</h2>
+      <details class="qa" open id="lien"><summary>Як надіслати дані на телефон?</summary><div class="a">
+        <ol>
+          <li>У вікні розширення натисни <b>Générer le lien</b> (або в календарі: <b>Exporter</b> → <b>Copier un lien pour l'app</b>). Посилання копіюється, і показується твій <b>код обміну</b>.</li>
+          <li>Надішли собі посилання (SMS, пошта, месенджер…) і відкрий його на телефоні.</li>
+          <li>Уперше застосунок попросить код обміну: введи його, познач «Mémoriser» (запам'ятати) — і готово. Далі імпорт відбувається одразу.</li>
+        </ol>
+      </div></details>
+      <details class="qa" id="q-le-lien-est-il-securise-qui-peut-le-lire"><summary>Чи безпечне посилання? Хто може його прочитати?</summary><div class="a">
+        <p>Дані в посиланні <b>зашифровані</b> (AES-GCM 256 біт, ключ виведено з твого коду). Без коду посилання — нечитабельний набір символів навіть для того, хто знайде його в SMS.</p>
+        <p>Посилання <b>ніде не зберігається</b>: частина після <code>#</code> ніколи не надсилається на GitHub чи інший сервер, вона лишається у браузері, який його відкриває. Застосунок одразу прибирає посилання з адресного рядка та історії.</p>
+      </div></details>
+      <details class="qa" id="q-ou-trouver-ou-changer-mon-code-de-partage"><summary>Де знайти або змінити код обміну?</summary><div class="a">
+        <p>У розширенні: <b>Paramètres</b> → <b>Partage vers le téléphone</b> → <b>Code de partage</b>. Він створюється автоматично з першим посиланням. Можна ввести свій (щонайменше 4 символи) або натиснути <b>Nouveau</b> (новий). Зміна коду робить усі старі посилання непридатними.</p>
+        <p>Код ніколи не входить до посилання чи експорту.</p>
+      </div></details>
+      <details class="qa" id="q-combien-de-temps-un-lien-reste-t-il-valable"><summary>Скільки діє посилання?</summary><div class="a">
+        <p>Обираєш ти: <b>Paramètres</b> → <b>Durée de validité d'un lien</b> (1 год, 6 год, 1 день, 2 дні, 7 днів; типово 2 дні). Термін дії пов'язаний із шифруванням: його не можна подовжити, змінивши посилання. Після цього застосунок показує «Ce lien a expiré» (термін дії посилання минув): створи нове.</p>
+      </div></details>
+      <details class="qa" id="q-code-incorrect"><summary>«Code incorrect» (неправильний код)</summary><div class="a">
+        <p>Введений (або запам'ятований на телефоні) код не той, яким створено посилання. Перевір код у налаштуваннях розширення. Якщо ти його змінив, створи нове посилання.</p>
+      </div></details>
+      <details class="qa" id="q-les-autres-facons-qr-code-anime-et-fichier"><summary>Інші способи: анімований QR-код і файл</summary><div class="a">
+        <ul>
+          <li><b>Анімований QR-код</b>: у календарі розширення <b>Exporter</b> → <b>Afficher le QR code</b>; у застосунку <b>Importer</b> → <b>Scanner le code animé</b>. Дані передаються прямо з екрана на екран через камеру.</li>
+          <li><b>Файл <code>.ucasync</code></b>: передай його як завгодно (кабель, Drive, AirDrop…), потім <b>Importer un fichier</b> (імпортувати файл) у застосунку. На Android також працює «Поділитися → EDT UCA».</li>
+        </ul>
+        <p>Ці два способи не використовують посилань: із QR-кодом нічого не проходить через Інтернет.</p>
+      </div></details>
+      <details class="qa" id="q-l-app-ne-se-met-pas-a-jour-toute-seule-apres-une"><summary>Застосунок не оновлюється сам після синхронізації</summary><div class="a">
+        <p>На телефоні вебзастосунок не може звернутися до Odin: він показує дані з останнього імпортованого посилання («Données de l'ordinateur du …»). Після синхронізації на комп'ютері створи нове посилання. На комп'ютері з розширенням у тому самому браузері синхронізація пряма.</p>
+      </div></details>
+          <details class="qa" id="q-envoyer-le-lien-avec-le-bouton-partager"><summary>Надіслати посилання кнопкою «Partager» (поділитися)</summary><div class="a"><p>Якщо браузер уміє ділитися (Windows, Android, Mac), <b>Exporter</b> і вікно «Envoyer vers mon téléphone» пропонують <b>Partager le lien…</b>: обери SMS, пошту або месенджер. Повідомлення містить лише зашифроване посилання; <b>код обміну</b> показано на екрані, надішли його окремо (або введи один раз на телефоні — він запам'ятається). На телефоні відкрий застосунок → Importer → <b>Coller un lien</b> (вставити посилання): якщо посилання в буфері обміну, імпорт відбувається одним дотиком.</p></div></details>
+    </section>
+
+    <section data-part="Календар" id="agenda">
+      <h2 id="q-utiliser-l-agenda"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Користування календарем</h2>
+      <details class="qa" id="q-les-vues-jour-3-jours-5-jours-6-jours-semaine-mo"><summary>Подання: День, 3 дні, 5 днів, 6 днів, Тиждень, Місяць</summary><div class="a">
+        <p>Кнопки вгорі ліворуч. Початкове подання задається в Paramètres («Automatique»: тиждень на комп'ютері, день на телефоні). Стрілки ‹ › — вперед і назад, <b>Aujourd'hui</b> (сьогодні) — повернутися. Найзавантаженіший день завжди вміщається на екрані без прокручування.</p>
+      </div></details>
+      <details class="qa" id="q-zoom"><summary>Масштаб</summary><div class="a"><p>Кнопки − та + біля відсотка збільшують або зменшують текст пар. Запам'ятовується на цьому пристрої.</p></div></details>
+      <details class="qa" id="q-detail-d-un-cours-et-note-personnelle"><summary>Деталі пари й особиста нотатка</summary><div class="a">
+        <p>Натисни на пару: час, аудиторія, викладач, останні зміни та поле для особистої нотатки (завдання, аудиторія…). Маленька позначка показує пари з нотаткою.</p>
+      </div></details>
+      <details class="qa" id="q-filtres"><summary>Фільтри</summary><div class="a">
+        <p>Кнопка <b>Filtres</b>: пошук за текстом, за типом (CM, TD, TP, іспит…) або приховання предметів. Кількість активних фільтрів показано на кнопці. Фільтри діють у всіх поданнях.</p>
+      </div></details>
+      <details class="qa" id="q-exporter-vers-google-agenda-outlook-le-calendrie"><summary>Експорт до Google Календаря, Outlook, календаря телефона (.ics)</summary><div class="a">
+        <p><b>Exporter</b> → обери період (показаний тиждень, 4 тижні, усе), з фільтрами чи без, з нагадуванням чи без. Відкрий завантажений файл <code>.ics</code>: календар запропонує імпорт. Нагадування спрацює на телефоні перед кожною парою навіть без розширення.</p>
+      </div></details>
+      <details class="qa" id="q-moodle-et-mail"><summary>Moodle і пошта</summary><div class="a"><p>Ярлики до moodle.uca.fr та пошти університету.</p></div></details>
+      <details class="qa" id="q-le-menu-liens"><summary>Меню «Liens» (посилання)</summary><div class="a"><p><b>Меню «Liens»</b> збирає твої ярлики (Odin, Moodle, пошта й додані тобою посилання) в одному місці. Додавати, перейменовувати й упорядковувати їх можна в <b>Paramètres → Liens</b>.</p></div></details>
+      <details class="qa" id="q-partager-un-jour-ou-une-semaine-en-image"><summary>Поділитися днем або тижнем як зображенням</summary><div class="a"><p>З календаря можна <b>поділитися</b> показаним днем або тижнем як <b>зображенням</b>: зручно надіслати одногрупнику. Зображення створюється на пристрої, на сервер нічого не надсилається.</p></div></details>
+      <details class="qa" id="q-sur-telephone-ou-sont-les-boutons"><summary>На телефоні: де кнопки?</summary><div class="a"><p>У меню (☰) вгорі: подання, оцінки, пропуски, фільтри, експорт, налаштування. Гортай стрічку днів, щоб змінити день.</p></div></details>
+          <details class="qa" id="q-raccourcis-clavier"><summary>Клавіатурні скорочення</summary><div class="a"><p><b>← →</b> попередній / наступний період · <b>T</b> сьогодні · <b>F</b> фільтри · <b>J</b> день · <b>S</b> тиждень · <b>M</b> місяць. Під час введення тексту вони не діють.</p></div></details>
+      <details class="qa" id="q-changer-la-couleur-d-une-matiere"><summary>Змінити колір предмета</summary><div class="a"><p>Натисни на пару, потім на одну з 10 крапок «Couleur de la matière»: усі пари цього предмета (CM, TD, TP) отримають цей колір у календарі та вікні. «A» повертає автоматичний колір дизайну.</p></div></details>
+      <details class="qa" id="q-jours-feries-prochain-cours-blocs-compacts"><summary>Свята, наступна пара, компактні блоки</summary><div class="a"><p>Французькі свята позначено червоним числом із назвою в підказці (університетські канікули не вказано). Рядок під панеллю показує поточну або наступну пару. <b>Paramètres → Blocs de cours compacts</b> приховує ім'я викладача в блоках.</p></div></details>
+    </section>
+
+    <section id="changements">
+      <h2 id="q-changements-d-emploi-du-temps"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg></span>Зміни розкладу</h2>
+      <details class="qa" open id="q-quels-changements-sont-detectes"><summary>Які зміни виявляються?</summary><div class="a">
+        <p>Під час кожної синхронізації розширення порівнює новий розклад із попереднім (від сьогодні) й виявляє:</p>
+        <ul>
+          <li><span class="badge-demo" style="background:#1558c0">Déplacé</span> перенесено: інший час або день (до 7 днів різниці);</li>
+          <li><span class="badge-demo" style="background:#b45309">Salle changée</span> та сама пара, інша аудиторія;</li>
+          <li><span class="badge-demo" style="background:#b45309">Horaire modifié</span> той самий початок, інше завершення;</li>
+          <li><span class="badge-demo" style="background:#b45309">Intitulé modifié</span> той самий час, інша пара (TD замість TP, інший предмет…);</li>
+          <li><span class="badge-demo" style="background:#8e24aa">Enseignant changé</span> інший викладач;</li>
+          <li><span class="badge-demo" style="background:#8e24aa">Infos modifiées</span> примітка, додана Odin (група, «перенесено»…);</li>
+          <li><span class="badge-demo" style="background:#137333">Nouveau</span> додана пара;</li>
+          <li><span class="badge-demo" style="background:#b3261e">Annulé</span> пара зникла з Odin (показана закресленою).</li>
+        </ul>
+        <p>Кілька змін одночасно (перенесено <i>й</i> нова аудиторія) перелічуються всі.</p>
+      </div></details>
+      <details class="qa" id="q-ou-voir-le-detail-avant-apres"><summary>Де побачити деталі до / після?</summary><div class="a">
+        <p>Натисни на позначену пару: у вікні перелічено кожну зміну, наприклад «Salle : B102 → B205» або «Horaire : 08:00–10:00 → 10:15–12:15», із датою виявлення. Сповіщення розширення містить ті самі деталі.</p>
+      </div></details>
+      <details class="qa" id="q-combien-de-temps-un-cours-reste-marque"><summary>Скільки часу пара лишається позначеною?</summary><div class="a"><p>7 днів після виявлення. Минулі пари не вважаються скасованими, коли виходять за межі вікна Odin.</p></div></details>
+      <details class="qa" id="q-rien-n-est-signale-a-la-premiere-synchro"><summary>Під час першої синхронізації нічого не позначено</summary><div class="a"><p>Це нормально: для порівняння потрібен попередній розклад. Зміни з'являються з другої синхронізації.</p></div></details>
+    </section>
+
+    <section data-part="Оцінки" id="notes">
+      <h2 id="q-notes-et-moyenne"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></span>Оцінки й середній бал</h2>
+      <details class="qa" open id="q-pourquoi-certaines-notes-sont-en-orange-ou-en-ja"><summary>Чому деякі оцінки помаранчеві або жовті?</summary><div class="a">
+        <p>Odin не вказує дат оцінок. Розширення запам'ятовує, коли з'явилася (або змінилася) кожна оцінка: <b class="c-new">помаранчева</b> кілька днів, потім стільки ж <b class="c-recent">жовта</b>, далі звичайна. Термін задається в <b>Paramètres</b> → <b>Nouvelles notes en orange</b> (1–7 днів, типово 2).</p>
+        <p>Стосується оцінок за роботи, предмети та блоки (UE). Дві роботи з однаковою назвою в предметі відстежуються окремо.</p>
+      </div></details>
+      <details class="qa" id="q-une-note-recente-n-est-pas-en-orange"><summary>Нова оцінка не помаранчева</summary><div class="a">
+        <ul>
+          <li><b>Перша синхронізація оцінок</b>: усе, що вже є, вважається старим (інакше все було б помаранчевим).</li>
+          <li><b>Термін минув</b>: колір рахується від моменту, коли розширення побачило оцінку, а не від публікації. Збільш термін у Paramètres, якщо рідко синхронізуєш.</li>
+          <li><b>У застосунку</b>: створи нове посилання після синхронізації, щоб передати й вік оцінок.</li>
+        </ul>
+      </div></details>
+      <details class="qa" id="q-comment-est-calculee-la-moyenne-generale"><summary>Як обчислюється загальний середній бал?</summary><div class="a">
+        <p>Odin часто заповнює оцінку з предмета чи блоку лише на засіданні журі. До того середній бал перераховується з робіт із коефіцієнтами Odin (робота → предмет → UE → загальний бал). Жоден коефіцієнт не вигадано. Це оцінка: дійсний лише офіційний бал.</p>
+      </div></details>
+      <details class="qa" id="q-notification-nouvelle-note"><summary>Сповіщення «Nouvelle note» (нова оцінка)</summary><div class="a"><p>Розширення повідомляє, коли оцінка з'являється або змінюється (можна вимкнути в Paramètres → Alertes).</p></div></details>
+          <details class="qa" id="q-simulateur-d-objectif-comment-ca-marche"><summary>Симулятор цілі: як він працює?</summary><div class="a"><p>У вікні <b>Notes</b> обери предмет, UE або загальний бал, потім ціль (з 20). Симулятор припускає <b>однакову оцінку</b> за кожну майбутню роботу (без оцінки) й показує мінімально потрібну, або що ціль уже досягнута чи неможлива. Оцінки — з 20, коефіцієнти — з Odin: це приблизний розрахунок, а не рішення журі.</p></div></details>
+          <details class="qa" id="notes-moodle"><summary>Оцінки Moodle: як це працює?</summary><div class="a"><ol><li>У розширенні перевір, що <b>Paramètres</b> → <b>Alertes</b> → <b>Notes Moodle</b> увімкнено (типово так, якщо під час першого входу ти не відповів «Odin»).</li><li>Увійди в Moodle у тому самому браузері.</li><li>Відкрий вікно <b>Notes</b> й натисни <b>Chercher sur Moodle</b> (шукати в Moodle).</li><li>Для кожної оцінки перевір запропонований <b>предмет</b> і <b>коефіцієнт</b> (типово 1, з Moodle він не читається), потім обери <b>Valider la note</b> (прийняти) або <b>Refuser la note</b> (відхилити).</li></ol><p><b>Без твоєї згоди нічого не потрапляє до середнього бала.</b> Пошук також виконується після кожної успішної синхронізації Odin. <a href="synchro-moodle.html">Повна інструкція щодо оцінок Moodle</a>.</p></div></details>
+      <details class="qa" id="q-notes-moodle-comment-la-recherche-trouve-les-not"><summary>Оцінки Moodle: як їх знаходить пошук і мої дані</summary><div class="a"><p>Через уже відкритий у браузері сеанс розширення читає сторінку «Оцінки» твого профілю, потім звіт кожного курсу. Воно бере назву роботи, оцінку, шкалу й коментар, переводить оцінку у 20-бальну шкалу та пропонує предмет, який ти підтверджуєш. Оцінки зберігаються у сховищі розширення. Посилання обміну, QR-код чи файл <code>.ucasync</code> їх містять: не передавай їх іншим. Якусь оцінку може бути не виявлено: завжди перевіряй у Moodle. <a href="synchro-moodle.html#comment-ca-marche">Пояснення крок за кроком із прикладом</a>.</p></div></details>
+      <details class="qa" id="q-notes-moodle-modifier-refuser-ou-restaurer-une-n"><summary>Оцінки Moodle: змінити, відхилити або відновити</summary><div class="a"><p>У вікні <b>Notes</b> натисни <b>Notes Moodle déjà traitées</b> (вже опрацьовані). Можна змінити предмет чи коефіцієнт, ігнорувати оцінку або повернути її в очікування. Відхилені оцінки — в <b>кошику</b> (🗑): їх можна відновити або видалити. Якщо значення чи шкала оцінки зміниться в Moodle, вона знову чекатиме. <a href="synchro-moodle.html#gerer">Докладніше</a>.</p></div></details>
+      <details class="qa" id="q-notes-moodle-session-moodle-introuvable"><summary>Оцінки Moodle: «Session Moodle introuvable» (сеанс не знайдено)</summary><div class="a"><p>Натисни <b>Me connecter à Moodle</b> (увійти в Moodle) й увійди у вкладці, що відкриється: пошук продовжиться сам (якщо вхід триває менше 20 хвилин). Інакше натисни <b>Relancer la recherche</b> (шукати знову). Підтримуються лише адреси <code>moodle2026.uca.fr</code>, <code>moodle2027.uca.fr</code> і <code>moodle2028.uca.fr</code>. <a href="synchro-moodle.html#depannage">Інші проблеми</a>.</p></div></details>
+      <details class="qa" id="q-notes-moodle-sur-le-telephone"><summary>Оцінки Moodle на телефоні</summary><div class="a"><p><b>Застосунок Android</b> (APK 1.4.34 або новіший) сам шукає в Moodle: вікно Notes, <b>Chercher sur Moodle</b>. <b>Встановлений вебзастосунок</b> у Moodle не шукає: шукай у розширенні, потім надішли дані посиланням (APK і вебзастосунок), анімованим QR-кодом або файлом <code>.ucasync</code> (вебзастосунок). Розклад Odin має бути синхронізований у розширенні. Вибір, зроблений на телефоні, не повертається на комп'ютер. <a href="synchro-moodle.html#telephone">Переглянути кроки</a>.</p></div></details>
+      <details class="qa" id="q-graphique-d-evolution-et-examens-a-venir"><summary>Графік динаміки та майбутні іспити</summary><div class="a"><p>Крива загального бала отримує точку щоразу, коли він змінюється (тому спершу порожня, а з часом заповнюється). Для предмета стовпці порівнюють твою оцінку із середньою в групі. <b>Майбутні іспити</b> — це пари, у назві яких є Examen, DS або Partiel, із кількістю днів, що лишилися.</p></div></details>
+          <details class="qa" id="q-que-veulent-dire-les-couleurs-des-notes-bleu-tur"><summary>Що означають кольори оцінок (синій, бірюзовий, фіолетовий, рожевий…)?</summary><div class="a"><p>Колір показує, <b>як давно</b> з'явилася оцінка, а не чи вона добра: помаранчевий (нова), жовтий, синій (менше 7 днів), бірюзовий (менше 15 днів), червоний (давніша або невідома дата). Фіолетовий: шкалу треба обрати (з 20 або з N); рожевий: шкалу обрано (⇄ — змінити). Повна легенда — внизу вікна Notes.</p></div></details>
+          <details class="qa" id="q-mes-competences"><summary>Мої компетентності (Mes compétences)</summary><div class="a"><p>У вікні <b>Notes</b> є вкладка <b>Mes compétences</b>: вона групує середні бали за компетентностями (блоками UE), якщо Odin їх надає, щоб одразу бачити сильні сторони й те, що варто підтягнути.</p></div></details>
+          <details class="qa" id="q-projection-du-semestre-et-matieres-a-prioriser"><summary>Прогноз на семестр і пріоритетні предмети</summary><div class="a"><p>За оцінками й коефіцієнтами розширення робить <b>прогноз на семестр</b> (імовірний бал, якщо тенденція збережеться) та виділяє <b>пріоритетні предмети</b>: де невелике зусилля дає найбільше. Це оцінка, а не рішення журі.</p></div></details>
+          <details class="qa" id="q-voir-le-graphique-en-grand"><summary>Переглянути графік на весь екран</summary><div class="a"><p>Натисни на <b>графік</b> динаміки, щоб відкрити його <b>на весь екран</b>: точки й тижні читати легше, а деталі з'являються при наведенні.</p></div></details>
+          <details class="qa" id="q-ouvrir-une-ue-d-un-clic"><summary>Відкрити UE одним натисканням</summary><div class="a"><p>У відомості <b>блоки UE інтерактивні</b>: натискання розгортає предмети й роботи в них, щоб зрозуміти, звідки середній бал.</p></div></details>
+          <details class="qa" id="q-commentaires-personnels-sur-une-note"><summary>Особисті коментарі до оцінки</summary><div class="a"><p>Можна писати <b>особисті коментарі до оцінки</b> (що забулося, ціль, зауваження викладача). Вони лишаються на пристрої, у сховищі розширення, і ніколи не надсилаються до Odin.</p></div></details>
+          <details class="qa" id="q-notes-moodle-coefficients-frequents"><summary>Оцінки Moodle: часті коефіцієнти</summary><div class="a"><p>Під час підтвердження оцінки Moodle розширення пропонує <b>часті коефіцієнти</b> (якими ти часто користуєшся), щоб було швидше; завжди можна ввести інший.</p></div></details>
+      <details class="qa" id="q-une-note-moodle-peut-elle-compter-sans-mon-accor"><summary>Чи може оцінка Moodle врахуватися без моєї згоди?</summary><div class="a"><p>Ні. До таблиці й середніх балів потрапляють лише підтверджені тобою оцінки. Перевір предмет і коефіцієнт (типово 1). Якщо значення чи шкала підтвердженої оцінки зміниться в Moodle, вона знову чекатиме.</p></div></details>
+      <details class="qa" id="q-l-app-du-telephone-cherche-t-elle-les-notes-sur"><summary>Чи шукає застосунок на телефоні оцінки в Moodle?</summary><div class="a"><p>Застосунок Android — так: у вікні Notes, «Chercher sur Moodle». На iPhone та в онлайн-календарі — ні: підтверджені оцінки надходять із даними посиланням, QR-кодом або файлом .ucasync. <a href="synchro-moodle.html#telephone">Переглянути кроки</a></p></div></details>
+    </section>
+
+    <section id="absences">
+      <h2 id="q-absences"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Пропуски</h2>
+      <details class="qa" id="q-que-contient-le-panneau-absences"><summary>Що містить панель Absences?</summary><div class="a">
+        <p>Лічильники Odin (заявлені, виправдані, невиправдані, з причиною, невиправдані дні) і список твоїх заяв (дати, час, причина, статус). Кількість невиправданих пропусків показано на кнопці.</p>
+      </div></details>
+      <details class="qa" id="q-il-manque-le-detail-de-certaines-absences"><summary>Бракує деталей деяких пропусків</summary><div class="a"><p>Odin подає деталі лише заявлених тобою пропусків; для інших — тільки кількість.</p></div></details>
+          <details class="qa" id="q-etre-prevenu-quand-j-ai-trop-d-absences"><summary>Попередження про забагато пропусків</summary><div class="a"><p><b>Paramètres → Alerte d'absences non justifiées</b>: обери поріг (2–10). Коли його досягнуто, у панелі Absences з'являється повідомлення й надсилається сповіщення (раз на кожну нову кількість). Типово вимкнено.</p></div></details>
+    </section>
+
+    <section data-part="Транспорт" id="transports">
+      <h2 id="q-transports-mobilite"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 15h.01M17 15h.01M5 19l2-2h10l2 2"/></svg></span>Транспорт і пересування</h2>
+      <details class="qa" open id="q-comment-voir-mon-prochain-bus-ou-tram"><summary>Як побачити найближчий автобус або трамвай?</summary><div class="a"><p>Сторінка <a href="campus.html#bus-tram">Кампус</a> показує найближчі автобуси й трамваї за офіційними відкритими даними T2C: «Наживо» — час у реальному часі, «За розкладом» — офіційний розклад, «Рейсів не оголошено» — якщо їх немає протягом 3 годин, і «Недоступно» — якщо час не вдалося прочитати (нічого не вигадується). Працює в розширенні, на сайті, у вебзастосунку (зокрема на iPhone) та в застосунку Android 1.4.34 або новішому. Маршрутів не прокладає: для поїздів, спільних поїздок і міжміських автобусів дає посилання на офіційні сайти.</p><p><a class="btn primary" href="transport.html">Відкрити розділ транспорту</a></p></div></details>
+          <details class="qa" id="q-ou-voir-les-horaires-des-restaurants-et-des-bibl"><summary>Де побачити години роботи їдалень і бібліотек та відстань?</summary><div class="a"><p>Застосунок Android, вкладки <b>Lieux</b> (місця) та <b>Bibliothèques</b> (бібліотеки): для кожного місця видно, чи воно відчинене, скоро зачиняється чи зачинене, та години на сьогодні; торкни його, щоб побачити весь тиждень (панель унизу), маршрут і офіційну сторінку. Години бібліотек — з офіційного сайту, їдалень — з відкритих даних Crous (звичайні години: без канікул і виняткових закриттів). Щоб побачити відстань, торкни <b>Voir les distances depuis ma position</b>: Android попросить дозвіл на місцезнаходження (приблизне чи точне). Воно не зберігається й не надсилається, а лише використовується для розрахунку по прямій на телефоні.</p></div></details>
+    </section>
+
+    <section data-part="Налаштування" id="rappels">
+      <h2 id="q-rappels-et-notifications"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>Нагадування та сповіщення</h2>
+      <details class="qa" id="q-rappel-avant-chaque-cours"><summary>Нагадування перед кожною парою</summary><div class="a"><p>Розширення: сповіщення за 5, 10, 15, 30 або 60 хв (Paramètres) із предметом та аудиторією. Натисни його, щоб відкрити календар. На телефоні: експорт <code>.ics</code> із нагадуванням.</p></div></details>
+      <details class="qa" id="q-la-pastille-sur-l-icone"><summary>Позначка на значку</summary><div class="a"><p>«25m», коли пара починається менш ніж за годину, інакше — час наступної пари («14h») або кількість пар, що лишилися. Червоний «!»: сеанс Odin завершився. Можна налаштувати або вимкнути.</p></div></details>
+      <details class="qa" id="q-je-ne-recois-aucune-notification"><summary>Я не отримую сповіщень</summary><div class="a"><p>Перевір, що система дозволяє сповіщення Chrome (Windows: Параметри → Система → Сповіщення; «Не турбувати» вимкнено) і що опцію ввімкнено в Paramètres.</p></div></details>
+          <details class="qa" id="q-notifications-de-l-application-android"><summary>Сповіщення застосунку Android</summary><div class="a"><p>Застосунок повідомляє про зміни розкладу (пару перенесено, скасовано чи додано), новий пропуск або оцінку Moodle, що чекає підтвердження. Сповіщення створюються на телефоні з твоїх даних: нічого не надсилається сторонній службі. Червона позначка на дзвіночку рахує непрочитані. Якщо нічого не з'являється, дозволь сповіщення застосунку в налаштуваннях Android.</p></div></details>
+    </section>
+
+    <section id="designs">
+      <h2 id="q-designs-et-reglages"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.6 0-1.3-1-1.6-1-2.9 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg></span>Дизайни й налаштування</h2>
+      <details class="qa" id="q-changer-de-design"><summary>Змінити дизайн</summary><div class="a"><p>Кнопка <b>Design</b>: animé (темний бірюзовий), professionnel (світлий, лаконічний) або carnet (кремовий папір, рукописний шрифт). Змінюється лише вигляд, усі можливості однакові. Обраний дизайн діє також на сторінці налаштувань і в застосунку.</p></div></details>
+      <details class="qa" id="q-ou-sont-les-parametres"><summary>Де налаштування?</summary><div class="a"><p>Кнопка <b>Paramètres</b> у календарі та спливному вікні. Налаштування зберігаються одразу й лише на цьому пристрої. «Rétablir les valeurs par défaut» (відновити типові) скидає все (крім коду обміну).</p></div></details>
+      <details class="qa" id="q-a-quoi-sert-statut-des-sites"><summary>Навіщо «Statut des sites» (стан сайтів)?</summary><div class="a"><p>Угорі налаштувань — позначка для кожного сайту (Odin, вхід CAS, Moodle, пошта, сайт розширення, оновлення): <b>працює</b>, <b>повільно</b> (понад 2,5 с) або <b>не працює</b>, із часом відповіді й невеликим графіком. Оновлюється сама кожні 30 с; <b>Tester maintenant</b> (перевірити зараз) запускає перевірку. Перевірки анонімні (без кукі та даних). Для Moodle і пошти відомо лише, чи доступний сервер. Параметр <b>Surveiller Odin en arrière-plan</b> перевіряє Odin і вхід кожні 5 хв та повідомляє про збій і відновлення.</p></div></details>
+          <details class="qa" id="q-design-clair-le-jour-sombre-le-soir"><summary>Світлий дизайн удень, темний увечері</summary><div class="a"><p><b>Paramètres → Design automatique</b>: увімкни «Suivre le thème clair/sombre du système» й обери дизайн для кожної теми (типово professionnel / animé). Дизайн змінюється сам, коли перемикається пристрій. Поки це ввімкнено, він замінює обраний вручну.</p></div></details>
+          <details class="qa" id="q-changer-le-design-de-l-agenda-application-androi"><summary>Змінити дизайн календаря (застосунок Android)</summary><div class="a"><p><b>Préférences → Design de l'agenda</b> (або меню календаря → <b>Changer de design</b>): список із зображенням кожного дизайну. Торкни зображення, щоб збільшити, <b>Choisir</b> (обрати) — щоб застосувати, <b>Garder</b> (залишити) — щоб лишити поточний. На темному тлі Studio і Professionnel дуже схожі.</p></div></details>
+          <details class="qa" id="q-choisir-la-vue-a-l-ouverture"><summary>Обрати початкове подання</summary><div class="a"><p><b>Paramètres → Vue à l'ouverture</b>: обери подання, що показується під час запуску календаря (День, 6 днів, Тиждень, Місяць або Список).</p></div></details>
+          <details class="qa" id="q-masquer-le-week-end"><summary>Приховати вихідні</summary><div class="a"><p><b>Paramètres → Masquer le week-end</b>: у поданнях «Тиждень» і «6 днів» показує лише понеділок–п'ятницю для компактнішої сітки.</p></div></details>
+          <details class="qa" id="q-conserver-les-notifications-de-la-cloche"><summary>Зберігати сповіщення дзвіночка</summary><div class="a"><p><b>Paramètres → Conserver les notifications de la cloche</b>: задає, як довго зберігаються записи журналу активності (дзвіночок). «Збережені» записи (★) ніколи не видаляються.</p></div></details>
+          <details class="qa" id="q-sauvegarde-et-restauration-de-mes-donnees"><summary>Резервне копіювання та відновлення даних</summary><div class="a"><p><b>Paramètres → Sauvegarde</b> (резервна копія): зберігає всі дані (розклад, оцінки, налаштування) у файл і дає змогу <b>відновити</b> їх пізніше чи на іншому пристрої, імпортувавши його. Зручно перед скиданням або зміною комп'ютера.</p></div></details>
+    </section>
+
+    <section id="maj">
+      <h2 id="q-mises-a-jour"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg></span>Оновлення</h2>
+      <details class="qa" open id="maj-app"><summary>Застосунок, онлайн-календар, ярлик, сайт: автоматично</summary><div class="a">
+        <p>Хоч би вебзастосунок встановлено на комп'ютері, телефоні, додано ярликом чи відкрито у вкладці: щойно є мережа, кожна сторінка завантажується з останньої опублікованої версії. Копія на пристрої використовується лише офлайн.</p>
+        <p>Якщо застосунок запустився з офлайн-копії (мережі немає або вона повільна), а є новіша версія, екран <b>Nouvelle version disponible</b> (нова версія) блокує його: <b>Mettre à jour</b> (оновити) очищає копію й перезавантажує. Paramètres → <b>Vérifier les mises à jour</b> запускає перевірку.</p>
+      </div></details>
+      <details class="qa" open id="maj-extension"><summary>Розширення: як застосувати оновлення?</summary><div class="a">
+        <p>Розширення, завантажене з теки, може оновлюватися саме лише в Chrome, Edge чи Brave, якщо один раз дати доступ до теки; інакше (наприклад, Firefox) користуйся скриптом оновлення або заміни файли. Коли з'являється екран «Nouvelle version disponible»:</p>
+        <ol>
+          <li><b>Якщо встановлено через git</b>: <code>git pull</code> у теці, потім <b>Mettre à jour</b>.</li>
+          <li><b>Інакше</b>: завантаж <a href="https://github.com/kiricoucou/uca-extension/archive/refs/heads/main.zip">нову версію (zip)</a>, розпакуй її <b>поверх старої теки</b> (заміни файли), потім натисни <b>Mettre à jour</b> (або кнопку ↻ розширення в <code>chrome://extensions</code>).</li>
+        </ol>
+        <p>Дані й налаштування зберігаються, доки ти користуєшся тією самою текою. Якщо файли ще не оновлено, «Mettre à jour» відкриває цю сторінку замість марного перезавантаження.</p>
+      </div></details>
+      <details class="qa" id="q-installee-derniere-ou-verification-impossible"><summary>«Installée : — · Dernière : —» або «Vérification impossible»</summary><div class="a"><p>Перевірка не змогла зв'язатися з GitHub (немає з'єднання, мережа IUT фільтрує…). Спробуй знову <b>Vérifier les mises à jour</b>, коли будеш у мережі.</p></div></details>
+    </section>
+
+    <section id="confidentialite">
+      <h2 id="q-confidentialite"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span>Конфіденційність</h2>
+      <details class="qa" open id="q-quelles-donnees-et-ou-vont-elles"><summary>Які дані й куди вони потрапляють?</summary><div class="a">
+        <ul>
+          <li>Розклад, оцінки, пропуски, особисті нотатки, завдання та налаштування: <b>лише у твоєму браузері чи телефоні</b>.</li>
+          <li><b>Жодного сервера</b> проєкту. <b>Нічого не зберігається на GitHub</b>: він лише розміщує код і ці сторінки.</li>
+          <li>З'єднання розширення: Odin, ENT і, для <a href="synchro-moodle.html#mes-donnees">оцінок Moodle</a>, Moodle (щоб читати твої дані, як ти у вкладці), анонімна перевірка «Statut des sites» (Paramètres), а поза магазинами — читання номера версії на GitHub (дані не надсилаються). Докладно: <a href="confidentialite.html">політика конфіденційності</a>.</li>
+          <li>Твій пароль ніколи не читається й не зберігається: ти вводиш його сам на сайті університету.</li>
+          <li>Посилання обміну: зашифровані, ніколи не надсилаються на GitHub під час відкриття (а месенджер, яким ти їх надсилаєш, отримує й може зберігати), діють стільки, скільки ти обереш.</li>
+        </ul>
+      </div></details>
+      <details class="qa" id="q-effacer-toutes-mes-donnees"><summary>Видалити всі мої дані</summary><div class="a"><p>Розширення: видали його в <code>chrome://extensions</code>. Застосунок: видали його або очисти дані сайту <code>kiricoucou.github.io</code> в налаштуваннях браузера.</p></div></details>
+      <details class="qa" id="q-le-code-est-il-verifiable"><summary>Чи можна перевірити код?</summary><div class="a"><p>Так, усе відкрито на <a href="https://github.com/kiricoucou/uca-extension">github.com/kiricoucou/uca-extension</a>, без прихованого чи мініфікованого коду.</p></div></details>
+    </section>
+
+    <section data-part="Проблеми" id="depannage">
+      <h2 id="q-depannage"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3.5 17.5l3 3 5.7-5.7a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.6-.4-.4-2.6z"/></svg></span>Проблеми</h2>
+      <details class="qa" id="q-aucun-emploi-du-temps-detecte-sur-la-page"><summary>«Aucun emploi du temps détecté sur la page» (розклад не виявлено)</summary><div class="a"><p>Odin не встиг показати розклад (сайт повільний, обслуговування) або вхід не завершився. Відкрий odin.iut.uca.fr у вкладці, перевір, чи він відповідає, і синхронізуй знову.</p></div></details>
+      <details class="qa" id="q-l-icone-affiche"><summary>Значок показує «!»</summary><div class="a"><p>Твій сеанс Odin завершився. Натисни значок → <b>Se connecter</b> (увійти).</p></div></details>
+      <details class="qa" id="q-l-app-affiche-une-vieille-version-ou-un-affichag"><summary>Застосунок показує стару версію або зламаний вигляд</summary><div class="a"><p>Paramètres → <b>Vérifier les mises à jour</b> (перевірити оновлення). У крайньому разі повністю закрий застосунок і відкрий його онлайн або очисти дані сайту у браузері (потім знову імпортуй посилання).</p></div></details>
+      <details class="qa" id="q-ce-lien-a-expire-ancien-format-de-lien"><summary>«Ce lien a expiré» / «Ancien format de lien»</summary><div class="a"><p>Термін дії посилання минув або воно створене до появи шифрування. Натисни <b>Générer le lien</b> у розширенні, щоб створити нове.</p></div></details>
+      <details class="qa" id="q-la-camera-ne-s-ouvre-pas-pour-scanner"><summary>Камера не відкривається для сканування</summary><div class="a"><p>Дозволь камеру для сайту в налаштуваннях браузера. На iPhone відкрий застосунок із початкового екрана або Safari. Інакше скористайся посиланням: камера не потрібна.</p></div></details>
+      <details class="qa" id="q-copie-impossible-en-generant-un-lien"><summary>«Copie impossible» (неможливо скопіювати) під час створення посилання</summary><div class="a"><p>Браузер блокує буфер обміну. У календарі <b>Exporter</b> → <b>Copier un lien</b> тоді показує посилання в полі, щоб скопіювати вручну.</p></div></details>
+      <details class="qa" id="q-un-cours-apparait-en-double-ou-mal-place"><summary>Пара показана двічі або не на своєму місці</summary><div class="a"><p>Вигляд точно повторює Odin. Якщо в Odin усе правильно, а в календарі — ні, <a href="#contact">повідом про це</a> зі знімком (за можливості без особистих даних).</p></div></details>
+      <details class="qa" id="q-un-message-rouge-dit-que-les-donnees-datent-de-l"><summary>Червоне повідомлення каже, що дані з останньої синхронізації</summary><div class="a"><p>Odin не працював (сторінка помилки), сеанс завершився або Odin змінив сторінку пропусків чи оцінок. Нічого не втрачено: старий вміст лишається. Синхронізуй пізніше; якщо повідомлення «Odin semble avoir changé sa page» не зникає, відкрий <b>Paramètres → Diagnostic → Copier</b> і додай до звернення (там немає оцінок чи особистих даних).</p></div></details>
+          <details class="qa" id="q-donnees-de-plus-de-24-h-dans-l-app"><summary>«Données de plus de 24 h» (дані старші за 24 год) у застосунку</summary><div class="a"><p>Вебзастосунок сам не синхронізується з Odin: він показує дані останнього передавання. Червоне нагадування з'являється через 24 год; натисни <b>Refaire un transfert</b> (передати знову) або синхронізуй на комп'ютері й створи нове посилання. У Firefox для Android краще встанови розширення: воно синхронізує напряму.</p></div></details>
+          <details class="qa" id="q-comment-me-deconnecter-et-que-devient-mon-compte"><summary>Як вийти й що буде з моїм обліковим записом?</summary><div class="a"><p><b>Paramètres → Compte → Se déconnecter…</b> (розширення, сайт і вебзастосунок) або <b>Préférences → Se déconnecter</b> в застосунку Android. Спершу запитають, чи <b>зберегти дані</b>, чи <b>видалити все</b>. Якщо зберегти, далі запитають, чи знову вимагати <b>двофакторну автентифікацію (A2F)</b>: <b>так</b> закриває і вхід до ENT (знову потрібні пароль і код); <b>ні</b> зберігає його, доки він дійсний (повторний вхід без коду — небажано на спільному пристрої). На сайті та у вебзастосунку вхід UCA не зберігається: «avec A2F» відкриває сторінку виходу ENT у новій вкладці.</p></div></details>
+      <details class="qa" id="q-et-si-odin-change-ou-tombe-en-panne"><summary>А якщо Odin зміниться або перестане працювати?</summary><div class="a"><p>Розширення це виявляє: показує зрозуміле повідомлення й зберігає старий розклад, а не стирає його. Віджет «Statut des sites» у налаштуваннях наживо показує, що працює.</p></div></details>
+    </section>
+
+    <section id="contact">
+      <h2 id="q-signaler-un-probleme"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg></span>Повідомити про проблему</h2>
+      <p>Створи звернення на <a href="https://github.com/kiricoucou/uca-extension/issues">GitHub (Issues)</a>: опиши, що ти робив, чого очікував, що сталося, браузер і дизайн. Ніколи не вказуй пароль чи посилання обміну.</p>
+    </section>
+  </main>
+</div>
+
+<footer class="site">
+  <div class="wrap">
+    <span>© 2026 <a href="https://github.com/kiricoucou/" rel="author">kiricoucou</a>. Неофіційний студентський проєкт. Усі права захищено (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">ліцензія</a>).</span>
+    <nav aria-label="Нижнє меню"><a href="nouveautes.html">Що нового</a> · <a href="confidentialite.html">Конфіденційність</a> · <a href="don.html">Підтримати</a> · <a href="../en/" hreflang="en" lang="en" data-lang="en">English</a> · <a href="../es/" hreflang="es" lang="es" data-lang="es">Español</a> · <a href="../" hreflang="fr" lang="fr" data-lang="fr">Français</a> · <a href="https://github.com/kiricoucou/uca-extension">GitHub</a></nav>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  const input = document.getElementById("q");
+  const sections = Array.from(document.querySelectorAll(".help section"));
+  const items = Array.from(document.querySelectorAll("details.qa"));
+  const initialOpen = new Map(items.map((d) => [d, d.open]));
+  const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  items.forEach((d) => { d.dataset.text = norm(d.textContent); });
+  function apply() {
+    const words = norm(input.value).split(/\s+/).filter(Boolean);
+    let shown = 0;
+    items.forEach((d) => {
+      const hit = words.every((w) => d.dataset.text.includes(w));
+      d.hidden = !hit;
+      d.open = words.length ? hit : initialOpen.get(d);
+      if (hit) shown++;
+    });
+    sections.forEach((s) => {
+      const qa = s.querySelectorAll("details.qa");
+      s.hidden = words.length > 0 && qa.length > 0 && Array.from(qa).every((d) => d.hidden);
+      if (words.length && !qa.length) s.hidden = true;
+    });
+    document.getElementById("noResults").style.display = words.length && !shown ? "block" : "none";
+  }
+  input.addEventListener("input", apply);
+  // Lien direct vers une question (#lien, #maj-extension…) : l'ouvrir.
+  function openTarget() {
+    const t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (t && t.tagName === "DETAILS") t.open = true;
+    if (t) t.querySelectorAll && t.querySelectorAll("details.qa").forEach((d, i) => { if (i === 0) d.open = true; });
+  }
+  window.addEventListener("hashchange", openTarget);
+  openTarget();
+})();
+</script>
+<script src="site-fx.js"></script>
+<script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
+</body>
+</html>

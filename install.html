@@ -6,6 +6,6 @@
 <title>Installer — Emploi du temps UCA</title>
 </head>
 <body>
-<script>location.replace("app/install.html" + location.search);</script>
+<script>var l = ""; try { l = localStorage.getItem("uca-site-lang"); } catch (e) {} l = /^(en|es|uk)$/.test(l) ? l + "/" : ""; location.replace(l + "installer.html" + location.search + location.hash);</script>
 </body>
 </html>

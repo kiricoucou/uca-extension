@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- Page fabriquée par tools/site_i18n.py à partir de ../installer.html : modifier la page française et i18n/es.json. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instalar — Horario UCA</title>
+<meta name="description" content="Instalar Horario UCA paso a paso, con imágenes: extensión de Chrome y Edge en el ordenador, aplicación Android, iPhone.">
+<link rel="canonical" href="https://kiricoucou.github.io/uca-extension/es/installer.html">
+<link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/installer.html">
+<link rel="alternate" hreflang="en" href="https://kiricoucou.github.io/uca-extension/en/installer.html">
+<link rel="alternate" hreflang="es" href="https://kiricoucou.github.io/uca-extension/es/installer.html">
+<link rel="alternate" hreflang="uk" href="https://kiricoucou.github.io/uca-extension/uk/installer.html">
+<link rel="alternate" hreflang="x-default" href="https://kiricoucou.github.io/uca-extension/installer.html">
+<link rel="icon" type="image/png" href="../app/icons/icon-192.png">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../site-theme.css">
+<style>
+.steps{display:grid;gap:22px}
+.st{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
+.st-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.st-head .n{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font-weight:800}
+.st-head h3{margin:0;font-size:20px}
+.shot{display:block;position:relative;width:100%;padding:0;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface-2);cursor:zoom-in}
+.shot img{display:block;width:100%;height:auto}
+.shot .zoom{position:absolute;right:10px;bottom:10px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(9,9,11,.8);color:#fff}
+.st-txt p{margin:12px 0 0}.st-txt .why{color:var(--text-dim)}
+.lb{position:fixed;inset:0;z-index:3000;background:rgba(9,9,11,.88);display:flex;align-items:center;justify-content:center;padding:56px 14px 20px}.lb[hidden]{display:none}
+.lb figure{margin:0;max-width:min(1500px,100%);display:flex;flex-direction:column;align-items:center;gap:10px}
+.lb img{max-width:100%;max-height:calc(100vh - 120px);border-radius:12px;background:#fff}.lb figcaption{color:#e6e8ee;font-size:14px;text-align:center}
+.lb button{position:absolute;top:12px;right:12px;width:46px;height:46px;border-radius:50%;border:0;background:#fff;color:#16181d;font-size:22px;font-weight:700;cursor:pointer}
+.page{padding:28px 16px 64px}.page h1{font-size:clamp(30px,6vw,46px);margin:0 0 8px;letter-spacing:-.03em}.page .lead{color:var(--text-dim);font-size:19px;margin:0 0 22px;max-width:62ch}
+.bloc{padding:34px 0}.bloc h2{font-size:clamp(23px,3.4vw,30px);margin:0 0 8px;letter-spacing:-.02em}.bloc .sub{color:var(--text-dim);margin:0 0 18px;max-width:68ch}
+.devs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.dev{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 10px;border-radius:18px;border:2px solid var(--border);background:var(--surface);color:var(--text);text-decoration:none;text-align:center}
+.dev svg{width:38px;height:38px}.dev b{font-size:18px}.dev small{color:var(--text-dim);font-size:13.5px;line-height:1.35}.dev:hover{border-color:var(--accent)}.dev[aria-current]{border-color:var(--accent);background:var(--accent-tint)}
+.js .dev-p:not(.on){display:none}.reco{display:inline-block;margin:0 0 10px;padding:4px 12px;border-radius:999px;background:var(--ok-tint);color:var(--ok);font-weight:750;font-size:14px}.reco.wip{background:var(--warn-tint);color:var(--warn)}
+.logos{display:flex;gap:12px;margin:0 0 16px}.logos svg{width:40px;height:40px}.meth{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:16px;border:1px solid var(--border);background:var(--surface);margin:0 0 14px}
+.meth .seg{min-height:44px}.gros{min-height:54px;padding:0 24px;font-size:17px}.gros small{font-weight:500}.num{padding-left:22px;display:grid;gap:8px;max-width:68ch}.petit{color:var(--text-dim);font-size:14.5px;max-width:68ch}
+.caps{display:flex;gap:16px;overflow-x:auto;padding:4px 2px 12px}.cap{flex:0 0 210px;text-align:center;font-size:14px}.cap img{display:block;width:100%;height:auto;border-radius:20px;border:1px solid var(--border);margin:0 0 8px}.cap b,.cap span{display:block}.cap span{color:var(--text-dim)}
+.card .ic{font-size:26px;line-height:1}.share{display:flex;flex-wrap:wrap;gap:20px;align-items:center}.qr{width:156px;height:156px;padding:8px;border-radius:14px;background:#fff;border:1px solid var(--border);cursor:zoom-in}.qr svg{width:100%;height:100%;display:block}
+.lb .qrg{width:min(80vmin,460px);height:min(80vmin,460px);background:#fff;padding:18px;border-radius:18px}.lb .qrg svg{width:100%;height:100%}.txt code,.bloc code{overflow-wrap:anywhere}
+.bloque{border-color:var(--warn)!important}@media(max-width:760px){.devs{grid-template-columns:repeat(2,minmax(0,1fr))}.bloc{padding:26px 0}.gros{width:100%}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="Horario UCA"><img src="../app/icons/icon-192.png" alt="" width="192" height="192"><span>Horario UCA</span></a>
+    <nav class="nav" aria-label="Navegación principal">
+      <a href="installer.html" aria-current="page">Instalar</a> <a href="aide.html">Ayuda</a> <a href="campus.html">Campus</a> <a href="index.html#demo">Demo</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap page">
+  <div id="appareil" data-part="Dispositivo">
+    <h1>Instalar</h1>
+    <p class="lead">Elige tu dispositivo y sigue las imágenes. Es gratis y no hay que crear una cuenta.</p>
+    <div class="devs" role="group" aria-label="Tu dispositivo"><a class="dev" href="#windows" data-dev="windows"><svg viewBox="0 0 24 24" fill="none" stroke="#0b7bc4" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM12.5 4.2L21 3v8.5h-8.5zM3 13h7.5v7L3 19zM12.5 13H21v8l-8.5-1.2z" fill="#0b7bc4" fill-opacity=".15"/></svg><b>Windows</b><small>Extensión para Chrome y Edge</small></a><a class="dev" href="#android" data-dev="android"><svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a7 7 0 0114 0v7H5z" fill="#22c55e" fill-opacity=".15"/><path d="M8 4l1.5 2.5M16 4l-1.5 2.5M9 13h.01M15 13h.01"/></svg><b>Android</b><small>Samsung, Xiaomi, Pixel…</small></a><a class="dev" href="#iphone" data-dev="iphone"><svg viewBox="0 0 24 24" fill="none" stroke="#0b7bc4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5" fill="#0b7bc4" fill-opacity=".15"/><path d="M11 18.5h2"/></svg><b>iPhone</b><small>Con Safari</small></a><a class="dev" href="#mac" data-dev="mac"><svg viewBox="0 0 24 24" fill="none" stroke="#8a8f98" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" fill="#8a8f98" fill-opacity=".15"/><path d="M8 20h8M12 16v4"/></svg><b>macOS</b><small>Próximamente</small></a><a class="dev" href="#linux" data-dev="linux"><svg viewBox="0 0 24 24" fill="none" stroke="#e0a000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-2.5 0-3.5 2.2-3.5 4.5 0 1.6-.6 2.7-1.6 4.1C5.6 13.4 5 15.2 5 17c0 2.2 3 4 7 4s7-1.8 7-4c0-1.8-.6-3.6-1.9-5.4-1-1.4-1.6-2.5-1.6-4.1C15.5 5.2 14.5 3 12 3z" fill="#e0a000" fill-opacity=".15"/><path d="M10.5 8h.01M13.5 8h.01M11 10.5h2"/></svg><b>Linux</b><small>Ubuntu, Debian, Fedora…</small></a></div>
+  </div>
+
+  <div class="dev-p" id="windows" data-for="windows">
+    <section class="bloc" data-part="Instalar" id="extension">
+      <p class="reco">Recomendado</p>
+      <h2 id="q-l-extension-pour-chrome-et-edge">La extensión para Chrome y Edge</h2>
+      <p class="sub">Se añade a tu navegador y lee tu horario, tus notas y tus ausencias en Odin. Cuenta 3 minutos.</p>
+      <div class="logos" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="lgC"><circle cx="12" cy="12" r="11"/></clipPath></defs><g clip-path="url(#lgC)"><path fill="#ea4335" d="M12 12L29.3 2V-8H-5.3V2z"/><path fill="#34a853" d="M12 12L-5.3 2V32H12z"/><path fill="#fbbc04" d="M12 12V32H29.3V2z"/></g><circle cx="12" cy="12" r="5.2" fill="#fff"/><circle cx="12" cy="12" r="3.9" fill="#4285f4"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lgE" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0c59a4"/><stop offset="1" stop-color="#35d6a5"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="url(#lgE)"/><path d="M7.2 12.8h9.6a4.8 4.8 0 1 0-1.5 3.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/></svg></div>
+      <div class="meth" role="group" aria-label="Método">
+        <button type="button" class="seg" data-m="installateur" aria-pressed="true">Instalador (lo más fácil)</button>
+        <button type="button" class="seg" data-m="zip" aria-pressed="false">Archivo ZIP</button>
+      </div>
+      <div data-meth="installateur"><p>Una ventana te guía y lo prepara todo. Solo quedan dos clics en tu navegador.</p>
+        <p><a class="btn primary gros" id="dlInst" href="../extension/installer-windows.bat" data-inst="installer-windows.bat" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Descargar el instalador</a></p></div>
+      <div data-meth="zip" hidden><p>Descargas una carpeta y la añades tú mismo al navegador. Útil si Windows bloquea el instalador.</p>
+        <p><a class="btn primary gros" id="dlZip" href="../extension/uca-extension-chrome.zip" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Descargar el ZIP <small>(<span data-sz="zip">4,2 Mo</span>)</small></a></p></div>
+    </section>
+    <section class="bloc" data-part="Pasos" id="etapes">
+      <h2 id="q-les-etapes-en-images">Los pasos en imágenes</h2>
+      <p class="sub">El círculo rojo muestra dónde hacer clic. Toca una imagen para ampliarla. Las capturas vienen de un Windows 11 real en francés con Chrome; las carpetas son ejemplos.</p>
+      <div id="installateur" data-meth="installateur"><div class="steps"><article class="st" id="installateur-1">
+  <div class="st-head"><span class="n">1</span><h3 id="q-telecharge-l-installateur">Descarga el instalador</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-01.webp" data-cap="Paso 1: Descarga el instalador"><img src="../aide-install/img/inst-01.webp" alt="Captura de pantalla, paso 1: Descarga el instalador" loading="lazy" width="1600" height="1075"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Haz clic en «Descargar el instalador», arriba en esta página.</p><p class="why"><b>Para qué sirve.</b> El instalador descarga, copia y prepara todo por ti: sin ZIP que manejar.</p></div>
+</article><article class="st" id="installateur-2">
+  <div class="st-head"><span class="n">2</span><h3 id="q-le-fichier-bat-se-telecharge">El archivo .bat se descarga</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-02.webp" data-cap="Paso 2: El archivo .bat se descarga"><img src="../aide-install/img/inst-02.webp" alt="Captura de pantalla, paso 2: El archivo .bat se descarga" loading="lazy" width="1600" height="939"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Chrome descarga <b data-inst="installer-windows.bat">installer-windows.bat</b> (unos 22 Ko). Haz clic en el archivo en la lista de descargas para abrirlo.</p><p class="why"><b>Para qué sirve.</b> El script es público y legible: puedes abrirlo con el Bloc de notas antes de ejecutarlo.</p></div>
+</article><article class="st" id="installateur-3">
+  <div class="st-head"><span class="n">3</span><h3 id="q-autorise-l-execution">Autoriza la ejecución</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-03.webp" data-cap="Paso 3: Autoriza la ejecución"><img src="../aide-install/img/inst-03.webp" alt="Captura de pantalla, paso 3: Autoriza la ejecución" loading="lazy" width="1600" height="755"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Windows muestra «Abrir archivo - Advertencia de seguridad» porque el archivo viene de Internet. Comprueba el nombre <b data-inst="installer-windows.bat">installer-windows.bat</b> y haz clic en «Ejecutar».</p><p class="why"><b>Para qué sirve.</b> Es una protección normal de Windows para todo archivo descargado y sin firma digital.</p></div>
+</article><article class="st" id="installateur-4">
+  <div class="st-head"><span class="n">4</span><h3 id="q-choisis-ou-installer-et-ou-telecharger">Elige dónde instalar y dónde descargar</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-04.webp" data-cap="Paso 4: Elige dónde instalar y dónde descargar"><img src="../aide-install/img/inst-04.webp" alt="Captura de pantalla, paso 4: Elige dónde instalar y dónde descargar" loading="lazy" width="1600" height="984"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Se abre el asistente. Conserva las carpetas propuestas o cámbialas con «Parcourir…» (examinar): carpeta de instalación de la extensión y carpeta para el ZIP. La versión disponible se comprueba sola. Haz clic en «Suivant» (siguiente).</p><p class="why"><b>Para qué sirve.</b> La carpeta de instalación debe quedarse en su sitio: Chrome la lee en cada inicio.</p></div>
+</article><article class="st" id="installateur-5">
+  <div class="st-head"><span class="n">5</span><h3 id="q-choisis-tes-navigateurs">Elige tus navegadores</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-05.webp" data-cap="Paso 5: Elige tus navegadores"><img src="../aide-install/img/inst-05.webp" alt="Captura de pantalla, paso 5: Elige tus navegadores" loading="lazy" width="1600" height="999"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> El asistente lista los navegadores detectados (aquí Chrome, Brave y Firefox). Marca donde quieras la extensión, uno, dos o todos, y haz clic en «Installer» (instalar).</p><p class="why"><b>Para qué sirve.</b> El instalador prepara el paquete adecuado para cada navegador elegido.</p></div>
+</article><article class="st" id="installateur-6">
+  <div class="st-head"><span class="n">6</span><h3 id="q-l-installation-se-fait-toute-seule">La instalación se hace sola</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-06.webp" data-cap="Paso 6: La instalación se hace sola"><img src="../aide-install/img/inst-06.webp" alt="Captura de pantalla, paso 6: La instalación se hace sola" loading="lazy" width="1600" height="982"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Una barra de progreso y un registro muestran cada paso: versión encontrada, descarga, copia de archivos.</p><p class="why"><b>Para qué sirve.</b> Ves exactamente qué ocurre, sin escribir ningún comando.</p></div>
+</article><article class="st" id="installateur-7">
+  <div class="st-head"><span class="n">7</span><h3 id="q-ferme-tes-navigateurs">Cierra tus navegadores</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-07.webp" data-cap="Paso 7: Cierra tus navegadores"><img src="../aide-install/img/inst-07.webp" alt="Captura de pantalla, paso 7: Cierra tus navegadores" loading="lazy" width="1600" height="917"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> El asistente te pide cerrar correctamente los navegadores elegidos. Guarda tu trabajo, ciérralos (aquí Chrome, con la cruz de arriba a la derecha) y haz clic en «OK».</p><p class="why"><b>Para qué sirve.</b> Un navegador abierto bloquea sus archivos: cerrarlo evita errores. Los que sigan abiertos se cierran a la fuerza.</p></div>
+</article><article class="st" id="installateur-8">
+  <div class="st-head"><span class="n">8</span><h3 id="q-lis-la-derniere-etape">Lee el último paso</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-08.webp" data-cap="Paso 8: Lee el último paso"><img src="../aide-install/img/inst-08.webp" alt="Captura de pantalla, paso 8: Lee el último paso" loading="lazy" width="1600" height="875"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Cuando la barra indica «Termine !» (terminado), una ventana explica el último paso manual y da la ruta de la carpeta de la extensión. Chrome también abre la página «Gracias por instalar My UCA». Haz clic en «OK».</p><p class="why"><b>Para qué sirve.</b> Las versiones recientes de Chrome prohíben cargar automáticamente una extensión de fuera de la tienda: es una regla del navegador, no un olvido del instalador.</p></div>
+</article><article class="st" id="installateur-9">
+  <div class="st-head"><span class="n">9</span><h3 id="q-ouvre-la-page-des-extensions">Abre la página de extensiones</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-09.webp" data-cap="Paso 9: Abre la página de extensiones"><img src="../aide-install/img/inst-09.webp" alt="Captura de pantalla, paso 9: Abre la página de extensiones" loading="lazy" width="1600" height="949"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> En Chrome, haz clic en los tres puntos ⋮, luego en «Extensiones» y «Gestionar extensiones».</p><p class="why"><b>Para qué sirve.</b> Es la página donde Chrome gestiona todas las extensiones.</p></div>
+</article><article class="st" id="installateur-10">
+  <div class="st-head"><span class="n">10</span><h3 id="q-active-le-mode-developpeur">Activa el modo de desarrollador</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-10.webp" data-cap="Paso 10: Activa el modo de desarrollador"><img src="../aide-install/img/inst-10.webp" alt="Captura de pantalla, paso 10: Activa el modo de desarrollador" loading="lazy" width="1600" height="940"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Arriba a la derecha, haz clic en el interruptor «Modo de desarrollador»: se pone azul y aparecen tres botones.</p><p class="why"><b>Para qué sirve.</b> Sin este modo, Chrome se niega a cargar una extensión que no venga de Chrome Web Store.</p></div>
+</article><article class="st" id="installateur-11">
+  <div class="st-head"><span class="n">11</span><h3 id="q-clique-sur-charger-l-extension-non-empaquetee">Haz clic en «Cargar extensión sin empaquetar»</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-11.webp" data-cap="Paso 11: Haz clic en «Cargar extensión sin empaquetar»"><img src="../aide-install/img/inst-11.webp" alt="Captura de pantalla, paso 11: Haz clic en «Cargar extensión sin empaquetar»" loading="lazy" width="1600" height="895"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> El botón está arriba a la izquierda de la lista. Haz clic: se abre una ventana para elegir la carpeta.</p><p class="why"><b>Para qué sirve.</b> «Sin empaquetar» quiere decir una simple carpeta, la que el instalador acaba de llenar.</p></div>
+</article><article class="st" id="installateur-12">
+  <div class="st-head"><span class="n">12</span><h3 id="q-choisis-le-dossier-installe">Elige la carpeta instalada</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-12.webp" data-cap="Paso 12: Elige la carpeta instalada"><img src="../aide-install/img/inst-12.webp" alt="Captura de pantalla, paso 12: Elige la carpeta instalada" loading="lazy" width="1600" height="940"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Pega la ruta mostrada por el instalador (Ctrl+V: ya está copiada) o ve a la carpeta extension_uca_chrome del Escritorio y haz clic en «Seleccionar carpeta».</p><p class="why"><b>Para qué sirve.</b> Es la carpeta que Chrome va a leer. Debe contener core, designs, icons y vendor.</p></div>
+</article><article class="st" id="installateur-13">
+  <div class="st-head"><span class="n">13</span><h3 id="q-connecte-toi-a-odin">Conéctate a Odin</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/inst-13.webp" data-cap="Paso 13: Conéctate a Odin"><img src="../aide-install/img/inst-13.webp" alt="Captura de pantalla, paso 13: Conéctate a Odin" loading="lazy" width="1600" height="939"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Se abre la agenda de la extensión. Haz clic en «Synchroniser» (sincronizar): se abre la página de conexión de la UCA. Escribe tu usuario y contraseña y haz clic en «Se connecter» (conectarse).</p><p class="why"><b>Para qué sirve.</b> Tu contraseña se escribe en la página real de la UCA: la extensión nunca la ve.</p></div>
+</article></div></div>
+      <div id="zip" data-meth="zip" hidden><div class="steps"><article class="st" id="zip-1">
+  <div class="st-head"><span class="n">1</span><h3 id="q-clique-sur-telecharger-le-zip">Haz clic en «Descargar el ZIP»</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/zip-01.webp" data-cap="Paso 1: Haz clic en «Descargar el ZIP»"><img src="../aide-install/img/zip-01.webp" alt="Captura de pantalla, paso 1: Haz clic en «Descargar el ZIP»" loading="lazy" width="1600" height="1075"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Haz clic en «Descargar el ZIP», arriba en esta página.</p><p class="why"><b>Para qué sirve.</b> El ZIP contiene solo el código de la extensión: ningún dato personal.</p></div>
+</article><article class="st" id="zip-2">
+  <div class="st-head"><span class="n">2</span><h3 id="q-le-fichier-arrive-dans-telechargements">El archivo llega a Descargas</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/zip-02.webp" data-cap="Paso 2: El archivo llega a Descargas"><img src="../aide-install/img/zip-02.webp" alt="Captura de pantalla, paso 2: El archivo llega a Descargas" loading="lazy" width="1600" height="936"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Chrome muestra la descarga arriba a la derecha: «uca-extension-chrome.zip», 2,7 Mo, «OK» cuando termina.</p><p class="why"><b>Para qué sirve.</b> Compruebas que el archivo está completo antes de seguir.</p></div>
+</article><article class="st" id="zip-3">
+  <div class="st-head"><span class="n">3</span><h3 id="q-extrais-le-zip">Extrae el ZIP</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/zip-03.webp" data-cap="Paso 3: Extrae el ZIP"><img src="../aide-install/img/zip-03.webp" alt="Captura de pantalla, paso 3: Extrae el ZIP" loading="lazy" width="1600" height="950"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> En el Explorador de archivos, abre Descargas, haz clic derecho en el ZIP y «Extraer todo…». Elige la carpeta de destino, deja marcada «Mostrar los archivos extraídos al completar» y haz clic en «Extraer». Consejo: usa una carpeta vacía propia (por ejemplo Escritorio\extension_uca_chrome) y no Documentos ni el Escritorio en sí, donde Windows esconde un archivo desktop.ini que Chrome rechaza.</p><p class="why"><b>Para qué sirve.</b> Chrome no puede cargar una extensión directamente desde un ZIP: necesita una carpeta.</p></div>
+</article><article class="st" id="zip-4">
+  <div class="st-head"><span class="n">4</span><h3 id="q-attends-la-fin-de-l-extraction">Espera a que termine la extracción</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/zip-04.webp" data-cap="Paso 4: Espera a que termine la extracción"><img src="../aide-install/img/zip-04.webp" alt="Captura de pantalla, paso 4: Espera a que termine la extracción" loading="lazy" width="1600" height="950"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Una barra de progreso indica la copia de los archivos (aquí 233 elementos). Al llegar al 100 %, la carpeta extraída se abre sola.</p><p class="why"><b>Para qué sirve.</b> La extensión solo funciona cuando todos sus archivos están copiados.</p></div>
+</article><article class="st" id="zip-5">
+  <div class="st-head"><span class="n">5</span><h3 id="q-ouvre-la-page-des-extensions-de-chrome">Abre la página de extensiones de Chrome</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/zip-05.webp" data-cap="Paso 5: Abre la página de extensiones de Chrome"><img src="../aide-install/img/zip-05.webp" alt="Captura de pantalla, paso 5: Abre la página de extensiones de Chrome" loading="lazy" width="1600" height="942"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> En Chrome, haz clic en los tres puntos ⋮ de arriba a la derecha, luego en «Extensiones» y «Gestionar extensiones». También puedes escribir chrome://extensions en la barra de direcciones.</p><p class="why"><b>Para qué sirve.</b> Es la página donde Chrome lista y gestiona todas las extensiones.</p></div>
+</article><article class="st" id="zip-6">
+  <div class="st-head"><span class="n">6</span><h3 id="q-active-le-mode-developpeur-2">Activa el modo de desarrollador</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/zip-06.webp" data-cap="Paso 6: Activa el modo de desarrollador"><img src="../aide-install/img/zip-06.webp" alt="Captura de pantalla, paso 6: Activa el modo de desarrollador" loading="lazy" width="1600" height="853"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Arriba a la derecha de la página «Extensiones», haz clic en el interruptor «Modo de desarrollador»: se pone azul.</p><p class="why"><b>Para qué sirve.</b> Chrome solo permite cargar una carpeta de extensión en este modo.</p></div>
+</article><article class="st" id="zip-7">
+  <div class="st-head"><span class="n">7</span><h3 id="q-charge-l-extension-non-empaquetee">Carga la extensión sin empaquetar</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/zip-07.webp" data-cap="Paso 7: Carga la extensión sin empaquetar"><img src="../aide-install/img/zip-07.webp" alt="Captura de pantalla, paso 7: Carga la extensión sin empaquetar" loading="lazy" width="1600" height="945"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Haz clic en «Cargar extensión sin empaquetar». En la ventana que se abre, entra en la carpeta extraída (la que contiene core, designs, icons, vendor y manifest.json) y haz clic en «Seleccionar carpeta».</p><p class="why"><b>Para qué sirve.</b> Chrome lee la extensión directamente desde esta carpeta: no la muevas ni la borres después.</p></div>
+</article><article class="st" id="zip-8">
+  <div class="st-head"><span class="n">8</span><h3 id="q-l-extension-est-installee-connecte-toi">La extensión está instalada: conéctate</h3></div>
+  <button type="button" class="shot" data-full="aide-install/img/zip-08.webp" data-cap="Paso 8: La extensión está instalada: conéctate"><img src="../aide-install/img/zip-08.webp" alt="Captura de pantalla, paso 8: La extensión está instalada: conéctate" loading="lazy" width="1600" height="943"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> La agenda de la extensión se abre en una pestaña nueva. Haz clic en «Synchroniser» (sincronizar): se abre la página de conexión de la UCA (CAS). Escribe tu usuario y contraseña en esa página oficial.</p><p class="why"><b>Para qué sirve.</b> Tu contraseña se escribe en la página real de la UCA: la extensión nunca la ve.</p></div>
+</article></div></div>
+    </section>
+    <section class="bloc" data-part="¿Un problema?" id="souci">
+      <h2 id="q-un-souci">¿Un problema?</h2>
+      <details class="qa bloque" id="installateur-bloque" style="margin:0 0 24px;padding:14px 18px;border-radius:18px;box-shadow:0 0 0 1.5px #d97706 inset"><summary style="cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center">¿Windows muestra «Control inteligente de aplicaciones bloqueó un archivo»?</summary><p><b>1. Prueba primero sin desactivar nada.</b> En Descargas, clic derecho en el archivo <code>installer-windows…​.bat</code>, <b>Propiedades</b>, marca <b>Desbloquear</b> abajo y <b>Aceptar</b>. Vuelve a ejecutarlo.</p><p><b>2. Si no, usa el <a href="#zip">ZIP</a></b>: ningún script que ejecutar.</p><p><b>3. Como último recurso, desactiva la protección.</b> Atención: el Control inteligente de aplicaciones protege todo tu PC, no solo de este archivo. Vuelve a activarlo justo después de instalar. En un Windows sin las actualizaciones de abril de 2026, <b>no se puede reactivar sin restablecer el PC</b>: instala antes las actualizaciones de Windows o quédate con el ZIP.</p><ol style="display:grid;gap:16px;padding-left:22px;max-width:720px"><li><p><b>Busca «Seguridad de Windows» en el menú Inicio y ábrela</b></p><button type="button" class="shot" data-full="aide-install/img/sac-1.webp" data-cap="Busca «Seguridad de Windows» en el menú Inicio y ábrela"><img src="../aide-install/img/sac-1.webp" alt="Busca «Seguridad de Windows» en el menú Inicio y ábrela" loading="lazy" width="1152" height="957"><span class="zoom">Ampliar</span></button></li><li><p><b>Abre «Control de aplicaciones y navegador»</b></p><button type="button" class="shot" data-full="aide-install/img/sac-2.webp" data-cap="Abre «Control de aplicaciones y navegador»"><img src="../aide-install/img/sac-2.webp" alt="Abre «Control de aplicaciones y navegador»" loading="lazy" width="1600" height="847"><span class="zoom">Ampliar</span></button></li><li><p><b>Abre «Configuración de Control inteligente de aplicaciones»</b></p><button type="button" class="shot" data-full="aide-install/img/sac-3.webp" data-cap="Abre «Configuración de Control inteligente de aplicaciones»"><img src="../aide-install/img/sac-3.webp" alt="Abre «Configuración de Control inteligente de aplicaciones»" loading="lazy" width="1600" height="828"><span class="zoom">Ampliar</span></button></li><li><p><b>Marca «Desactivado»</b></p><button type="button" class="shot" data-full="aide-install/img/sac-4.webp" data-cap="Marca «Desactivado»"><img src="../aide-install/img/sac-4.webp" alt="Marca «Desactivado»" loading="lazy" width="1600" height="815"><span class="zoom">Ampliar</span></button></li><li><p><b>Vuelve a lanzar el instalador y haz clic en «Ejecutar»</b></p><button type="button" class="shot" data-full="aide-install/img/sac-5.webp" data-cap="Vuelve a lanzar el instalador y haz clic en «Ejecutar»"><img src="../aide-install/img/sac-5.webp" alt="Vuelve a lanzar el instalador y haz clic en «Ejecutar»" loading="lazy" width="1600" height="853"><span class="zoom">Ampliar</span></button></li></ol><p><b>Después de instalar:</b> vuelve al mismo sitio y marca <b>«Activado»</b>.</p></details>
+      <details class="qa" id="q-est-ce-que-le-zip-contient-mes-donnees"><summary>¿El ZIP contiene mis datos?</summary><div class="a"><p>No. El ZIP se genera a partir del código público: clases, notas y credenciales solo existen en el navegador de cada uno. Cada persona empieza de cero y se conecta con su propia cuenta UCA.</p></div></details><details class="qa" id="q-et-mon-mot-de-passe"><summary>¿Y mi contraseña?</summary><div class="a"><p>Se escribe en la página real de conexión de la UCA (CAS). La extensión no la ve ni la guarda.</p></div></details><details class="qa" id="q-chrome-affiche-desactiver-les-extensions-en-mode"><summary>Chrome muestra «Desactivar extensiones en modo de desarrollador»</summary><div class="a"><p>Mensaje normal para toda extensión cargada a mano: ciérralo sin desactivar. No muevas ni borres la carpeta descomprimida, o la extensión desaparece.</p></div></details><details class="qa" id="desktop-ini"><summary>Chrome muestra «Cannot load extension with file or directory name desktop.ini»</summary><div class="a"><p>Windows añadió un archivo oculto <code>desktop.ini</code> en la carpeta elegida (carpeta personalizada, sincronizada con OneDrive o raíz de Documentos/Escritorio) y Chrome se niega a cargarla. Descarga <a href="../extension/nettoyer-dossier-extension.bat" download>nettoyer-dossier-extension.bat</a>, ponlo en la carpeta de la extensión (junto a <code>manifest.json</code>) y haz doble clic: borra esos archivos. Vuelve a <code>chrome://extensions</code> y carga de nuevo la carpeta. Consejo: elige una carpeta propia, como <code>Escritorio\extension_uca_chrome</code>, nunca Documentos ni el Escritorio en sí. El <a href="../extension/installer-windows.bat" download="installer-windows-v1.4.bat">instalador de Windows</a> borra esos archivos solo.</p></div></details>
+      <details class="qa" id="q-quel-dossier-choisir-et-comment-epingler-l-icone"><summary>¿Qué carpeta elegir y cómo fijar el icono?</summary><div class="a"><p><b>Conserva la carpeta: no la borres ni la muevas.</b> Chrome la vuelve a leer en cada inicio.</p>
+          <p>La carpeta contiene directamente <code>manifest.json</code>. Elige una carpeta tuya, como <code>Escritorio\extension_uca_chrome</code> (una subcarpeta del Escritorio), <b>no Documentos ni el Escritorio en sí</b>: Windows esconde allí un archivo <code>desktop.ini</code> que Chrome rechaza.</p>
+          <p>Si Chrome sigue mostrando «desktop.ini … illegal», haz doble clic en <code>nettoyer-dossier-extension.bat</code>, que ya está junto a <code>manifest.json</code>.</p>
+        
+          <p>Luego haz clic en el icono de puzle de la barra de herramientas y en la chincheta junto a la extensión para tenerla siempre a mano.</p>
+        <button type="button" class="shot" style="max-width:560px;margin:12px 0" data-full="extension/tuto/etape-2-mode-developpeur.webp" data-cap="«Modo de desarrollador» activado arriba a la derecha, con los tres botones justo debajo"><img src="../extension/tuto/etape-2-mode-developpeur.webp" alt="«Modo de desarrollador» activado arriba a la derecha, con los tres botones justo debajo" loading="lazy" width="1024" height="610"><span class="zoom">Ampliar</span></button><button type="button" class="shot" style="max-width:560px;margin:12px 0" data-full="extension/tuto/etape-3-choisir-le-dossier.webp" data-cap="La carpeta descomprimida está seleccionada: haz clic en «Seleccionar carpeta»"><img src="../extension/tuto/etape-3-choisir-le-dossier.webp" alt="La carpeta descomprimida está seleccionada: haz clic en «Seleccionar carpeta»" loading="lazy" width="1024" height="572"><span class="zoom">Ampliar</span></button></div></details>
+      <details class="qa" id="q-le-telechargement-n-a-pas-abouti"><summary>La descarga no ha terminado</summary><div class="a"><p>Comprueba tu conexión y haz clic de nuevo en el botón. El archivo debe estar en tu carpeta Descargas. Si el navegador muestra una advertencia, elige conservar el archivo. También puedes tomarlo directamente: <a href="../extension/installer-windows.bat" download>instalador</a> o <a href="../extension/uca-extension-chrome.zip" download>ZIP</a>.</p></div></details>
+      <details class="qa" id="q-que-fait-exactement-l-installateur"><summary>¿Qué hace exactamente el instalador?</summary><div class="a"><p>Una ventana te guía: dónde instalar, dónde descargar, qué navegadores (uno o varios), barra de progreso. Sin derechos de administrador, los instaladores obtienen la última versión, cierran tus navegadores (con tu acuerdo) y abren la página de conexión de la extensión y una de agradecimiento. En Windows, ejecútalo como administrador (clic derecho, «Ejecutar como administrador») para que instale todo solo: navegadores cerrados automáticamente, Firefox Developer/Nightly/ESR instalado para todos los perfiles. Al final, el asistente muestra la carpeta con «Copier le chemin» (copiar la ruta) y «Ouvrir le dossier» (abrir la carpeta). Si no la encuentras: Vista &gt; Mostrar &gt; Elementos ocultos.</p><p>Límite impuesto por los navegadores: Chrome (v137 y posteriores) rechaza la carga automática de una extensión de fuera de la tienda y Firefox estándar rechaza de forma permanente las extensiones sin firmar. El instalador lo detecta, abre la página adecuada y te guía en dos clics. Edge, Brave y Vivaldi cargan la extensión solos (acceso directo creado en Windows).</p></div></details>
+      <details class="qa" id="q-j-utilise-brave-vivaldi-ou-firefox"><summary>Uso Brave, Vivaldi o Firefox</summary><div class="a"><p>Brave y Vivaldi usan el mismo archivo que Chrome y el instalador los reconoce. Para Firefox, toma el <a href="../extension/uca-extension-firefox.zip" download>ZIP de Firefox</a>: Firefox estándar no conserva una extensión sin firmar al cerrarse.</p></div></details>
+    </section>
+    <section class="bloc" data-part="App nativa" id="native">
+      <p class="reco wip">En desarrollo</p>
+      <h2 id="q-l-application-native-windows">La aplicación nativa para Windows</h2>
+      <p class="sub">Una aplicación instalada en tu PC, con su propia conexión al ENT: tu contraseña se escribe en la página real de la universidad y nunca se guarda. Ya puedes probarla, pero no está terminada. Para el día a día, usa la extensión.</p>
+      <p class="btns"><a class="btn" href="https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Windows-setup.exe">Descargar el .exe</a><a class="btn" href="https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Windows.msi">Descargar el .msi (administrador)</a></p>
+      <ol class="num"><li>Abre el archivo descargado.</li><li>Si Windows avisa: <b>Más información</b> y luego <b>Ejecutar de todas formas</b> (aplicación sin firmar).</li><li>Elige la carpeta: se crea un acceso directo en el escritorio y en el menú Inicio.</li></ol>
+      <p class="petit">¿Ya está instalada? El mismo archivo la actualiza en su carpeta. Huellas SHA-256 y versiones: <a href="https://github.com/kiricoucou/uca-extension/releases/latest">página de publicación</a>.</p>
+    </section>
+  </div>
+
+  <div class="dev-p" id="android" data-for="android">
+    <section class="bloc" data-part="Instalar">
+      <h2 id="q-l-application-android">La aplicación Android</h2>
+      <p class="sub">Horario, notas, ausencias y lugares en una sola app. Se conecta sola a Odin y a Moodle. Android 7 o posterior.</p>
+      <p><a class="btn primary gros" id="dlApk" href="https://github.com/kiricoucou/uca-extension/raw/main/EdtUca.apk" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Descargar la aplicación <small>(<span data-sz="apk">7,6 Mo</span>)</small></a></p>
+      <ol class="num"><li>Abre el archivo <b>EdtUca.apk</b> descargado.</li><li>Si Android lo pide, <b>autoriza</b> a tu navegador a instalar aplicaciones. Solo lo pide una vez, porque la app no está en Play Store.</li><li>Toca <b>Instalar</b>, abre My UCA y conéctate en la página oficial de la UCA.</li></ol>
+    </section>
+    <section class="bloc" data-part="Vista previa"><h2 id="q-a-quoi-ca-ressemble">Qué aspecto tiene</h2><p class="sub">Capturas hechas con datos de demostración.</p><div class="caps" tabindex="0" role="region" aria-label="Capturas de pantalla"><div class="cap"><img src="../telecharger/shots/agenda-anime.webp" alt="" loading="lazy" width="780" height="1688"><b>Agenda</b><span>Diseño Anime</span></div><div class="cap"><img src="../telecharger/shots/home.webp" alt="" loading="lazy" width="780" height="1688"><b>Inicio</b><span>Estado en directo</span></div><div class="cap"><img src="../telecharger/shots/etudes.webp" alt="" loading="lazy" width="780" height="1688"><b>Estudios</b><span>Próximas clases, expediente</span></div><div class="cap"><img src="../telecharger/shots/lieux.webp" alt="" loading="lazy" width="780" height="1688"><b>Lugares</b><span>Mapa del campus</span></div><div class="cap"><img src="../telecharger/shots/agenda-carnet.webp" alt="" loading="lazy" width="780" height="1688"><b>Agenda</b><span>Diseño Carnet</span></div><div class="cap"><img src="../telecharger/shots/agenda-professionnel.webp" alt="" loading="lazy" width="780" height="1688"><b>Agenda</b><span>Diseño Professionnel</span></div></div></section>
+    <section class="bloc" data-part="Qué hace"><h2 id="q-ce-qu-elle-fait">Qué hace</h2><div class="cards"><div class="card"><div class="ic">📅</div><h3 id="q-emploi-du-temps">Horario</h3><p>Lista del día, día en bloques, 3 días, semana y mes. Desliza hacia un lado para cambiar de día.</p></div><div class="card"><div class="ic">📊</div><h3 id="q-notes-et-absences">Notas y ausencias</h3><p>Tus notas de Odin con medias, gráfico de evolución y aviso cuando llega una nota nueva.</p></div><div class="card"><div class="ic">🔔</div><h3 id="q-notifications">Notificaciones</h3><p>Clase movida, aula cambiada o anulada: te avisa. Recordatorio antes de cada clase si quieres.</p></div><div class="card"><div class="ic">📍</div><h3 id="q-lieux-du-campus">Lugares del campus</h3><p>Bibliotecas, comedores CROUS, IUT, escuelas: mapa e itinerario con un gesto, con Google Maps, Waze u OSM.</p></div><div class="card"><div class="ic">🟢</div><h3 id="q-statut-des-services">Estado de los servicios</h3><p>¿Odin, CAS, Moodle o el correo caídos? El inicio te lo dice antes de que pierdas el tiempo.</p></div><div class="card"><div class="ic">🧩</div><h3 id="q-widgets">Widgets</h3><p>26 widgets para la pantalla de inicio, incluido tu horario en bloques.</p></div></div></section>
+    <section class="bloc" data-part="Preguntas"><h2 id="q-questions">Preguntas</h2><details class="qa" id="q-est-ce-sur"><summary>¿Es seguro?</summary><div class="a"><p>El APK está firmado y el código es público en GitHub. Tu contraseña se escribe en la página real de conexión de la UCA: la app no la ve ni la guarda.</p></div></details><details class="qa" id="q-comment-avoir-les-mises-a-jour"><summary>¿Cómo recibo las actualizaciones?</summary><div class="a"><p>La app comprueba sola si hay una versión nueva y te propone instalarla.</p></div></details></section>
+  </div>
+
+  <div class="dev-p" id="iphone" data-for="iphone">
+    <section class="bloc" data-part="Instalar">
+      <h2 id="q-sur-iphone">En iPhone</h2>
+      <p class="sub">Apple no deja que una página lance la instalación: te la propone Safari, en tres toques.</p>
+      <p><a class="btn primary gros" id="openPwa" href="../app/index.html?source=pwa">Abrir la app en Safari</a></p>
+      <ol class="num"><li>Toca <b>Compartir</b>: el cuadrado con una flecha, abajo en Safari.</li><li>Desplázate y elige <b>Añadir a pantalla de inicio</b>.</li><li>Toca <b>Añadir</b>: el icono aparece con tus aplicaciones.</li></ol>
+      <p class="petit">Abre esta página en Safari: los demás navegadores del iPhone no ofrecen la instalación.</p>
+    </section>
+    <section class="bloc" data-part="Tus datos"><h2 id="q-remplir-l-appli-avec-tes-cours">Llenar la app con tus clases</h2>
+      <p>En iPhone, la app no puede conectarse sola a Odin: un navegador aísla una página web de los demás sitios. Tus clases llegan desde la <a href="#windows" data-dev="windows">extensión de tu ordenador</a>, por enlace cifrado, código QR o archivo.</p>
+      <p><a class="btn" href="aide.html#partage">Enviar mis datos al teléfono</a></p></section>
+  </div>
+
+  <div class="dev-p" id="mac" data-for="mac">
+    <section class="bloc" data-part="Próximamente">
+      <p class="reco wip">Próximamente</p><h2 id="q-l-application-native-macos">La aplicación nativa para macOS</h2>
+      <p class="sub">La aplicación nativa para macOS está en preparación. Mientras tanto, puedes probar la agenda con datos inventados.</p>
+      <p><a class="btn primary" href="index.html#demo">Probar la demo</a></p></section>
+  </div>
+
+  <div class="dev-p" id="linux" data-for="linux">
+    <section class="bloc" data-part="Instalar"><h2 id="q-l-extension-sur-linux">La extensión en Linux</h2>
+      <p class="sub">Para Chrome, Chromium, Edge y Brave. Sin contraseña de administrador.</p>
+      <p class="btns"><a class="btn primary gros" href="../extension/install-linux.sh" data-inst="install-linux.sh" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Descargar el instalador</a><a class="btn gros" href="../extension/uca-extension-chrome.zip" download>Archivo ZIP</a></p>
+      <div class="txt"><p>Descarga <a href="../extension/install-linux.sh" download="install-linux-v2.4.sh">install-linux-v2.4.sh</a> y ejecuta <code>bash install-linux-v2.4.sh</code> (o, en una línea: <code>curl -fsSLO https://kiricoucou.github.io/uca-extension/extension/install-linux.sh &amp;&amp; bash install-linux.sh</code>). Te pregunta (en tu explorador de archivos si hay zenity / kdialog) dónde instalar la extensión, descarga la última versión y te guía para Chrome / Chromium / Brave / Edge. Para Firefox comprueba tu perfil y la edición (modo desarrollador), te pide tu acuerdo e instala la extensión. Sin sudo, no se escribe nada fuera de tu carpeta personal. Firefox «release» rechaza de forma permanente toda extensión sin firmar: el script prepara entonces una carga temporal o usa Firefox Developer Edition / Nightly / ESR para una instalación permanente.</p></div></section>
+    <section class="bloc" data-part="App nativa"><p class="reco wip">En desarrollo</p><h2 id="q-l-application-native-linux">La aplicación nativa para Linux</h2>
+      <p class="sub">Ya puedes probarla, pero no está terminada.</p>
+      <p class="btns"><a class="btn" href="https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Linux.deb">.deb (Ubuntu, Debian, Mint)</a><a class="btn" href="https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Linux.rpm">.rpm (Fedora)</a><a class="btn" href="https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Linux.AppImage">.AppImage</a></p>
+      <ol class="num"><li>Ubuntu, Debian, Mint: abre el <b>.deb</b> (o <code>sudo apt install ./EmploiDuTempsUCA-Linux.deb</code>).</li><li>La aplicación aparece en el menú y en la búsqueda.</li><li>Para actualizar: instala el nuevo archivo encima.</li></ol></section>
+  </div>
+
+  <section class="bloc" data-part="Comparar" id="comparatif">
+    <h2 id="q-laquelle-est-faite-pour-moi">¿Cuál es para mí?</h2>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla comparativa"><table class="compare">
+      <thead><tr><th scope="col">Comparación</th><th scope="col">Extensión<small>Chrome, Edge, ordenador</small></th><th scope="col">Aplicación Android<small>teléfono</small></th><th scope="col">iPhone y iPad<small>página web, con Safari</small></th><th scope="col">Aplicación nativa<small>Windows y Linux, en desarrollo</small></th></tr></thead>
+      <tbody>
+      <tr class="key"><th scope="row">Se conecta sola a Odin</th><td><span class="pill yes">Sí</span></td><td><span class="pill yes">Sí</span></td><td><span class="pill part">Mediante la extensión</span><br>Por enlace, código QR o archivo.</td><td><span class="pill yes">Sí</span></td></tr>
+      <tr><th scope="row">Busca tus notas y tareas de Moodle</th><td><span class="pill yes">Sí</span></td><td><span class="pill yes">Sí</span></td><td><span class="pill no">No</span><br>Las notas validadas llegan con tus datos.</td><td><span class="pill yes">Sí</span></td></tr>
+      <tr><th scope="row">Instalación</th><td>3 minutos, con imágenes</td><td>Un archivo que abrir</td><td>Tres toques en Safari</td><td>Un archivo que abrir</td></tr>
+      <tr><th scope="row">Sincronización automática</th><td><span class="pill yes">Sí</span><br>Cada 1 a 12 h.</td><td><span class="pill yes">Sí</span></td><td><span class="pill no">No</span><br>Crea un enlace nuevo tras sincronizar.</td><td>Botón «Synchroniser»</td></tr>
+      <tr><th scope="row">Aviso si cambia una clase o llega una nota</th><td><span class="pill yes">Sí</span><br>Con el detalle de antes y después.</td><td><span class="pill yes">Sí</span></td><td>Mostrados en la agenda</td><td><span class="pill yes">Sí</span></td></tr>
+      <tr><th scope="row">Recordatorios antes de las clases</th><td><span class="pill yes">Sí</span><br>De 5 a 60 min antes.</td><td><span class="pill yes">Sí</span></td><td>Por el calendario del teléfono (.ics)</td><td>Cuando está abierta</td></tr>
+      <tr><th scope="row">Enviar tus datos a otro dispositivo</th><td><span class="pill yes">Sí</span><br>Enlace cifrado con un código, duración a elegir, QR animado o archivo.</td><td><span class="pill yes">Sí</span></td><td>Los recibe</td><td><span class="pill yes">Sí</span></td></tr>
+      <tr><th scope="row">Funciona sin conexión</th><td><span class="pill yes">Sí</span></td><td><span class="pill yes">Sí</span></td><td><span class="pill yes">Sí</span><br>Tras una primera visita.</td><td><span class="pill yes">Sí</span></td></tr>
+      <tr><th scope="row">Dónde están tus datos</th><td>En este navegador</td><td>En tu teléfono</td><td>En este navegador</td><td>En este ordenador</td></tr>
+      </tbody></table></div>
+    <p class="legend">Todas las versiones muestran las mismas vistas (día, 3, 5 y 6 días, semana, mes), notas, media, ausencias, filtros y exportación .ics.</p>
+  </section>
+
+  <section class="bloc" data-part="Teléfono" id="telephone">
+    <h2 id="q-passer-cette-page-sur-ton-telephone">Pasar esta página a tu teléfono</h2>
+    <div class="share"><button type="button" class="qr" id="qr" aria-label="Ampliar el código QR"></button><div><p>Escanea este código con la cámara del teléfono o envíale el enlace.</p><p class="btns"><button type="button" class="btn" id="copy">Copiar el enlace</button></p></div></div>
+  </section>
+</main>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Imagen ampliada" hidden><button type="button" id="lbx" aria-label="Cerrar">✕</button><figure><img id="lbi" alt=""><figcaption id="lbc"></figcaption></figure></div>
+
+<footer class="site">
+  <div class="wrap">
+    <span>© 2026 <a href="https://github.com/kiricoucou/" rel="author">kiricoucou</a>. Proyecto estudiantil no oficial. Todos los derechos reservados (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licencia</a>).</span>
+    <nav aria-label="Pie de página"><a href="nouveautes.html">Novedades</a> · <a href="confidentialite.html">Privacidad</a> · <a href="don.html">Apoyar</a> · <a href="../en/" hreflang="en" lang="en" data-lang="en">English</a> · <a href="../" hreflang="fr" lang="fr" data-lang="fr">Français</a> · <a href="../uk/" hreflang="uk" lang="uk" data-lang="uk">Українська</a> · <a href="https://github.com/kiricoucou/uca-extension">GitHub</a></nav>
+  </div>
+</footer>
+<script>document.documentElement.classList.add("js");</script>
+<script src="../vendor/qrcode.js"></script>
+<script>
+var INSTALLER_VERSIONS = {"windows": "1.4", "mac": "1.5", "linux": "2.4"};
+</script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }, id = function (x) { return document.getElementById(x); };
+  // Nom de fichier avec son numéro de version (l'adresse, elle, ne change pas).
+  $("[data-inst]").forEach(function (e) { var f = e.dataset.inst, k = /windows/.test(f) ? "windows" : /mac/.test(f) ? "mac" : "linux", v = f.replace(/\.(\w+)$/, "-v" + INSTALLER_VERSIONS[k] + ".$1"); if (e.tagName === "A") e.setAttribute("download", v); else e.textContent = v; });
+  var ua = navigator.userAgent || "", guess = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "iphone" : /Android/i.test(ua) ? "android" : /Windows/i.test(ua) ? "windows" : /Mac/i.test(ua) ? "mac" : /Linux|X11|CrOS/i.test(ua) ? "linux" : "windows";
+  function device(d) {
+    $(".dev-p").forEach(function (p) { p.classList.toggle("on", p.dataset.for === d); });
+    $(".dev").forEach(function (a) { if (a.dataset.dev === d) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+    if (window.UCA_PARTS) UCA_PARTS.refresh();
+  }
+  function method(m) {
+    $("[data-meth]").forEach(function (e) { e.hidden = e.dataset.meth !== m; });
+    $(".meth .seg").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.m === m)); });
+    if (window.UCA_PARTS) UCA_PARTS.refresh();
+  }
+  function show(e) { if (e) window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - 130, behavior: "auto" }); }
+  function open(hash) {   // #android, #zip, #zip-3, #installateur-bloque, #desktop-ini…
+    var t = hash && id(hash.slice(1)), p = t && t.closest(".dev-p");
+    device(p ? p.dataset.for : guess);
+    if (!t) return;
+    if (t.classList.contains("dev-p")) { setTimeout(function () { window.scrollTo(0, 0); }, 60); return; }
+    if (t.closest("#zip") || hash === "#zip") method("zip"); else if (t.closest("#installateur")) method("installateur");
+    if (t.tagName === "DETAILS") t.open = true;
+    if (!t.classList.contains("dev-p")) setTimeout(function () { show(t); }, 60);
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest("a[data-dev]"); if (a) { e.preventDefault(); device(a.dataset.dev); history.replaceState(null, "", "#" + a.dataset.dev); if (!a.classList.contains("dev")) window.scrollTo(0, 0); return; }
+    a = e.target.closest('main a[href^="#"]'); if (a) { e.preventDefault(); history.replaceState(null, "", a.getAttribute("href")); open(a.getAttribute("href")); }
+  });
+  $(".meth .seg").forEach(function (b) { b.addEventListener("click", function () { method(b.dataset.m); }); });
+  window.addEventListener("hashchange", function () { open(location.hash); });
+  open(/^#partie-/.test(location.hash) ? "" : location.hash);
+
+  var lb = id("lb"), li = id("lbi"), lc = id("lbc"), from = null;
+  function big(b, node) { from = b; lb.hidden = false; document.body.style.overflow = "hidden"; var old = lb.querySelector(".qrg"); if (old) old.remove(); li.hidden = !!node; if (node) lb.querySelector("figure").prepend(node); id("lbx").focus(); }
+  $(".shot").forEach(function (b) { b.addEventListener("click", function () { li.src = b.dataset.full; li.alt = b.querySelector("img").alt; lc.textContent = b.dataset.cap; big(b); }); });
+  function close() { lb.hidden = true; li.removeAttribute("src"); document.body.style.overflow = ""; if (from) from.focus(); }
+  id("lbx").addEventListener("click", close); lb.addEventListener("click", function (e) { if (e.target === lb) close(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !lb.hidden) close(); });
+  var url = "https://kiricoucou.github.io/uca-extension/installer.html", svg = "";
+  try { var q = qrcode(0, "M"); q.addData(url); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); id("qr").innerHTML = svg; } catch (e) { id("qr").hidden = true; }
+  id("qr").addEventListener("click", function () { var d = document.createElement("div"); d.className = "qrg"; d.innerHTML = svg; lc.textContent = "Escanea con tu teléfono"; big(id("qr"), d); });
+  id("copy").addEventListener("click", function () { var b = this; navigator.clipboard.writeText(url).then(function () { b.textContent = "Enlace copiado"; }, function () { b.textContent = url; }); });
+})();
+</script>
+<script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
+</body>
+</html>

@@ -1,90 +1,128 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Page fabriquée par tools/site_i18n.py à partir de ../index.html : modifier la page française et i18n/en.json. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UCA Timetable — your Odin schedule, readable everywhere</title>
-<meta name="description" content="Timetable, grades, absences and homework from IUT Clermont Auvergne (Odin), readable anywhere: browser extension, phone app, online agenda. Unofficial student project, no data sent to any server.">
+<title>UCA Timetable — Student extension &amp; app (Kiricoucou)</title>
+<meta name="description" content="UCA timetable, Moodle/Odin grades and absences for IUT Clermont Auvergne: browser extension, Android and iPhone apps by Kiricoucou (uca-extension). Unofficial student project.">
+<meta name="author" content="kiricoucou">
 <link rel="canonical" href="https://kiricoucou.github.io/uca-extension/en/">
 <link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/">
 <link rel="alternate" hreflang="en" href="https://kiricoucou.github.io/uca-extension/en/">
+<link rel="alternate" hreflang="es" href="https://kiricoucou.github.io/uca-extension/es/">
+<link rel="alternate" hreflang="uk" href="https://kiricoucou.github.io/uca-extension/uk/">
 <link rel="alternate" hreflang="x-default" href="https://kiricoucou.github.io/uca-extension/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Emploi du temps UCA">
+<meta property="og:site_name" content="UCA Timetable — uca-extension">
 <meta property="og:locale" content="en_GB">
-<meta property="og:title" content="UCA Timetable — your Odin schedule, readable everywhere">
-<meta property="og:description" content="Classes, grades, absences and homework from IUT Clermont Auvergne: extension, phone app, online agenda. No data sent to any server. Unofficial student project.">
+<meta property="og:title" content="UCA Timetable — Student extension &amp; app (Kiricoucou)">
+<meta property="og:description" content="Classes, grades, absences and homework for IUT Clermont Auvergne: UCA student extension, Android and iPhone apps. Unofficial student project by kiricoucou.">
 <meta property="og:url" content="https://kiricoucou.github.io/uca-extension/en/">
 <meta property="og:image" content="https://kiricoucou.github.io/uca-extension/app/icons/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../app/icons/icon-192.png">
-<meta name="author" content="kiricoucou">
+<script>
+/* Lien de partage chiffré (#e=…, core/transfer.js) : direction l'import, avant même d'afficher la page.
+   Le fragment n'est jamais envoyé à GitHub : il reste dans le navigateur. */
+if (/^#[ed]=/.test(location.hash)) location.replace("../app/import.html" + location.hash);
+</script>
 <link rel="stylesheet" href="../site.css">
 <link rel="stylesheet" href="../site-theme.css">
 <script type="application/ld+json">
 {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "SoftwareApplication",
-      "@id": "https://kiricoucou.github.io/uca-extension/#app",
-      "name": "UCA Timetable",
-      "alternateName": ["uca-extension", "Emploi du temps UCA", "Kiricoucou UCA Extension", "UCA Application"],
-      "applicationCategory": "EducationalApplication",
-      "operatingSystem": "Chrome, Edge, Brave, Firefox, Android, iOS, Windows, macOS, Linux",
-      "url": "https://kiricoucou.github.io/uca-extension/en/",
-      "codeRepository": "https://github.com/kiricoucou/uca-extension",
-      "isAccessibleForFree": true,
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
-      "author": {
-        "@type": "Person",
-        "name": "kiricoucou",
-        "url": "https://github.com/kiricoucou/",
-        "sameAs": ["https://github.com/kiricoucou/", "https://github.com/kiricoucou/uca-extension"]
-      }
-    }
-  ]
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://kiricoucou.github.io/uca-extension/#website",
+   "url": "https://kiricoucou.github.io/uca-extension/",
+   "name": "UCA Timetable",
+   "alternateName": [
+    "uca-extension",
+    "Kiricoucou UCA Extension",
+    "UCA Extension Étudiant",
+    "UCA Application",
+    "MyUCA"
+   ],
+   "inLanguage": "en",
+   "publisher": {
+    "@id": "https://github.com/kiricoucou/#person"
+   }
+  },
+  {
+   "@type": "SoftwareApplication",
+   "@id": "https://kiricoucou.github.io/uca-extension/#app",
+   "name": "UCA Timetable",
+   "alternateName": [
+    "uca-extension",
+    "UCA Extension Étudiant",
+    "UCA Application",
+    "Kiricoucou UCA Extension"
+   ],
+   "applicationCategory": "EducationalApplication",
+   "operatingSystem": "Chrome, Edge, Brave, Firefox, Android, iOS, Windows, macOS, Linux",
+   "url": "https://kiricoucou.github.io/uca-extension/",
+   "downloadUrl": "https://kiricoucou.github.io/uca-extension/installer.html",
+   "codeRepository": "https://github.com/kiricoucou/uca-extension",
+   "description": "Browser extension and student app to view your timetable, grades and absences at IUT Clermont Auvergne (Odin and Moodle).",
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "author": {
+    "@id": "https://github.com/kiricoucou/#person"
+   }
+  },
+  {
+   "@type": "Person",
+   "@id": "https://github.com/kiricoucou/#person",
+   "name": "kiricoucou",
+   "url": "https://github.com/kiricoucou/",
+   "sameAs": [
+    "https://github.com/kiricoucou/",
+    "https://github.com/kiricoucou/uca-extension"
+   ]
+  }
+ ]
 }
 </script>
 </head>
 <body>
 <header class="topbar">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="UCA Timetable"><img src="../app/icons/icon-192.png" alt=""><span>UCA Timetable</span></a>
+    <a class="brand" href="index.html" aria-label="UCA Timetable"><img src="../app/icons/icon-192.png" alt=""><span>UCA Timetable</span></a>
     <nav class="nav" aria-label="Main navigation">
-      <a href="./" aria-current="page" class="hide-sm">Home</a>
-      <a href="#demo">Demo</a>
-      <a href="#compare">Compare</a>
-      <a href="#faq" class="hide-sm">FAQ</a>
-      <a href="../aide.html" hreflang="fr" lang="fr">Help (French)</a>
-      <a href="../app/index.html" hreflang="fr" lang="fr">Online agenda</a>
-      <a href="../" hreflang="fr" lang="fr">Français</a>
+      <a href="installer.html">Install</a> <a href="aide.html">Help</a> <a href="campus.html">Campus</a> <a href="index.html#demo">Demo</a>
     </nav>
   </div>
 </header>
 
 <main>
-  <section class="hero">
+  <section class="hero" data-part="Home">
     <div class="wrap">
+      <div class="hero-copy">
       <img class="logo" src="../app/icons/icon-192.png" alt="">
-      <h1>Your IUT timetable,<br>readable everywhere.</h1>
-      <p class="lead">Classes, grades, average and absences from Odin, in a clear agenda on computer and phone. With alerts when a class changes room or time, when a grade drops, and reminders for homework and exams.</p>
+      <h1>Your IUT timetable, <span class="hl">readable everywhere.</span></h1>
+      <p class="lead">Classes, grades and absences from Odin in a clear calendar. An alert if a class changes or a grade comes in.</p>
       <div class="btns">
-        <a class="btn primary" href="../app/index.html" hreflang="fr" lang="fr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Open the online agenda</a>
-        <a class="btn" href="../install.html" hreflang="fr" lang="fr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Install the app</a>
-        <a class="btn" href="../aide.html#installer-extension" hreflang="fr" lang="fr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5a2 2 0 1 1 4 0V6h3a1 1 0 0 1 1 1v3h-1.5a2 2 0 1 0 0 4H18v3a1 1 0 0 1-1 1h-3v-1.5a2 2 0 1 0-4 0V18H7a1 1 0 0 1-1-1v-3h1.5a2 2 0 1 0 0-4H6V7a1 1 0 0 1 1-1h3z"/></svg>Install the extension</a>
+        <a class="btn primary" href="installer.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Install</a>
+        <a class="btn" href="#demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Try the demo</a>
       </div>
+      <ul class="checks"><li>Free, no ads</li><li>No data sent</li><li>Computer, Android, iPhone</li></ul>
       <p style="margin-top:22px"><span class="tag">Unofficial student project</span></p>
-      <p class="legend">The app, the extension and their help pages are in French, the language of Odin. This page presents the project.</p>
+      </div>
+      <div class="hero-visual" aria-hidden="true"><img class="s1" src="../telecharger/shots/agenda-studio.webp" alt="" width="260" height="563"><img class="s2" src="../telecharger/shots/home-studio.webp" alt="" width="260" height="563"></div>
     </div>
   </section>
-
-  <section class="block" id="demo" data-prefix="../">
+<section class="block" data-part="Demo" id="demo" data-prefix="../" data-prefix="">
     <div class="wrap">
-      <h2>Try it, nothing to install</h2>
-      <p class="sub">The real agenda, filled with made-up data (the interface is in French). Click a class, switch to week or month, open Notes, add homework, press "Synchroniser". Nothing is sent anywhere.</p>
+      <h2 id="q-essaie-sans-rien-installer">Try it, nothing to install</h2>
+      <p class="sub">The real calendar, with made-up data. Click a class, switch to week or month, open Notes (grades), add homework, run “Synchroniser” (sync). Nothing is sent anywhere. The demo itself is in French.</p>
       <div class="demo-controls">
         <div class="demo-group" role="group" aria-label="Demo design" data-tabs></div>
         <div class="demo-group" role="group" aria-label="Demo device">
@@ -94,164 +132,147 @@
       </div>
       <div class="demo-stage">
         <div class="demo-frame">
-          <iframe title="Interactive demo of the agenda (fictional data)" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"></iframe>
+          <iframe title="Interactive demo of the calendar (fictional data)" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"></iframe>
         </div>
       </div>
-      <noscript><p class="legend">The demo needs JavaScript. You can also <a href="../app/index.html" hreflang="fr" lang="fr">open the online agenda</a>.</p></noscript>
+      <noscript><p class="legend">The demo needs JavaScript.</p></noscript>
     </div>
   </section>
 
-  <section class="block">
+  <section class="block" data-part="Features" id="fonctionnalites">
     <div class="wrap">
-      <h2>Four ways to use it</h2>
-      <p class="sub">Same features and same four designs everywhere. What changes: how the data arrives.</p>
+      <h2 id="q-ce-que-ca-fait">What it does</h2>
+      <p class="sub">Everything is read through your own UCA login. Nothing is sent anywhere else.</p>
       <div class="cards">
-        <article class="card">
-          <h3>Extension</h3>
-          <p>On a computer (Chrome, Edge, Brave, Firefox). The only one that connects straight to Odin: one-click sync, automatic sync, reminders and notifications.</p>
-          <a class="btn" href="../aide.html#installer-extension" hreflang="fr" lang="fr">How to install it</a>
-        </article>
-        <article class="card">
-          <h3>App</h3>
-          <p>Installed on a phone (Android, iPhone) or computer, full screen and fully offline. It receives the extension's data through an encrypted link, a QR code or a file.</p>
-          <a class="btn" href="../install.html" hreflang="fr" lang="fr">Install the app</a>
-        </article>
-        <article class="card">
-          <h3>Online agenda</h3>
-          <p>The same app in a plain browser tab, nothing to install. Handy on a school computer or to try it out.</p>
-          <a class="btn" href="../app/index.html" hreflang="fr" lang="fr">Open the agenda</a>
-        </article>
-        <article class="card">
-          <h3>Website</h3>
-          <p>These pages: overview, comparison, full help and install links. They contain no personal data.</p>
-          <a class="btn" href="../aide.html" hreflang="fr" lang="fr">Read the help (French)</a>
-          <a class="btn" href="../synchro-moodle.html" hreflang="fr" lang="fr">Moodle grades guide (French)</a>
-        </article>
+        <article class="card"><h3 id="q-emploi-du-temps"><span aria-hidden="true">📅</span>Timetable</h3><p>Day, 3, 5 or 6 days, week, month or list. A class that is changed, moved or cancelled is flagged.</p></article>
+        <article class="card"><h3 id="q-notes-et-absences"><span aria-hidden="true">📊</span>Grades and absences</h3><p>Averages, trends, a target simulator and expected grades. Your absences, justified or not.</p></article>
+        <article class="card"><h3 id="q-moodle"><span aria-hidden="true">🎓</span>Moodle</h3><p>Your Moodle grades, only with your approval. Assignments and quizzes land in your list. <a href="synchro-moodle.html">How it works</a></p></article>
+        <article class="card"><h3 id="q-notifications"><span aria-hidden="true">🔔</span>Notifications</h3><p>A grade comes in, a room changes, a class is about to start: you know.</p></article>
+        <article class="card"><h3 id="q-recherche"><span aria-hidden="true">🔍</span>Search</h3><p>A class, a room, a teacher or a date, in a few letters.</p></article>
+        <article class="card"><h3 id="q-revisions"><span aria-hidden="true">📆</span>Revision</h3><p>A schedule fitted into the gaps in your timetable, before each exam.</p></article>
+        <article class="card"><h3 id="q-avec-tes-amis"><span aria-hidden="true">👥</span>With your friends</h3><p>Each account stays separate, and you can see the free slots you share.</p></article>
+        <article class="card"><h3 id="q-vers-ton-telephone"><span aria-hidden="true">📱</span>To your phone</h3><p>Send your data to your phone by encrypted link, QR code or file, with no server.</p></article>
+        <article class="card"><h3 id="q-statut-des-services"><span aria-hidden="true">🟢</span>Service status</h3><p>Odin, the login, Moodle or the mail down? You know right away.</p></article>
+        <article class="card"><h3 id="q-6-designs"><span aria-hidden="true">🎨</span>6 designs</h3><p>Studio, Animé, Professionnel, Lumen, Quai or Carnet: same features, your style.</p></article>
+        <article class="card"><h3 id="q-campus"><span aria-hidden="true">🗺️</span>Campus</h3><p>Next buses and trams, and a map of places. <a href="campus.html">See the campus</a></p></article>
+        <article class="card"><h3 id="q-widgets-android"><span aria-hidden="true">🧩</span>Android widgets</h3><p>26 widgets for the home screen, including your timetable in blocks.</p></article>
       </div>
-    </div>
-  </section>
-
-  <section class="block" id="compare">
-    <div class="wrap">
-      <h2>Compare</h2>
-      <p class="sub">The big difference: only the extension connects straight to Odin. The app and the online agenda receive their data from the extension, through an encrypted share link (or an animated QR code, or a file).</p>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="Comparison table">
-        <table class="compare">
-          <thead>
-            <tr>
-              <th scope="col"><span class="sr-only">Feature</span></th>
-              <th scope="col">Help<small>info pages</small></th>
-              <th scope="col">Online agenda<small>browser tab</small></th>
-              <th scope="col" class="reco"><span class="reco-badge">★ Recommended</span><br>Extension<small>Chrome / Firefox, computer</small></th>
-              <th scope="col">App<small>installed, phone or computer</small></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="key">
-              <th scope="row">Connect straight to Odin</th>
-              <td><span class="pill no">No</span><br>No data.</td>
-              <td><span class="pill part">Via the extension</span><br>Yes if the extension is installed in the same browser. Otherwise: share link.</td>
-              <td class="reco"><span class="pill yes">Yes</span><br>University login (CAS) in a tab, then one-click sync.</td>
-              <td><span class="pill part">Via the extension</span><br>On a computer with the extension in the same browser: yes. On a phone: share link.</td>
-            </tr>
-            <tr class="key">
-              <th scope="row">Receive data through a share link</th>
-              <td><span class="pill no">—</span></td>
-              <td><span class="pill yes">Yes</span><br>Encrypted link, animated QR or file.</td>
-              <td class="reco"><span class="pill yes">Creates the links</span><br>Share code, validity of your choice.</td>
-              <td><span class="pill yes">Yes</span><br>Encrypted link (code typed once), animated QR or file.</td>
-            </tr>
-            <tr>
-              <th scope="row">Installation</th>
-              <td>None</td>
-              <td>None</td>
-              <td class="reco">Load the folder in the browser (5 min)</td>
-              <td>"Add to home screen" / "Install"</td>
-            </tr>
-            <tr>
-              <th scope="row">On a phone</th>
-              <td><span class="pill yes">Yes</span></td>
-              <td><span class="pill yes">Yes</span></td>
-              <td class="reco"><span class="pill part">Not yet</span><br>Firefox Android planned.</td>
-              <td><span class="pill yes">Yes</span><br>Android and iPhone.</td>
-            </tr>
-            <tr>
-              <th scope="row">Automatic sync</th>
-              <td>—</td>
-              <td><span class="pill no">No</span><br>Except via the extension.</td>
-              <td class="reco"><span class="pill yes">Yes</span><br>Every 1 to 12 h, silently.</td>
-              <td><span class="pill no">No</span><br>Make a new link after a sync.</td>
-            </tr>
-            <tr>
-              <th scope="row">Timetable changes (room, time, teacher…)</th>
-              <td>—</td>
-              <td><span class="pill yes">Shown</span><br>Badges on classes.</td>
-              <td class="reco"><span class="pill yes">Notified</span><br>Notification and badges, before/after detail.</td>
-              <td><span class="pill yes">Shown</span><br>Badges on classes.</td>
-            </tr>
-            <tr>
-              <th scope="row">Homework and exams</th>
-              <td>—</td>
-              <td><span class="pill yes">Yes</span><br>List with countdown.</td>
-              <td class="reco"><span class="pill yes">Yes</span><br>Plus an evening-before notification.</td>
-              <td><span class="pill yes">Yes</span><br>List with countdown.</td>
-            </tr>
-            <tr>
-              <th scope="row">Offline</th>
-              <td><span class="pill part">Partial</span></td>
-              <td><span class="pill yes">Yes</span><br>After a first visit.</td>
-              <td class="reco"><span class="pill yes">Yes</span></td>
-              <td><span class="pill yes">Yes</span><br>Everything cached at install.</td>
-            </tr>
-            <tr>
-              <th scope="row">Where your data lives</th>
-              <td>Nowhere</td>
-              <td>In this browser</td>
-              <td class="reco">In this browser</td>
-              <td>On this device</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="legend">All versions show the same views (day, 3/5/6 days, week, month), grades, average, absences, filters, .ics export and week/day images to share.</p>
     </div>
   </section>
 
   <section class="block">
     <div class="wrap">
-      <h2>Your data stays with you</h2>
+      <h2 id="q-tes-donnees-restent-chez-toi">Your data stays with you</h2>
       <p class="sub">No server, no account, nothing stored on GitHub.</p>
       <div class="cards">
-        <article class="card"><h3>No server</h3><p>The extension reads Odin in your browser and keeps everything in your browser. This site only hosts the code.</p></article>
-        <article class="card"><h3>Encrypted links</h3><p>A share link carries your data encrypted (AES-256). Without your share code it is unreadable. GitHub never receives it: the part after "#" never leaves the browser.</p></article>
-        <article class="card"><h3>Chosen lifetime</h3><p>You choose how long a link stays valid (1 hour to 7 days). After that, the app refuses it.</p></article>
+        <article class="card"><h3 id="q-pas-de-serveur">No server</h3><p>The extension reads Odin in your browser and keeps everything in your browser. This site only hosts the code.</p></article>
+        <article class="card"><h3 id="q-liens-chiffres">Encrypted links</h3><p>A share link contains your encrypted data (AES-256). Without your sharing code it is unreadable. GitHub never receives it: the part after “#” does not leave the browser.</p></article>
+        <article class="card"><h3 id="q-duree-choisie">You choose how long</h3><p>You choose how long a link stays valid (1 h to 7 days). After that, the app refuses it.</p></article>
+      </div>
+    </div>
+  </section>
+  <section class="block" data-part="Versions" id="nouveautes">
+    <div class="wrap">
+      <h2 id="q-quoi-de-neuf">What's new</h2>
+      <p class="sub">The latest versions. <a href="nouveautes.html">Full history</a>.</p>
+      <div class="cards vers" tabindex="0" role="region" aria-label="Latest versions">
+        <!--news:start-->
+        <article class="card news-card"><div class="news-meta"><span class="vbadge">v1.50.3</span><time datetime="2026-12-23T20:51:37+01:00">23 Dec 2026 at 20:51</time><span class="chip chip-app">App</span></div><h3>Android app 1.4.54: Moodle assignments, revision and search</h3><ul class="news-list"><li><strong>Moodle assignments:</strong> assignments and quizzes add themselves to your list, with date, time and link. An assignment you delete does not come back.</li><li><strong>Global search:</strong> classes, rooms, teachers, dates, grades, homework and notebook, with Ctrl+K, “/” or the menu.</li><li><strong>Revision schedule:</strong> in Homework, sessions spread out before each exam, in the gaps in your timetable.</li><li><strong>Shared free slots:</strong> in “Sessions &amp; Amis”, the free moments you share with a friend present on the device.</li></ul><a class="more" href="nouveautes.html#v1-50-3">Everything about 1.50.3 →</a></article>
+        <article class="card news-card"><div class="news-meta"><span class="vbadge">v1.50.2</span><time datetime="2026-12-23T11:55:49+01:00">23 Dec 2026 at 11:55</time><span class="chip chip-app">App</span><span class="chip chip-site">Site</span></div><h3>Android app 1.4.53: expected grades, back to class and security</h3><ul class="news-list"><li><strong>Why this version:</strong> it fixes a code-locked site that could stay visible, separates friends' sessions better and protects update announcements against forgery.</li><li><strong>Expected grades:</strong> the Notes window lists past exams whose grade has not arrived yet.</li><li><strong>“Timetable” widget (Android):</strong> during holidays it goes straight to the first day back and shows its date.</li><li><strong>Announcements:</strong> only one a day, and never during the guided tour.</li></ul><a class="more" href="nouveautes.html#v1-50-2">Everything about 1.50.2 →</a></article>
+        <article class="card news-card"><div class="news-meta"><span class="vbadge">v1.50.1</span><time datetime="2026-12-22T23:08:27+01:00">22 Dec 2026 at 23:08</time><span class="chip chip-app">App</span><span class="chip chip-ext">Extension</span></div><h3>Android app 1.4.52: timetable widget, first use and security</h3><ul class="news-list"><li><strong>Why this version:</strong> it fixes a calendar freeze (the announcement would not close during the tutorial) and security flaws we found by testing the extension and apps ourselves. It is mandatory so that everyone gets these fixes.</li><li><strong>“Timetable” widget (Android):</strong> your class grid in blocks on the home screen, over 1, 3 or 5 days, at any size, with a “Synchroniser” or “Session expirée” button.</li><li><strong>Widget previews and gallery (Android):</strong> the 26 widgets show how they really look, and can be added from Compte → Préférences → Widgets.</li><li><strong>First use (extension):</strong> three simple questions: where your grades are (Moodle, Odin or both), which menu style, then which design.</li></ul><a class="more" href="nouveautes.html#v1-50-1">Everything about 1.50.1 →</a></article>
+        <!--news:end-->
       </div>
     </div>
   </section>
 
-  <section class="block" id="faq">
+  <section class="block" data-part="Install" id="installer">
     <div class="wrap">
-      <h2>Frequently asked questions</h2>
-      <p class="sub">Short answers. The <a href="../aide.html" hreflang="fr" lang="fr">full help</a> (in French) has more than fifty, with search. <a href="../nouveautes.html" hreflang="fr" lang="fr">Release notes</a> are in French too.</p>
-      <details class="qa"><summary>Is it official?</summary><div class="a"><p>No. It is a student project, not affiliated with Université Clermont Auvergne or the IUT. It simply reads the Odin pages you can already view yourself.</p></div></details>
-      <details class="qa"><summary>Where does my data go?</summary><div class="a"><p>Nowhere. There is no server and no account: the extension keeps everything in your browser, the app on your device. A share link carries your encrypted data and GitHub never receives it (the part after "#" stays in the browser).</p></div></details>
-      <details class="qa"><summary>Do I have to give my password?</summary><div class="a"><p>No. You sign in on the university's real login page (CAS), with your two-factor authentication; the extension never sees your password. It then re-reads the Odin page that is displayed, like a copy-paste.</p></div></details>
-      <details class="qa"><summary>Does it work on my phone?</summary><div class="a"><p>Yes, with the app (Android, iPhone, offline). Data comes from the extension on your computer through an encrypted link, QR code or file. Direct sync on a phone will come with Firefox for Android.</p></div></details>
-      <details class="qa"><summary>What if Odin changes or goes down?</summary><div class="a"><p>The extension notices: it shows a clear message and keeps your previous timetable instead of erasing it. A "site status" widget in Settings shows live what is answering.</p></div></details>
-      <details class="qa"><summary>Is it free?</summary><div class="a"><p>Yes, with no ads and no account. The code is on GitHub.</p></div></details>
+      <h2 id="q-installer">Install</h2>
+      <p class="sub">Choose your device. Every step is shown in a picture.</p>
+      <div class="devs"><a class="dev" href="installer.html#windows" data-dev="windows"><svg viewBox="0 0 24 24" fill="none" stroke="#0b7bc4" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM12.5 4.2L21 3v8.5h-8.5zM3 13h7.5v7L3 19zM12.5 13H21v8l-8.5-1.2z" fill="#0b7bc4" fill-opacity=".15"/></svg><b>Windows</b><small>Extension for Chrome and Edge</small></a><a class="dev" href="installer.html#android" data-dev="android"><svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a7 7 0 0114 0v7H5z" fill="#22c55e" fill-opacity=".15"/><path d="M8 4l1.5 2.5M16 4l-1.5 2.5M9 13h.01M15 13h.01"/></svg><b>Android</b><small>Samsung, Xiaomi, Pixel…</small></a><a class="dev" href="installer.html#iphone" data-dev="iphone"><svg viewBox="0 0 24 24" fill="none" stroke="#0b7bc4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5" fill="#0b7bc4" fill-opacity=".15"/><path d="M11 18.5h2"/></svg><b>iPhone</b><small>With Safari</small></a><a class="dev" href="installer.html#mac" data-dev="mac"><svg viewBox="0 0 24 24" fill="none" stroke="#8a8f98" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" fill="#8a8f98" fill-opacity=".15"/><path d="M8 20h8M12 16v4"/></svg><b>macOS</b><small>Coming soon</small></a><a class="dev" href="installer.html#linux" data-dev="linux"><svg viewBox="0 0 24 24" fill="none" stroke="#e0a000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-2.5 0-3.5 2.2-3.5 4.5 0 1.6-.6 2.7-1.6 4.1C5.6 13.4 5 15.2 5 17c0 2.2 3 4 7 4s7-1.8 7-4c0-1.8-.6-3.6-1.9-5.4-1-1.4-1.6-2.5-1.6-4.1C15.5 5.2 14.5 3 12 3z" fill="#e0a000" fill-opacity=".15"/><path d="M10.5 8h.01M13.5 8h.01M11 10.5h2"/></svg><b>Linux</b><small>Ubuntu, Debian, Fedora…</small></a></div>
+      <p class="sub" style="margin:16px 0 0">Already installed? <a href="mise-a-jour.html">Update</a></p>
     </div>
   </section>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is it official?", "acceptedAnswer": {"@type": "Answer", "text": "No. It is a student project, not affiliated with Université Clermont Auvergne or the IUT. It simply reads the Odin pages you can already view yourself."}}, {"@type": "Question", "name": "Where does my data go?", "acceptedAnswer": {"@type": "Answer", "text": "Nowhere. There is no server and no account: the extension keeps everything in your browser, the app on your device. A share link carries your encrypted data and GitHub never receives it."}}, {"@type": "Question", "name": "Do I have to give my password?", "acceptedAnswer": {"@type": "Answer", "text": "No. You sign in on the university's real login page (CAS), with your two-factor authentication; the extension never sees your password."}}, {"@type": "Question", "name": "Is it free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, with no ads and no account. The code is on GitHub."}}]}</script>
+
+  <section class="block" data-part="Questions" id="faq">
+    <div class="wrap">
+      <h2 id="q-questions-frequentes">Frequently asked questions</h2>
+      <p class="sub">The short answers. <a href="aide.html">The full help</a> has more than fifty, with search.</p>
+      <details class="qa" id="q-c-est-officiel"><summary>Is it official?</summary><div class="a"><p>No. It is a student project, not affiliated with Université Clermont Auvergne or the IUT. It simply reads the Odin pages you can already view yourself.</p></div></details>
+      <details class="qa" id="q-ou-partent-mes-donnees"><summary>Where does my data go?</summary><div class="a"><p>The project has no server and no accounts, and does not receive your data: the extension keeps it in your browser, the app on your device. It only leaves if you share it (the messaging service you use then receives the encrypted link). The transport page sends T2C's server the code of the stop you look up and the time.</p></div></details>
+      <details class="qa" id="q-dois-je-donner-mon-mot-de-passe"><summary>Do I have to give my password?</summary><div class="a"><p>No. You log in on UCA's real login page (CAS), with your two-factor authentication; the extension never sees your password. It then reads the Odin page on screen, like a copy and paste.</p></div></details>
+      <details class="qa" id="q-ca-marche-sur-mon-telephone"><summary>Does it work on my phone?</summary><div class="a"><p>Yes. On Android, the app connects to Odin and Moodle by itself. On iPhone, a web page cannot do that: your classes come from the extension on your computer, by encrypted link, QR code or file. <a href="installer.html">Install</a></p></div></details>
+      <details class="qa" id="q-puis-je-ajouter-mes-notes-moodle"><summary>Can I add my Moodle grades?</summary><div class="a"><p>Yes, with the extension, the Android app or the native app. Open the Notes window and click “Chercher sur Moodle” (search Moodle). Each grade waits for your approval: nothing enters your averages without your say. <a href="synchro-moodle.html">How it works</a></p></div></details>
+      <details class="qa" id="q-c-est-gratuit"><summary>Is it free?</summary><div class="a"><p>Yes, with no ads and no account. The code can be viewed on GitHub.</p></div></details>
+    </div>
+  </section>
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Is it official?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "No. It is a student project, not affiliated with Université Clermont Auvergne or the IUT. It simply reads the Odin pages you can already view yourself."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Where does my data go?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "The project has no server and no accounts, and does not receive your data: the extension keeps it in your browser, the app on your device. It only leaves if you share it (the messaging service you use then receives the encrypted link). The transport page sends T2C's server the code of the stop you look up and the time."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Do I have to give my password?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "No. You log in on UCA's real login page (CAS), with your two-factor authentication; the extension never sees your password. It then reads the Odin page on screen, like a copy and paste."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Does it work on my phone?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. On Android, the app connects to Odin and Moodle by itself. On iPhone, a web page cannot do that: your classes come from the extension on your computer, by encrypted link, QR code or file. Install"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Can I add my Moodle grades?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes, with the extension, the Android app or the native app. Open the Notes window and click “Chercher sur Moodle” (search Moodle). Each grade waits for your approval: nothing enters your averages without your say. How it works"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Is it free?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes, with no ads and no account. The code can be viewed on GitHub."
+   }
+  }
+ ]
+}
+</script>
 </main>
 
 <footer class="site">
   <div class="wrap">
-    <span>© 2026 <a href="https://github.com/kiricoucou/" rel="author">kiricoucou</a> — UCA Timetable, an idea and a project by <a href="https://github.com/kiricoucou/">kiricoucou</a>. All rights reserved (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licence</a>). Student project, not affiliated with Université Clermont Auvergne.</span>
-    <span><a href="../aide.html" hreflang="fr" lang="fr">Help (French)</a> · <a href="../confidentialite.html" hreflang="fr" lang="fr">Privacy (French)</a> · <a href="https://github.com/kiricoucou/uca-extension">Source code (GitHub)</a> · <a href="../" hreflang="fr" lang="fr">Français</a></span>
+    <span>© 2026 <a href="https://github.com/kiricoucou/" rel="author">kiricoucou</a>. Unofficial student project. All rights reserved (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licence</a>).</span>
+    <nav aria-label="Footer"><a href="nouveautes.html">What's new</a> · <a href="confidentialite.html">Privacy</a> · <a href="don.html">Support</a> · <a href="../" hreflang="fr" lang="fr" data-lang="fr">Français</a> · <a href="../es/" hreflang="es" lang="es" data-lang="es">Español</a> · <a href="../uk/" hreflang="uk" lang="uk" data-lang="uk">Українська</a> · <a href="https://github.com/kiricoucou/uca-extension">GitHub</a></nav>
   </div>
 </footer>
-<script src="../site-demo.js"></script>
-<script src="../site-fx.js"></script>
-<script src="../site-nav.js" defer></script>
+<script src="site-demo.js"></script>
+<script src="site-fx.js"></script>
+<script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
 </body>
 </html>

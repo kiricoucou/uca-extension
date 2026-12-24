@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Page fabriquée par tools/site_i18n.py à partir de ../synchro-moodle.html : modifier la page française et i18n/en.json. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moodle grades — UCA Timetable</title>
+<meta name="description" content="Get your Moodle grades with the UCA Timetable extension: steps, accepting or rejecting each grade, bin, transfer to the phone, privacy and troubleshooting.">
+<link rel="canonical" href="https://kiricoucou.github.io/uca-extension/en/synchro-moodle.html">
+<link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/synchro-moodle.html">
+<link rel="alternate" hreflang="en" href="https://kiricoucou.github.io/uca-extension/en/synchro-moodle.html">
+<link rel="alternate" hreflang="es" href="https://kiricoucou.github.io/uca-extension/es/synchro-moodle.html">
+<link rel="alternate" hreflang="uk" href="https://kiricoucou.github.io/uca-extension/uk/synchro-moodle.html">
+<link rel="alternate" hreflang="x-default" href="https://kiricoucou.github.io/uca-extension/synchro-moodle.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="UCA Timetable">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Moodle grades — UCA Timetable">
+<meta property="og:description" content="Your Moodle grades in your record, with your approval: a step-by-step guide.">
+<meta property="og:url" content="https://kiricoucou.github.io/uca-extension/en/synchro-moodle.html">
+<meta property="og:image" content="https://kiricoucou.github.io/uca-extension/app/icons/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../app/icons/icon-192.png">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../site-theme.css">
+<style>
+.mdl-page{overflow-wrap:break-word}
+.mdl-page section{scroll-margin-top:80px}
+.mdl-page section > h2{scroll-margin-top:80px;font-size:26px}
+.mdl-page section > h3{font-size:20px;margin:22px 0 8px;scroll-margin-top:80px}
+.mdl-page section > p{color:var(--text-dim)}
+.mdl-flow{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
+.mdl-flow li{position:relative;background:var(--accent-tint);border:1px solid var(--border);border-radius:14px;padding:10px 14px;text-align:center}
+.mdl-flow li b{display:block}
+.mdl-flow li span{display:block;color:var(--text-dim);font-size:14.5px}
+.mdl-flow li + li::before{content:"\2193";position:absolute;left:0;right:0;top:-25px;color:var(--accent);font-weight:800;font-size:18px;line-height:24px}
+.mdl-ex{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;margin:0 0 12px}
+.mdl-ex p{margin:0 0 8px;font-weight:700}
+.mdl-ex dl{display:grid;grid-template-columns:minmax(110px,max-content) minmax(0,1fr);gap:4px 14px;margin:0}
+.mdl-ex dt{color:var(--text-dim)}
+.mdl-ex dd{margin:0;min-width:0}
+.mdl-steps{list-style:none;counter-reset:mdl;margin:0;padding:0;display:grid;gap:10px}
+.mdl-steps > li{counter-increment:mdl;position:relative;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px 14px 62px}
+.mdl-steps > li::before{content:counter(mdl);position:absolute;left:16px;top:13px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font-weight:800}
+.mdl-steps h3{margin:3px 0 6px;font-size:20px}
+.mdl-steps p,.mdl-steps ul{margin:0 0 8px;color:var(--text-dim)}
+.mdl-steps ul{padding-left:20px}
+.mdl-steps li li{margin:3px 0}
+.mdl-steps > li > :last-child{margin-bottom:0}
+.mdl-page .list{color:var(--text-dim);padding-left:22px}
+.mdl-page .list li{margin:5px 0}
+.mdl-page a:not(.btn){color:var(--accent)}
+.mdl-page .note a{font-weight:600}
+@media (max-width:520px){
+  .mdl-steps > li{padding:56px 14px 14px}
+  .mdl-steps > li::before{left:14px;top:14px}
+  .mdl-ex dl{grid-template-columns:minmax(0,1fr)}
+  .mdl-ex dd{margin-bottom:6px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="UCA Timetable"><img src="../app/icons/icon-192.png" alt=""><span>UCA Timetable</span></a>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="installer.html">Install</a> <a href="aide.html" aria-current="page">Help</a> <a href="campus.html">Campus</a> <a href="index.html#demo">Demo</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap help-layout">
+  <nav class="toc" aria-label="Contents">
+    <h2 id="q-sommaire">Contents</h2>
+    <a href="#principe">In short</a> <a href="#etapes">Step by step</a> <a href="#comment-ca-marche">How it works</a> <a href="#gerer">Edit and bin</a> <a href="#automatique">Automatic sync</a> <a href="#telephone">On the phone</a> <a href="#premiere-connexion">First login</a> <a href="#confidentialite">Privacy</a> <a href="#depannage">Troubleshooting</a> <a href="#faq">Questions</a>
+  </nav>
+
+  <main class="help mdl-page">
+    <h1>Moodle grades</h1>
+    <p class="lead">Find your Moodle grades in your record. You check each grade before it counts.</p>
+
+    <section data-part="In short" id="principe" aria-labelledby="h-principe">
+      <h2 id="h-principe">In short</h2>
+      <ul class="list">
+        <li>The <b>extension</b> reads your grades on Moodle, using the session open in your browser. It changes nothing on Moodle or Odin.</li>
+        <li>Each grade found is first <b>on hold</b>. You <b>accept</b> it or <b>reject</b> it.</li>
+        <li>Only <b>accepted</b> grades enter your grade table and can count in your averages (if Odin has already published a unit's grade, Odin's is still used). This lets you leave out, for example, the dummy tests found on Moodle.</li>
+        <li>Each grade is converted <b>to a score out of 20</b> (grade ÷ scale × 20). In the table, its name ends with “· Moodle (sur 20.0)”.</li>
+      </ul>
+      <p class="note">The Moodle search runs in the <b>extension</b> and the <b>Android app (APK 1.4.34 or later)</b>. The installed web app (PWA) and the online calendar do not search Moodle: they <a href="#telephone">receive your grades from the extension</a>. The averages shown are estimates: only the university's official grades count.</p>
+    </section>
+
+    <section data-part="Step by step" id="etapes" aria-labelledby="h-etapes">
+      <h2 id="h-etapes">Step by step</h2>
+      <ol class="mdl-steps">
+        <li>
+          <h3 id="q-installe-ou-mets-a-jour-l-extension">Install or update the extension</h3>
+          <p>On your computer: <a href="installer.html">download the extension</a> (<a href="installer.html#etapes">installation with pictures</a>). If you already have it, <a href="mise-a-jour.html">check that it is up to date</a>.</p>
+          <p>Check that the setting is on: <b>Paramètres</b> → <b>Alertes</b> → <b>Notes Moodle</b>. It is on by default, unless you answered “Odin” to the <a href="#premiere-connexion">first login question</a>.</p>
+        </li>
+        <li>
+          <h3 id="q-connecte-toi-a-moodle-dans-le-meme-navigateur">Log in to Moodle in the same browser</h3>
+          <p>Use the browser where the extension is installed and log in to Moodle as usual. The address changes with the academic year. The supported addresses are <code>moodle2026.uca.fr</code>, <code>moodle2027.uca.fr</code> and <code>moodle2028.uca.fr</code>.</p>
+        </li>
+        <li>
+          <h3 id="q-clique-sur-chercher-sur-moodle">Click “Chercher sur Moodle” (search Moodle)</h3>
+          <p>In the extension's calendar, open the <b>Notes</b> window, then click <b>Chercher sur Moodle</b>.</p>
+          <ul>
+            <li>If the browser asks for access to the Moodle site, accept.</li>
+            <li>A progress bar shows how it is going. The extension may use a Moodle tab already open, or open one in the background and then close it.</li>
+            <li>At the end, a message gives the number of grades read and the number to confirm. Near the button, “Dernière recherche” (last search) shows when the last successful reading took place.</li>
+          </ul>
+        </li>
+        <li>
+          <h3 id="q-verifie-la-matiere-et-le-coefficient">Check the subject and the coefficient</h3>
+          <p>Each grade on hold has its card, with its name, value and, if any, the comment left on Moodle.</p>
+          <ul>
+            <li><b>Matière</b> (subject): the extension suggests one from the course code (R1.07, SAE1.05…), otherwise from similar names. If nothing matches, it suggests <b>Créer une nouvelle matière</b> (create a new subject). You can always change it.</li>
+            <li><b>Coefficient</b>: Moodle does not give it, so the box is <b>empty</b>. Enter the right one (the one announced by your teacher, for example): without it, the grade cannot be accepted.</li>
+          </ul>
+          <p>A new subject is kept apart, under “Matières ajoutées (Moodle)”. That group counts in the overall average with a coefficient of 1.</p>
+        </li>
+        <li>
+          <h3 id="q-valide-ou-refuse">Accept or reject</h3>
+          <ul>
+            <li><b>Valider la note</b> (accept): it enters the table and the calculations.</li>
+            <li><b>Refuser la note</b> (reject): it goes to the bin and does not count.</li>
+          </ul>
+          <p>The window shows up to 20 grades on hold at a time. The next ones appear as you go.</p>
+        </li>
+      </ol>
+      <p class="note" style="margin-top:12px"><b>Avoid duplicates.</b> If an accepted grade later also appears in your Odin record, both are counted. Then remove the Moodle one with <b>Ignorer la note</b> (see below).</p>
+    </section>
+
+    <section data-part="How it works" id="comment-ca-marche" aria-labelledby="h-how">
+      <h2 id="h-how">How it works, explained simply</h2>
+      <p>This part explains what the program does. You do not need to read it to use it.</p>
+      <ol class="mdl-flow" aria-label="Diagram of the search, in six steps">
+        <li><b>1. Your Moodle session</b><span>Already open in your browser</span></li>
+        <li><b>2. Your profile's “Grades” page</b><span>It gives the list of your courses</span></li>
+        <li><b>3. Each course's grade report</b><span>One course after another</span></li>
+        <li><b>4. Reading the table</b><span>Name, grade, scale, comment</span></li>
+        <li><b>5. Comparison</b><span>New, changed or already known?</span></li>
+        <li><b>6. Your decision</b><span>You check, then accept or reject</span></li>
+      </ol>
+
+      <div class="mdl-ex" role="group" aria-label="Made-up example">
+        <p>Made-up example (not a real grade)</p>
+        <dl>
+          <dt>Course</dt><dd>“R1.99 - Network cooking”</dd>
+          <dt>Assessment</dt><dd>“Cake test”</dd>
+          <dt>Grade</dt><dd>7,5</dd>
+          <dt>Scale</dt><dd>0 to 10</dd>
+          <dt>Comment</dt><dd>“Good recipe.”</dd>
+          <dt>Out of 20</dt><dd>7,5 ÷ 10 × 20 = <b>15 / 20</b></dd>
+        </dl>
+      </div>
+
+      <h3 id="q-1-quelles-pages-sont-lues-et-dans-quel-ordre">1. Which pages are read, and in what order</h3>
+      <p>The extension uses the session you already have open: for Moodle, the request comes from your browser, as when you open the page yourself.</p>
+      <ol class="list">
+        <li>It chooses the Moodle address: first the one for the current academic year.</li>
+        <li>It uses a Moodle tab already open and logged in, or opens one in the background. The reading program runs in that tab.</li>
+        <li>It reads your profile's “Grades” page (<code>/grade/report/overview/index.php</code>). There it finds your courses and your Moodle user number.</li>
+        <li>It then reads each course's grade report one by one (<code>/course/user.php?mode=grade</code>), with a short pause between courses, for 60 courses at most.</li>
+      </ol>
+      <p>If this method fails, the extension can request the same two kinds of pages directly, without a tab. An expired session or an unavailable site stops the search.</p>
+
+      <h3 id="q-2-comment-le-programme-trouve-la-note">2. How the program finds the grade</h3>
+      <p>A web page is written in HTML code. In a course report, the program looks for Moodle's grade table, then reads it line by line. In each line, it takes the activity name and the “grade”, “range” (the scale) and “feedback” (the comment) cells.</p>
+      <p>It ignores lines with no grade (“-”), no digit or no usable scale, as well as categories and totals. In the example, it keeps “Cake test” and 7.5.</p>
+
+      <h3 id="q-3-le-bareme-et-la-conversion-sur-20">3. The scale and conversion to 20</h3>
+      <p>The “range” cell gives for example “0–10”. The program takes the second number, here 10: that is the scale. It then calculates <b>grade ÷ scale × 20</b>. The result is kept with at most three decimals. If the grade is a percentage, it first works out the points: 75% of 10 gives 7.5, that is 15 / 20.</p>
+
+      <h3 id="q-4-le-commentaire">4. The comment</h3>
+      <p>The text in the “feedback” cell, if any, is copied without formatting. It is shown with the grade and may appear in the notification (only its beginning). It changes no calculation.</p>
+
+      <h3 id="q-5-la-matiere">5. The subject</h3>
+      <ol class="list">
+        <li><b>The course code</b>: the program looks for a code such as R1.99 or SAE1.05, in the course name then in the assessment name. It looks for the subject with the same code.</li>
+        <li><b>Similar names</b>: otherwise, it compares the important words of the names. It suggests the closest subject only if it is similar enough.</li>
+        <li><b>A new subject</b>: otherwise, it suggests creating one from the course name.</li>
+      </ol>
+      <p>The subjects compared are those in your Odin record and those you already created with accepted Moodle grades. It is only a suggestion: <b>you confirm</b>, and you also choose the coefficient.</p>
+
+      <h3 id="q-6-nouvelle-note-ou-note-modifiee">6. New grade or changed grade?</h3>
+      <p>The extension recognises an assessment by the Moodle course number and the activity name. It compares what it reads with what it kept.</p>
+      <ul class="list">
+        <li><b>Unknown assessment</b>: new grade, on hold.</li>
+        <li><b>Same grade and same scale</b>: your decision is kept. A changed comment is updated without a new approval.</li>
+        <li><b>Different grade or scale</b> (7.5 becomes 8): the grade goes back on hold.</li>
+        <li><b>Renamed activity</b>: it is seen as a new grade. The old one stays saved: check it is not counted twice.</li>
+      </ul>
+      <p>The extension remembers at most 400 Moodle grades. Beyond that, it forgets the oldest, even accepted ones: they leave the calculations and may come back on hold at the next search.</p>
+
+      <h3 id="mes-donnees">“And my data?”</h3>
+      <ul class="list">
+        <li><b>Password</b>: for Moodle grades, the extension does not ask for it and its reading program does not read it. You log in on the university's login page. After <b>Me connecter à Moodle</b>, it watches that tab's address to know when you have reached Moodle.</li>
+        <li><b>Cookies</b>: before an automatic search through a tab, it asks the browser for the list of cookies for the Moodle address and looks at <b>their name</b>, to know whether a <code>MoodleSession</code> cookie exists. The browser gives it access to the full cookies, but this code does not use their value, save it or send it. During reading, the browser attaches the cookies to its requests to Moodle. Logging out of the extension does not delete Moodle cookies.</li>
+        <li><b>Changes on Moodle</b>: the search asks to read pages. It fills in no form and sends no grade change. These visits use your account, and Moodle may log them like any other.</li>
+        <li><b>Other pages</b>: the reading program requests the “Grades” page and the course grade reports, not your messages or submitted work.</li>
+        <li><b>Storage</b>: grades are kept in the extension's storage, in your browser. The activity log (the bell) may also contain the text of a new grade. Your average's history takes accepted grades into account. If you import your data on another device, it keeps a copy.</li>
+        <li><b>Sending</b>: the Moodle search does not send your grades to a project server or a third party. The bridge between the extension and the site does not pass on the list of Moodle grades.</li>
+        <li><b>Android app</b>: the search runs in an invisible page of the app, with the session you opened on the official login page. The app checks that a <code>MoodleSession</code> cookie exists, without saving or sending its value; grades stay on your phone. The reading code is in <code>UcaMoodle.kt</code> and <code>core/moodle-app.js</code>.</li>
+        <li><b>Sharing</b>: the share link, the animated QR code and the <code>.ucasync</code> file <b>contain your grades</b>. You are the one sending them. Do not share them with other people. The link is encrypted, but whoever has the link and the code can read it while it is valid. The QR code and the file are not encrypted. A messaging or storage service you use to send them receives them too.</li>
+        <li><b>Check for yourself</b>: the <a href="https://github.com/kiricoucou/uca-extension">code is public</a>. Moodle reading is in <code>core/moodle.js</code> and <code>background.js</code>, sharing in <code>core/transfer.js</code>, permissions in <code>manifest.json</code>.</li>
+      </ul>
+
+      <h3 id="fiabilite">How reliable a search is</h3>
+      <ul class="list">
+        <li><b>Report</b>: after each search, the Notes window shows which courses were read, failed or skipped, and unreadable lines. If something is missing, the search is announced as <b>incomplete</b>.</li>
+        <li><b>Changed grade</b>: an already accepted grade keeps its old value in your average. You choose <b>Prendre la nouvelle note</b> (take the new one) or <b>Garder l'ancienne</b> (keep the old one).</li>
+        <li><b>Renamed or missing activity</b>: it is recognised by the identifier Moodle gives it. A missing grade is flagged and kept.</li>
+        <li><b>Interruption</b>: the search retries, then resumes where it stopped for 30 minutes.</li>
+        <li><b>Coefficients</b>: Moodle does not give them. The weighting it shows in a course is displayed separately; you enter the coefficient yourself.</li>
+        <li><b>History</b>: on a grade's card, <b>Historique</b> shows its changes (grade, scale, name, weighting, disappearance).</li>
+        <li><b>“Grades” page changed</b>: the course list is then requested from Moodle in another way and the search is marked incomplete.</li>
+      </ul>
+
+      <h3 id="q-les-limites">The limits</h3>
+      <p class="note">The program depends on how Moodle's pages are laid out. If that changes, or if a course does not load, a grade may be <b>misread or missed, sometimes without an error message</b>. Always check your grades on Moodle. The extension's list is not an official record.</p>
+    </section>
+
+    <section id="gerer" aria-labelledby="h-gerer">
+      <h2 id="h-gerer">Edit a grade and use the bin</h2>
+      <p>In the <b>Notes</b> window, click <b>Notes Moodle déjà traitées</b> (already handled). The button appears once a grade has been accepted or rejected.</p>
+      <details class="qa" open id="q-modifier-une-note-validee"><summary>Edit an accepted grade</summary><div class="a">
+        <p>Change the subject or coefficient, then choose:</p>
+        <ul>
+          <li><b>Enregistrer les changements</b> (save changes);</li>
+          <li><b>Ignorer la note</b> (ignore): it goes to the bin;</li>
+          <li><b>Remettre en attente</b> (put on hold): it leaves the calculations until accepted again.</li>
+        </ul>
+      </div></details>
+      <details class="qa" open id="q-restaurer-ou-supprimer-une-note-refusee"><summary>Restore or delete a rejected grade</summary><div class="a">
+        <p>Open the <b>Corbeille</b> (bin, 🗑 button).</p>
+        <ul>
+          <li><b>Restaurer</b> (restore): the grade goes back on hold. You can accept it in the Notes window.</li>
+          <li><b>Supprimer</b> (delete): it leaves the bin and can no longer be restored from it.</li>
+          <li><b>Vider la corbeille</b> (empty the bin): deletes every grade in the bin, after a second click on “Confirmer : tout supprimer”.</li>
+        </ul>
+        <p>A rejected or deleted grade is not suggested again as long as its name, value and scale stay the same on Moodle.</p>
+      </div></details>
+    </section>
+
+    <section id="automatique" aria-labelledby="h-auto">
+      <h2 id="h-auto">What happens during automatic sync</h2>
+      <ul class="list">
+        <li>When the <b>Notes Moodle</b> setting is on, the Moodle search follows every <b>successful Odin sync</b>, manual or automatic. If the Odin sync fails (expired session, for example), Moodle is not consulted: use <b>Chercher sur Moodle</b>.</li>
+        <li>During automatic sync, if the browser has no Moodle session, no tab is opened. A message in the Notes window suggests logging in.</li>
+        <li>With a session, the extension may open a Moodle tab in the background, then close it.</li>
+        <li>No grade is ever accepted automatically.</li>
+        <li>A new grade, or one whose value or scale changed, goes <b>on hold</b>, even if you had accepted, rejected or deleted it. An accepted grade that changes therefore <b>leaves the averages</b> until you accept it again.</li>
+        <li>After an automatic sync, if the <b>Nouvelle note</b> notification is on and your system allows it, you are told. At the first reading, or beyond 3 new items, a single notification sums them up. After a sync or search started by hand, the system shows no Moodle grade notification.</li>
+        <li>On Chrome and Edge (computer), the notification for a single grade has two buttons. <b>Refuser la note</b> rejects it directly. <b>Valider la note</b> opens its card: check the subject and coefficient, then accept.</li>
+      </ul>
+    </section>
+
+    <section data-part="Phone" id="telephone" aria-labelledby="h-tel">
+      <h2 id="h-tel">Have your Moodle grades on the phone</h2>
+      <h3 id="q-avec-l-application-android-apk-1-4-34-ou-plus">With the Android app (APK 1.4.34 or later)</h3>
+      <p>The app searches Moodle itself. Open the <b>Notes</b> window and tap <b>Chercher sur Moodle</b>. The first time, tap <b>Me connecter à Moodle</b>: you log in on the official page, then the search resumes by itself. Afterwards, after each Odin sync, the app also looks for new grades if your Moodle session is still open. Each grade still has to be accepted or rejected.</p>
+      <h3 id="q-avec-l-app-installee-pwa-ou-sans-refaire-la-rech">With the installed web app (PWA), or without searching again</h3>
+      <p class="note">The installed web app (PWA) <b>does not search Moodle</b>. Search in the extension, on your computer, then send your data (this works to the APK too). Accepted grades, grades on hold and the bin are transferred.</p>
+      <p>For this transfer, your Odin timetable must already have been synced in the extension.</p>
+      <ol class="mdl-steps">
+        <li>
+          <h3 id="q-sur-l-ordinateur-cherche-et-valide">On the computer: search and accept</h3>
+          <p>Run the search and handle your grades <b>before</b> creating the link or file: it contains the state at that moment.</p>
+        </li>
+        <li>
+          <h3 id="q-choisis-comment-envoyer-tes-donnees">Choose how to send your data</h3>
+          <ul>
+            <li><b>Share link</b> (APK and installed app): in the extension window, <b>Générer le lien</b>; or, in the calendar, <b>Exporter</b> → <b>Copier un lien pour l'app</b>.</li>
+            <li><b>Animated QR code</b> (installed app): <b>Exporter</b> → <b>Afficher le QR code</b>, then <b>Afficher le code animé</b>.</li>
+            <li><b><code>.ucasync</code> file</b> (installed app): in the same window, <b>Fichier de secours (.ucasync)</b>.</li>
+          </ul>
+        </li>
+        <li>
+          <h3 id="q-sur-le-telephone-importe">On the phone: import</h3>
+          <ul>
+            <li><b>Android APK</b>: in the calendar menu, <b>Importer un lien de partage</b>, then paste the link and enter the share code.</li>
+            <li><b>Installed app</b>: <b>Importer</b>, then open or paste the link, scan the animated code or choose the file. An encrypted link asks for your share code.</li>
+          </ul>
+        </li>
+      </ol>
+      <p style="margin-top:12px">On the phone, you can accept, edit or reject the grades received. But these choices <b>do not come back to the computer</b>, and a new import containing Moodle grades replaces them. Preferably make your choices on the computer. After each change, create a new link or file.</p>
+      <p><a href="aide.html#partage">All about share links</a></p>
+    </section>
+
+    <section id="premiere-connexion" aria-labelledby="h-first">
+      <h2 id="h-first">The question “Odin, Moodle or both?”</h2>
+      <p>The question “Tu utilises quoi à l'UCA ?” (what do you use at UCA?) appears at the first click on <b>Synchroniser</b> in the calendar (on the APK, when the calendar first opens). Your answer stays on the device.</p>
+      <ul class="list">
+        <li><b>Odin</b>: the <b>Notes Moodle</b> setting is off.</li>
+        <li><b>Moodle</b> or <b>Les deux</b> (both): the <b>Notes Moodle</b> setting is on.</li>
+        <li><b>Plus tard</b> (later): nothing is saved, the question will come back.</li>
+      </ul>
+      <p>The “Moodle” answer does not turn Odin off: the <b>Synchroniser</b> button still talks to Odin. To read only Moodle, use <b>Chercher sur Moodle</b>. Without an Odin grade record, you can handle Moodle grades, but the table and averages are not shown.</p>
+      <p>To change your mind: <b>Paramètres</b> → <b>Alertes</b> → <b>Notes Moodle</b>.</p>
+    </section>
+
+    <section id="confidentialite" aria-labelledby="h-priv">
+      <h2 id="h-priv">Privacy</h2>
+      <ul class="list">
+        <li>Your Moodle grade pages are <b>read in your browser</b>, with your own session. The extension does not ask for your password: you log in on the usual login page.</li>
+        <li>Before an automatic search, the extension checks whether a Moodle session cookie exists. <a href="#mes-donnees">Details of what it reads</a>.</li>
+        <li>The information kept (course, assessment name, grade, scale, comment, subject, coefficient and your decision) is saved on your device.</li>
+        <li><b>Nothing is sent to the project or a third party.</b> Your grades leave the device only if you transfer them yourself.</li>
+        <li>The <b>share link</b> is encrypted. The <b><code>.ucasync</code> file</b> is not, nor is the <b>animated QR code</b>: do not show or send them to other people. These three also contain your other data (timetable, grades…).</li>
+        <li>Resetting the calendar, in Paramètres, also erases Moodle grades and your decisions.</li>
+      </ul>
+      <p><a href="confidentialite.html">Privacy policy</a></p>
+    </section>
+
+    <section data-part="Troubleshooting" id="depannage" aria-labelledby="h-fix">
+      <h2 id="h-fix">Troubleshooting</h2>
+      <details class="qa" open id="session"><summary>“Session Moodle introuvable” (Moodle session not found)</summary><div class="a">
+        <ol>
+          <li>In the message, click <b>Me connecter à Moodle</b>. The login page opens in a new tab.</li>
+          <li>Log in, with two-factor authentication if asked. The search resumes by itself when you reach Moodle, if logging in takes less than 20 minutes. Keep the same tab.</li>
+          <li>Otherwise, click <b>Relancer la recherche</b> (search again).</li>
+        </ol>
+        <p>Make sure you use the same browser and profile as the extension.</p>
+      </div></details>
+      <details class="qa" id="q-je-ne-vois-pas-le-bouton-chercher-sur-moodle"><summary>I cannot see the “Chercher sur Moodle” button</summary><div class="a">
+        <ul>
+          <li>Check that you are in the <b>extension</b>'s calendar. In the APK, you need version 1.4.34 or later. The button does not exist in the installed web app or the online calendar.</li>
+          <li>Turn on <b>Paramètres</b> → <b>Alertes</b> → <b>Notes Moodle</b>.</li>
+          <li><a href="mise-a-jour.html">Update the extension</a>.</li>
+        </ul>
+      </div></details>
+      <details class="qa" id="q-autorisation-d-acces-a-moodle-manquante"><summary>“Autorisation d'accès à Moodle manquante” (access to Moodle not granted)</summary><div class="a">
+        <p>Click <b>Autoriser l'accès à Moodle</b> (allow access) and accept. If that is not enough, open your browser's extensions page (<code>chrome://extensions</code> in Chrome), then the extension's details, and allow access to the Moodle site.</p>
+      </div></details>
+      <details class="qa" id="q-mon-moodle-a-une-autre-adresse"><summary>My Moodle has another address</summary><div class="a">
+        <p>Only the addresses <code>moodle2026.uca.fr</code>, <code>moodle2027.uca.fr</code> and <code>moodle2028.uca.fr</code> are supported. The extension first tries the one for the current academic year (it changes on 1 August). Grades from another Moodle are not read.</p>
+      </div></details>
+      <details class="qa" id="q-moodle-est-indisponible-lecture-de-moodle-imposs"><summary>“Moodle est indisponible”, “Lecture de Moodle impossible” or “Moodle semble avoir changé sa page de notes”</summary><div class="a">
+        <p>Check that your grades page opens on Moodle, then click <b>Réessayer</b> (try again) a little later. If Moodle changed its page and the message persists, <a href="aide.html#contact">report the problem</a>.</p>
+      </div></details>
+      <details class="qa" id="q-une-note-manque"><summary>A grade is missing</summary><div class="a">
+        <ul>
+          <li>It must appear in the grade report of one of your Moodle courses, with a numeric value and a scale.</li>
+          <li>Activities without a grade, grades without a digit, categories and totals are ignored.</li>
+          <li>The search covers 60 courses at most. A course that does not load is skipped this time: run the search again.</li>
+          <li>Also look in the grades already handled and in the bin.</li>
+        </ul>
+      </div></details>
+    </section>
+
+    <section data-part="Questions" id="faq" aria-labelledby="h-faq">
+      <h2 id="h-faq">Frequently asked questions</h2>
+      <details class="qa" id="q-une-note-moodle-peut-elle-modifier-ma-moyenne-sa"><summary>Can a Moodle grade change my average without my approval?</summary><div class="a"><p>No: a grade is only added if you accept it. However, an accepted grade whose value or scale changes on Moodle is removed from the calculations until you accept it again.</p></div></details>
+      <details class="qa" id="q-comment-la-moyenne-est-elle-calculee-apres-une-v"><summary>How is the average calculated after accepting a grade?</summary><div class="a"><p>The subject average is recalculated from its assessments and their coefficients. If Odin has already published the unit's grade, that grade is still used. It is an estimate.</p></div></details>
+      <details class="qa" id="q-le-coefficient-vient-il-de-moodle"><summary>Does the coefficient come from Moodle?</summary><div class="a"><p>No. The box is empty until you fill it in, and you must fill it in to accept. You can change it afterwards.</p></div></details>
+      <details class="qa" id="q-l-extension-peut-elle-changer-mes-notes-sur-mood"><summary>Can the extension change my grades on Moodle?</summary><div class="a"><p>No. It reads the grade pages. Accepting or rejecting only changes what you see in the tool.</p></div></details>
+      <details class="qa" id="q-puis-je-tout-faire-depuis-mon-telephone"><summary>Can I do everything from my phone?</summary><div class="a"><p>Yes with the Android app (APK 1.4.34 or later): it searches Moodle and you accept grades on the spot. The installed web app does not search Moodle: <a href="#telephone">send it your data from the extension</a>.</p></div></details>
+      <details class="qa" id="q-est-ce-un-service-officiel"><summary>Is this an official service?</summary><div class="a"><p>No. UCA Timetable (Emploi du temps UCA) is a student project, not affiliated with Université Clermont Auvergne.</p></div></details>
+      <p style="margin-top:14px"><a href="aide.html">See all the help</a></p>
+    </section>
+  </main>
+</div>
+
+<footer class="site">
+  <div class="wrap">
+    <span>© 2026 <a href="https://github.com/kiricoucou/" rel="author">kiricoucou</a>. Unofficial student project. All rights reserved (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licence</a>).</span>
+    <nav aria-label="Footer"><a href="nouveautes.html">What's new</a> · <a href="confidentialite.html">Privacy</a> · <a href="don.html">Support</a> · <a href="../" hreflang="fr" lang="fr" data-lang="fr">Français</a> · <a href="../es/" hreflang="es" lang="es" data-lang="es">Español</a> · <a href="../uk/" hreflang="uk" lang="uk" data-lang="uk">Українська</a> · <a href="https://github.com/kiricoucou/uca-extension">GitHub</a></nav>
+  </div>
+</footer>
+
+<script>
+/* Lien direct vers une question repliée (#session…) : l'ouvrir. */
+(function () {
+  function openTarget() {
+    var t = location.hash && document.getElementById(location.hash.slice(1));
+    if (t && t.tagName === "DETAILS") t.open = true;
+  }
+  window.addEventListener("hashchange", openTarget);
+  openTarget();
+})();
+</script>
+<script src="site-fx.js"></script>
+<script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
+</body>
+</html>

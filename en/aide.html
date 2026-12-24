@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Page fabriquée par tools/site_i18n.py à partir de ../aide.html : modifier la page française et i18n/en.json. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Help — UCA Timetable</title>
+<meta name="description" content="Full help: install the extension and app, sync Odin, encrypted share links, grades, absences, timetable changes, updates, privacy, troubleshooting.">
+<link rel="canonical" href="https://kiricoucou.github.io/uca-extension/en/aide.html">
+<link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/aide.html">
+<link rel="alternate" hreflang="en" href="https://kiricoucou.github.io/uca-extension/en/aide.html">
+<link rel="alternate" hreflang="es" href="https://kiricoucou.github.io/uca-extension/es/aide.html">
+<link rel="alternate" hreflang="uk" href="https://kiricoucou.github.io/uca-extension/uk/aide.html">
+<link rel="alternate" hreflang="x-default" href="https://kiricoucou.github.io/uca-extension/aide.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="UCA Timetable">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Help — UCA Timetable">
+<meta property="og:description" content="Install the extension and app, sync Odin, encrypted share links, grades, absences, homework, updates: more than fifty questions with search.">
+<meta property="og:url" content="https://kiricoucou.github.io/uca-extension/en/aide.html">
+<meta property="og:image" content="https://kiricoucou.github.io/uca-extension/app/icons/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../app/icons/icon-192.png">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../site-theme.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="UCA Timetable"><img src="../app/icons/icon-192.png" alt=""><span>UCA Timetable</span></a>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="installer.html">Install</a> <a href="aide.html" aria-current="page">Help</a> <a href="campus.html">Campus</a> <a href="index.html#demo">Demo</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap help-layout">
+  <nav class="toc" aria-label="Contents">
+    <h2 id="q-sommaire">Contents</h2>
+    <a href="#transports">Transport</a> <a href="#debuter">Getting started</a> <a href="#versions">Site, calendar, extension, app</a> <a href="#installer-extension">Install the extension</a> <a href="#installer-app">Install the app</a> <a href="#synchro">Sync with Odin</a> <a href="#partage">Send to the phone</a> <a href="#agenda">Use the calendar</a> <a href="#changements">Timetable changes</a> <a href="#notes">Grades and average</a> <a href="#absences">Absences</a> <a href="#rappels">Reminders and notifications</a> <a href="#designs">Designs and settings</a> <a href="#maj">Updates</a> <a href="#confidentialite">Privacy</a> <a href="#depannage">Troubleshooting</a> <a href="#contact">Report a problem</a>
+  </nav>
+
+  <main class="help">
+    <h1>Help</h1>
+    <p class="lead">Type a keyword: the answer appears.</p>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+      <input type="search" id="q" placeholder="Search: expired link, code, room, orange grade, iPhone…" autocomplete="off" aria-label="Search the help">
+    </div>
+    <p class="no-results" id="noResults">No answer matches. Try another word, or <a href="#contact">report your problem</a>.</p>
+
+        
+
+    <section data-part="Start" id="debuter">
+      <h2 id="q-pour-commencer"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span>Getting started</h2>
+      <details class="qa" open id="q-c-est-quoi-emploi-du-temps-uca"><summary>What is UCA Timetable (Emploi du temps UCA)?</summary><div class="a">
+        <p>A student tool that reads your timetable, grades and absences on <b>Odin</b> (odin.iut.uca.fr) and shows them in a clear calendar, on computer and phone. It adds what Odin does not do: recalculated average, recent grades in colour, alerts when a class changes, reminders, export to your calendar, offline mode.</p>
+        <p>It is <b>not</b> an official service of Université Clermont Auvergne.</p>
+      </div></details>
+      <details class="qa" id="q-par-quoi-je-commence"><summary>Where do I start?</summary><div class="a">
+        <ol>
+          <li>On your computer, <a href="#installer-extension">install the extension</a> and choose a design.</li>
+          <li>Click the extension icon → <b>Se connecter</b> (log in), then log in to the ENT as usual.</li>
+          <li>To have it on your phone: <a href="#installer-app">install the app</a>, then in the extension click <b>Générer le lien</b> (create the link) and open that link on the phone.</li>
+        </ol>
+      </div></details>
+      <details class="qa" id="q-c-est-gratuit-il-faut-creer-un-compte"><summary>Is it free? Do I need an account?</summary><div class="a">
+        <p>Free, no account, no ads. You only use your usual ENT account, directly on the university's site.</p>
+      </div></details>
+      <details class="qa" id="q-ou-trouver-le-github-officiel-de-uca-extension-k"><summary>Where is the official GitHub of uca-extension (kiricoucou)?</summary><div class="a"><p>The official site is <a href="https://kiricoucou.github.io/uca-extension/">kiricoucou.github.io/uca-extension</a>, the project's GitHub repository is <a href="https://github.com/kiricoucou/uca-extension">github.com/kiricoucou/uca-extension</a> and the author's profile is <a href="https://github.com/kiricoucou/">github.com/kiricoucou</a>.</p></div></details>
+    </section>
+
+    <section id="versions">
+      <h2 id="q-site-agenda-en-ligne-extension-app"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg></span>Site, online calendar, extension, app</h2>
+      <p>Same views, same designs, same display features. The <a href="installer.html#comparatif">detailed comparison</a> is on the Install page.</p>
+      <details class="qa" id="q-quelle-est-la-vraie-difference-entre-les-quatre"><summary>What is the real difference between the four?</summary><div class="a">
+        <p><b>The connection to Odin.</b> The <b>extension</b>, the <b>Android app</b> and the <b>native app</b> (Windows, Linux) connect directly to Odin and Moodle, with your own session.</p>
+        <p>The <b>iPhone</b> and iPad app (the <b>online calendar</b>) is a web page: a browser forbids a page from reading another site with your login. So it receives your data from the extension, by encrypted share link, animated QR code or file.</p>
+        <p>The <b>site</b> (home, this help) contains no data: it presents the project and hosts the code. <a href="installer.html#comparatif">Comparison table</a></p>
+      </div></details>
+      <details class="qa" id="q-agenda-en-ligne-ou-app-installee-qu-est-ce-qui-c"><summary>Online calendar or installed app: what changes?</summary><div class="a">
+        <p>It is the same code. Once installed, the app has its icon, opens full screen without an address bar, and starts faster. The online calendar opens in a tab, with nothing to install. Both work offline after a first visit.</p>
+      </div></details>
+      <details class="qa" id="q-je-peux-utiliser-seulement-l-app-sans-l-extensio"><summary>Can I use only the app, without the extension?</summary><div class="a">
+        <p><b>On Android, yes</b>: the app connects to Odin by itself.</p>
+        <p><b>On iPhone</b>, you need the extension somewhere to fetch the Odin data (on your computer or a relative's: each account stays in its own browser). Once the data is sent, the app works on its own, even offline. Make a new link after each sync to update it.</p>
+      </div></details>
+    </section>
+
+    <section data-part="Install" id="installer-extension">
+      <h2 id="q-installer-l-extension"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5a2 2 0 1 1 4 0V6h3a1 1 0 0 1 1 1v3h-1.5a2 2 0 1 0 0 4H18v3a1 1 0 0 1-1 1h-3v-1.5a2 2 0 1 0-4 0V18H7a1 1 0 0 1-1-1v-3h1.5a2 2 0 1 0 0-4H6V7a1 1 0 0 1 1-1h3z"/></svg></span>Install the extension</h2>
+      <details class="qa" open id="q-chrome-edge-brave-opera"><summary>Chrome, Edge, Brave, Opera</summary><div class="a">
+        <ol>
+          <li>Download the code: <a href="https://github.com/kiricoucou/uca-extension/archive/refs/heads/main.zip">uca-extension-main.zip</a>, then unzip it (right-click → Extract All).</li>
+          <li>Open a tab and type <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>).</li>
+          <li>Turn on <b>Developer mode</b> (top right).</li>
+          <li>Click <b>Load unpacked</b> and choose the unzipped folder (the one containing <code>manifest.json</code>).</li>
+          <li>Pin the icon in the toolbar (puzzle piece → pin). A tab opens to choose a design.</li>
+        </ol>
+        <p class="note">Keep this folder in the same place: Chrome reads it every time it starts. If you delete it, the extension disappears.</p>
+      </div></details>
+      <details class="qa" id="q-firefox"><summary>Firefox</summary><div class="a">
+        <p>Firefox needs a package built with <code>tests/build_firefox.py</code> (see the repository's README), loaded in <code>about:debugging</code> → <b>This Firefox</b> → <b>Load Temporary Add-on</b>. A temporary add-on disappears when Firefox closes. Publication on addons.mozilla.org (permanent install, and Firefox Android) is planned.</p>
+      </div></details>
+      <details class="qa" id="q-mac-et-safari"><summary>Mac: what about Safari?</summary><div class="a">
+        <p><b>Safari is not available</b> for the extension. On a Mac, install <a href="https://www.google.com/chrome/" rel="noopener">Google Chrome</a> (free), then follow the “Chrome, Edge, Brave, Opera” steps above to get the most out of the extension.</p>
+      </div></details>
+      <details class="qa" id="q-pourquoi-pas-sur-le-chrome-web-store"><summary>Why not on the Chrome Web Store?</summary><div class="a">
+        <p>The project is not published on the store for now. “Developer mode” is simply how you install an extension from a folder: the code is fully visible on GitHub.</p>
+      </div></details>
+      <details class="qa" id="q-chrome-affiche-desactiver-les-extensions-en-mode"><summary>Chrome shows “Disable developer mode extensions” at startup</summary><div class="a">
+        <p>A normal message for any extension loaded from a folder. Close it (cross), do not click “Disable”.</p>
+      </div></details>
+    </section>
+
+    <section id="installer-app">
+      <h2 id="q-installer-l-app"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span>Install the app</h2>
+      <p><a class="btn primary" href="installer.html">Open the install page</a></p>
+      <details class="qa" open id="q-android-chrome-edge-samsung-internet"><summary>Android (Chrome, Edge, Samsung Internet)</summary><div class="a">
+        <ol><li>Open <a href="installer.html">the install page</a> on the phone.</li><li>Tap <b>Install app</b> (or menu ⋮ → <b>Install app</b> / <b>Add to Home screen</b>).</li><li>The EDT UCA icon appears with your other apps.</li></ol>
+      </div></details>
+      <details class="qa" id="q-iphone-ipad-safari"><summary>iPhone, iPad (Safari)</summary><div class="a">
+        <ol><li>Open <a href="installer.html">the install page</a> <b>in Safari</b> (not in Instagram, Messenger…).</li><li><b>Share</b> button (square with an arrow) → <b>Add to Home Screen</b> → <b>Add</b>.</li></ol>
+        <p>A link opened from another app sometimes opens in a built-in browser: use “Open in Safari”.</p>
+      </div></details>
+      <details class="qa" id="q-ordinateur-chrome-edge"><summary>Computer (Chrome, Edge)</summary><div class="a">
+        <p>The web app is not offered for install on computers: use the extension. The online calendar is reserved for iPhone and iPad, which have no other app.</p>
+      </div></details>
+      <details class="qa" id="q-raccourcis-de-l-icone-aujourd-hui-notes-absences"><summary>Icon shortcuts (Today, Grades, Absences)</summary><div class="a">
+        <p>On Android and on a computer, a long press (or right-click) on the icon offers shortcuts to the day view, grades and absences.</p>
+      </div></details>
+    </section>
+
+    <section data-part="Sync" id="synchro">
+      <h2 id="q-synchroniser-avec-odin"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></svg></span>Sync with Odin</h2>
+      <details class="qa" open id="q-comment-se-passe-la-premiere-connexion"><summary>How does the first login work?</summary><div class="a">
+        <ol><li>Extension icon → <b>Se connecter</b> (log in).</li><li>An ENT tab (ent.uca.fr) opens: username, password, two-factor authentication if asked. You type everything yourself on the university's site.</li><li>Once you are logged in, the extension reads the timetable, then absences and grades, and closes the tab.</li></ol>
+      </div></details>
+      <details class="qa" id="q-la-connexion-est-faite-mais-rien-ne-se-passe"><summary>I am logged in but nothing happens</summary><div class="a">
+        <p>A <b>“C'est fait”</b> (done) banner appears during login: click it once you are logged in to the ENT, and the extension takes over. If the tab stays stuck, close it and run <b>Synchroniser</b> again.</p>
+      </div></details>
+      <details class="qa" id="q-synchroniser-c-est-quoi-exactement"><summary>What exactly is syncing?</summary><div class="a">
+        <p>Reading Odin again with your session still open, without retyping your password. If the session has expired, the extension asks you to log in again.</p>
+      </div></details>
+      <details class="qa" id="q-synchro-automatique"><summary>Automatic sync</summary><div class="a">
+        <p>In <b>Paramètres</b> (settings): every 1, 3, 6 or 12 h. It runs silently as long as your Odin session is valid. If it has expired, no window opens by itself: the icon shows <b>“!”</b> and you log in again when you want.</p>
+      </div></details>
+      <details class="qa" id="q-me-deconnecter"><summary>Log out</summary><div class="a">
+        <p>The <b>Déconnexion</b> (log out) button in the popup: the Odin session is closed in the browser. Your data stays displayed until the next sync.</p>
+      </div></details>
+    </section>
+
+    <section id="partage">
+      <h2 id="q-envoyer-vers-le-telephone-liens-de-partage"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1 1"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1-1"/></svg></span>Send to the phone (share links)</h2>
+      <details class="qa" open id="lien"><summary>How do I send my data to my phone?</summary><div class="a">
+        <ol>
+          <li>In the extension popup, click <b>Générer le lien</b> (or in the calendar: <b>Exporter</b> → <b>Copier un lien pour l'app</b>). The link is copied, and your <b>share code</b> is shown.</li>
+          <li>Send yourself the link (SMS, email, messaging…) and open it on the phone.</li>
+          <li>The first time, the app asks for the share code: type it, tick “Mémoriser” (remember) and you are done. Next times, the import is direct.</li>
+        </ol>
+      </div></details>
+      <details class="qa" id="q-le-lien-est-il-securise-qui-peut-le-lire"><summary>Is the link secure? Who can read it?</summary><div class="a">
+        <p>The data is <b>encrypted</b> in the link (AES-GCM 256-bit, key derived from your share code). Without the code, the link is an unreadable string of characters, even for someone who finds it in an SMS.</p>
+        <p>The link is <b>not stored anywhere</b>: the part after the <code>#</code> is never sent to GitHub or any server, it stays in the browser that opens it. The app immediately removes the link from the address bar and history.</p>
+      </div></details>
+      <details class="qa" id="q-ou-trouver-ou-changer-mon-code-de-partage"><summary>Where do I find or change my share code?</summary><div class="a">
+        <p>In the extension: <b>Paramètres</b> → <b>Partage vers le téléphone</b> → <b>Code de partage</b>. It is created automatically with the first link. You can type your own (at least 4 characters) or click <b>Nouveau</b> (new). Changing the code makes all old links unusable.</p>
+        <p>The code is never included in a link or an export.</p>
+      </div></details>
+      <details class="qa" id="q-combien-de-temps-un-lien-reste-t-il-valable"><summary>How long does a link stay valid?</summary><div class="a">
+        <p>You choose: <b>Paramètres</b> → <b>Durée de validité d'un lien</b> (1 h, 6 h, 1 day, 2 days, 7 days; 2 days by default). The expiry date is tied to the encryption: it cannot be extended by editing the link. After that, the app shows “Ce lien a expiré” (this link has expired): create a new one.</p>
+      </div></details>
+      <details class="qa" id="q-code-incorrect"><summary>“Code incorrect” (wrong code)</summary><div class="a">
+        <p>The code typed (or remembered on the phone) is not the one used to create the link. Check the code in the extension's settings. If you changed it in the meantime, create a new link.</p>
+      </div></details>
+      <details class="qa" id="q-les-autres-facons-qr-code-anime-et-fichier"><summary>Other ways: animated QR code and file</summary><div class="a">
+        <ul>
+          <li><b>Animated QR code</b>: in the extension's calendar, <b>Exporter</b> → <b>Afficher le QR code</b>; in the app, <b>Importer</b> → <b>Scanner le code animé</b>. The data goes straight from one screen to the other, through the camera.</li>
+          <li><b><code>.ucasync</code> file</b>: transfer it any way you like (cable, Drive, AirDrop…), then <b>Importer un fichier</b> (import a file) in the app. On Android, “Share → EDT UCA” works too.</li>
+        </ul>
+        <p>These two methods use no link: nothing travels over the Internet with the QR code.</p>
+      </div></details>
+      <details class="qa" id="q-l-app-ne-se-met-pas-a-jour-toute-seule-apres-une"><summary>The app does not update by itself after a sync</summary><div class="a">
+        <p>On a phone, the web app cannot reach Odin: it shows the data from the last imported link (“Données de l'ordinateur du …”). After a sync on the computer, create a new link. On a computer with the extension in the same browser, the sync is direct.</p>
+      </div></details>
+          <details class="qa" id="q-envoyer-le-lien-avec-le-bouton-partager"><summary>Send the link with the “Partager” (share) button</summary><div class="a"><p>If your browser can share (Windows, Android, Mac), <b>Exporter</b> and the “Envoyer vers mon téléphone” window offer <b>Partager le lien…</b>: choose SMS, email or a messaging app. The message contains only the encrypted link; the <b>share code</b> is shown on screen, send it separately (or type it once on the phone, it is remembered). On the phone, open the app → Importer → <b>Coller un lien</b> (paste a link): if the link is in the clipboard, the import takes one tap.</p></div></details>
+    </section>
+
+    <section data-part="Calendar" id="agenda">
+      <h2 id="q-utiliser-l-agenda"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Use the calendar</h2>
+      <details class="qa" id="q-les-vues-jour-3-jours-5-jours-6-jours-semaine-mo"><summary>The views: Day, 3 days, 5 days, 6 days, Week, Month</summary><div class="a">
+        <p>Buttons at the top left. The opening view is set in Paramètres (“Automatique”: week on computer, day on phone). Arrows ‹ › to go forward or back, <b>Aujourd'hui</b> (today) to return. The busiest day always fits on screen, without scrolling.</p>
+      </div></details>
+      <details class="qa" id="q-zoom"><summary>Zoom</summary><div class="a"><p>− and + buttons next to the percentage: make the class text bigger or smaller. Remembered on this device.</p></div></details>
+      <details class="qa" id="q-detail-d-un-cours-et-note-personnelle"><summary>Class details and personal note</summary><div class="a">
+        <p>Click a class: times, room, teacher, recent changes, and an area to write a personal note (homework due, room to remember…). A small marker shows classes with a note.</p>
+      </div></details>
+      <details class="qa" id="q-filtres"><summary>Filters</summary><div class="a">
+        <p><b>Filtres</b> button: search by text, by type (CM, TD, TP, exam…) or hide subjects. The number of active filters is shown on the button. Filters apply to all views.</p>
+      </div></details>
+      <details class="qa" id="q-exporter-vers-google-agenda-outlook-le-calendrie"><summary>Export to Google Calendar, Outlook, the phone's calendar (.ics)</summary><div class="a">
+        <p><b>Exporter</b> → choose the period (week shown, 4 weeks, everything), with or without filters, with or without a reminder. Open the downloaded <code>.ics</code> file: your calendar offers to import it. The included reminder makes your phone ring before each class, even without the extension.</p>
+      </div></details>
+      <details class="qa" id="q-moodle-et-mail"><summary>Moodle and Mail</summary><div class="a"><p>Shortcuts to moodle.uca.fr and the university mail.</p></div></details>
+      <details class="qa" id="q-le-menu-liens"><summary>The “Liens” (links) menu</summary><div class="a"><p>The <b>“Liens” menu</b> gathers your shortcuts (Odin, Moodle, Mail, and the links you add) in one place. You can add, rename and reorder them in <b>Paramètres → Liens</b>.</p></div></details>
+      <details class="qa" id="q-partager-un-jour-ou-une-semaine-en-image"><summary>Share a day or a week as a picture</summary><div class="a"><p>From the calendar, you can <b>share</b> the day or week shown as a <b>picture</b>: handy to send to a classmate. The picture is created on your device, nothing is sent to a server.</p></div></details>
+      <details class="qa" id="q-sur-telephone-ou-sont-les-boutons"><summary>On the phone: where are the buttons?</summary><div class="a"><p>In the menu (☰) at the top: views, grades, absences, filters, export, settings. Swipe the strip of days to change day.</p></div></details>
+          <details class="qa" id="q-raccourcis-clavier"><summary>Keyboard shortcuts</summary><div class="a"><p><b>← →</b> previous / next period · <b>T</b> today · <b>F</b> filters · <b>J</b> day · <b>S</b> week · <b>M</b> month. They are ignored while typing in a field.</p></div></details>
+      <details class="qa" id="q-changer-la-couleur-d-une-matiere"><summary>Change a subject's colour</summary><div class="a"><p>Click a class, then one of the 10 “Couleur de la matière” dots: all classes of that subject (CM, TD, TP) take the colour, in the calendar and the popup. “A” returns to the design's automatic colour.</p></div></details>
+      <details class="qa" id="q-jours-feries-prochain-cours-blocs-compacts"><summary>Public holidays, next class, compact blocks</summary><div class="a"><p>French public holidays have their number in red with the name in a tooltip (university holidays are not listed). The line under the bar shows the current or next class. <b>Paramètres → Blocs de cours compacts</b> hides the teacher's name in the blocks.</p></div></details>
+    </section>
+
+    <section id="changements">
+      <h2 id="q-changements-d-emploi-du-temps"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg></span>Timetable changes</h2>
+      <details class="qa" open id="q-quels-changements-sont-detectes"><summary>Which changes are detected?</summary><div class="a">
+        <p>At each sync, the extension compares the new timetable with the previous one (from today on) and spots:</p>
+        <ul>
+          <li><span class="badge-demo" style="background:#1558c0">Déplacé</span> moved: another time or day (up to 7 days apart);</li>
+          <li><span class="badge-demo" style="background:#b45309">Salle changée</span> same class, another room;</li>
+          <li><span class="badge-demo" style="background:#b45309">Horaire modifié</span> same start, different end;</li>
+          <li><span class="badge-demo" style="background:#b45309">Intitulé modifié</span> same slot, another class (TD turned into TP, another subject…);</li>
+          <li><span class="badge-demo" style="background:#8e24aa">Enseignant changé</span> another teacher;</li>
+          <li><span class="badge-demo" style="background:#8e24aa">Infos modifiées</span> remark added by Odin (group, “postponed”…);</li>
+          <li><span class="badge-demo" style="background:#137333">Nouveau</span> class added;</li>
+          <li><span class="badge-demo" style="background:#b3261e">Annulé</span> class gone from Odin (shown crossed out).</li>
+        </ul>
+        <p>Several changes at once (moved <i>and</i> new room) are all listed.</p>
+      </div></details>
+      <details class="qa" id="q-ou-voir-le-detail-avant-apres"><summary>Where do I see the before / after details?</summary><div class="a">
+        <p>Click the marked class: the details window lists each change, for example “Salle : B102 → B205” or “Horaire : 08:00–10:00 → 10:15–12:15”, with the date it was detected. The extension's notification gives the same details.</p>
+      </div></details>
+      <details class="qa" id="q-combien-de-temps-un-cours-reste-marque"><summary>How long does a class stay marked?</summary><div class="a"><p>7 days after detection. Past classes do not count as cancelled when they leave Odin's window.</p></div></details>
+      <details class="qa" id="q-rien-n-est-signale-a-la-premiere-synchro"><summary>Nothing is reported at the first sync</summary><div class="a"><p>Normal: a previous timetable is needed to compare. Changes appear from the second sync.</p></div></details>
+    </section>
+
+    <section data-part="Grades" id="notes">
+      <h2 id="q-notes-et-moyenne"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></span>Grades and average</h2>
+      <details class="qa" open id="q-pourquoi-certaines-notes-sont-en-orange-ou-en-ja"><summary>Why are some grades orange or yellow?</summary><div class="a">
+        <p>Odin does not date grades. The extension remembers when each grade appears (or changes): <b class="c-new">orange</b> for a few days, then <b class="c-recent">yellow</b> for as long, then normal. The delay is set in <b>Paramètres</b> → <b>Nouvelles notes en orange</b> (1 to 7 days, 2 by default).</p>
+        <p>Applies to assessment, subject and unit (UE) grades. Two assessments with the same name in a subject are tracked separately.</p>
+      </div></details>
+      <details class="qa" id="q-une-note-recente-n-est-pas-en-orange"><summary>A recent grade is not orange</summary><div class="a">
+        <ul>
+          <li><b>First grade sync</b>: everything already there counts as old (otherwise everything would be orange).</li>
+          <li><b>Delay passed</b>: the colour counts from when the extension saw the grade, not its publication date. Lengthen the delay in Paramètres if you rarely sync.</li>
+          <li><b>In the app</b>: create a new link after the sync to pass on the age of the grades too.</li>
+        </ul>
+      </div></details>
+      <details class="qa" id="q-comment-est-calculee-la-moyenne-generale"><summary>How is the overall average calculated?</summary><div class="a">
+        <p>Odin often fills in the subject or unit grade only at the jury. Until then, the average is recalculated from the assessments, with the coefficients shown by Odin (assessment → subject → unit → overall average). No coefficient is made up. It is an estimate: only the official average counts.</p>
+      </div></details>
+      <details class="qa" id="q-notification-nouvelle-note"><summary>“Nouvelle note” (new grade) notification</summary><div class="a"><p>The extension tells you when a grade appears or changes (can be turned off in Paramètres → Alertes).</p></div></details>
+          <details class="qa" id="q-simulateur-d-objectif-comment-ca-marche"><summary>Target simulator: how does it work?</summary><div class="a"><p>In the <b>Notes</b> window, choose a subject, a unit or the overall average, then the target (out of 20). The simulator assumes the <b>same grade</b> in every upcoming assessment (those with no grade yet) and tells you the minimum grade needed, or whether it is already reached or impossible. Grades are out of 20 and coefficients come from the Odin record: it is an estimate, not the jury's decision.</p></div></details>
+          <details class="qa" id="notes-moodle"><summary>Moodle grades: how does it work?</summary><div class="a"><ol><li>In the extension, check that <b>Paramètres</b> → <b>Alertes</b> → <b>Notes Moodle</b> is on (it is by default, unless you answered “Odin” at the first login).</li><li>Log in to Moodle in the same browser.</li><li>Open the <b>Notes</b> window and click <b>Chercher sur Moodle</b> (search Moodle).</li><li>For each grade, check the suggested <b>subject</b> and the <b>coefficient</b> (1 by default, it is not read from Moodle), then choose <b>Valider la note</b> (accept) or <b>Refuser la note</b> (reject).</li></ol><p><b>Nothing enters your averages without your approval.</b> The search also follows every successful Odin sync. <a href="synchro-moodle.html">Full guide to Moodle grades</a>.</p></div></details>
+      <details class="qa" id="q-notes-moodle-comment-la-recherche-trouve-les-not"><summary>Moodle grades: how the search finds them, and my data</summary><div class="a"><p>With the session already open in your browser, the extension reads the “Grades” page of your profile, then each course's grade report. It picks up the assessment name, the grade, the scale and the comment, converts the grade to a score out of 20 and suggests a subject, which you confirm. Grades are kept in the extension's storage. A share link, a QR code or a <code>.ucasync</code> file contains them: do not share these with other people. A grade may be missed: always check on Moodle. <a href="synchro-moodle.html#comment-ca-marche">Step-by-step explanation with an example</a>.</p></div></details>
+      <details class="qa" id="q-notes-moodle-modifier-refuser-ou-restaurer-une-n"><summary>Moodle grades: edit, reject or restore a grade</summary><div class="a"><p>In the <b>Notes</b> window, click <b>Notes Moodle déjà traitées</b> (already handled). You can change the subject or coefficient, ignore a grade or put it back on hold. Rejected grades are in the <b>bin</b> (🗑): you can restore or delete them. If a grade's value or scale changes on Moodle, it goes back on hold. <a href="synchro-moodle.html#gerer">Learn more</a>.</p></div></details>
+      <details class="qa" id="q-notes-moodle-session-moodle-introuvable"><summary>Moodle grades: “Session Moodle introuvable” (session not found)</summary><div class="a"><p>Click <b>Me connecter à Moodle</b> (log in to Moodle) and log in on the tab that opens: the search resumes by itself (if logging in takes less than 20 minutes). Otherwise, click <b>Relancer la recherche</b> (search again). Only the addresses <code>moodle2026.uca.fr</code>, <code>moodle2027.uca.fr</code> and <code>moodle2028.uca.fr</code> are supported. <a href="synchro-moodle.html#depannage">Other problems</a>.</p></div></details>
+      <details class="qa" id="q-notes-moodle-sur-le-telephone"><summary>Moodle grades on the phone</summary><div class="a"><p>The <b>Android app</b> (APK 1.4.34 or later) searches Moodle itself: Notes window, <b>Chercher sur Moodle</b>. The <b>installed web app</b> does not search Moodle: search in the extension, then send your data: share link (APK and installed app), animated QR code or <code>.ucasync</code> file (installed app). Your Odin timetable must have been synced in the extension. Choices made on the phone do not come back to the computer. <a href="synchro-moodle.html#telephone">See the steps</a>.</p></div></details>
+      <details class="qa" id="q-graphique-d-evolution-et-examens-a-venir"><summary>Trend chart and upcoming exams</summary><div class="a"><p>The overall average curve gains a point at each sync where it changes (so it starts empty and fills over time). For a subject, bars compare your grade with the class average. <b>Upcoming exams</b> are classes whose title contains Examen, DS or Partiel, with the number of days left.</p></div></details>
+          <details class="qa" id="q-que-veulent-dire-les-couleurs-des-notes-bleu-tur"><summary>What do the grade colours mean (blue, turquoise, purple, pink…)?</summary><div class="a"><p>The colour shows <b>how long ago</b> the grade appeared, not whether it is good: orange (recent), yellow, blue (under 7 days), turquoise (under 15 days), red (older or unknown date). Purple: scale to choose (out of 20 or N); pink: scale chosen (⇄ to change it). The full legend is at the bottom of the Notes window.</p></div></details>
+          <details class="qa" id="q-mes-competences"><summary>My skills (Mes compétences)</summary><div class="a"><p>The <b>Notes</b> window has a <b>Mes compétences</b> tab: it groups your averages by skill (block of units), when Odin provides them, to see at a glance where you are strong and where to improve.</p></div></details>
+          <details class="qa" id="q-projection-du-semestre-et-matieres-a-prioriser"><summary>Semester projection and priority subjects</summary><div class="a"><p>From your grades and coefficients, the extension estimates a <b>semester projection</b> (likely average if the trend continues) and highlights <b>priority subjects</b>: those where a small effort pays off most. It is an estimate, never the jury's decision.</p></div></details>
+          <details class="qa" id="q-voir-le-graphique-en-grand"><summary>See the chart full size</summary><div class="a"><p>Click the trend <b>chart</b> to open it <b>full screen</b>: points and weeks are easier to read, with details on hover.</p></div></details>
+          <details class="qa" id="q-ouvrir-une-ue-d-un-clic"><summary>Open a unit (UE) in one click</summary><div class="a"><p>In the record, <b>units are clickable</b>: one click (or tap) unfolds the subjects and assessments inside, to see where the average comes from.</p></div></details>
+          <details class="qa" id="q-commentaires-personnels-sur-une-note"><summary>Personal comments on a grade</summary><div class="a"><p>You can write <b>personal comments on a grade</b> (something forgotten, a goal, a teacher's remark). They stay on your device, in the extension's storage, and are never sent to Odin.</p></div></details>
+          <details class="qa" id="q-notes-moodle-coefficients-frequents"><summary>Moodle grades: common coefficients</summary><div class="a"><p>When you accept a Moodle grade, the extension suggests <b>common coefficients</b> (those you use often) to go faster; you can always enter another.</p></div></details>
+      <details class="qa" id="q-une-note-moodle-peut-elle-compter-sans-mon-accor"><summary>Can a Moodle grade count without my approval?</summary><div class="a"><p>No. Only the grades you accept enter your table and averages. Check the subject and the coefficient, which is 1 by default. If the value or scale of an accepted grade changes on Moodle, it goes back on hold.</p></div></details>
+      <details class="qa" id="q-l-app-du-telephone-cherche-t-elle-les-notes-sur"><summary>Does the phone app search for grades on Moodle?</summary><div class="a"><p>The Android app, yes: in the Notes window, “Chercher sur Moodle”. On iPhone and in the online calendar, no: your accepted grades arrive with your data, by share link, QR code or .ucasync file. <a href="synchro-moodle.html#telephone">See the steps</a></p></div></details>
+    </section>
+
+    <section id="absences">
+      <h2 id="q-absences"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Absences</h2>
+      <details class="qa" id="q-que-contient-le-panneau-absences"><summary>What is in the Absences panel?</summary><div class="a">
+        <p>Odin's counters (declared, justified, unjustified, with a reason, unjustified days) and the list of your declarations (dates, times, reason, status). The number of unjustified absences is shown on the button.</p>
+      </div></details>
+      <details class="qa" id="q-il-manque-le-detail-de-certaines-absences"><summary>Details of some absences are missing</summary><div class="a"><p>Odin only details the absences you declared; for the others it only gives their number.</p></div></details>
+          <details class="qa" id="q-etre-prevenu-quand-j-ai-trop-d-absences"><summary>Be warned when I have too many absences</summary><div class="a"><p><b>Paramètres → Alerte d'absences non justifiées</b>: choose a threshold (2 to 10). Once reached, a message appears in the Absences panel and a notification is sent (once per new total). Off by default.</p></div></details>
+    </section>
+
+    <section data-part="Transport" id="transports">
+      <h2 id="q-transports-mobilite"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 15h.01M17 15h.01M5 19l2-2h10l2 2"/></svg></span>Transport and getting around</h2>
+      <details class="qa" open id="q-comment-voir-mon-prochain-bus-ou-tram"><summary>How do I see my next bus or tram?</summary><div class="a"><p>The <a href="campus.html#bus-tram">Campus</a> page shows the next buses and trams from T2C's official open data: “Live” for a real-time departure, “Scheduled” for the official timetable, “No departure announced” if there is none in the next 3 hours, and “Unavailable” if the times cannot be read (no replacement time is made up). It works in the extension, on the site, in the web app (including iPhone) and in Android app 1.4.34 or later. It does not plan routes: for trains, car sharing and coaches, it links to the official sites.</p><p><a class="btn primary" href="transport.html">Open the transport tool</a></p></div></details>
+          <details class="qa" id="q-ou-voir-les-horaires-des-restaurants-et-des-bibl"><summary>Where do I see canteen and library opening hours, and the distance?</summary><div class="a"><p>Android app, <b>Lieux</b> (places) and <b>Bibliothèques</b> (libraries) tabs: each place shows whether it is open, closing soon or closed, with today's hours; tap it for the full week (panel at the bottom), directions and the official page. Library hours come from the official library site, canteen hours from Crous open data (usual hours: holidays and exceptional closures not included). To see the distance, tap <b>Voir les distances depuis ma position</b>: Android asks for location permission (approximate or precise, your choice). Your location is neither saved nor sent; it is only used for the calculation on your phone, as the crow flies.</p></div></details>
+    </section>
+
+    <section data-part="Settings" id="rappels">
+      <h2 id="q-rappels-et-notifications"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>Reminders and notifications</h2>
+      <details class="qa" id="q-rappel-avant-chaque-cours"><summary>Reminder before each class</summary><div class="a"><p>Extension: notification 5, 10, 15, 30 or 60 min before (Paramètres), with the subject and room. Click it to open the calendar. On a phone: use the <code>.ics</code> export with a reminder.</p></div></details>
+      <details class="qa" id="q-la-pastille-sur-l-icone"><summary>The badge on the icon</summary><div class="a"><p>“25m” when a class starts in under an hour, otherwise the time of the next class (“14h”), or the number of classes left. “!” in red: Odin session expired. Can be adjusted or turned off.</p></div></details>
+      <details class="qa" id="q-je-ne-recois-aucune-notification"><summary>I get no notifications</summary><div class="a"><p>Check that Chrome notifications are allowed by your system (Windows: Settings → System → Notifications; “Do not disturb” off), and that the option is on in Paramètres.</p></div></details>
+          <details class="qa" id="q-notifications-de-l-application-android"><summary>Android app notifications</summary><div class="a"><p>The app tells you when your timetable changes (class moved, cancelled or added), when an absence is added or when a Moodle grade awaits your approval. They are created on your phone from your data: nothing is sent to a notification service. A red dot on the bell counts the unread ones. If nothing appears, allow the app's notifications in Android settings.</p></div></details>
+    </section>
+
+    <section id="designs">
+      <h2 id="q-designs-et-reglages"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.6 0-1.3-1-1.6-1-2.9 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg></span>Designs and settings</h2>
+      <details class="qa" id="q-changer-de-design"><summary>Change design</summary><div class="a"><p><b>Design</b> button: animé (dark turquoise), professionnel (light and clean) or carnet (cream paper, handwriting). Only the look changes; all features are identical. The chosen design also applies to the settings page and the app.</p></div></details>
+      <details class="qa" id="q-ou-sont-les-parametres"><summary>Where are the settings?</summary><div class="a"><p><b>Paramètres</b> button in the calendar and popup. Settings are saved immediately, on this device only. “Rétablir les valeurs par défaut” (restore defaults) resets everything (except the share code).</p></div></details>
+      <details class="qa" id="q-a-quoi-sert-statut-des-sites"><summary>What is “Statut des sites” (site status) for?</summary><div class="a"><p>At the top of the settings, one dot per site (Odin, CAS login, Moodle, Mail, extension site, updates): <b>online</b>, <b>slow</b> (over 2.5 s) or <b>down</b>, with the response time and a small curve. It refreshes by itself every 30 s; <b>Tester maintenant</b> (test now) forces a test. Probes are anonymous (no cookie or data sent). For Moodle and Mail, only whether the server can be reached is known. The <b>Surveiller Odin en arrière-plan</b> setting tests Odin and the login every 5 min and notifies you when it goes down, then when it is back.</p></div></details>
+          <details class="qa" id="q-design-clair-le-jour-sombre-le-soir"><summary>Light design by day, dark in the evening</summary><div class="a"><p><b>Paramètres → Design automatique</b>: turn on “Suivre le thème clair/sombre du système” and choose a design for each theme (professionnel / animé by default). The design changes by itself when your device switches. While on, it replaces the design chosen by hand.</p></div></details>
+          <details class="qa" id="q-changer-le-design-de-l-agenda-application-androi"><summary>Change the calendar design (Android app)</summary><div class="a"><p><b>Préférences → Design de l'agenda</b> (or calendar menu → <b>Changer de design</b>): a list with a picture of each design. Tap the picture to enlarge it, <b>Choisir</b> (choose) to apply it, <b>Garder</b> (keep) to stay on the current one. On a dark background, Studio and Professionnel look very similar.</p></div></details>
+          <details class="qa" id="q-choisir-la-vue-a-l-ouverture"><summary>Choose the opening view</summary><div class="a"><p><b>Paramètres → Vue à l'ouverture</b>: choose the view shown when the calendar starts (Day, 6 days, Week, Month or List).</p></div></details>
+          <details class="qa" id="q-masquer-le-week-end"><summary>Hide the weekend</summary><div class="a"><p><b>Paramètres → Masquer le week-end</b>: shows only Monday to Friday in the Week and 6-day views, for a more compact grid.</p></div></details>
+          <details class="qa" id="q-conserver-les-notifications-de-la-cloche"><summary>Keep the bell's notifications</summary><div class="a"><p><b>Paramètres → Conserver les notifications de la cloche</b>: sets how long entries in the activity log (the bell) are kept. “Kept” entries (★) are never deleted.</p></div></details>
+          <details class="qa" id="q-sauvegarde-et-restauration-de-mes-donnees"><summary>Back up and restore my data</summary><div class="a"><p><b>Paramètres → Sauvegarde</b> (backup): saves all your data (timetable, grades, settings) to a file, and lets you <b>restore</b> it later or on another device by importing that file. Handy before a reset or a change of computer.</p></div></details>
+    </section>
+
+    <section id="maj">
+      <h2 id="q-mises-a-jour"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg></span>Updates</h2>
+      <details class="qa" open id="maj-app"><summary>App, online calendar, shortcut, site: automatic</summary><div class="a">
+        <p>Whether the web app is installed on a computer, on a phone, added as a shortcut or opened in a tab: as soon as it is online, each page is loaded from the latest published version. The copy kept on the device is only used offline.</p>
+        <p>If the app started from its offline copy (network missing or too slow) and a newer version exists, a <b>Nouvelle version disponible</b> (new version) screen blocks the app: <b>Mettre à jour</b> (update) clears the copy and reloads. Paramètres → <b>Vérifier les mises à jour</b> forces a check.</p>
+      </div></details>
+      <details class="qa" open id="maj-extension"><summary>Extension: how do I apply an update?</summary><div class="a">
+        <p>An extension loaded from a folder can only update itself on Chrome, Edge or Brave, if you give it access to its folder once; otherwise (Firefox for example), use the update script or replace the files. When the “Nouvelle version disponible” screen appears:</p>
+        <ol>
+          <li><b>If you installed with git</b>: <code>git pull</code> in the folder, then <b>Mettre à jour</b>.</li>
+          <li><b>Otherwise</b>: download <a href="https://github.com/kiricoucou/uca-extension/archive/refs/heads/main.zip">the new version (zip)</a>, unzip it <b>over the old folder</b> (replace the files), then click <b>Mettre à jour</b> (or the extension's ↻ button in <code>chrome://extensions</code>).</li>
+        </ol>
+        <p>Your data and settings are kept as long as you keep the same folder. If the files are not yet up to date, “Mettre à jour” opens this page instead of reloading for nothing.</p>
+      </div></details>
+      <details class="qa" id="q-installee-derniere-ou-verification-impossible"><summary>“Installée : — · Dernière : —” or “Vérification impossible”</summary><div class="a"><p>The check could not reach GitHub (no connection, filtered IUT network…). Try again with <b>Vérifier les mises à jour</b> once online.</p></div></details>
+    </section>
+
+    <section id="confidentialite">
+      <h2 id="q-confidentialite"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span>Privacy</h2>
+      <details class="qa" open id="q-quelles-donnees-et-ou-vont-elles"><summary>What data, and where does it go?</summary><div class="a">
+        <ul>
+          <li>Timetable, grades, absences, personal notes, homework and settings: <b>only in your browser or phone</b>.</li>
+          <li><b>No server</b> belonging to the project. <b>Nothing is stored on GitHub</b>: GitHub only hosts the code and these pages.</li>
+          <li>The extension's connections: Odin, the ENT and, for <a href="synchro-moodle.html#mes-donnees">Moodle grades</a>, Moodle (to read your data, like you in a tab), the anonymous “Statut des sites” test (Paramètres), and, outside the stores, reading the version number on GitHub (no data sent). Full details: <a href="confidentialite.html">privacy policy</a>.</li>
+          <li>Your password is never read or saved: you type it yourself on the university's site.</li>
+          <li>Share links: encrypted, never sent to GitHub when you open the link (the messaging service you use to send it does receive it and may keep it), valid for as long as you choose.</li>
+        </ul>
+      </div></details>
+      <details class="qa" id="q-effacer-toutes-mes-donnees"><summary>Erase all my data</summary><div class="a"><p>Extension: remove it in <code>chrome://extensions</code>. App: uninstall it, or clear the data of the site <code>kiricoucou.github.io</code> in the browser settings.</p></div></details>
+      <details class="qa" id="q-le-code-est-il-verifiable"><summary>Can the code be checked?</summary><div class="a"><p>Yes, everything is public on <a href="https://github.com/kiricoucou/uca-extension">github.com/kiricoucou/uca-extension</a>, with no hidden or minified code.</p></div></details>
+    </section>
+
+    <section data-part="Troubleshooting" id="depannage">
+      <h2 id="q-depannage"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3.5 17.5l3 3 5.7-5.7a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.6-.4-.4-2.6z"/></svg></span>Troubleshooting</h2>
+      <details class="qa" id="q-aucun-emploi-du-temps-detecte-sur-la-page"><summary>“Aucun emploi du temps détecté sur la page” (no timetable found)</summary><div class="a"><p>Odin did not show the timetable in time (slow site, maintenance) or the login did not complete. Open odin.iut.uca.fr in a tab to check it responds, then sync again.</p></div></details>
+      <details class="qa" id="q-l-icone-affiche"><summary>The icon shows “!”</summary><div class="a"><p>Your Odin session has expired. Click the icon → <b>Se connecter</b> (log in).</p></div></details>
+      <details class="qa" id="q-l-app-affiche-une-vieille-version-ou-un-affichag"><summary>The app shows an old version or a broken display</summary><div class="a"><p>Paramètres → <b>Vérifier les mises à jour</b> (check for updates). As a last resort: close the app completely and reopen it online; or clear the site's data in the browser (then import a link again).</p></div></details>
+      <details class="qa" id="q-ce-lien-a-expire-ancien-format-de-lien"><summary>“Ce lien a expiré” / “Ancien format de lien”</summary><div class="a"><p>The link is past its validity, or dates from before links were encrypted. Click <b>Générer le lien</b> in the extension to create a new one.</p></div></details>
+      <details class="qa" id="q-la-camera-ne-s-ouvre-pas-pour-scanner"><summary>The camera does not open to scan</summary><div class="a"><p>Allow the camera for the site in the browser settings. On iPhone, open the app from the home screen or Safari. Otherwise use the share link: no camera needed.</p></div></details>
+      <details class="qa" id="q-copie-impossible-en-generant-un-lien"><summary>“Copie impossible” (cannot copy) when creating a link</summary><div class="a"><p>The browser blocks the clipboard. In the calendar, <b>Exporter</b> → <b>Copier un lien</b> then shows the link in a field to copy by hand.</p></div></details>
+      <details class="qa" id="q-un-cours-apparait-en-double-ou-mal-place"><summary>A class appears twice or in the wrong place</summary><div class="a"><p>The display follows Odin exactly. If Odin is right but the calendar is not, <a href="#contact">report it</a> with a screenshot (without personal data if possible).</p></div></details>
+      <details class="qa" id="q-un-message-rouge-dit-que-les-donnees-datent-de-l"><summary>A red message says the data dates from the last sync</summary><div class="a"><p>Odin was down (error page), your session had expired or Odin changed its absences or grades page. Nothing is lost: the old content stays displayed. Sync again later; if the “Odin semble avoir changé sa page” message persists, open <b>Paramètres → Diagnostic → Copier</b> and attach it to your report (it contains no grade or personal data).</p></div></details>
+          <details class="qa" id="q-donnees-de-plus-de-24-h-dans-l-app"><summary>“Données de plus de 24 h” (data over 24 h old) in the app</summary><div class="a"><p>The web app does not sync with Odin by itself: it shows the data from the last transfer. The red reminder appears after 24 h; click <b>Refaire un transfert</b> (transfer again), or sync on the computer then make a new link. On Firefox for Android, install the extension instead: it syncs directly.</p></div></details>
+          <details class="qa" id="q-comment-me-deconnecter-et-que-devient-mon-compte"><summary>How do I log out, and what happens to my account?</summary><div class="a"><p><b>Paramètres → Compte → Se déconnecter…</b> (extension, site and web app), or <b>Préférences → Se déconnecter</b> in the Android app. You are first asked whether to <b>keep your data</b> or <b>delete everything</b>. If you keep it, you are then asked whether <b>two-factor authentication (A2F)</b> must be requested again: <b>yes</b> also closes your ENT login (password and code asked again); <b>no</b> keeps it while valid (log in again without a code, avoid on a shared device). On the site and web app, no UCA login is kept: “avec A2F” opens the ENT logout page in a new tab.</p></div></details>
+      <details class="qa" id="q-et-si-odin-change-ou-tombe-en-panne"><summary>What if Odin changes or goes down?</summary><div class="a"><p>The extension detects it: it shows a clear message and keeps your old timetable instead of erasing it. A “Statut des sites” widget in the settings shows live what responds.</p></div></details>
+    </section>
+
+    <section id="contact">
+      <h2 id="q-signaler-un-probleme"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg></span>Report a problem</h2>
+      <p>Open a ticket on <a href="https://github.com/kiricoucou/uca-extension/issues">GitHub (Issues)</a>: describe what you were doing, what you expected, what happened, your browser and the design used. Never include your password or a share link.</p>
+    </section>
+  </main>
+</div>
+
+<footer class="site">
+  <div class="wrap">
+    <span>© 2026 <a href="https://github.com/kiricoucou/" rel="author">kiricoucou</a>. Unofficial student project. All rights reserved (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licence</a>).</span>
+    <nav aria-label="Footer"><a href="nouveautes.html">What's new</a> · <a href="confidentialite.html">Privacy</a> · <a href="don.html">Support</a> · <a href="../" hreflang="fr" lang="fr" data-lang="fr">Français</a> · <a href="../es/" hreflang="es" lang="es" data-lang="es">Español</a> · <a href="../uk/" hreflang="uk" lang="uk" data-lang="uk">Українська</a> · <a href="https://github.com/kiricoucou/uca-extension">GitHub</a></nav>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  const input = document.getElementById("q");
+  const sections = Array.from(document.querySelectorAll(".help section"));
+  const items = Array.from(document.querySelectorAll("details.qa"));
+  const initialOpen = new Map(items.map((d) => [d, d.open]));
+  const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  items.forEach((d) => { d.dataset.text = norm(d.textContent); });
+  function apply() {
+    const words = norm(input.value).split(/\s+/).filter(Boolean);
+    let shown = 0;
+    items.forEach((d) => {
+      const hit = words.every((w) => d.dataset.text.includes(w));
+      d.hidden = !hit;
+      d.open = words.length ? hit : initialOpen.get(d);
+      if (hit) shown++;
+    });
+    sections.forEach((s) => {
+      const qa = s.querySelectorAll("details.qa");
+      s.hidden = words.length > 0 && qa.length > 0 && Array.from(qa).every((d) => d.hidden);
+      if (words.length && !qa.length) s.hidden = true;
+    });
+    document.getElementById("noResults").style.display = words.length && !shown ? "block" : "none";
+  }
+  input.addEventListener("input", apply);
+  // Lien direct vers une question (#lien, #maj-extension…) : l'ouvrir.
+  function openTarget() {
+    const t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (t && t.tagName === "DETAILS") t.open = true;
+    if (t) t.querySelectorAll && t.querySelectorAll("details.qa").forEach((d, i) => { if (i === 0) d.open = true; });
+  }
+  window.addEventListener("hashchange", openTarget);
+  openTarget();
+})();
+</script>
+<script src="site-fx.js"></script>
+<script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
+</body>
+</html>

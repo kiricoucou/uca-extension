@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<!-- Page fabriquée par tools/site_i18n.py à partir de ../don.html : modifier la page française et i18n/uk.json. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Підтримати My UCA</title>
+<meta name="description" content="Підтримай проєкт My UCA внеском через PayPal або криптовалютою. Безкоштовно, без реклами, без зобов'язань.">
+<link rel="icon" type="image/png" href="../app/icons/icon-192.png">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../site-theme.css">
+<style>
+.don{padding:40px 0 30px;text-align:center}
+.don h1{font-size:clamp(30px,5.5vw,46px);margin:0 0 10px;letter-spacing:-.03em}
+.don .lead{color:var(--text-dim);max-width:620px;margin:0 auto 28px;font-size:18px}
+.ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;text-align:left;margin-top:8px}
+.way{padding:22px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.way h2{margin:0;font-size:20px}
+.way p{margin:0;color:var(--text-dim);font-size:15px}
+.addr{display:flex;gap:8px;align-items:center}
+.addr code{flex:1;min-width:0;overflow-wrap:anywhere;padding:9px 11px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);font-size:13px}
+.addr button{flex-shrink:0;min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 13.5px var(--font);cursor:pointer}
+.addr button:hover{border-color:var(--accent-2);color:var(--accent)}
+.soon{color:var(--text-dim);font-style:italic;font-size:14px}
+.why{margin:34px auto 0;max-width:680px;text-align:left;color:var(--text-dim)}
+.why h2{color:var(--text);font-size:22px}
+</style>
+</head>
+<body>
+<main class="wrap don">
+  <h1>Підтримати <span style="color:var(--accent)">My UCA</span></h1>
+  <p class="lead">Безкоштовно й без реклами. Якщо застосунок тобі допомагає, внесок підтримує його. Нічого обов'язкового.</p>
+  <div class="ways" id="ways"></div>
+  <section class="why">
+    <h2 id="q-a-quoi-ca-sert">На що це йде?</h2>
+    <p>На оплату інструментів (тести, підпис застосунку, публікація в магазинах розширень) і часу на виправлення, оновлення та поліпшення проєкту, коли UCA змінює свій сайт.</p>
+    <p>Інший безкоштовний спосіб допомогти: розповісти одногрупникам, <a href="https://github.com/kiricoucou/uca-extension">поставити зірку проєкту на GitHub</a>, повідомити про помилку.</p>
+  </section>
+</main>
+<footer class="wrap" style="text-align:center;color:var(--text-dim);font-size:13.5px;padding:34px 16px 50px">My UCA · неофіційний студентський проєкт · <a href="confidentialite.html">Конфіденційність</a></footer>
+<script>
+/* Renseigne ici les moyens de don. Une entrée vide ("") est affichée « bientôt disponible ». */
+var DON = {
+  paypal: "",                                   // lien PayPal.me, ex. https://paypal.me/pseudo
+  crypto: [
+    { name: "Bitcoin (BTC)", address: "" },
+    { name: "Ethereum (ETH)", address: "" },
+    { name: "Monero (XMR)", address: "" }
+  ]
+};
+(function () {
+  var box = document.getElementById('ways'), esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var h = '<div class="way"><h2 id="q-paypal">PayPal</h2><p>Довільна сума карткою або через PayPal за кілька натискань.</p>' +
+    (DON.paypal ? '<a class="btn primary" target="_blank" rel="noopener" href="' + esc(DON.paypal) + '">Внесок через PayPal</a>' : '<span class="soon">Незабаром.</span>') + '</div>';
+  h += '<div class="way"><h2 id="q-cryptomonnaie">Криптовалюта</h2><p>Надішли будь-яку суму на одну з цих адрес.</p>';
+  var any = false;
+  DON.crypto.forEach(function (c) {
+    if (!c.address) return; any = true;
+    h += '<div><b>' + esc(c.name) + '</b><div class="addr"><code>' + esc(c.address) + '</code><button type="button" data-copy="' + esc(c.address) + '">Копіювати</button></div></div>';
+  });
+  if (!any) h += '<span class="soon">Незабаром.</span>';
+  box.innerHTML = h + '</div>';
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-copy]'); if (!b) return;
+    var t = b.getAttribute('data-copy');
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = 'Скопійовано ✓'; setTimeout(function () { b.textContent = 'Копіювати'; }, 1800); }, function () { window.prompt('Скопіюй адресу:', t); });
+  });
+})();
+</script>
+<script src="site-nav.js" defer></script>
+</body>
+</html>

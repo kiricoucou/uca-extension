@@ -6,6 +6,7 @@ Contrôle :
 - parité Chrome / Firefox / legacy-site (`tests/parity.py`)
 - conformité des designs (`tests/check_design.py`)
 - actualités à jour (`tests/gen_news.py --check`)
+- pages traduites à jour (`tools/site_i18n.py --check`)
 - signatures de annonces.json et version.json (`tests/signatures.js`)
 - fins de ligne (.sh / .command en LF, .bat / .bat.src en CRLF)
 
@@ -100,6 +101,7 @@ def main():
         and run_script("tests/parity.py")
         and run_script("tests/check_design.py")
         and run_script("tests/gen_news.py", "--check")
+        and run_script("tools/site_i18n.py", "--check")
     )
     dt = time.time() - t0
     if ok:

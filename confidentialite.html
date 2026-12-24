@@ -7,6 +7,11 @@
 <meta name="description" content="Politique de confidentialité de l'extension Emploi du temps UCA (non officielle) : aucune donnée envoyée à un tiers.">
 <title>Politique de confidentialité — Emploi du temps UCA (non officiel)</title>
 <link rel="canonical" href="https://kiricoucou.github.io/uca-extension/confidentialite.html">
+<link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/confidentialite.html">
+<link rel="alternate" hreflang="en" href="https://kiricoucou.github.io/uca-extension/en/confidentialite.html">
+<link rel="alternate" hreflang="es" href="https://kiricoucou.github.io/uca-extension/es/confidentialite.html">
+<link rel="alternate" hreflang="uk" href="https://kiricoucou.github.io/uca-extension/uk/confidentialite.html">
+<link rel="alternate" hreflang="x-default" href="https://kiricoucou.github.io/uca-extension/confidentialite.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Emploi du temps UCA">
 <meta property="og:locale" content="fr_FR">
@@ -29,6 +34,7 @@
 <link rel="stylesheet" href="site-theme.css">
 </head>
 <body>
+<main>
 
 <p><a href="index.html">← Accueil</a></p>
 <h1>Politique de confidentialité</h1>
@@ -40,14 +46,14 @@
   de ses absences et de ses notes déjà accessibles sur Odin (ent.uca.fr / odin.iut.uca.fr).
 </div>
 
-<h2>En bref</h2>
+<h2 data-part="En bref" id="q-en-bref">En bref</h2>
 <div class="card">
   <p>Il n'existe aucun serveur derrière ces outils, aucun compte, aucune publicité, aucune
   télémétrie, aucun traceur. <strong>Tes cours, tes notes et tes absences ne sont jamais envoyés à
   l'éditeur de l'outil ni à un tiers.</strong> Ils restent dans ton navigateur, sur ton appareil.</p>
 </div>
 
-<h2>Où sont stockées tes données</h2>
+<h2 data-part="Tes données" id="q-ou-sont-stockees-tes-donnees">Où sont stockées tes données</h2>
 <div class="card">
   <ul>
     <li><strong>Extension :</strong> dans le stockage local de ton profil navigateur
@@ -59,7 +65,7 @@
   </ul>
 </div>
 
-<h2>Connexion UCA (CAS / Odin)</h2>
+<h2 id="q-connexion-uca-cas-odin">Connexion UCA (CAS / Odin)</h2>
 <div class="card">
   <p>Pour récupérer tes données, l'extension ouvre la page de connexion officielle de l'UCA
   (<code>ent.uca.fr</code>), exactement comme si tu allais directement sur Odin. Ton identifiant et
@@ -68,7 +74,7 @@
   (emploi du temps, absences, notes) et l'affiche dans une interface plus pratique.</p>
 </div>
 
-<h2>Toutes les connexions réseau</h2>
+<h2 data-part="Connexions" id="q-toutes-les-connexions-reseau">Toutes les connexions réseau</h2>
 <div class="card">
   <ul>
     <li><code>ent.uca.fr</code> et <code>odin.iut.uca.fr</code> : connexion et lecture de tes pages, avec ta session.</li>
@@ -83,7 +89,7 @@
     <li><strong>Application Android :</strong> à son ouverture, elle lit le fichier public <code>version.json</code>
       sur <code>raw.githubusercontent.com</code> pour savoir si un nouvel APK existe. Pour les notes Moodle (réglage « Notes Moodle »), elle ouvre l'adresse Moodle de l'année dans une page invisible, avec la session que tu as ouverte dans l'application ; avant une recherche automatique, elle vérifie seulement qu'un cookie de session Moodle existe, sans enregistrer ni envoyer sa valeur. Les notes lues restent sur ton téléphone. L'écran Mail ouvre
       <code>mail.uca.fr</code>. La carte des campus, seulement si tu l'acceptes, télécharge ses images depuis
-      <code>tile.openstreetmap.org</code>. Si tu choisis le fond « Google Maps » de la carte, Google Maps s'affiche dans la page (sans clé ni compte) et peut déposer des cookies Google ; « Ouvrir avec Google Maps / Waze / OpenStreetMap » ouvre ces applications, qui reçoivent la position du lieu choisi. Chaque service contacté voit ton adresse IP.</li>
+      <code>tile.openstreetmap.org</code>. La page Campus du site charge son fond de carte depuis <code>tiles.openfreemap.org</code> (sans compte ni cookie ; ce service voit ton adresse IP et la zone affichée). Si tu choisis le fond « Google Maps » de la carte, Google Maps s'affiche dans la page (sans clé ni compte) et peut déposer des cookies Google ; « Ouvrir avec Google Maps / Waze / OpenStreetMap » ouvre ces applications, qui reçoivent la position du lieu choisi. Chaque service contacté voit ton adresse IP.</li>
     <li><strong>Page « Transports » :</strong> quand tu choisis un arrêt (ou à l'ouverture si tu as un favori, puis chaque minute tant que la page est affichée), elle charge le fichier des horaires de cet arrêt sur <code>raw.githubusercontent.com</code> (GitHub voit donc le code de l'arrêt) et le flux en temps réel de tout le réseau sur <code>proxy.transport.data.gouv.fr</code> (qui ne reçoit pas le code de l'arrêt). Comme pour tout site, ces serveurs voient ton adresse IP. Aucune donnée de ton compte, de tes notes ou de ton emploi du temps n'est envoyée.</li>
     <li><strong>Écrans « Lieux » et « Bibliothèques » (application Android) :</strong> pour afficher les horaires d'ouverture, l'application lit, sans cookie ni donnée personnelle, les horaires officiels des bibliothèques universitaires sur <code>admin-tools.bu.uca.fr</code> (jour par jour) et les horaires des restaurants universitaires dans les données ouvertes du ministère sur <code>data.enseignementsup-recherche.gouv.fr</code> (licence ouverte). Ces services voient ton adresse IP. Les liens « Fiche officielle », « Site du Crous » et « Itinéraire » ne s'ouvrent que si tu les touches.</li>
     <li><code>edt.uca.fr</code> : lire l'emploi du temps de ta classe, si tu utilises cette fonction.</li>
@@ -92,7 +98,7 @@
   </ul>
 </div>
 
-<h2>Partage vers le téléphone</h2>
+<h2 id="q-partage-vers-le-telephone">Partage vers le téléphone</h2>
 <div class="card">
   <p>Le bouton « Envoyer vers le téléphone » crée un lien dont les données sont <strong>chiffrées</strong>
   (AES-GCM 256, clé dérivée de ton code de partage) et placées après le <code>#</code> de l'adresse :
@@ -100,7 +106,7 @@
   le lien est illisible ; il expire après la durée que tu choisis (1 heure à 7 jours). Tu décides à qui tu envoies le lien.</p>
 </div>
 
-<h2>Permissions demandées</h2>
+<h2 data-part="Permissions" id="q-permissions-demandees">Permissions demandées</h2>
 <div class="card">
   <ul>
     <li><code>storage</code> : enregistrer tes données et réglages sur ton appareil.</li>
@@ -120,14 +126,14 @@
   </ul>
 </div>
 
-<h2>Suppression de tes données</h2>
+<h2 data-part="Supprimer" id="q-suppression-de-tes-donnees">Suppression de tes données</h2>
 <div class="card">
   <p>Paramètres → Données → « Réinitialiser l'agenda » efface cours, notes (Moodle comprises, avec tes décisions), devoirs, absences et relevé (annulable 10 minutes).
   Désinstaller l'extension, ou effacer les données du site dans les réglages du navigateur, supprime tout
   immédiatement : rien n'est conservé ailleurs.</p>
 </div>
 
-<h2>Code source et responsabilité</h2>
+<h2 id="q-code-source-et-responsabilite">Code source et responsabilité</h2>
 <div class="card">
   <p>Le code est lisible tel quel (aucune minification) dans le dépôt
   <a href="https://github.com/kiricoucou/uca-extension">github.com/kiricoucou/uca-extension</a>. Ces outils sont développés
@@ -136,6 +142,8 @@
 </div>
 
 <footer>Dernière mise à jour : 2026-11-26.</footer>
+</main>
 <script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
 </body>
 </html>

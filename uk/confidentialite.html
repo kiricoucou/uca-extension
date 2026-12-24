@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<!-- Page fabriquée par tools/site_i18n.py à partir de ../confidentialite.html : modifier la page française et i18n/uk.json. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="../icons/icon32.png">
+<meta name="description" content="Політика конфіденційності розширення Розклад UCA (неофіційне): жодних даних третім особам.">
+<title>Політика конфіденційності — Розклад UCA (неофіційно)</title>
+<link rel="canonical" href="https://kiricoucou.github.io/uca-extension/uk/confidentialite.html">
+<link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/confidentialite.html">
+<link rel="alternate" hreflang="en" href="https://kiricoucou.github.io/uca-extension/en/confidentialite.html">
+<link rel="alternate" hreflang="es" href="https://kiricoucou.github.io/uca-extension/es/confidentialite.html">
+<link rel="alternate" hreflang="uk" href="https://kiricoucou.github.io/uca-extension/uk/confidentialite.html">
+<link rel="alternate" hreflang="x-default" href="https://kiricoucou.github.io/uca-extension/confidentialite.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Розклад UCA">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:title" content="Політика конфіденційності — Розклад UCA">
+<meta property="og:description" content="Жодних даних третім особам: усе лишається у твоєму браузері або на пристрої.">
+<meta property="og:url" content="https://kiricoucou.github.io/uca-extension/uk/confidentialite.html">
+<meta property="og:image" content="https://kiricoucou.github.io/uca-extension/app/icons/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root{--bg:#ffffff;--surface:#ffffff;--border:#dadce0;--text:#1f1f1f;--text-dim:#5f6368;--accent:#0b57d0;}@media (prefers-color-scheme:dark){:root{--bg:#131314;--surface:#1e1f20;--border:#444746;--text:#e3e3e3;--text-dim:#a8acb0;--accent:#a8c7fa;}}
+  body{font-family:Roboto,'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);
+    max-width:760px;margin:0 auto;padding:32px 20px 64px;line-height:1.6;}
+  h1{font-size:22px;}
+  h2{font-size:16px;margin-top:32px;color:var(--accent);}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin:16px 0;}
+  .warn{border-color:#e0a030;background:#fff8ec;}
+  code{background:var(--border);padding:1px 5px;border-radius:4px;font-size:.92em;}
+  footer{margin-top:40px;color:var(--text-dim);font-size:12.5px;}
+</style>
+<link rel="stylesheet" href="../site-theme.css">
+</head>
+<body>
+<main>
+
+<p><a href="index.html">← Головна</a></p>
+<h1>Політика конфіденційності</h1>
+<p><strong>Розклад UCA / Emploi du temps UCA (неофіційно)</strong> — розширення для браузера (Chrome, Edge, Firefox), сайт і вебзастосунок.</p>
+
+<div class="card warn">
+  <strong>Неофіційний інструмент, не пов'язаний з Université Clermont Auvergne (UCA).</strong> Розроблений незалежно, щоб полегшити перегляд власного розкладу, пропусків та оцінок, уже доступних в Odin (ent.uca.fr / odin.iut.uca.fr).
+</div>
+
+<h2 data-part="Коротко" id="q-en-bref">Коротко</h2>
+<div class="card">
+  <p>За цими інструментами немає ні сервера, ні облікових записів, ні реклами, ні телеметрії, ні трекерів. <strong>Твої пари, оцінки та пропуски ніколи не надсилаються розробнику чи третім особам.</strong> Вони лишаються у твоєму браузері, на твоєму пристрої.</p>
+</div>
+
+<h2 data-part="Твої дані" id="q-ou-sont-stockees-tes-donnees">Де зберігаються твої дані</h2>
+<div class="card">
+  <ul>
+    <li><strong>Розширення:</strong> у локальному сховищі профілю браузера (<code>chrome.storage.local</code> або аналог у Firefox): розклад, особисті нотатки, введені завдання, пропуски, відомість оцінок, оцінки Moodle й твої рішення, історія середнього бала, налаштування, кольори предметів.</li>
+    <li><strong>Сайт і вебзастосунок:</strong> у <code>localStorage</code> браузера (або встановленого застосунку) на твоєму пристрої. Сторінки надає GitHub Pages; вони ніколи не отримують твоїх даних.</li>
+  </ul>
+</div>
+
+<h2 id="q-connexion-uca-cas-odin">Вхід UCA (CAS / Odin)</h2>
+<div class="card">
+  <p>Щоб отримати дані, розширення відкриває офіційну сторінку входу UCA (<code>ent.uca.fr</code>), ніби ти сам заходиш в Odin. Логін і пароль вводяться на сайті UCA: розширення їх ніколи не читає, не зберігає й не передає. Після входу воно читає сторінки, доступні твоєму сеансу (розклад, пропуски, оцінки), і показує їх у зручнішому вигляді.</p>
+</div>
+
+<h2 data-part="З'єднання" id="q-toutes-les-connexions-reseau">Усі мережеві з'єднання</h2>
+<div class="card">
+  <ul>
+    <li><code>ent.uca.fr</code> і <code>odin.iut.uca.fr</code>: вхід і читання твоїх сторінок через твій сеанс.</li>
+    <li><code>moodle2026.uca.fr</code> (і наступні роки): читання оцінок і календаря (завдання, тести) в Moodle через твій сеанс; <strong>параметр «Notes Moodle» увімкнений типово, вимикається в Paramètres</strong>. Більше нікуди нічого не надсилається: кожну оцінку ти маєш прийняти, перш ніж вона врахується.</li>
+    <li><strong>Стан сайтів</strong> (Paramètres): анонімний запит на читання (без кукі й даних) до <code>odin.iut.uca.fr</code>, <code>ent.uca.fr</code>, <code>moodle.uca.fr</code>, <code>mail.uca.fr</code>, <code>kiricoucou.github.io</code> і <code>raw.githubusercontent.com</code>, щоб знати, чи вони відповідають. Лише коли відкрито налаштування або ввімкнено фонове спостереження.</li>
+    <li><strong>Оновлення</strong> (лише пакет для розробки): читання відкритого файлу <code>manifest.json</code> на <code>raw.githubusercontent.com</code>, щоб дізнатися останню версію. Пакети з магазинів (addons.mozilla.org, Chrome Web Store) цього не роблять: магазин оновлює сам.</li>
+    <li><strong>Застосунок Android:</strong> під час відкриття читає відкритий файл <code>version.json</code> на <code>raw.githubusercontent.com</code>, щоб знати, чи є новий APK. Для оцінок Moodle (параметр «Notes Moodle») він відкриває адресу Moodle поточного року на невидимій сторінці через сеанс, відкритий у застосунку; перед автоматичним пошуком лише перевіряє наявність кукі сеансу Moodle, не зберігаючи й не надсилаючи його значення. Прочитані оцінки лишаються на телефоні. Екран Mail відкриває <code>mail.uca.fr</code>. Карта кампусів, лише за твоєї згоди, завантажує зображення з <code>tile.openstreetmap.org</code>. Сторінка «Кампус» на сайті завантажує карту з <code>tiles.openfreemap.org</code> (без облікового запису й кукі; цей сервіс бачить твою IP-адресу та показану ділянку). Якщо обрати тло «Google Maps», карта Google показується на сторінці (без ключа й облікового запису) і може зберігати кукі Google; «Відкрити в Google Maps / Waze / OpenStreetMap» відкриває ці застосунки, які отримують координати обраного місця. Кожен сервіс, до якого звертаються, бачить твою IP-адресу.</li>
+    <li><strong>Сторінка «Транспорт»:</strong> коли ти обираєш зупинку (або під час відкриття, якщо є улюблена, а потім щохвилини, доки сторінку видно), вона завантажує файл розкладу зупинки з <code>raw.githubusercontent.com</code> (тож GitHub бачить код зупинки) і потік реального часу всієї мережі з <code>proxy.transport.data.gouv.fr</code> (який коду не отримує). Як і будь-який сайт, ці сервери бачать твою IP-адресу. Дані облікового запису, оцінки чи розклад не надсилаються.</li>
+    <li><strong>Екрани «Lieux» і «Bibliothèques» (застосунок Android):</strong> щоб показати години роботи, застосунок читає без кукі й особистих даних офіційні години університетських бібліотек на <code>admin-tools.bu.uca.fr</code> (по днях) та години їдалень у відкритих даних міністерства на <code>data.enseignementsup-recherche.gouv.fr</code> (відкрита ліцензія). Ці сервіси бачать твою IP-адресу. Посилання «Fiche officielle», «Site du Crous» та «Itinéraire» відкриваються, лише якщо їх торкнутися.</li>
+    <li><code>edt.uca.fr</code>: читання розкладу твоєї групи, якщо ти користуєшся цією функцією.</li>
+    <li><strong>Оновлення поза магазинами:</strong> читання номера версії та завантаження розширення (з підписом) з <code>raw.githubusercontent.com</code>, а також можливе відкриття сторінки оновлення на <code>kiricoucou.github.io</code>. Застосунок Android теж завантажує оновлення своїх сторінок з <code>raw.githubusercontent.com</code>.</li>
+    <li>Жодних інших запитів. Жодних служб аналітики. Шрифти й бібліотеки вбудовані, нічого не завантажується з Інтернету.</li>
+  </ul>
+</div>
+
+<h2 id="q-partage-vers-le-telephone">Надсилання на телефон</h2>
+<div class="card">
+  <p>Кнопка «Envoyer vers le téléphone» створює посилання, дані якого <strong>зашифровані</strong> (AES-GCM 256, ключ виведено з твого коду) й розміщені після <code>#</code> в адресі: ця частина ніколи не надсилається в HTTP-запиті, і GitHub Pages її не бачить. Без коду посилання не прочитати; воно діє стільки, скільки ти обереш (від 1 години до 7 днів). Ти вирішуєш, кому його надіслати.</p>
+</div>
+
+<h2 data-part="Дозволи" id="q-permissions-demandees">Потрібні дозволи</h2>
+<div class="card">
+  <ul>
+    <li><code>storage</code>: зберігати дані та налаштування на пристрої.</li>
+    <li>Доступ до <code>moodle2026.uca.fr</code> (і 2027, 2028): читати сторінки оцінок і календар Moodle, коли ти натискаєш «Chercher sur Moodle», та після кожної успішної синхронізації, зокрема автоматичної (вимикається параметром «Notes Moodle»). Для автоматичного пошуку розширення лише перевіряє наявність кукі сеансу Moodle, не використовуючи його значення.</li>
+    <li><code>scripting</code> + доступ до <code>ent.uca.fr</code> і <code>odin.iut.uca.fr</code>: відкривати ці сторінки у фоні й читати їхній текст.</li>
+    <li><code>declarativeNetRequestWithHostAccess</code> (Chrome, Edge, Brave): під час «↻ Tout» (синхронізація сеансів друзів) не дає сторінці <code>uca.fr</code>, відкритій у цей момент, завантажитися з входом друга. Більше нічого не блокується й не читається.</li>
+    <li><code>cookies</code>: читати, скільки ще триватиме сеанс UCA, а після натискання «Déconnexion» (вихід) видаляти лише кукі входу <code>ent.uca.fr</code>, <code>odin.iut.uca.fr</code> і <code>moodleAAAA.uca.fr</code>. Через «Se déconnecter» у Paramètres можна зберегти вхід до ENT (без повторної двофакторної автентифікації): тоді видаляються лише кукі Odin і Moodle.</li>
+    <li><code>alarms</code>: нагадування про пари, автосинхронізація, позначка на значку.</li>
+    <li><code>notifications</code>: нагадування та сповіщення (вимикаються в Paramètres). Немає у Firefox для Android.</li>
+    <li>Скрипт на <code>kiricoucou.github.io/uca-extension/</code>: пов'язує сайт/застосунок із розширенням (кнопка «Synchroniser» на сайті): синхронізація, стан сеансу й, з твого дозволу, встановлена версія та оновлення. Списку оцінок Moodle не передає.</li>
+    <li><strong>Застосунок Android — місцезнаходження (приблизне або точне):</strong> запитується лише тоді, коли ти торкаєшся «Voir les distances depuis ma position» (Lieux) або «Trier depuis ma position» (Bibliothèques). Використовується тільки для обчислення на телефоні відстані по прямій: не зберігається й не надсилається. Можна відмовити або відкликати дозвіл у налаштуваннях Android; точний дозвіл необов'язковий (приблизний упорядковує місця з похибкою близько кілометра).</li>
+    <li><strong>Застосунок Android — сповіщення:</strong> зміни розкладу, нові пропуски та оцінки Moodle до підтвердження створюються на телефоні з твоїх даних; нічого не надсилається службі сповіщень.</li>
+  </ul>
+</div>
+
+<h2 data-part="Видалення" id="q-suppression-de-tes-donnees">Видалення твоїх даних</h2>
+<div class="card">
+  <p>Paramètres → Données → «Réinitialiser l'agenda» видаляє пари, оцінки (разом із Moodle й твоїми рішеннями), завдання, пропуски та відомість (можна скасувати протягом 10 хвилин). Видалення розширення або очищення даних сайту в налаштуваннях браузера негайно стирає все: ніде більше нічого не зберігається.</p>
+</div>
+
+<h2 id="q-code-source-et-responsabilite">Вихідний код і відповідальність</h2>
+<div class="card">
+  <p>Код можна читати як є (без мініфікації) в репозиторії <a href="https://github.com/kiricoucou/uca-extension">github.com/kiricoucou/uca-extension</a>. Ці інструменти створено для особистого користування й надано без гарантій; UCA може будь-коли змінити Odin. Питання чи проблема: створи звернення в репозиторії.</p>
+</div>
+
+<footer>Останнє оновлення: 2026-11-26.</footer>
+</main>
+<script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
+</body>
+</html>

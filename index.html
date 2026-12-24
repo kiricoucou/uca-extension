@@ -4,17 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Emploi du temps UCA — Extension &amp; Application étudiante (Kiricoucou)</title>
-<meta name="description" content="Emploi du temps UCA, notes Moodle/Odin et absences de l'IUT Clermont Auvergne : extension navigateur, application Android/iPhone et agenda en ligne par Kiricoucou (uca-extension). Projet étudiant non officiel.">
+<meta name="description" content="Emploi du temps UCA, notes Moodle/Odin et absences de l'IUT Clermont Auvergne : extension navigateur, applications Android et iPhone par Kiricoucou (uca-extension). Projet étudiant non officiel.">
 <meta name="author" content="kiricoucou">
 <link rel="canonical" href="https://kiricoucou.github.io/uca-extension/">
 <link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/">
 <link rel="alternate" hreflang="en" href="https://kiricoucou.github.io/uca-extension/en/">
+<link rel="alternate" hreflang="es" href="https://kiricoucou.github.io/uca-extension/es/">
+<link rel="alternate" hreflang="uk" href="https://kiricoucou.github.io/uca-extension/uk/">
 <link rel="alternate" hreflang="x-default" href="https://kiricoucou.github.io/uca-extension/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Emploi du temps UCA — uca-extension">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:title" content="Emploi du temps UCA — Extension &amp; Application étudiante (Kiricoucou)">
-<meta property="og:description" content="Cours, notes, absences et devoirs de l'IUT Clermont Auvergne : extension étudiante UCA, application téléphone, agenda en ligne. Projet étudiant non officiel par kiricoucou.">
+<meta property="og:description" content="Cours, notes, absences et devoirs de l'IUT Clermont Auvergne : extension étudiante UCA, applications Android et iPhone. Projet étudiant non officiel par kiricoucou.">
 <meta property="og:url" content="https://kiricoucou.github.io/uca-extension/">
 <meta property="og:image" content="https://kiricoucou.github.io/uca-extension/app/icons/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -49,7 +51,7 @@ if (/^#[ed]=/.test(location.hash)) location.replace("app/import.html" + location
       "applicationCategory": "EducationalApplication",
       "operatingSystem": "Chrome, Edge, Brave, Firefox, Android, iOS, Windows, macOS, Linux",
       "url": "https://kiricoucou.github.io/uca-extension/",
-      "downloadUrl": "https://kiricoucou.github.io/uca-extension/installation.html",
+      "downloadUrl": "https://kiricoucou.github.io/uca-extension/installer.html",
       "codeRepository": "https://github.com/kiricoucou/uca-extension",
       "description": "Extension navigateur et application étudiante pour consulter l'emploi du temps, les notes et les absences de l'IUT Clermont Auvergne (Odin et Moodle).",
       "isAccessibleForFree": true,
@@ -75,43 +77,34 @@ if (/^#[ed]=/.test(location.hash)) location.replace("app/import.html" + location
   <div class="wrap">
     <a class="brand" href="index.html" aria-label="Emploi du temps UCA"><img src="app/icons/icon-192.png" alt=""><span>Emploi du temps UCA</span></a>
     <nav class="nav" aria-label="Navigation principale">
-      <a href="index.html" aria-current="page" class="hide-sm">Accueil</a>
-      <a href="#demo">Démo</a>
-      <a href="#comparatif">Comparatif</a>
-      <a href="#faq" class="hide-sm">FAQ</a>
-      <a href="nouveautes.html" class="hide-sm">Nouveautés</a>
-      <a href="transport.html">Transports</a>
+      <a href="installer.html">Installer</a>
       <a href="aide.html">Aide</a>
-      <a href="app/index.html">Agenda en ligne</a>
-      <a href="en/" hreflang="en" lang="en">English</a>
+      <a href="campus.html">Campus</a>
+      <a href="index.html#demo">Démo</a>
     </nav>
   </div>
 </header>
 
 <main>
-  <section class="hero">
+  <section class="hero" data-part="Accueil">
     <div class="wrap">
       <div class="hero-copy">
       <img class="logo" src="app/icons/icon-192.png" alt="">
       <h1>Ton emploi du temps de l'IUT, <span class="hl">lisible partout.</span></h1>
       <p class="lead">Cours, notes et absences d'Odin dans un agenda clair. Une alerte si un cours change ou si une note tombe.</p>
       <div class="btns">
-        <a class="btn primary" href="app/index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Ouvrir l'agenda en ligne</a>
-        <a class="btn" href="app-download.html" data-install-app><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Installer l'app</a>
-        <a class="btn" href="transport.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16c0 1.1.9 2 2 2h1v2a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-2h4v2a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-2h1c1.1 0 2-.9 2-2V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6H6V6h12v5z"/></svg>Transports UCA</a>
-        <a class="btn" href="extension/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5a2 2 0 1 1 4 0V6h3a1 1 0 0 1 1 1v3h-1.5a2 2 0 1 0 0 4H18v3a1 1 0 0 1-1 1h-3v-1.5a2 2 0 1 0-4 0V18H7a1 1 0 0 1-1-1v-3h1.5a2 2 0 1 0 0-4H6V7a1 1 0 0 1 1-1h3z"/></svg>Installer l'extension</a>
-        <a class="btn" href="aide.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4M12 17h.01"/></svg>Aide</a>
+        <a class="btn primary" href="installer.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Installer</a>
+        <a class="btn" href="#demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Essayer la démo</a>
       </div>
-      <ul class="checks"><li>Gratuit, sans pub</li><li>Aucune donnée envoyée</li><li>Extension, app, agenda en ligne</li></ul>
+      <ul class="checks"><li>Gratuit, sans pub</li><li>Aucune donnée envoyée</li><li>Ordinateur, Android, iPhone</li></ul>
       <p style="margin-top:22px"><span class="tag">Projet étudiant non officiel</span></p>
       </div>
       <div class="hero-visual" aria-hidden="true"><img class="s1" src="telecharger/shots/agenda-studio.webp" alt="" width="260" height="563"><img class="s2" src="telecharger/shots/home-studio.webp" alt="" width="260" height="563"></div>
     </div>
   </section>
-
-  <section class="block" id="demo" data-prefix="">
+<section class="block" data-part="Démo" id="demo" data-prefix="">
     <div class="wrap">
-      <h2>Essaie, sans rien installer</h2>
+      <h2 id="q-essaie-sans-rien-installer">Essaie, sans rien installer</h2>
       <p class="sub">Le vrai agenda, avec des données inventées. Clique un cours, passe en semaine ou en mois, ouvre Notes, ajoute un devoir, lance « Synchroniser ». Rien n'est envoyé nulle part.</p>
       <div class="demo-controls">
         <div class="demo-group" role="group" aria-label="Design de la démo" data-tabs></div>
@@ -125,163 +118,47 @@ if (/^#[ed]=/.test(location.hash)) location.replace("app/import.html" + location
           <iframe title="Démo interactive de l'agenda (données fictives)" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"></iframe>
         </div>
       </div>
-      <noscript><p class="legend">La démo demande JavaScript. Tu peux aussi <a href="app/index.html">ouvrir l'agenda en ligne</a>.</p></noscript>
+      <noscript><p class="legend">La démo demande JavaScript.</p></noscript>
+    </div>
+  </section>
+
+  <section class="block" data-part="Fonctionnalités" id="fonctionnalites">
+    <div class="wrap">
+      <h2 id="q-ce-que-ca-fait">Ce que ça fait</h2>
+      <p class="sub">Tout est lu avec ta propre connexion à l'UCA. Rien n'est envoyé ailleurs.</p>
+      <div class="cards">
+        <article class="card"><h3 id="q-emploi-du-temps"><span aria-hidden="true">📅</span>Emploi du temps</h3><p>Jour, 3, 5 ou 6 jours, semaine, mois ou liste. Un cours changé, déplacé ou annulé est signalé.</p></article>
+        <article class="card"><h3 id="q-notes-et-absences"><span aria-hidden="true">📊</span>Notes et absences</h3><p>Moyennes, évolution, simulateur d'objectif et notes attendues. Tes absences, justifiées ou non.</p></article>
+        <article class="card"><h3 id="q-moodle"><span aria-hidden="true">🎓</span>Moodle</h3><p>Tes notes Moodle, seulement avec ton accord. Tes devoirs à rendre et tes quiz arrivent dans ta liste. <a href="synchro-moodle.html">Mode d'emploi</a></p></article>
+        <article class="card"><h3 id="q-notifications"><span aria-hidden="true">🔔</span>Notifications</h3><p>Une note tombe, une salle change, un cours approche : tu es prévenu.</p></article>
+        <article class="card"><h3 id="q-recherche"><span aria-hidden="true">🔍</span>Recherche</h3><p>Un cours, une salle, un enseignant ou une date, en quelques lettres.</p></article>
+        <article class="card"><h3 id="q-revisions"><span aria-hidden="true">📆</span>Révisions</h3><p>Un planning calé dans les trous de ton emploi du temps, avant chaque examen.</p></article>
+        <article class="card"><h3 id="q-avec-tes-amis"><span aria-hidden="true">👥</span>Avec tes amis</h3><p>Chaque compte reste séparé, et tu vois vos créneaux libres communs.</p></article>
+        <article class="card"><h3 id="q-vers-ton-telephone"><span aria-hidden="true">📱</span>Vers ton téléphone</h3><p>Envoie tes données à ton téléphone par lien chiffré, QR code ou fichier, sans serveur.</p></article>
+        <article class="card"><h3 id="q-statut-des-services"><span aria-hidden="true">🟢</span>Statut des services</h3><p>Odin, la connexion, Moodle ou la messagerie en panne ? Tu le sais tout de suite.</p></article>
+        <article class="card"><h3 id="q-6-designs"><span aria-hidden="true">🎨</span>6 designs</h3><p>Studio, Animé, Professionnel, Lumen, Quai ou Carnet : mêmes fonctions, ton style.</p></article>
+        <article class="card"><h3 id="q-campus"><span aria-hidden="true">🗺️</span>Campus</h3><p>Prochains bus et trams, et carte des lieux. <a href="campus.html">Voir le campus</a></p></article>
+        <article class="card"><h3 id="q-widgets-android"><span aria-hidden="true">🧩</span>Widgets Android</h3><p>26 widgets pour l'écran d'accueil, dont ton emploi du temps en blocs.</p></article>
+      </div>
     </div>
   </section>
 
   <section class="block">
     <div class="wrap">
-      <h2>Que veux-tu faire ?</h2>
-      <p class="sub">Une carte, une page. Choisis.</p>
-      <div class="cards todo-cards">
-        <article class="card reco">
-          <h3><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5a2 2 0 1 1 4 0V6h3a1 1 0 0 1 1 1v3h-1.5a2 2 0 1 0 0 4H18v3a1 1 0 0 1-1 1h-3v-1.5a2 2 0 1 0-4 0V18H7a1 1 0 0 1-1-1v-3h1.5a2 2 0 1 0 0-4H6V7a1 1 0 0 1 1-1h3z"/></svg></span>Sur mon ordinateur</h3>
-          <span class="reco-badge">Recommandé</span>
-          <p>L'application UCA personnelle, disponible sur ton ordinateur : elle relie tes notes (celles de <a href="synchro-moodle.html">Moodle</a> aussi, après ton accord), ton emploi du temps perso et le reste, tout au même endroit.</p>
-          <div class="cbtns"><a class="btn primary" href="installation.html">Installer sur mon ordinateur</a></div>
-        </article>
-        <article class="card">
-          <h3><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span>Sur mon téléphone</h3>
-          <p>Android ou iPhone : un bouton, c'est installé.</p>
-          <div class="cbtns"><a class="btn" href="appli.html">Télécharger l'appli</a><a class="btn ghost-btn" href="app-download.html" data-install-app>Sur ordi ou tablette</a></div>
-        </article>
-        <article class="card">
-          <h3><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></span>Mettre à jour</h3>
-          <p>Le pilote automatique s'en charge.</p>
-          <div class="cbtns"><a class="btn" href="mise-a-jour.html">Lancer le pilote</a></div>
-        </article>
-        <article class="card">
-          <h3><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.5a2.5 2.5 0 1 1 4 2c-.9.6-1.6 1-1.6 2.2M12 17h.01"/></svg></span>Une question ?</h3>
-          <p>Tape un mot-clé, la réponse s'affiche.</p>
-          <div class="cbtns"><a class="btn" href="aide.html">Lire l'aide</a></div>
-        </article>
-        <article class="card">
-          <h3><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a1 1 0 0 1 1 1v11H4V5a1 1 0 0 1 1-1z"/><path d="M4 11h16M7 20v-2M17 20v-2"/></svg></span>Bus et salles</h3>
-          <p>Prochains passages de bus et tram, et carte du campus.</p>
-          <div class="cbtns"><a class="btn" href="transport.html">Voir les transports</a></div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="block" id="moodle" aria-labelledby="moodleTitle">
-    <div class="wrap">
-      <h2 id="moodleTitle">Tes notes Moodle dans ton relevé</h2>
-      <p class="sub">L'extension cherche tes notes sur Moodle, avec la session de ton navigateur. Rien n'entre dans tes moyennes sans ton accord.</p>
+      <h2 id="q-tes-donnees-restent-chez-toi">Tes données restent chez toi</h2>
+      <p class="sub">Aucun serveur, aucun compte, rien n'est stocké sur GitHub.</p>
       <div class="cards">
-        <article class="card"><h3>1. Cherche</h3><p>Connecte-toi à Moodle, puis clique sur « Chercher sur Moodle » dans la fenêtre Notes de l'extension.</p></article>
-        <article class="card"><h3>2. Vérifie</h3><p>Contrôle la matière proposée et saisis le bon coefficient. Valide la note, ou refuse-la.</p></article>
-        <article class="card"><h3>3. Emporte</h3><p>Envoie tes données au téléphone par lien de partage. L'app ne cherche pas elle-même sur Moodle.</p></article>
+        <article class="card"><h3 id="q-pas-de-serveur">Pas de serveur</h3><p>L'extension lit Odin dans ton navigateur et garde tout dans ton navigateur. Ce site ne fait qu'héberger le code.</p></article>
+        <article class="card"><h3 id="q-liens-chiffres">Liens chiffrés</h3><p>Un lien de partage contient tes données chiffrées (AES-256). Sans ton code de partage, il est illisible. GitHub ne le reçoit jamais : la partie après « # » ne quitte pas le navigateur.</p></article>
+        <article class="card"><h3 id="q-duree-choisie">Durée choisie</h3><p>Tu choisis combien de temps un lien reste valable (1 h à 7 jours). Passé ce délai, l'app le refuse.</p></article>
       </div>
-      <p style="margin:18px 0 0"><a class="btn primary" href="synchro-moodle.html">Mode d'emploi des notes Moodle</a></p>
     </div>
   </section>
-
-  <section class="block" id="comparatif">
+  <section class="block" data-part="Versions" id="nouveautes">
     <div class="wrap">
-      <h2>Comparatif</h2>
-      <p class="sub">La grande différence : seule l'extension se connecte directement à Odin. L'app et l'agenda en ligne reçoivent les données depuis l'extension, par lien de partage chiffré (ou QR code, ou fichier).</p>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="Tableau comparatif">
-        <table class="compare">
-          <thead>
-            <tr>
-              <th scope="col"><span class="sr-only">Fonctionnalité</span></th>
-              <th scope="col">Aide<small>pages d'info</small></th>
-              <th scope="col">Agenda en ligne<small>onglet du navigateur</small></th>
-              <th scope="col" class="reco"><span class="reco-badge">★ Recommandé</span><br>Extension<small>Chrome / Firefox, ordinateur</small></th>
-              <th scope="col">App<small>installée, téléphone ou ordinateur</small></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="key">
-              <th scope="row">Se connecter directement à Odin</th>
-              <td><span class="pill no">Non</span><br>Aucune donnée.</td>
-              <td><span class="pill part">Via l'extension</span><br>Oui si l'extension est installée dans ce même navigateur (bouton Synchroniser). Sinon : lien de partage.</td>
-              <td class="reco"><span class="pill yes">Oui</span><br>Connexion ENT (CAS) dans un onglet, puis synchro en un clic.</td>
-              <td><span class="pill part">Via l'extension</span><br>Sur ordinateur avec l'extension dans le même navigateur : oui. Sur téléphone : lien de partage.</td>
-            </tr>
-            <tr class="key">
-              <th scope="row">Recevoir les données par lien de partage</th>
-              <td><span class="pill no">—</span></td>
-              <td><span class="pill yes">Oui</span><br>Lien chiffré, QR animé ou fichier.</td>
-              <td class="reco"><span class="pill yes">Crée les liens</span><br>Bouton « Générer le lien », code de partage, durée au choix.</td>
-              <td><span class="pill yes">Oui</span><br>Lien chiffré (code tapé une fois), QR animé ou fichier.</td>
-            </tr>
-            <tr>
-              <th scope="row">Installation</th>
-              <td>Rien</td>
-              <td>Rien</td>
-              <td class="reco">Charger le dossier dans le navigateur (5 min)</td>
-              <td>« Ajouter à l'écran d'accueil » / « Installer »</td>
-            </tr>
-            <tr>
-              <th scope="row">Sur téléphone</th>
-              <td><span class="pill yes">Oui</span></td>
-              <td><span class="pill yes">Oui</span></td>
-              <td class="reco"><span class="pill part">Pas encore</span><br>Firefox Android prévu.</td>
-              <td><span class="pill yes">Oui</span><br>Android et iPhone.</td>
-            </tr>
-            <tr>
-              <th scope="row">Synchro automatique</th>
-              <td>—</td>
-              <td><span class="pill no">Non</span><br>Sauf via l'extension.</td>
-              <td class="reco"><span class="pill yes">Oui</span><br>Toutes les 1 à 12 h, en silence.</td>
-              <td><span class="pill no">Non</span><br>Refais un lien après une synchro.</td>
-            </tr>
-            <tr>
-              <th scope="row">Changements d'EDT (salle, horaire, prof...)</th>
-              <td>—</td>
-              <td><span class="pill yes">Affichés</span><br>Badges sur les cours.</td>
-              <td class="reco"><span class="pill yes">Notifiés</span><br>Notification + badges, détail avant/après.</td>
-              <td><span class="pill yes">Affichés</span><br>Badges sur les cours.</td>
-            </tr>
-            <tr>
-              <th scope="row">Nouvelles notes</th>
-              <td>—</td>
-              <td><span class="pill yes">En orange</span></td>
-              <td class="reco"><span class="pill yes">Notifiées</span><br>Et en orange.</td>
-              <td><span class="pill yes">En orange</span></td>
-            </tr>
-            <tr>
-              <th scope="row">Rappels avant les cours</th>
-              <td>—</td>
-              <td><span class="pill part">Via .ics</span><br>Export vers ton agenda.</td>
-              <td class="reco"><span class="pill yes">Oui</span><br>Notifications 5 à 60 min avant.</td>
-              <td><span class="pill part">Via .ics</span><br>Le calendrier du téléphone sonne.</td>
-            </tr>
-            <tr>
-              <th scope="row">Hors ligne</th>
-              <td><span class="pill part">Partiel</span></td>
-              <td><span class="pill yes">Oui</span><br>Après une première visite.</td>
-              <td class="reco"><span class="pill yes">Oui</span></td>
-              <td><span class="pill yes">Oui</span></td>
-            </tr>
-            <tr>
-              <th scope="row">Mises à jour</th>
-              <td>Automatiques</td>
-              <td>Automatiques</td>
-              <td class="reco">Bouton « Mettre à jour » (voir l'aide)</td>
-              <td>Automatiques</td>
-            </tr>
-            <tr>
-              <th scope="row">Où sont tes données</th>
-              <td>Nulle part</td>
-              <td>Dans ce navigateur</td>
-              <td class="reco">Dans ce navigateur</td>
-              <td>Sur cet appareil</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="legend">Toutes les versions affichent les mêmes vues (jour, 3/5/6 jours, semaine, mois), notes, moyenne, absences, filtres et export .ics.</p>
-    </div>
-  </section>
-
-  <section class="block" id="nouveautes">
-    <div class="wrap">
-      <h2>Quoi de neuf</h2>
+      <h2 id="q-quoi-de-neuf">Quoi de neuf</h2>
       <p class="sub">Les dernières versions. <a href="nouveautes.html">Tout l'historique</a>.</p>
-      <div class="cards">
+      <div class="cards vers" tabindex="0" role="region" aria-label="Dernières versions">
         <!--news:start-->
         <article class="card news-card"><div class="news-meta"><span class="vbadge">v1.50.3</span><time datetime="2026-12-23T20:51:37+01:00">23 déc. 2026 à 20:51</time><span class="chip chip-app">App</span></div><h3>app Android 1.4.54 : devoirs Moodle, révisions et recherche</h3><ul class="news-list"><li><strong>Devoirs Moodle :</strong> les devoirs à rendre et les quiz s'ajoutent tout seuls à ta liste, avec la date, l'heure et le lien. Un devoir que tu supprimes ne revient pas.</li><li><strong>Recherche globale :</strong> cours, salles, enseignants, dates, notes, devoirs et cahier, avec Ctrl+K, « / » ou le menu.</li><li><strong>Planning de révision :</strong> dans Devoirs, des séances réparties avant chaque examen, dans les trous de ton emploi du temps.</li><li><strong>Créneaux libres communs :</strong> dans « Sessions &amp; Amis », les moments libres que tu partages avec un ami présent sur l'appareil.</li></ul><a class="more" href="nouveautes.html#v1-50-3">Tout le détail de la 1.50.3 →</a></article>
         <article class="card news-card"><div class="news-meta"><span class="vbadge">v1.50.2</span><time datetime="2026-12-23T11:55:49+01:00">23 déc. 2026 à 11:55</time><span class="chip chip-app">App</span><span class="chip chip-site">Site</span></div><h3>app Android 1.4.53 : notes attendues, reprise des cours et sécurité</h3><ul class="news-list"><li><strong>Pourquoi cette version :</strong> cette version corrige un site verrouillé par code qui pouvait rester affiché, sépare mieux les sessions d'amis et protège les annonces de mise à jour contre la falsification.</li><li><strong>Notes attendues :</strong> la fenêtre Notes liste les examens passés dont la note n'est pas encore arrivée.</li><li><strong>Widget « Emploi du temps » (Android) :</strong> pendant les vacances, il passe directement à la reprise et en donne la date.</li><li><strong>Annonces :</strong> une seule par jour, et jamais pendant la visite guidée.</li></ul><a class="more" href="nouveautes.html#v1-50-2">Tout le détail de la 1.50.2 →</a></article>
@@ -291,88 +168,39 @@ if (/^#[ed]=/.test(location.hash)) location.replace("app/import.html" + location
     </div>
   </section>
 
-  <section class="block" id="faq">
+  <section class="block" data-part="Installer" id="installer">
     <div class="wrap">
-      <h2>Questions fréquentes</h2>
-      <p class="sub">Les réponses courtes. <a href="aide.html">L'aide complète</a> en compte plus de cinquante, avec recherche.</p>
-      <details class="qa"><summary>C'est officiel ?</summary><div class="a"><p>Non. C'est un projet étudiant, non affilié à l'Université Clermont Auvergne ni à l'IUT. Il lit simplement les pages d'Odin que tu peux déjà consulter toi-même.</p></div></details>
-      <details class="qa"><summary>Où partent mes données ?</summary><div class="a"><p>Le projet n'a ni serveur ni compte et ne reçoit pas tes données : l'extension les garde dans ton navigateur, l'app sur ton appareil. Elles ne partent que si tu les partages (la messagerie utilisée reçoit alors le lien chiffré). La page Transports envoie au serveur de T2C le code de l'arrêt consulté et l'heure.</p></div></details>
-      <details class="qa"><summary>Dois-je donner mon mot de passe ?</summary><div class="a"><p>Non. Tu te connectes sur la vraie page de connexion de l'UCA (CAS), avec ta double authentification ; l'extension ne voit jamais ton mot de passe. Elle relit ensuite la page d'Odin affichée, comme un copier-coller.</p></div></details>
-      <details class="qa"><summary>Ça marche sur mon téléphone ?</summary><div class="a"><p>Oui, avec l'app (Android, iPhone, hors ligne). Les données arrivent depuis l'extension de l'ordinateur par lien chiffré, QR code ou fichier. La synchro directe sur téléphone viendra avec Firefox Android.</p></div></details>
-      <details class="qa"><summary>Et si Odin change ou tombe en panne ?</summary><div class="a"><p>L'extension le détecte : elle affiche un message clair et garde ton ancien emploi du temps au lieu de l'effacer. Un widget « Statut des sites » dans les Paramètres montre en direct ce qui répond.</p></div></details>
-      <details class="qa"><summary>Puis-je ajouter mes notes Moodle ?</summary><div class="a"><p>Oui, avec l'extension sur ordinateur. Connecte-toi à Moodle dans le même navigateur, ouvre la fenêtre Notes et clique sur « Chercher sur Moodle ». Chaque note reste en attente jusqu'à ce que tu la valides ou la refuses. <a href="synchro-moodle.html">Mode d'emploi</a></p></div></details>
-      <details class="qa"><summary>Une note Moodle peut-elle compter sans mon accord ?</summary><div class="a"><p>Non. Seules les notes que tu valides entrent dans ton tableau et tes moyennes. Vérifie la matière et le coefficient, qui vaut 1 par défaut. Si la valeur ou le barème d'une note validée change sur Moodle, elle repasse en attente.</p></div></details>
-      <details class="qa"><summary>L'app du téléphone cherche-t-elle les notes sur Moodle ?</summary><div class="a"><p>Non. La recherche se fait dans l'extension. Tes notes arrivent ensuite sur l'APK par un lien de partage, et sur l'app installée par un lien de partage, un QR code ou un fichier .ucasync. Ton emploi du temps Odin doit avoir été synchronisé dans l'extension. <a href="synchro-moodle.html#telephone">Voir les étapes</a></p></div></details>
-      <details class="qa"><summary>C'est gratuit ?</summary><div class="a"><p>Oui, sans publicité ni compte. Le code est consultable sur GitHub.</p></div></details>
-      <details class="qa"><summary>Où trouver le GitHub officiel de uca-extension (kiricoucou) ?</summary><div class="a"><p>Le site officiel est <a href="https://kiricoucou.github.io/uca-extension/">kiricoucou.github.io/uca-extension</a>, le dépôt GitHub du projet est <a href="https://github.com/kiricoucou/uca-extension">github.com/kiricoucou/uca-extension</a> et le profil de l'auteur est <a href="https://github.com/kiricoucou/">github.com/kiricoucou</a>.</p></div></details>
+      <h2 id="q-installer">Installer</h2>
+      <p class="sub">Choisis ton appareil. Chaque étape est montrée en image.</p>
+      <div class="devs"><a class="dev" href="installer.html#windows" data-dev="windows"><svg viewBox="0 0 24 24" fill="none" stroke="#0b7bc4" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM12.5 4.2L21 3v8.5h-8.5zM3 13h7.5v7L3 19zM12.5 13H21v8l-8.5-1.2z" fill="#0b7bc4" fill-opacity=".15"/></svg><b>Windows</b><small>Extension pour Chrome et Edge</small></a><a class="dev" href="installer.html#android" data-dev="android"><svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a7 7 0 0114 0v7H5z" fill="#22c55e" fill-opacity=".15"/><path d="M8 4l1.5 2.5M16 4l-1.5 2.5M9 13h.01M15 13h.01"/></svg><b>Android</b><small>Samsung, Xiaomi, Pixel…</small></a><a class="dev" href="installer.html#iphone" data-dev="iphone"><svg viewBox="0 0 24 24" fill="none" stroke="#0b7bc4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5" fill="#0b7bc4" fill-opacity=".15"/><path d="M11 18.5h2"/></svg><b>iPhone</b><small>Avec Safari</small></a><a class="dev" href="installer.html#mac" data-dev="mac"><svg viewBox="0 0 24 24" fill="none" stroke="#8a8f98" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" fill="#8a8f98" fill-opacity=".15"/><path d="M8 20h8M12 16v4"/></svg><b>macOS</b><small>Bientôt</small></a><a class="dev" href="installer.html#linux" data-dev="linux"><svg viewBox="0 0 24 24" fill="none" stroke="#e0a000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-2.5 0-3.5 2.2-3.5 4.5 0 1.6-.6 2.7-1.6 4.1C5.6 13.4 5 15.2 5 17c0 2.2 3 4 7 4s7-1.8 7-4c0-1.8-.6-3.6-1.9-5.4-1-1.4-1.6-2.5-1.6-4.1C15.5 5.2 14.5 3 12 3z" fill="#e0a000" fill-opacity=".15"/><path d="M10.5 8h.01M13.5 8h.01M11 10.5h2"/></svg><b>Linux</b><small>Ubuntu, Debian, Fedora…</small></a></div>
+      <p class="sub" style="margin:16px 0 0">Déjà installé ? <a href="mise-a-jour.html">Mettre à jour</a></p>
     </div>
   </section>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "C'est officiel ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. C'est un projet étudiant, non affilié à l'Université Clermont Auvergne ni à l'IUT. Il lit simplement les pages d'Odin que tu peux déjà consulter toi-même."}}, {"@type": "Question", "name": "Où partent mes données ?", "acceptedAnswer": {"@type": "Answer", "text": "Le projet n'a ni serveur ni compte et ne reçoit pas tes données : l'extension les garde dans ton navigateur, l'app sur ton appareil. Elles ne partent que si tu les partages (la messagerie utilisée reçoit alors le lien chiffré). La page Transports envoie au serveur de T2C le code de l'arrêt consulté et l'heure."}}, {"@type": "Question", "name": "Dois-je donner mon mot de passe ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Tu te connectes sur la vraie page de connexion de l'UCA (CAS), avec ta double authentification ; l'extension ne voit jamais ton mot de passe. Elle relit ensuite la page d'Odin affichée, comme un copier-coller."}}, {"@type": "Question", "name": "Ça marche sur mon téléphone ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui, avec l'app (Android, iPhone, hors ligne). Les données arrivent depuis l'extension de l'ordinateur par lien chiffré, QR code ou fichier. La synchro directe sur téléphone viendra avec Firefox Android."}}, {"@type": "Question", "name": "Et si Odin change ou tombe en panne ?", "acceptedAnswer": {"@type": "Answer", "text": "L'extension le détecte : elle affiche un message clair et garde ton ancien emploi du temps au lieu de l'effacer. Un widget « Statut des sites » dans les Paramètres montre en direct ce qui répond."}}, {"@type": "Question", "name": "Puis-je ajouter mes notes Moodle ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui, avec l'extension sur ordinateur. Connecte-toi à Moodle dans le même navigateur, ouvre la fenêtre Notes et clique sur « Chercher sur Moodle ». Chaque note reste en attente jusqu'à ce que tu la valides ou la refuses."}}, {"@type": "Question", "name": "Une note Moodle peut-elle compter sans mon accord ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Seules les notes que tu valides entrent dans ton tableau et tes moyennes. Vérifie la matière et le coefficient, qui vaut 1 par défaut. Si la valeur ou le barème d'une note validée change sur Moodle, elle repasse en attente."}}, {"@type": "Question", "name": "L'app du téléphone cherche-t-elle les notes sur Moodle ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. La recherche se fait dans l'extension. Tes notes arrivent ensuite sur l'APK par un lien de partage, et sur l'app installée par un lien de partage, un QR code ou un fichier .ucasync. Ton emploi du temps Odin doit avoir été synchronisé dans l'extension."}}, {"@type": "Question", "name": "C'est gratuit ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui, sans publicité ni compte. Le code est consultable sur GitHub."}}, {"@type": "Question", "name": "Où trouver le GitHub officiel de uca-extension (kiricoucou) ?", "acceptedAnswer": {"@type": "Answer", "text": "Le site officiel est https://kiricoucou.github.io/uca-extension/, le dépôt GitHub du projet est https://github.com/kiricoucou/uca-extension et le profil de l'auteur est https://github.com/kiricoucou/."}}]}</script>
 
-  <section class="block">
+  <section class="block" data-part="Questions" id="faq">
     <div class="wrap">
-      <h2>Tes données restent chez toi</h2>
-      <p class="sub">Aucun serveur, aucun compte, rien n'est stocké sur GitHub.</p>
-      <div class="cards">
-        <article class="card"><h3>Pas de serveur</h3><p>L'extension lit Odin dans ton navigateur et garde tout dans ton navigateur. Ce site ne fait qu'héberger le code.</p></article>
-        <article class="card"><h3>Liens chiffrés</h3><p>Un lien de partage contient tes données chiffrées (AES-256). Sans ton code de partage, il est illisible. GitHub ne le reçoit jamais : la partie après « # » ne quitte pas le navigateur.</p></article>
-        <article class="card"><h3>Durée choisie</h3><p>Tu choisis combien de temps un lien reste valable (1 h à 7 jours). Passé ce délai, l'app le refuse.</p></article>
-      </div>
+      <h2 id="q-questions-frequentes">Questions fréquentes</h2>
+      <p class="sub">Les réponses courtes. <a href="aide.html">L'aide complète</a> en compte plus de cinquante, avec recherche.</p>
+      <details class="qa" id="q-c-est-officiel"><summary>C'est officiel ?</summary><div class="a"><p>Non. C'est un projet étudiant, non affilié à l'Université Clermont Auvergne ni à l'IUT. Il lit simplement les pages d'Odin que tu peux déjà consulter toi-même.</p></div></details>
+      <details class="qa" id="q-ou-partent-mes-donnees"><summary>Où partent mes données ?</summary><div class="a"><p>Le projet n'a ni serveur ni compte et ne reçoit pas tes données : l'extension les garde dans ton navigateur, l'app sur ton appareil. Elles ne partent que si tu les partages (la messagerie utilisée reçoit alors le lien chiffré). La page Transports envoie au serveur de T2C le code de l'arrêt consulté et l'heure.</p></div></details>
+      <details class="qa" id="q-dois-je-donner-mon-mot-de-passe"><summary>Dois-je donner mon mot de passe ?</summary><div class="a"><p>Non. Tu te connectes sur la vraie page de connexion de l'UCA (CAS), avec ta double authentification ; l'extension ne voit jamais ton mot de passe. Elle relit ensuite la page d'Odin affichée, comme un copier-coller.</p></div></details>
+      <details class="qa" id="q-ca-marche-sur-mon-telephone"><summary>Ça marche sur mon téléphone ?</summary><div class="a"><p>Oui. Sur Android, l'application se connecte toute seule à Odin et à Moodle. Sur iPhone, une page web ne peut pas le faire : tes cours arrivent depuis l'extension de ton ordinateur, par lien chiffré, QR code ou fichier. <a href="installer.html">Installer</a></p></div></details>
+      <details class="qa" id="q-puis-je-ajouter-mes-notes-moodle"><summary>Puis-je ajouter mes notes Moodle ?</summary><div class="a"><p>Oui, avec l'extension, l'application Android ou l'application native. Ouvre la fenêtre Notes et clique sur « Chercher sur Moodle ». Chaque note attend que tu la valides : rien n'entre dans tes moyennes sans ton accord. <a href="synchro-moodle.html">Mode d'emploi</a></p></div></details>
+      <details class="qa" id="q-c-est-gratuit"><summary>C'est gratuit ?</summary><div class="a"><p>Oui, sans publicité ni compte. Le code est consultable sur GitHub.</p></div></details>
     </div>
   </section>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "C'est officiel ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. C'est un projet étudiant, non affilié à l'Université Clermont Auvergne ni à l'IUT. Il lit simplement les pages d'Odin que tu peux déjà consulter toi-même."}}, {"@type": "Question", "name": "Où partent mes données ?", "acceptedAnswer": {"@type": "Answer", "text": "Le projet n'a ni serveur ni compte et ne reçoit pas tes données : l'extension les garde dans ton navigateur, l'app sur ton appareil. Elles ne partent que si tu les partages (la messagerie utilisée reçoit alors le lien chiffré). La page Transports envoie au serveur de T2C le code de l'arrêt consulté et l'heure."}}, {"@type": "Question", "name": "Dois-je donner mon mot de passe ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Tu te connectes sur la vraie page de connexion de l'UCA (CAS), avec ta double authentification ; l'extension ne voit jamais ton mot de passe. Elle relit ensuite la page d'Odin affichée, comme un copier-coller."}}, {"@type": "Question", "name": "Ça marche sur mon téléphone ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui. Sur Android, l'application se connecte toute seule à Odin et à Moodle. Sur iPhone, une page web ne peut pas le faire : tes cours arrivent depuis l'extension de ton ordinateur, par lien chiffré, QR code ou fichier. Installer"}}, {"@type": "Question", "name": "Puis-je ajouter mes notes Moodle ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui, avec l'extension, l'application Android ou l'application native. Ouvre la fenêtre Notes et clique sur « Chercher sur Moodle ». Chaque note attend que tu la valides : rien n'entre dans tes moyennes sans ton accord. Mode d'emploi"}}, {"@type": "Question", "name": "C'est gratuit ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui, sans publicité ni compte. Le code est consultable sur GitHub."}}]}</script>
 </main>
 
 <footer class="site">
   <div class="wrap">
-    <span>© 2026 <a href="https://github.com/kiricoucou/" rel="author">kiricoucou</a> — Emploi du temps UCA, une idée et un projet de <a href="https://github.com/kiricoucou/">kiricoucou</a>. Tous droits réservés (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licence</a>). Projet étudiant, non affilié à l'Université Clermont Auvergne.</span>
-    <span><a href="aide.html">Aide</a> · <a href="synchro-moodle.html">Notes Moodle</a> · <a href="nouveautes.html">Nouveautés</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="en/" hreflang="en" lang="en">English</a> · <a href="https://github.com/kiricoucou/uca-extension">Code source (GitHub)</a></span>
+    <span>© 2026 <a href="https://github.com/kiricoucou/" rel="author">kiricoucou</a>. Projet étudiant non officiel. Tous droits réservés (<a href="https://github.com/kiricoucou/uca-extension/blob/main/LICENSE.md">licence</a>).</span>
+    <nav aria-label="Bas de page"><a href="nouveautes.html">Nouveautés</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="don.html">Soutenir</a> · <a href="en/" hreflang="en" lang="en" data-lang="en">English</a> · <a href="es/" hreflang="es" lang="es" data-lang="es">Español</a> · <a href="uk/" hreflang="uk" lang="uk" data-lang="uk">Українська</a> · <a href="https://github.com/kiricoucou/uca-extension">GitHub</a></nav>
   </div>
 </footer>
-<dialog class="choice" id="installChoice" aria-labelledby="installChoiceTitle">
-  <h2 id="installChoiceTitle">L'app est déjà installée</h2>
-  <p>Elle semble déjà installée sur cet appareil. Tu veux l'ouvrir, ou revoir la page d'installation ?</p>
-  <div class="choice-btns">
-    <a class="btn primary" id="installChoiceOpen" href="app/index.html?source=pwa">Ouvrir l'app installée</a>
-    <a class="btn" id="installChoiceGuide" href="app-download.html">Voir la page d'installation</a>
-  </div>
-  <button type="button" class="choice-close" id="installChoiceClose">Annuler</button>
-</dialog>
-<script>
-/* « Installer l'app » : si l'app est déjà installée sur cet appareil, on demande quoi faire au lieu d'ouvrir directement
-   le guide d'installation. Détection : getInstalledRelatedApps (le manifeste lie l'app à elle-même), ou le repère
-   uca_pwa_installed posé par l'app quand elle s'ouvre en fenêtre d'application. Sans détection : lien normal. */
-(function () {
-  var dlg = document.getElementById("installChoice");
-  if (!dlg || typeof dlg.showModal !== "function") return;
-  function installed() {
-    var viaApi = ("getInstalledRelatedApps" in navigator)
-      ? navigator.getInstalledRelatedApps().then(function (r) { return r.length > 0; }, function () { return false; })
-      : Promise.resolve(false);
-    return viaApi.then(function (ok) {
-      if (ok) return true;
-      try { return localStorage.getItem("uca_pwa_installed") === "1"; } catch (e) { return false; }
-    });
-  }
-  document.querySelectorAll("a[data-install-app]").forEach(function (a) {
-    a.addEventListener("click", function (e) {
-      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
-      e.preventDefault();
-      var href = a.getAttribute("href");
-      installed().then(function (yes) { if (yes) dlg.showModal(); else location.href = href; });
-    });
-  });
-  /* Android : « Ouvrir l'app installée » passe par une adresse intent: pour lancer la PWA installée et non un onglet du navigateur. */
-  var open = document.getElementById("installChoiceOpen");
-  if (open && /Android/i.test(navigator.userAgent)) {
-    var u = new URL("app/shell.html?source=pwa", location.href);
-    open.href = "intent://" + u.host + u.pathname + u.search + "#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=" + encodeURIComponent(u.href) + ";end";
-  }
-  document.getElementById("installChoiceClose").addEventListener("click", function () { dlg.close(); });
-  dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
-})();
-</script>
 <script src="site-demo.js"></script>
 <script src="site-fx.js"></script>
 <script src="site-nav.js" defer></script>
+<script src="site-parts.js" defer></script>
 </body>
 </html>

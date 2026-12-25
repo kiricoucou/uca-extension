@@ -1758,5 +1758,6 @@
  "sur": "of",
  "du": "dated",
  "\">Copier</button></div></div>": "\">Copy</button></div></div>",
- "<span1>Rechercher</span><kbd>/</kbd>": "<span1>Search</span><kbd>/</kbd>"
+ "<span1>Rechercher</span><kbd>/</kbd>": "<span1>Search</span><kbd>/</kbd>",
+ "\"><div>Chargement du site…</div><div1><i></i></div><small>Encore quelques secondes</small></div>": "\"><div>Loading the site…</div><div1><i></i></div><small>A few more seconds</small></div>"
 }

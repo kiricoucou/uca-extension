@@ -1758,5 +1758,6 @@
  "sur": "з",
  "du": "від",
  "\">Copier</button></div></div>": "\">Копіювати</button></div></div>",
- "<span1>Rechercher</span><kbd>/</kbd>": "<span1>Пошук</span><kbd>/</kbd>"
+ "<span1>Rechercher</span><kbd>/</kbd>": "<span1>Пошук</span><kbd>/</kbd>",
+ "\"><div>Chargement du site…</div><div1><i></i></div><small>Encore quelques secondes</small></div>": "\"><div>Завантаження сайту…</div><div1><i></i></div><small>Ще кілька секунд</small></div>"
 }

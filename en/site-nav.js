@@ -22,7 +22,7 @@
           '@media (prefers-reduced-motion:reduce){#ucaLoading,#ucaLoading .sp i{transition:none}}';
         document.head.appendChild(st);
         box = document.createElement('div'); box.id = 'ucaLoading'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite');
-        box.innerHTML = '<div class="in"><img class="lg" alt="" src="' + root + '../app/icons/icon-192.png"><div>Chargement du site…</div><div class="sp"><i></i></div><small>Encore quelques secondes</small></div>';
+        box.innerHTML = '<div class="in"><img class="lg" alt="" src="' + root + 'app/icons/icon-192.png' + '"><div>Loading the site…</div><div class="sp"><i></i></div><small>A few more seconds</small></div>';
         document.body.appendChild(box); bar = box.querySelector('i');
         timer = setInterval(function () { pct += (92 - pct) * 0.12; bar.style.width = pct.toFixed(0) + '%'; }, 300);
       }
@@ -88,8 +88,8 @@
     ]]
   ];
   // Agenda dans le navigateur : ouvert seulement sur iPhone et iPad (core/env.js) ; ailleurs, l'adresse mène à la page Installer.
-  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) L[0][1].splice(1, 0, ['My calendar', '../app/shell.html#home', 'agenda', 'Your timetable on this iPhone.', 'timetable classes schedule odin calendar web online']);
-  var TOP = { 'index.html#demo': 'play', '': 'home', 'index.html': 'home', 'installer.html': 'install', 'aide.html': 'help', 'campus.html': 'pin', 'mise-a-jour.html': 'update', 'nouveautes.html': 'news', '../app/': 'agenda', '../app/index.html': 'agenda', '#demo': 'play', '#compare': 'compare', '#faq': 'faq', 'aide.html#partage': 'help' };
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) L[0][1].splice(1, 0, ['My calendar', 'app/shell.html#home', 'agenda', 'Your timetable on this iPhone.', 'timetable classes schedule odin calendar web online']);
+  var TOP = { 'index.html#demo': 'play', '': 'home', 'index.html': 'home', 'installer.html': 'install', 'aide.html': 'help', 'campus.html': 'pin', 'mise-a-jour.html': 'update', 'nouveautes.html': 'news', 'app/': 'agenda', 'app/index.html': 'agenda', '#demo': 'play', '#compare': 'compare', '#faq': 'faq', 'aide.html#partage': 'help' };
   I.search = ['currentColor', '', 'M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM20 20l-4.6-4.6'];
 
   /* ---------- langues : chaque page existe déjà traduite dans en/, es/ et uk/ (tools/site_i18n.py) ---------- */
@@ -205,7 +205,7 @@
 
   function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
   function item(a, cur) {
-    var u = (a[1].indexOf('../app/') === 0 ? root : base) + a[1];
+    var u = (a[1].indexOf('app/') === 0 ? root : base) + a[1];
     return '<a href="' + u + '"' + (cur && u.split('#')[0] === cur && a[1].indexOf('#') < 0 ? ' aria-current="page"' : '') + '>' + svg(a[2]) + '<span class="nv-t"><span>' + a[0] + '</span><small>' + a[3] + '</small></span></a>';
   }
   function here() { return location.href.split('#')[0].split('?')[0]; }

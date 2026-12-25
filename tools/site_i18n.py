@@ -142,7 +142,7 @@ def script(js, tr, where):
         if t[0] not in "'\"`":
             return t
         q, body = t[0], t[1:-1]
-        if ASSET.match(body) and tr.lang != "fr":
+        if ASSET.match(body) and tr.lang != "fr" and where != "site-nav.js":   # site-nav.js part déjà de la racine du site (root)
             return q + "../" + body + q
         if body == "fr-FR" and tr.lang != "fr":
             return q + {"en": "en-GB", "es": "es-ES", "uk": "uk-UA"}[tr.lang] + q

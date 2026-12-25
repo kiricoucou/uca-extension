@@ -1758,5 +1758,6 @@
  "sur": "de",
  "du": "del",
  "\">Copier</button></div></div>": "\">Copiar</button></div></div>",
- "<span1>Rechercher</span><kbd>/</kbd>": "<span1>Buscar</span><kbd>/</kbd>"
+ "<span1>Rechercher</span><kbd>/</kbd>": "<span1>Buscar</span><kbd>/</kbd>",
+ "\"><div>Chargement du site…</div><div1><i></i></div><small>Encore quelques secondes</small></div>": "\"><div>Cargando el sitio…</div><div1><i></i></div><small>Unos segundos más</small></div>"
 }

@@ -21,7 +21,7 @@
           '@media (prefers-reduced-motion:reduce){#ucaLoading,#ucaLoading .sp i{transition:none}}';
         document.head.appendChild(st);
         box = document.createElement('div'); box.id = 'ucaLoading'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite');
-        box.innerHTML = '<div class="in"><img class="lg" alt="" src="' + root + 'app/icons/icon-192.png"><div>Chargement du site…</div><div class="sp"><i></i></div><small>Encore quelques secondes</small></div>';
+        box.innerHTML = '<div class="in"><img class="lg" alt="" src="' + root + 'app/icons/icon-192.png' + '"><div>Chargement du site…</div><div class="sp"><i></i></div><small>Encore quelques secondes</small></div>';
         document.body.appendChild(box); bar = box.querySelector('i');
         timer = setInterval(function () { pct += (92 - pct) * 0.12; bar.style.width = pct.toFixed(0) + '%'; }, 300);
       }

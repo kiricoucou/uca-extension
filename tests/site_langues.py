@@ -78,6 +78,8 @@ def main(only=None):
                         if not (t / "index.html" if t.is_dir() else t).exists():
                             bad.append(f"{name} → {h}")
                 check(f"{lang} : tous les liens mènent à un fichier", not bad, bad[:5])
+                nav = (ROOT / lang / "site-nav.js").read_text(encoding="utf-8")   # le test tourne à la racine du serveur : un « ../ » de trop n'y donnerait pas d'erreur
+                check(f"{lang} : images du menu sans « ../ » en trop, écran de chargement traduit", "'../" not in nav and "Chargement du site" not in nav)
 
             if only != "choix":
                 b.close(); return finish()

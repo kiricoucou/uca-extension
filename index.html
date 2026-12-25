@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Emploi du temps UCA — Extension &amp; Application étudiante (Kiricoucou)</title>
-<meta name="description" content="Emploi du temps UCA, notes Moodle/Odin et absences de l'IUT Clermont Auvergne : extension navigateur, applications Android et iPhone par Kiricoucou (uca-extension). Projet étudiant non officiel.">
+<title>Emploi du temps UCA (IUT Clermont) — UCA Extension par Kiricoucou</title>
+<meta name="description" content="UCA Extension, par Kiricoucou : ton emploi du temps, tes notes Odin et Moodle et tes absences de l'IUT Clermont Auvergne. Gratuit, sur Chrome, Edge, Firefox, Android et iPhone. Projet étudiant non officiel.">
 <meta name="author" content="kiricoucou">
 <link rel="canonical" href="https://kiricoucou.github.io/uca-extension/">
 <link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Emploi du temps UCA — uca-extension">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:title" content="Emploi du temps UCA — Extension &amp; Application étudiante (Kiricoucou)">
+<meta property="og:title" content="Emploi du temps UCA (IUT Clermont) — UCA Extension par Kiricoucou">
 <meta property="og:description" content="Cours, notes, absences et devoirs de l'IUT Clermont Auvergne : extension étudiante UCA, applications Android et iPhone. Projet étudiant non officiel par kiricoucou.">
 <meta property="og:url" content="https://kiricoucou.github.io/uca-extension/">
 <meta property="og:image" content="https://kiricoucou.github.io/uca-extension/app/icons/og-image.png">
@@ -39,7 +39,7 @@ if (/^#[ed]=/.test(location.hash)) location.replace("app/import.html" + location
       "@id": "https://kiricoucou.github.io/uca-extension/#website",
       "url": "https://kiricoucou.github.io/uca-extension/",
       "name": "Emploi du temps UCA",
-      "alternateName": ["uca-extension", "Kiricoucou UCA Extension", "UCA Extension Étudiant", "UCA Application", "MyUCA"],
+      "alternateName": ["uca-extension", "Kiricoucou UCA Extension", "UCA Extension", "Kirikou UCA", "UCA Extension Étudiant", "UCA Application", "MyUCA"],
       "inLanguage": "fr-FR",
       "publisher": { "@id": "https://github.com/kiricoucou/#person" }
     },
@@ -47,7 +47,7 @@ if (/^#[ed]=/.test(location.hash)) location.replace("app/import.html" + location
       "@type": "SoftwareApplication",
       "@id": "https://kiricoucou.github.io/uca-extension/#app",
       "name": "Emploi du temps UCA",
-      "alternateName": ["uca-extension", "UCA Extension Étudiant", "UCA Application", "Kiricoucou UCA Extension"],
+      "alternateName": ["uca-extension", "UCA Extension", "Kirikou UCA", "UCA Extension Étudiant", "UCA Application", "Kiricoucou UCA Extension"],
       "applicationCategory": "EducationalApplication",
       "operatingSystem": "Chrome, Edge, Brave, Firefox, Android, iOS, Windows, macOS, Linux",
       "url": "https://kiricoucou.github.io/uca-extension/",
@@ -182,6 +182,7 @@ if (/^#[ed]=/.test(location.hash)) location.replace("app/import.html" + location
       <h2 id="q-questions-frequentes">Questions fréquentes</h2>
       <p class="sub">Les réponses courtes. <a href="aide.html">L'aide complète</a> en compte plus de cinquante, avec recherche.</p>
       <details class="qa" id="q-c-est-officiel"><summary>C'est officiel ?</summary><div class="a"><p>Non. C'est un projet étudiant, non affilié à l'Université Clermont Auvergne ni à l'IUT. Il lit simplement les pages d'Odin que tu peux déjà consulter toi-même.</p></div></details>
+      <details class="qa" id="q-qui-a-cree-uca-extension"><summary>Qui a créé UCA Extension ?</summary><div class="a"><p>UCA Extension est le projet d'un étudiant, Kiricoucou (parfois écrit « Kirikou »). Il réunit l'extension navigateur, l'application Android et l'application native « Emploi du temps UCA ». Tout le code est sur <a href="https://github.com/kiricoucou/uca-extension">github.com/kiricoucou/uca-extension</a>.</p></div></details>
       <details class="qa" id="q-ou-partent-mes-donnees"><summary>Où partent mes données ?</summary><div class="a"><p>Le projet n'a ni serveur ni compte et ne reçoit pas tes données : l'extension les garde dans ton navigateur, l'app sur ton appareil. Elles ne partent que si tu les partages (la messagerie utilisée reçoit alors le lien chiffré). La page Transports envoie au serveur de T2C le code de l'arrêt consulté et l'heure.</p></div></details>
       <details class="qa" id="q-dois-je-donner-mon-mot-de-passe"><summary>Dois-je donner mon mot de passe ?</summary><div class="a"><p>Non. Tu te connectes sur la vraie page de connexion de l'UCA (CAS), avec ta double authentification ; l'extension ne voit jamais ton mot de passe. Elle relit ensuite la page d'Odin affichée, comme un copier-coller.</p></div></details>
       <details class="qa" id="q-ca-marche-sur-mon-telephone"><summary>Ça marche sur mon téléphone ?</summary><div class="a"><p>Oui. Sur Android, l'application se connecte toute seule à Odin et à Moodle. Sur iPhone, une page web ne peut pas le faire : tes cours arrivent depuis l'extension de ton ordinateur, par lien chiffré, QR code ou fichier. <a href="installer.html">Installer</a></p></div></details>
@@ -189,7 +190,7 @@ if (/^#[ed]=/.test(location.hash)) location.replace("app/import.html" + location
       <details class="qa" id="q-c-est-gratuit"><summary>C'est gratuit ?</summary><div class="a"><p>Oui, sans publicité ni compte. Le code est consultable sur GitHub.</p></div></details>
     </div>
   </section>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "C'est officiel ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. C'est un projet étudiant, non affilié à l'Université Clermont Auvergne ni à l'IUT. Il lit simplement les pages d'Odin que tu peux déjà consulter toi-même."}}, {"@type": "Question", "name": "Où partent mes données ?", "acceptedAnswer": {"@type": "Answer", "text": "Le projet n'a ni serveur ni compte et ne reçoit pas tes données : l'extension les garde dans ton navigateur, l'app sur ton appareil. Elles ne partent que si tu les partages (la messagerie utilisée reçoit alors le lien chiffré). La page Transports envoie au serveur de T2C le code de l'arrêt consulté et l'heure."}}, {"@type": "Question", "name": "Dois-je donner mon mot de passe ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Tu te connectes sur la vraie page de connexion de l'UCA (CAS), avec ta double authentification ; l'extension ne voit jamais ton mot de passe. Elle relit ensuite la page d'Odin affichée, comme un copier-coller."}}, {"@type": "Question", "name": "Ça marche sur mon téléphone ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui. Sur Android, l'application se connecte toute seule à Odin et à Moodle. Sur iPhone, une page web ne peut pas le faire : tes cours arrivent depuis l'extension de ton ordinateur, par lien chiffré, QR code ou fichier. Installer"}}, {"@type": "Question", "name": "Puis-je ajouter mes notes Moodle ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui, avec l'extension, l'application Android ou l'application native. Ouvre la fenêtre Notes et clique sur « Chercher sur Moodle ». Chaque note attend que tu la valides : rien n'entre dans tes moyennes sans ton accord. Mode d'emploi"}}, {"@type": "Question", "name": "C'est gratuit ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui, sans publicité ni compte. Le code est consultable sur GitHub."}}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "C'est officiel ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. C'est un projet étudiant, non affilié à l'Université Clermont Auvergne ni à l'IUT. Il lit simplement les pages d'Odin que tu peux déjà consulter toi-même."}}, {"@type": "Question", "name": "Qui a créé UCA Extension ?", "acceptedAnswer": {"@type": "Answer", "text": "UCA Extension est le projet d'un étudiant, Kiricoucou (parfois écrit « Kirikou »). Il réunit l'extension navigateur, l'application Android et l'application native « Emploi du temps UCA ». Tout le code est sur github.com/kiricoucou/uca-extension."}}, {"@type": "Question", "name": "Où partent mes données ?", "acceptedAnswer": {"@type": "Answer", "text": "Le projet n'a ni serveur ni compte et ne reçoit pas tes données : l'extension les garde dans ton navigateur, l'app sur ton appareil. Elles ne partent que si tu les partages (la messagerie utilisée reçoit alors le lien chiffré). La page Transports envoie au serveur de T2C le code de l'arrêt consulté et l'heure."}}, {"@type": "Question", "name": "Dois-je donner mon mot de passe ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Tu te connectes sur la vraie page de connexion de l'UCA (CAS), avec ta double authentification ; l'extension ne voit jamais ton mot de passe. Elle relit ensuite la page d'Odin affichée, comme un copier-coller."}}, {"@type": "Question", "name": "Ça marche sur mon téléphone ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui. Sur Android, l'application se connecte toute seule à Odin et à Moodle. Sur iPhone, une page web ne peut pas le faire : tes cours arrivent depuis l'extension de ton ordinateur, par lien chiffré, QR code ou fichier. Installer"}}, {"@type": "Question", "name": "Puis-je ajouter mes notes Moodle ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui, avec l'extension, l'application Android ou l'application native. Ouvre la fenêtre Notes et clique sur « Chercher sur Moodle ». Chaque note attend que tu la valides : rien n'entre dans tes moyennes sans ton accord. Mode d'emploi"}}, {"@type": "Question", "name": "C'est gratuit ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui, sans publicité ni compte. Le code est consultable sur GitHub."}}]}</script>
 </main>
 
 <footer class="site">

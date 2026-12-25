@@ -4,8 +4,8 @@
 <!-- Page fabriquée par tools/site_i18n.py à partir de ../index.html : modifier la page française et i18n/es.json. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Horario UCA — Extensión y aplicación para estudiantes (Kiricoucou)</title>
-<meta name="description" content="Horario UCA, notas de Moodle/Odin y ausencias del IUT Clermont Auvergne: extensión de navegador y aplicaciones para Android y iPhone de Kiricoucou (uca-extension). Proyecto estudiantil no oficial.">
+<title>Horario UCA (IUT Clermont) — UCA Extension de Kiricoucou</title>
+<meta name="description" content="UCA Extension, de Kiricoucou: tu horario, tus notas de Odin y Moodle y tus ausencias del IUT Clermont Auvergne. Gratis, en Chrome, Edge, Firefox, Android y iPhone. Proyecto estudiantil no oficial.">
 <meta name="author" content="kiricoucou">
 <link rel="canonical" href="https://kiricoucou.github.io/uca-extension/es/">
 <link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/">
@@ -16,7 +16,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Horario UCA — uca-extension">
 <meta property="og:locale" content="es_ES">
-<meta property="og:title" content="Horario UCA — Extensión y aplicación para estudiantes (Kiricoucou)">
+<meta property="og:title" content="Horario UCA (IUT Clermont) — UCA Extension de Kiricoucou">
 <meta property="og:description" content="Clases, notas, ausencias y tareas del IUT Clermont Auvergne: extensión estudiantil UCA, aplicaciones para Android y iPhone. Proyecto estudiantil no oficial de kiricoucou.">
 <meta property="og:url" content="https://kiricoucou.github.io/uca-extension/es/">
 <meta property="og:image" content="https://kiricoucou.github.io/uca-extension/app/icons/og-image.png">
@@ -43,6 +43,8 @@ if (/^#[ed]=/.test(location.hash)) location.replace("../app/import.html" + locat
    "alternateName": [
     "uca-extension",
     "Kiricoucou UCA Extension",
+    "UCA Extension",
+    "Kirikou UCA",
     "UCA Extension Étudiant",
     "UCA Application",
     "MyUCA"
@@ -58,6 +60,8 @@ if (/^#[ed]=/.test(location.hash)) location.replace("../app/import.html" + locat
    "name": "Horario UCA",
    "alternateName": [
     "uca-extension",
+    "UCA Extension",
+    "Kirikou UCA",
     "UCA Extension Étudiant",
     "UCA Application",
     "Kiricoucou UCA Extension"
@@ -199,6 +203,7 @@ if (/^#[ed]=/.test(location.hash)) location.replace("../app/import.html" + locat
       <h2 id="q-questions-frequentes">Preguntas frecuentes</h2>
       <p class="sub">Las respuestas cortas. <a href="aide.html">La ayuda completa</a> tiene más de cincuenta, con búsqueda.</p>
       <details class="qa" id="q-c-est-officiel"><summary>¿Es oficial?</summary><div class="a"><p>No. Es un proyecto estudiantil, sin relación con la Université Clermont Auvergne ni con el IUT. Solo lee las páginas de Odin que ya puedes consultar tú mismo.</p></div></details>
+      <details class="qa" id="q-qui-a-cree-uca-extension"><summary>¿Quién creó UCA Extension?</summary><div class="a"><p>UCA Extension es el proyecto de un estudiante, Kiricoucou (a veces escrito «Kirikou»). Reúne la extensión de navegador, la aplicación Android y la aplicación nativa «Horario UCA». Todo el código está en <a href="https://github.com/kiricoucou/uca-extension">github.com/kiricoucou/uca-extension</a>.</p></div></details>
       <details class="qa" id="q-ou-partent-mes-donnees"><summary>¿Adónde van mis datos?</summary><div class="a"><p>El proyecto no tiene servidor ni cuentas y no recibe tus datos: la extensión los guarda en tu navegador y la app en tu dispositivo. Solo salen si los compartes (la mensajería usada recibe entonces el enlace cifrado). La página de transportes envía al servidor de T2C el código de la parada consultada y la hora.</p></div></details>
       <details class="qa" id="q-dois-je-donner-mon-mot-de-passe"><summary>¿Tengo que dar mi contraseña?</summary><div class="a"><p>No. Te conectas en la página real de la UCA (CAS), con tu doble autenticación; la extensión nunca ve tu contraseña. Después lee la página de Odin mostrada, como un copiar y pegar.</p></div></details>
       <details class="qa" id="q-ca-marche-sur-mon-telephone"><summary>¿Funciona en mi teléfono?</summary><div class="a"><p>Sí. En Android, la aplicación se conecta sola a Odin y a Moodle. En iPhone, una página web no puede hacerlo: tus clases llegan desde la extensión de tu ordenador, por enlace cifrado, código QR o archivo. <a href="installer.html">Instalar</a></p></div></details>
@@ -217,6 +222,14 @@ if (/^#[ed]=/.test(location.hash)) location.replace("../app/import.html" + locat
    "acceptedAnswer": {
     "@type": "Answer",
     "text": "No. Es un proyecto estudiantil, sin relación con la Université Clermont Auvergne ni con el IUT. Solo lee las páginas de Odin que ya puedes consultar tú mismo."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "¿Quién creó UCA Extension?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "UCA Extension es el proyecto de un estudiante, Kiricoucou (a veces escrito «Kirikou»). Reúne la extensión de navegador, la aplicación Android y la aplicación nativa «Horario UCA». Todo el código está en github.com/kiricoucou/uca-extension."
    }
   },
   {

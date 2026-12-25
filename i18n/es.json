@@ -1759,5 +1759,15 @@
  "du": "del",
  "\">Copier</button></div></div>": "\">Copiar</button></div></div>",
  "<span1>Rechercher</span><kbd>/</kbd>": "<span1>Buscar</span><kbd>/</kbd>",
- "\"><div>Chargement du site…</div><div1><i></i></div><small>Encore quelques secondes</small></div>": "\"><div>Cargando el sitio…</div><div1><i></i></div><small>Unos segundos más</small></div>"
+ "\"><div>Chargement du site…</div><div1><i></i></div><small>Encore quelques secondes</small></div>": "\"><div>Cargando el sitio…</div><div1><i></i></div><small>Unos segundos más</small></div>",
+ "Emploi du temps UCA (IUT Clermont) — UCA Extension par Kiricoucou": "Horario UCA (IUT Clermont) — UCA Extension de Kiricoucou",
+ "UCA Extension, par Kiricoucou : ton emploi du temps, tes notes Odin et Moodle et tes absences de l'IUT Clermont Auvergne. Gratuit, sur Chrome, Edge, Firefox, Android et iPhone. Projet étudiant non officiel.": "UCA Extension, de Kiricoucou: tu horario, tus notas de Odin y Moodle y tus ausencias del IUT Clermont Auvergne. Gratis, en Chrome, Edge, Firefox, Android y iPhone. Proyecto estudiantil no oficial.",
+ "Installer UCA Extension : Chrome, Edge, Android, iPhone — Emploi du temps UCA": "Instalar UCA Extension: Chrome, Edge, Android, iPhone — Horario UCA",
+ "Carte des campus UCA, bus et tram à Clermont-Ferrand — Emploi du temps UCA": "Mapa de los campus UCA, autobús y tranvía en Clermont-Ferrand — Horario UCA",
+ "Aide UCA Extension : Odin, notes, absences — Emploi du temps UCA": "Ayuda de UCA Extension: Odin, notas, ausencias — Horario UCA",
+ "Récupérer ses notes Moodle UCA — Emploi du temps UCA": "Recuperar tus notas de Moodle UCA — Horario UCA",
+ "Soutenir My UCA, le projet de Kiricoucou": "Apoyar My UCA, el proyecto de Kiricoucou",
+ "Qui a créé UCA Extension ?": "¿Quién creó UCA Extension?",
+ "UCA Extension est le projet d'un étudiant, Kiricoucou (parfois écrit « Kirikou »). Il réunit l'extension navigateur, l'application Android et l'application native « Emploi du temps UCA ». Tout le code est sur <a1>github.com/kiricoucou/uca-extension</a>.": "UCA Extension es el proyecto de un estudiante, Kiricoucou (a veces escrito «Kirikou»). Reúne la extensión de navegador, la aplicación Android y la aplicación nativa «Horario UCA». Todo el código está en <a1>github.com/kiricoucou/uca-extension</a>.",
+ "UCA Extension est le projet d'un étudiant, Kiricoucou (parfois écrit « Kirikou »). Il réunit l'extension navigateur, l'application Android et l'application native « Emploi du temps UCA ». Tout le code est sur github.com/kiricoucou/uca-extension.": "UCA Extension es el proyecto de un estudiante, Kiricoucou (a veces escrito «Kirikou»). Reúne la extensión de navegador, la aplicación Android y la aplicación nativa «Horario UCA». Todo el código está en github.com/kiricoucou/uca-extension."
 }

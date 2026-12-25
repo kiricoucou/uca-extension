@@ -4,8 +4,8 @@
 <!-- Page fabriquée par tools/site_i18n.py à partir de ../index.html : modifier la page française et i18n/en.json. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UCA Timetable — Student extension &amp; app (Kiricoucou)</title>
-<meta name="description" content="UCA timetable, Moodle/Odin grades and absences for IUT Clermont Auvergne: browser extension, Android and iPhone apps by Kiricoucou (uca-extension). Unofficial student project.">
+<title>UCA Timetable (IUT Clermont) — UCA Extension by Kiricoucou</title>
+<meta name="description" content="UCA Extension, by Kiricoucou: your timetable, Odin and Moodle grades and absences for IUT Clermont Auvergne. Free, on Chrome, Edge, Firefox, Android and iPhone. Unofficial student project.">
 <meta name="author" content="kiricoucou">
 <link rel="canonical" href="https://kiricoucou.github.io/uca-extension/en/">
 <link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/">
@@ -16,7 +16,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="UCA Timetable — uca-extension">
 <meta property="og:locale" content="en_GB">
-<meta property="og:title" content="UCA Timetable — Student extension &amp; app (Kiricoucou)">
+<meta property="og:title" content="UCA Timetable (IUT Clermont) — UCA Extension by Kiricoucou">
 <meta property="og:description" content="Classes, grades, absences and homework for IUT Clermont Auvergne: UCA student extension, Android and iPhone apps. Unofficial student project by kiricoucou.">
 <meta property="og:url" content="https://kiricoucou.github.io/uca-extension/en/">
 <meta property="og:image" content="https://kiricoucou.github.io/uca-extension/app/icons/og-image.png">
@@ -43,6 +43,8 @@ if (/^#[ed]=/.test(location.hash)) location.replace("../app/import.html" + locat
    "alternateName": [
     "uca-extension",
     "Kiricoucou UCA Extension",
+    "UCA Extension",
+    "Kirikou UCA",
     "UCA Extension Étudiant",
     "UCA Application",
     "MyUCA"
@@ -58,6 +60,8 @@ if (/^#[ed]=/.test(location.hash)) location.replace("../app/import.html" + locat
    "name": "UCA Timetable",
    "alternateName": [
     "uca-extension",
+    "UCA Extension",
+    "Kirikou UCA",
     "UCA Extension Étudiant",
     "UCA Application",
     "Kiricoucou UCA Extension"
@@ -199,6 +203,7 @@ if (/^#[ed]=/.test(location.hash)) location.replace("../app/import.html" + locat
       <h2 id="q-questions-frequentes">Frequently asked questions</h2>
       <p class="sub">The short answers. <a href="aide.html">The full help</a> has more than fifty, with search.</p>
       <details class="qa" id="q-c-est-officiel"><summary>Is it official?</summary><div class="a"><p>No. It is a student project, not affiliated with Université Clermont Auvergne or the IUT. It simply reads the Odin pages you can already view yourself.</p></div></details>
+      <details class="qa" id="q-qui-a-cree-uca-extension"><summary>Who made UCA Extension?</summary><div class="a"><p>UCA Extension is a project by a student, Kiricoucou (sometimes spelled “Kirikou”). It brings together the browser extension, the Android app and the native app “UCA Timetable”. All the code is on <a href="https://github.com/kiricoucou/uca-extension">github.com/kiricoucou/uca-extension</a>.</p></div></details>
       <details class="qa" id="q-ou-partent-mes-donnees"><summary>Where does my data go?</summary><div class="a"><p>The project has no server and no accounts, and does not receive your data: the extension keeps it in your browser, the app on your device. It only leaves if you share it (the messaging service you use then receives the encrypted link). The transport page sends T2C's server the code of the stop you look up and the time.</p></div></details>
       <details class="qa" id="q-dois-je-donner-mon-mot-de-passe"><summary>Do I have to give my password?</summary><div class="a"><p>No. You log in on UCA's real login page (CAS), with your two-factor authentication; the extension never sees your password. It then reads the Odin page on screen, like a copy and paste.</p></div></details>
       <details class="qa" id="q-ca-marche-sur-mon-telephone"><summary>Does it work on my phone?</summary><div class="a"><p>Yes. On Android, the app connects to Odin and Moodle by itself. On iPhone, a web page cannot do that: your classes come from the extension on your computer, by encrypted link, QR code or file. <a href="installer.html">Install</a></p></div></details>
@@ -217,6 +222,14 @@ if (/^#[ed]=/.test(location.hash)) location.replace("../app/import.html" + locat
    "acceptedAnswer": {
     "@type": "Answer",
     "text": "No. It is a student project, not affiliated with Université Clermont Auvergne or the IUT. It simply reads the Odin pages you can already view yourself."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Who made UCA Extension?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "UCA Extension is a project by a student, Kiricoucou (sometimes spelled “Kirikou”). It brings together the browser extension, the Android app and the native app “UCA Timetable”. All the code is on github.com/kiricoucou/uca-extension."
    }
   },
   {

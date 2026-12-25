@@ -4,8 +4,8 @@
 <!-- Page fabriquée par tools/site_i18n.py à partir de ../index.html : modifier la page française et i18n/uk.json. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Розклад UCA — розширення та застосунок для студентів (Kiricoucou)</title>
-<meta name="description" content="Розклад UCA, оцінки Moodle/Odin і пропуски IUT Clermont Auvergne: розширення для браузера, застосунки для Android та iPhone від Kiricoucou (uca-extension). Неофіційний студентський проєкт.">
+<title>Розклад UCA (IUT Clermont) — UCA Extension від Kiricoucou</title>
+<meta name="description" content="UCA Extension від Kiricoucou: твій розклад, оцінки Odin і Moodle та пропуски в IUT Clermont Auvergne. Безкоштовно, для Chrome, Edge, Firefox, Android та iPhone. Неофіційний студентський проєкт.">
 <meta name="author" content="kiricoucou">
 <link rel="canonical" href="https://kiricoucou.github.io/uca-extension/uk/">
 <link rel="alternate" hreflang="fr" href="https://kiricoucou.github.io/uca-extension/">
@@ -16,7 +16,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Розклад UCA — uca-extension">
 <meta property="og:locale" content="uk_UA">
-<meta property="og:title" content="Розклад UCA — розширення та застосунок для студентів (Kiricoucou)">
+<meta property="og:title" content="Розклад UCA (IUT Clermont) — UCA Extension від Kiricoucou">
 <meta property="og:description" content="Пари, оцінки, пропуски та завдання IUT Clermont Auvergne: студентське розширення UCA, застосунки для Android та iPhone. Неофіційний студентський проєкт kiricoucou.">
 <meta property="og:url" content="https://kiricoucou.github.io/uca-extension/uk/">
 <meta property="og:image" content="https://kiricoucou.github.io/uca-extension/app/icons/og-image.png">
@@ -43,6 +43,8 @@ if (/^#[ed]=/.test(location.hash)) location.replace("../app/import.html" + locat
    "alternateName": [
     "uca-extension",
     "Kiricoucou UCA Extension",
+    "UCA Extension",
+    "Kirikou UCA",
     "UCA Extension Étudiant",
     "UCA Application",
     "MyUCA"
@@ -58,6 +60,8 @@ if (/^#[ed]=/.test(location.hash)) location.replace("../app/import.html" + locat
    "name": "Розклад UCA",
    "alternateName": [
     "uca-extension",
+    "UCA Extension",
+    "Kirikou UCA",
     "UCA Extension Étudiant",
     "UCA Application",
     "Kiricoucou UCA Extension"
@@ -199,6 +203,7 @@ if (/^#[ed]=/.test(location.hash)) location.replace("../app/import.html" + locat
       <h2 id="q-questions-frequentes">Поширені запитання</h2>
       <p class="sub">Короткі відповіді. У <a href="aide.html">повній довідці</a> їх понад п'ятдесят, із пошуком.</p>
       <details class="qa" id="q-c-est-officiel"><summary>Це офіційно?</summary><div class="a"><p>Ні. Це студентський проєкт, не пов'язаний з Université Clermont Auvergne чи IUT. Він просто читає сторінки Odin, які ти й так можеш переглянути.</p></div></details>
+      <details class="qa" id="q-qui-a-cree-uca-extension"><summary>Хто створив UCA Extension?</summary><div class="a"><p>UCA Extension — проєкт студента Kiricoucou (іноді пишуть «Kirikou»). Він об'єднує розширення для браузера, застосунок Android і нативний застосунок «Розклад UCA». Увесь код — на <a href="https://github.com/kiricoucou/uca-extension">github.com/kiricoucou/uca-extension</a>.</p></div></details>
       <details class="qa" id="q-ou-partent-mes-donnees"><summary>Куди потрапляють мої дані?</summary><div class="a"><p>Проєкт не має ні сервера, ні облікових записів і не отримує твоїх даних: розширення зберігає їх у браузері, застосунок — на пристрої. Вони передаються, лише якщо ти ними ділишся (тоді месенджер отримує зашифроване посилання). Сторінка транспорту надсилає серверу T2C код зупинки та час.</p></div></details>
       <details class="qa" id="q-dois-je-donner-mon-mot-de-passe"><summary>Чи треба повідомляти свій пароль?</summary><div class="a"><p>Ні. Ти входиш на справжній сторінці UCA (CAS) з двофакторною автентифікацією; розширення ніколи не бачить твого пароля. Потім воно читає відкриту сторінку Odin, як під час копіювання.</p></div></details>
       <details class="qa" id="q-ca-marche-sur-mon-telephone"><summary>Чи працює це на телефоні?</summary><div class="a"><p>Так. На Android застосунок сам підключається до Odin і Moodle. На iPhone вебсторінка цього не може: пари надходять із розширення на комп'ютері зашифрованим посиланням, QR-кодом або файлом. <a href="installer.html">Встановити</a></p></div></details>
@@ -217,6 +222,14 @@ if (/^#[ed]=/.test(location.hash)) location.replace("../app/import.html" + locat
    "acceptedAnswer": {
     "@type": "Answer",
     "text": "Ні. Це студентський проєкт, не пов'язаний з Université Clermont Auvergne чи IUT. Він просто читає сторінки Odin, які ти й так можеш переглянути."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Хто створив UCA Extension?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "UCA Extension — проєкт студента Kiricoucou (іноді пишуть «Kirikou»). Він об'єднує розширення для браузера, застосунок Android і нативний застосунок «Розклад UCA». Увесь код — на github.com/kiricoucou/uca-extension."
    }
   },
   {

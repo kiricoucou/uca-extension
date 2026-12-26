@@ -1,6 +1,7 @@
 // © 2026 kiricoucou — tous droits réservés. Copie, réutilisation et entraînement d'IA interdits sans accord écrit : voir NOTICE.md.
 // Firefox charge core/settings.js via manifest.background.scripts ; Chrome (service worker) ici.
 if (typeof UCA_getSettings === "undefined" && typeof importScripts === "function") importScripts("core/settings.js");
+if (typeof UCA_LANG === "undefined" && typeof importScripts === "function") { try { importScripts("core/lang.js"); } catch (e) { /* notifications en français */ } }
 if (typeof UCA_GRADES === "undefined" && typeof importScripts === "function") importScripts("core/grades.js");
 if (typeof UCA_MOODLE === "undefined" && typeof importScripts === "function") importScripts("core/moodle.js");
 if (typeof UCA_MOODLE_SCAN === "undefined" && typeof importScripts === "function") importScripts("core/moodle-scan.js");
@@ -72,8 +73,59 @@ async function rememberTarget(id, open, keys) {
 }
 function notify(id, options) {
   if (typeof chrome.notifications === "undefined" || !chrome.notifications.create) return;
-  try { chrome.notifications.create(id, options); } catch (e) { /* une notification ratée ne doit jamais casser une synchro */ }
+  const show = (o) => { try { chrome.notifications.create(id, o); } catch (e) { /* une notification ratée ne doit jamais casser une synchro */ } };
+  if (typeof UCA_LANG === "undefined" || !UCA_LANG.ready) return show(options);
+  UCA_LANG.ready().then(() => {   // dans la langue choisie
+    const t = UCA_LANG.tr, o = Object.assign({}, options);
+    for (const k of ["title", "message", "contextMessage"]) if (o[k]) o[k] = t(o[k]);
+    if (o.buttons) o.buttons = o.buttons.map((b) => Object.assign({}, b, { title: t(b.title) }));
+    if (o.items) o.items = o.items.map((i) => ({ title: t(i.title), message: t(i.message) }));
+    show(o);
+  }, () => show(options));
 }
+
+/* Bandeaux posés sur les pages de l'université (récupération en cours, session d'un ami) : leurs textes sont remplacés par la
+   traduction de la langue choisie. Fonction injectée, donc autonome ; « # » = un nombre. */
+const OVERLAY_TEXTS = ["Extension UCA : récupération en cours", "Ne touche à rien sur cette page. Elle se fermera toute seule.", "Ouverture de ton planning ADE…", "Progression de la récupération",
+  "Durée habituelle : # à # secondes.", "Ne touche pas à cette page !", "L'extension récupère tes notes Moodle. Ne la ferme pas et ne la recharge pas : retourne sur ton onglet, elle se fermera toute seule.",
+  "Progression de la lecture des cours", "Recherche de la liste de tes cours…", "Cours lus", "Annuler la recherche", "Annulation…", "Recherche annulée", "C'est terminé !",
+  "# / # cours lus (# %)", "# / # cours lus (# %) · encore environ # s", "# / # cours lus (# %) · encore environ # min", "# note", "# notes", "# note (déjà lu)", "# notes (déjà lu)", "non lu",
+  "La récupération prend trop de temps. Tu peux fermer cette page et relancer la recherche.", "Tu as changé de session : cette page peut encore afficher l'ancien compte.",
+  "Recharger la page", "Masquer", "ce n'est pas ton compte principal."];
+function overlayTranslate(id, map) {
+  const host = document.getElementById(id); if (!host || host.dataset.lang) return;
+  host.dataset.lang = "1";
+  const root = host.shadowRoot || host;
+  const one = (s) => { const n = s.match(/\d+/g) || []; let i = 0; const v = map[s.replace(/\d+/g, "#")]; return v === undefined ? s : v.replace(/#/g, () => n[i++]); };
+  const text = (n) => {
+    const s = n.nodeValue.trim(); if (!s) return;
+    let v = one(s);
+    if (v === s) { const m = s.match(/^(.* (?:—|»\s*:) )(.+)$/); if (m) v = m[1] + one(m[2]); }
+    if (v !== s) n.nodeValue = v;
+  };
+  const walk = (n) => {
+    if (n.nodeType === 3) return text(n);
+    if (n.nodeType === 1) { if (n.nodeName === "STYLE") return; const a = n.getAttribute("aria-label"); if (a && one(a) !== a) n.setAttribute("aria-label", one(a)); }
+    n.childNodes.forEach(walk);
+  };
+  walk(root);
+  new MutationObserver((l) => l.forEach((m) => (m.type === "characterData" ? text(m.target) : m.addedNodes.forEach(walk)))).observe(root, { subtree: true, childList: true, characterData: true });
+}
+async function translateOverlay(tabId, id, world) {
+  if (typeof UCA_LANG === "undefined" || !UCA_LANG.ready) return;
+  try {
+    await UCA_LANG.ready(); if (UCA_LANG.lang === "fr") return;
+    const map = {}; for (const t of OVERLAY_TEXTS) map[t] = UCA_LANG.tr(t);
+    await chrome.scripting.executeScript({ target: { tabId }, func: overlayTranslate, args: [id, map], world: world || "ISOLATED" });
+  } catch (e) { /* le bandeau reste en français */ }
+}
+const trNow = async (s) => { if (typeof UCA_LANG === "undefined" || !UCA_LANG.ready) return s; try { await UCA_LANG.ready(); return UCA_LANG.tr(s); } catch (e) { return s; } };
+/* Fenêtres dessinées par nos scripts de contenu (accord demandé sur le site, site verrouillé). */
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.type !== "UCA_TR" || !Array.isArray(msg.texts) || !sender || sender.id !== chrome.runtime.id) return false;
+  Promise.all(msg.texts.slice(0, 12).map((t) => trNow(String(t).slice(0, 600)))).then((texts) => sendResponse({ texts }));
+  return true;
+});
 
 /* Synchro lancée par l'utilisateur (bouton) : il regarde l'écran, pas de notification système, tout va dans la
    cloche de l'agenda. Synchro automatique (alarme) : une seule notification groupée, cours à venir seulement. */
@@ -812,6 +864,7 @@ async function adeExec(tabId, func) {
   for (let i = 0; i < 4; i++) {
     try {
       await chrome.scripting.executeScript({ target: { tabId }, func: adeShieldPage, world: "MAIN" });
+      translateOverlay(tabId, "ucaAdeShield", "MAIN");
       const [r] = await chrome.scripting.executeScript({ target: { tabId }, func, world: "MAIN" });   // monde principal : c'est le window.open d'ADE qu'on capte
       return r;
     } catch (e) {
@@ -829,7 +882,7 @@ async function adeExec(tabId, func) {
 let adeProgressTab = null;
 function classProgress(stage, pct, label) {
   broadcast({ type: "UCA_CLASS_PROGRESS", stage, pct, label });
-  if (adeProgressTab != null) chrome.scripting.executeScript({ target: { tabId: adeProgressTab }, world: "MAIN", func: adeShieldProgress, args: [pct, label] }).catch(() => {});
+  if (adeProgressTab != null) { const tab = adeProgressTab; trNow(label || "").then((l) => chrome.scripting.executeScript({ target: { tabId: tab }, world: "MAIN", func: adeShieldProgress, args: [pct, l] })).catch(() => {}); }
 }
 
 /* Onglet qui s'ouvre sur ADE (connecté) -> lien iCalendar de la classe, sans rien enregistrer. */
@@ -1579,7 +1632,7 @@ async function moodleBusySummary(tabId, out) {
       const fresh = d.firstRun ? UCA_MOODLE.list(d.store, "pending").length : d.fresh.length;
       text = out.data.length + (out.data.length > 1 ? " notes lues" : " note lue") + ", " + (fresh ? fresh + (fresh > 1 ? " nouvelles à valider." : " nouvelle à valider.") : "rien de nouveau.");
     }
-    await chrome.scripting.executeScript({ target: { tabId }, args: [text], func: (t) => { if (window.__ucaBusy) window.__ucaBusy.summary(t); } });
+    await chrome.scripting.executeScript({ target: { tabId }, args: [await trNow(text)], func: (t) => { if (window.__ucaBusy) window.__ucaBusy.summary(t); } });
     if ((await chrome.tabs.get(tabId)).active) await new Promise((r) => setTimeout(r, 3000));
   } catch (e) { /* le résumé est un plus : la lecture est déjà faite */ }
 }
@@ -1591,6 +1644,7 @@ async function markTabBusy(tabId) {
   moodleBusyTabId = tabId;
   try {
     await chrome.scripting.executeScript({ target: { tabId }, func: moodleBusyOverlay });
+    translateOverlay(tabId, "uca-busy");
   } catch (e) { /* page sans accès : tant pis */ }
 }
 async function scrapeMoodleViaTab(base) {
@@ -2322,7 +2376,7 @@ function ucaBannerPage(kind, name) {
 }
 const UCA_TAB_URL = /^https:\/\/([^/]+\.)?uca\.fr\//;
 async function showBanner(tabId, kind, name) {
-  try { await chrome.scripting.executeScript({ target: { tabId }, func: ucaBannerPage, args: [kind, name || ""] }); } catch (e) { /* onglet fermé ou sans autorisation */ }
+  try { await chrome.scripting.executeScript({ target: { tabId }, func: ucaBannerPage, args: [kind, name || ""] }); translateOverlay(tabId, "uca-session-banner"); } catch (e) { /* onglet fermé ou sans autorisation */ }
 }
 async function activeSessionName() {
   const d = await chrome.storage.local.get(["uca_active_session_id", "uca_sessions"]);

@@ -57,7 +57,7 @@ object NotifSystem {
             val mgr = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val channel = channelOf(type)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                mgr.createNotificationChannel(NotificationChannel(channel.id, channel.name, NotificationManager.IMPORTANCE_DEFAULT))
+                mgr.createNotificationChannel(NotificationChannel(channel.id, Lang.tr(channel.name), NotificationManager.IMPORTANCE_DEFAULT))
                 mgr.deleteNotificationChannel("uca_news")   // ancien canal unique
             }
             val id = nextId(ctx)
@@ -67,11 +67,11 @@ object NotifSystem {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val quiet = isQuiet(System.currentTimeMillis(), WidgetEventsStore.allEvents(ctx), PrefsStore.quietBusy(ctx), PrefsStore.quietFreeDays(ctx))
             mgr.notify(id, NotificationCompat.Builder(ctx, channel.id)
-                .setSmallIcon(channel.icon).setContentTitle(title).setContentText(text)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setSmallIcon(channel.icon).setContentTitle(Lang.tr(title)).setContentText(Lang.tr(text))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(Lang.tr(text)))
                 .setGroup(GROUP).setSilent(quiet)
                 .setAutoCancel(true).setContentIntent(open)
-                .addAction(0, "Marquer lu", read)
+                .addAction(0, Lang.tr("Marquer lu"), read)
                 .build())
             group(ctx, mgr, id, title, quiet)
         } catch (_: SecurityException) { /* notifications refusées : la liste de l'app reste à jour */ }
@@ -84,15 +84,15 @@ object NotifSystem {
         if (others.isEmpty()) return
         val titles = listOf(newTitle) + others.mapNotNull { it.notification.extras.getCharSequence("android.title")?.toString() }
         val style = NotificationCompat.InboxStyle()
-        titles.take(6).forEach { style.addLine(it) }
+        titles.take(6).forEach { style.addLine(Lang.tr(it)) }
         // Toucher le groupe replié : la liste des notifications de l'application, où chacune mène à son élément.
         val open = PendingIntent.getActivity(ctx, SUMMARY_ID,
             NavToken.sign(ctx, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(WidgetRenderer.EXTRA_OPEN, "notifications")),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         mgr.notify(SUMMARY_ID, NotificationCompat.Builder(ctx, "uca_other".also {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) mgr.createNotificationChannel(NotificationChannel(it, "Autres", NotificationManager.IMPORTANCE_DEFAULT))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) mgr.createNotificationChannel(NotificationChannel(it, Lang.tr("Autres"), NotificationManager.IMPORTANCE_DEFAULT))
         })
-            .setSmallIcon(R.drawable.ic_bell).setContentTitle("${titles.size} nouveautés UCA").setStyle(style)
+            .setSmallIcon(R.drawable.ic_bell).setContentTitle(Lang.tr("${titles.size} nouveautés UCA")).setStyle(style)
             .setGroup(GROUP).setGroupSummary(true).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .setSilent(quiet).setAutoCancel(false).setContentIntent(open)   // false : sinon tout le groupe serait effacé
             .build())

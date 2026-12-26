@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">My UCA</string>
+
+    <string-array name="ufr_groupes">
+        <item>Synchronisé automatiquement (TD A · TP 2)</item>
+        <item>BUT Informatique — TD A · TP 1</item>
+        <item>BUT Informatique — TD A · TP 2</item>
+        <item>BUT Informatique — TD B · TP 3</item>
+        <item>BUT Informatique — TD B · TP 4</item>
+        <item>ISIMA — Groupe 1</item>
+        <item>ISIMA — Groupe 2</item>
+    </string-array>
+
+    <!-- Widgets de l'écran d'accueil : nom et description dans le sélecteur de widgets d'Android -->
+    <string name="w_edt">Timetable</string>
+    <string name="w_edt_desc">Your class grid in blocks, over 1, 3 or 5 days, at any size.</string>
+    <string name="w_next">Next class</string>
+    <string name="w_next_desc">The current or next class, with its time and room.</string>
+    <string name="w_day">My day</string>
+    <string name="w_day_desc">All of today\'s classes, with the current one highlighted.</string>
+    <string name="w_days3">3 days</string>
+    <string name="w_days3_desc">Today, tomorrow and the day after.</string>
+    <string name="w_week">Week load</string>
+    <string name="w_week_desc">Hours of class per day, Monday to Sunday.</string>
+    <string name="w_now">Class in progress</string>
+    <string name="w_now_desc">Current class progress and time left.</string>
+    <string name="w_room">Next class\'s room</string>
+    <string name="w_room_desc">The room in large letters: no more searching.</string>
+    <string name="w_endday">End of the day</string>
+    <string name="w_endday_desc">Time the last class ends, and time left.</string>
+    <string name="w_break">Next break</string>
+    <string name="w_break_desc">When the break starts, or until when it lasts.</string>
+    <string name="w_freeday">Next free day</string>
+    <string name="w_freeday_desc">The next weekday without classes.</string>
+    <string name="w_date">today</string>
+    <string name="w_date_desc">The date in large and the week number.</string>
+    <string name="w_tasks">Homework to do</string>
+    <string name="w_tasks_desc">Unfinished homework, most urgent first.</string>
+    <string name="w_late">Overdue homework</string>
+    <string name="w_late_desc">The number of overdue homework tasks.</string>
+    <string name="w_nexttask">Next homework</string>
+    <string name="w_nexttask_desc">The nearest homework with its deadline.</string>
+    <string name="w_exams">Upcoming exams</string>
+    <string name="w_exams_desc">The next exams with a countdown.</string>
+    <string name="w_countdown">Exam countdown</string>
+    <string name="w_countdown_desc">The number of days before the next exam.</string>
+    <string name="w_avg">Overall average</string>
+    <string name="w_avg_desc">Your average out of 20 and its trend.</string>
+    <string name="w_trend">Average over time</string>
+    <string name="w_trend_desc">The curve of your average over time.</string>
+    <string name="w_notes">Grades by subject</string>
+    <string name="w_notes_desc">A bar chart: your grade in each subject.</string>
+    <string name="w_recent">Latest grades</string>
+    <string name="w_recent_desc">The most recent grades.</string>
+    <string name="w_best">Best subject</string>
+    <string name="w_best_desc">The subject with your highest grade.</string>
+    <string name="w_worst">Subject to watch</string>
+    <string name="w_worst_desc">The subject with your lowest grade.</string>
+    <string name="w_absences">Absences</string>
+    <string name="w_absences_desc">The total of absences, excused or not.</string>
+    <string name="w_status">Sign-in</string>
+    <string name="w_status_desc">The state of your sign-in with a button to sign in again or sync.</string>
+    <string name="w_sync">Last sync</string>
+    <string name="w_sync_desc">When your data was updated, with a button to sync again.</string>
+    <string name="w_shortcuts">Shortcuts</string>
+    <string name="w_shortcuts_desc">Four buttons: calendar, grades, absences, homework.</string>
+</resources>

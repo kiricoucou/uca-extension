@@ -61,7 +61,7 @@ class MailFragment : Fragment() {
 
         if (!Sessions.bind(webView, requireContext())) {
             loading.visibility = View.GONE
-            android.widget.Toast.makeText(requireContext(), Sessions.UNSUPPORTED, android.widget.Toast.LENGTH_LONG).show()
+            Lang.toast(requireContext(), Sessions.UNSUPPORTED, android.widget.Toast.LENGTH_LONG).show()
             return root
         }
         webView.settings.javaScriptEnabled = true

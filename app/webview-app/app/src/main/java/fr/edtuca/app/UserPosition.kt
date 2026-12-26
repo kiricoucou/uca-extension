@@ -56,7 +56,7 @@ object UserPosition {
     fun explainRefusal(fragment: Fragment) {
         val activity = fragment.activity ?: return
         if (PERMISSIONS.any { fragment.shouldShowRequestPermissionRationale(it) }) {
-            android.widget.Toast.makeText(activity, "Position refusée : les distances ne sont pas affichées depuis ta position.", android.widget.Toast.LENGTH_LONG).show()
+            Lang.toast(activity, "Position refusée : les distances ne sont pas affichées depuis ta position.", android.widget.Toast.LENGTH_LONG).show()
             return
         }
         UcaDialog.message(activity, "Position non autorisée",

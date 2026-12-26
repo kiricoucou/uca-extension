@@ -5,6 +5,8 @@
    ou "switch". Ajouter un réglage = ajouter une ligne ici + sa valeur par défaut. */
 const SECTIONS = [
   { title: "Affichage", fields: [
+    { key: "language", type: "select", label: "Langue", hint: "Langue de l'extension et des applications. « Automatique » suit la langue de ton appareil.",
+      options: [["auto", "Automatique"], ["fr", "Français"], ["en", "English"], ["es", "Español"], ["uk", "Українська"]] },
     { key: "startView", type: "select", label: "Vue à l'ouverture", hint: "« Automatique » : Semaine sur ordinateur (5 jours si rien aujourd'hui), Liste sur téléphone.",
       options: [["auto", "Automatique"], ["list", "Liste (jour)"], ["day", "Jour (blocs)"], ["3day", "3 jours"], ["5day", "5 jours"], ["6day", "6 jours"], ["week", "Semaine"], ["month", "Mois"]] },
     { key: "hideWeekend", type: "switch", label: "Masquer le week-end", hint: "Vue Semaine : samedi et dimanche n'apparaissent que s'il y a cours." },

@@ -18,7 +18,7 @@ class CompteFragment : Fragment() {
         if (uri == null) return@registerForActivityResult
         val ctx = requireContext().applicationContext
         if (ProfilePhoto.save(ctx, uri)) showPhoto()
-        else android.widget.Toast.makeText(ctx, "Image illisible, choisis une autre photo.", android.widget.Toast.LENGTH_SHORT).show()
+        else Lang.toast(ctx, "Image illisible, choisis une autre photo.", android.widget.Toast.LENGTH_SHORT).show()
     }
 
     private val photoIo = java.util.concurrent.Executors.newSingleThreadExecutor()

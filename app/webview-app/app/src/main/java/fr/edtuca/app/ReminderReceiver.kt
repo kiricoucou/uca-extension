@@ -30,8 +30,8 @@ class ReminderReceiver : BroadcastReceiver() {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                CHANNEL_ID, "Prochains cours", NotificationManager.IMPORTANCE_DEFAULT
-            ).apply { description = "Rappel avant chaque cours de ton emploi du temps UCA" }
+                CHANNEL_ID, Lang.tr("Prochains cours"), NotificationManager.IMPORTANCE_DEFAULT
+            ).apply { description = Lang.tr("Rappel avant chaque cours de ton emploi du temps UCA") }
             manager.createNotificationChannel(channel)
         }
 
@@ -52,11 +52,11 @@ class ReminderReceiver : BroadcastReceiver() {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_bell)
-            .addAction(0, "Plan des lieux", PendingIntent.getActivity(context, ("lieux$startAt").hashCode(),
+            .addAction(0, Lang.tr("Plan des lieux"), PendingIntent.getActivity(context, ("lieux$startAt").hashCode(),
                 NavToken.sign(context, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(WidgetRenderer.EXTRA_OPEN, "lieux")),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-            .setContentTitle(title)
-            .setContentText(text)
+            .setContentTitle(Lang.tr(title))
+            .setContentText(Lang.tr(text))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .setContentIntent(contentPendingIntent)

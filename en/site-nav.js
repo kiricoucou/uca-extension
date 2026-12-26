@@ -77,7 +77,7 @@
       ['Install', 'installer.html', 'install', 'Computer, Android or iPhone, in pictures.', 'install download app application extension zip chrome edge apk android iphone ios windows linux mac installer bat exe msi tutorial pictures step by step qr'],
       ['Update', 'mise-a-jour.html', 'update', 'See your version and update.', 'update upgrade automatic updater status version detect reload bat sh command'],
       ['Help', 'aide.html', 'help', 'Frequent questions and first steps.', 'faq problem question support login help'],
-      ['Moodle grades', 'synchro-moodle.html', 'guide', 'Add your Moodle grades to your record.', 'moodle sync grades accept reject bin coefficient subject'],
+      ['Moodle grades', 'synchro-moodle.html', 'guide', 'Add your Moodle grades to your transcript.', 'moodle sync grades accept reject bin weight coefficient subject'],
       ['Campus', 'campus.html', 'pin', 'Map of places, bus and tram.', 'map plan room building campus bus tram t2c timetable transport library canteen crous'],
       ['Demo', 'index.html#demo', 'play', 'Try the calendar, with made-up data.', 'demo try test timetable class schedule calendar']
     ]],

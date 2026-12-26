@@ -1,6 +1,7 @@
 /* Traduit la démo de l'accueil dans les pages en/, es/ et uk/. La démo est l'agenda réel de l'extension, écrit en français :
    ses fichiers sont signés et ne changent pas. Ce script traduit les textes affichés dans le cadre, depuis <langue>/demo.json
-   (fabriqué par tools/site_i18n.py à partir de i18n/demo.json). Clés : « # » = un nombre, « ¤ » = un morceau quelconque. */
+   (fabriqué par tools/site_i18n.py à partir de i18n/demo.json). Clés : « # » = un nombre, « ¤ » = un morceau quelconque.
+   Traductions : « # {day|days} » accorde le mot avec le nombre. */
 (function () {
 "use strict";
 const DAYS = { lundi: 0, mardi: 1, mercredi: 2, jeudi: 3, vendredi: 4, samedi: 5, dimanche: 6, lun: 0, mar: 1, mer: 2, jeu: 3, ven: 4, sam: 5, dim: 6 };
@@ -22,7 +23,9 @@ const upper = (s) => /^\p{Lu}/u.test(s);
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const plain = (s) => s.replace(/[\s\u00a0\u202f]+/g, " ").replace(/’/g, "'").trim();
 
-function make(lang, dict) {
+// strict (application réelle) : dans un texte inconnu, seules les expressions d'au moins trois mots sont traduites ; un intitulé, un nom ou une
+// note personnelle restent tels quels.
+function make(lang, dict, strict) {
   const cal = CAL[lang], exact = new Map(), rules = [], cache = new Map();
   let longest = 1;
   for (const [k, v] of Object.entries(dict)) {
@@ -34,6 +37,12 @@ function make(lang, dict) {
     } else { exact.set(key, v); longest = Math.max(longest, key.split(" ").length); }
   }
   rules.sort((a, b) => b.n - a.n);
+  // « {un|plusieurs} » (ukrainien : « {1|2-4|5 et plus} ») : la forme suit le nombre écrit juste avant.
+  const plural = (s) => s.replace(/(\d+(?:[.,]\d+)?)([^\d{}]*)\{([^{}]*)\}/g, (m, n, mid, forms) => {
+    const f = forms.split("|"), x = Number(n.replace(",", ".")), a = x % 10, b = x % 100;
+    const i = !Number.isInteger(x) ? 1 : lang !== "uk" ? (x === 1 ? 0 : 1) : a === 1 && b !== 11 ? 0 : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 1 : 2;
+    return n + mid + (f[i] ?? f[f.length - 1]);
+  }).replace(/\{([^{}|]*)\|(?:[^{}|]*\|)?([^{}|]*)\}/g, "$2");
   const nums = (v, list) => { let i = 0; return v.replace(/#(\d)?/g, (m, k) => { const x = k ? list[k - 1] : list[i++]; return x === undefined ? m : x; }); };
 
   function find(s) {   // texte entier connu, aux nombres et à la majuscule près
@@ -58,23 +67,25 @@ function make(lang, dict) {
   function times(s) {
     s = s.replace(/(^|[\s(])à (\d{1,2})h(\d\d)(?!\d)/g, (m, a, h, mi) => a + { en: "at ", es: "a las ", uk: "о " }[lang] + h + ":" + mi)
       .replace(/(?<!\d)(\d{1,2})h(\d\d)(?!\d)/g, "$1:$2").replace(/(?<!\d)(\d{1,2})h(?![\p{L}\d])/gu, "$1:00")
-      .replace(/(?<!\p{L})(M|Mme|Mrs)\.? (?=\p{Lu})/gu, (m, t) => TITLES[lang][t === "M" ? 0 : 1] + " ");
+      .replace(/(?<!\p{L})(M|Mme|Mrs)\.? (?=\p{Lu})/gu, (m, t) => strict ? m : TITLES[lang][t === "M" ? 0 : 1] + " ");
     if (lang === "uk") s = s.replace(/(\d) h(?= \d|$|[^\p{L}])/gu, "$1 год").replace(/(\d) min(?!\p{L})/gu, "$1 хв");
     return s;
   }
   function phrases(s) {   // suite de mots : la plus longue expression connue à chaque position
-    const t = s.split(/( )/), out = [];
+    const t = s.split(/( )/), out = []; let known = 0, words = 0;
     for (let i = 0; i < t.length; i++) {
       if (t[i] === " " || !/[\p{L}]/u.test(t[i])) { out.push(t[i]); continue; }
+      words++;
       let hit = null, end = i;
-      for (let n = Math.min(longest, (t.length - i + 1) >> 1); n > 0 && hit === null; n--) {
+      for (let n = Math.min(longest, (t.length - i + 1) >> 1); n > (strict ? 2 : 0) && hit === null; n--) {
         const part = t.slice(i, i + 2 * n - 1).join(""), m = part.match(/^([("«“]*)(.*?)([)"»”.,;:!?…]*)$/u);
         const v = m && m[2] && find(m[2]);
         if (v !== undefined && v !== null && v !== "") { hit = m[1] + v + m[3]; end = i + 2 * n - 2; }
       }
+      if (hit !== null) { const n = (end - i) / 2; known += n + 1; words += n; }
       out.push(hit === null ? t[i] : hit); i = end;
     }
-    return out.join("");
+    return strict && known < words * 0.6 ? s : out.join("");   // une phrase à moitié traduite se lit moins bien que l'original
   }
   function rule(s, depth) {   // modèles à morceaux variables, du plus précis au plus large
     for (const r of rules) {
@@ -101,7 +112,7 @@ function make(lang, dict) {
     const s2 = s.replace(DATE, (...a) => { if (!/\p{L}/u.test(a[0])) return a[0]; kept.push(date(...a.slice(0, 8))); return String.fromCharCode(0xE000 + kept.length - 1); });
     const back = (x) => x.replace(/[\uE000-\uE8FF]/g, (c) => kept[c.charCodeAt(0) - 0xE000] ?? c);
     if (kept.length && !/\p{L}/u.test(s2)) return back(times(s2));
-    for (const sep of [/(\s*:\s+|\s+[·—→–|⇄]\s+|\n)/u, /(\s*\(|\)\s*|«\s*|\s*»|\s+[/+]\s+|;\s+|,\s+|\.\s+(?=\p{Lu}))/u]) {   // du découpage le plus large au plus fin
+    for (const sep of [/(\s*:\s+|\s+[·—→–|⇄]\s+|\n)/u, /(\s*\(|\)\s*|\[|\]\s*|«\s*|\s*»|\s+[/+]\s+|;\s+|,\s+|\.\s+(?=\p{Lu}))/u]) {   // du découpage le plus large au plus fin
       const cut = s2.split(sep);
       if (cut.length > 1) return back(cut.map((p, i) => i % 2 ? p.replace(/^ :/, ":") : core(p, depth + 1)).join(""));
     }
@@ -112,7 +123,7 @@ function make(lang, dict) {
     let out = cache.get(text);
     if (out === undefined) {
       const a = text.match(/^\s*/)[0], b = text.match(/\s*$/)[0];
-      out = a + times(core(plain(text), 0)) + b;
+      out = a + plural(times(core(plain(text), 0))) + b;
       if (cache.size > 6000) cache.clear();
       cache.set(text, out);
     }
@@ -127,13 +138,19 @@ function localized(href, page) {
   return u.origin === base.origin && root !== base.pathname && u.pathname.startsWith(root) && PAGES.test("/" + file) && !file.includes("/") ? base.origin + base.pathname + file + u.search + u.hash : "";
 }
 
-function apply(win, dict, lang) {
+// Page du site ouverte depuis l'application : la version dans la langue choisie.
+function siteIn(href, lang) {
+  const m = /^(https:\/\/kiricoucou\.github\.io\/uca-extension\/)(?!(?:en|es|uk)\/)([^/?#]*)([?#].*)?$/.exec(href);
+  return m && (!m[2] || PAGES.test("/" + m[2])) ? m[1] + lang + "/" + m[2] + (m[3] || "") : "";
+}
+
+function apply(win, dict, lang, strict) {
   const doc = win.document;
   if (doc.__ucaLang) return doc.__ucaLang;
-  const tr = make(lang, dict), texts = new WeakMap(), props = new WeakMap();
+  const tr = make(lang, dict, strict), texts = new WeakMap(), props = new WeakMap();
   const text = (n) => {
     const p = n.parentNode, v = n.nodeValue;
-    if (!p || /^(?:SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(p.nodeName) || texts.get(n) === v || (p.closest && p.closest("[contenteditable=true]"))) return;
+    if (!p || /^(?:SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(p.nodeName) || texts.get(n) === v || (p.closest && p.closest("[contenteditable=true],[data-notr]"))) return;
     const out = tr(v); texts.set(n, out);
     if (out !== v) n.nodeValue = out;
   };
@@ -154,7 +171,7 @@ function apply(win, dict, lang) {
     }
     for (let c = n.firstChild; c; c = c.nextSibling) walk(c);
   };
-  const link = (a) => { const t = localized(a.href, win.parent.location.href); if (t) a.href = t; };   // les pages du site s'ouvrent dans la même langue
+  const link = (a) => { const t = strict ? siteIn(a.href, lang) : localized(a.href, win.parent.location.href); if (t && t !== a.href) a.href = t; };   // les pages du site s'ouvrent dans la même langue
   for (const k of ["alert", "confirm", "prompt"]) { const f = win[k].bind(win); win[k] = (s, ...r) => f(tr(String(s ?? "")), ...r); }
   const C = win.CanvasRenderingContext2D && win.CanvasRenderingContext2D.prototype;
   if (C) for (const k of ["fillText", "strokeText", "measureText"]) { const f = C[k]; C[k] = function (s, ...r) { return f.call(this, tr(String(s)), ...r); }; }

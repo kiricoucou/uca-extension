@@ -125,7 +125,7 @@ class PreferencesFragment : Fragment() {
     }
 
     private fun toast(message: String) {
-        context?.let { android.widget.Toast.makeText(it, message, android.widget.Toast.LENGTH_LONG).show() }
+        context?.let { Lang.toast(it, message, android.widget.Toast.LENGTH_LONG).show() }
     }
 
     override fun onCreateView(
@@ -136,6 +136,18 @@ class PreferencesFragment : Fragment() {
         root.findViewById<View>(R.id.backBtn).visibility = View.VISIBLE
         root.findViewById<View>(R.id.backBtn).setOnClickListener {
             requireActivity().supportFragmentManager.popBackStack()
+        }
+        root.findViewById<TextView>(R.id.btnLanguage).apply {
+            text = "🌐 " + Lang.tr("Langue") + " : " + Lang.CHOICES.first { it.first == Lang.choice() }.second
+            setOnClickListener {
+                UcaDialog.choice(requireContext(), "Langue de l'application", Lang.CHOICES.map { it.second }, Lang.CHOICES.indexOfFirst { it.first == Lang.choice() }) { i ->
+                    Lang.set(Lang.CHOICES[i].first)
+                    WidgetRenderer.updateAll(requireContext().applicationContext)
+                    // Écran principal rouvert à neuf : recreate() restaurerait les anciens onglets par-dessus les nouveaux.
+                    startActivity(android.content.Intent(requireContext(), MainActivity::class.java)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                }
+            }
         }
         root.findViewById<View>(R.id.btnWidgets).setOnClickListener { (activity as? MainActivity)?.openSubScreen(WidgetGalleryFragment()) }
 
@@ -245,7 +257,7 @@ class PreferencesFragment : Fragment() {
                 UcaDialog.Action("Copier", primary = true) {
                     val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     cm.setPrimaryClip(android.content.ClipData.newPlainText("Diagnostic My UCA", report))
-                    android.widget.Toast.makeText(ctx, "Diagnostic copié.", android.widget.Toast.LENGTH_SHORT).show()
+                    Lang.toast(ctx, "Diagnostic copié.", android.widget.Toast.LENGTH_SHORT).show()
                 },
                 UcaDialog.Action("Fermer"))
         }

@@ -30,7 +30,7 @@ class CalendarSheet(private val fragment: Fragment) {
         } catch (e: Exception) { toast("Enregistrement impossible.") }
     }
 
-    private fun toast(message: String) { fragment.context?.let { Toast.makeText(it, message, Toast.LENGTH_LONG).show() } }
+    private fun toast(message: String) { fragment.context?.let { Lang.toast(it, message, Toast.LENGTH_LONG).show() } }
 
     fun open() {
         val ctx = fragment.context ?: return

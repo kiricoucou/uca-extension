@@ -7,6 +7,7 @@ class EdtUcaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         SecureStore.init(this)
+        Lang.init(this)
        PrefsStore.applyThemeMode(PrefsStore.themeMode(this))
         val appCtx = applicationContext
         java.util.concurrent.Executors.newSingleThreadExecutor().execute {

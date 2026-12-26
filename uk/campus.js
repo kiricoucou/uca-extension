@@ -8,8 +8,8 @@
   var KINDS = { iut: ["IUT і школи", "#0b7bc4"], fac: ["Факультети", "#7c3aed"], bu: ["Бібліотеки", "#b45309"], resto: ["Їдальні", "#15803d"] };
   var PLACES = [
     ["IUT Clermont Auvergne", "Campus des Cézeaux · Aubière", "iut", 45.76199, 3.10876],
-    ["ISIMA", "Інженерна школа · Campus des Cézeaux", "iut", 45.75924, 3.11102],
-    ["SIGMA Clermont", "Інженерна школа · Campus des Cézeaux", "iut", 45.75782, 3.11285],
+    ["ISIMA", "Інженерна школа · Кампус Cézeaux", "iut", 45.75924, 3.11102],
+    ["SIGMA Clermont", "Інженерна школа · Кампус Cézeaux", "iut", 45.75782, 3.11285],
     ["INSPÉ Clermont-Auvergne", "Chamalières", "iut", 45.77102, 3.07299],
     ["Наукова бібліотека Cézeaux", "Campus des Cézeaux · Aubière", "bu", 45.76022, 3.11396],
     ["Бібліотека Lafayette (гуманітарні науки)", "Rue Bardoux · Clermont-Ferrand", "bu", 45.77396, 3.088],

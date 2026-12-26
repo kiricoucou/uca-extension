@@ -15,6 +15,9 @@ import sys
 import unicodedata
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lang_app  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 SITE = "https://kiricoucou.github.io/uca-extension/"
 LANGS = {"en": "en_GB", "es": "es_ES", "uk": "uk_UA"}
@@ -82,6 +85,7 @@ def dated(key, lang):
 class Translator:
     def __init__(self, lang, table):
         self.lang, self.table, self.missing, self.used = lang, table, {}, set()
+        self.names = lang_app.app_names(lang) if lang != "fr" else []
 
     def get(self, text, where, quote=None):
         key, slots = pack(text)
@@ -94,6 +98,7 @@ class Translator:
         if got is None:
             self.missing.setdefault(key, where)
             return text
+        got = lang_app.ui_names(key, got, self.lang, self.names)   # boutons et rubriques cités : leur nom dans l'application traduite
         if quote:   # texte d'un script : la traduction ne doit pas fermer la chaîne
             got = re.sub(r"(?<!\\)" + re.escape(quote), lambda m: "\\" + m[0], got)
         for k, v in list(slots.items()):   # une balise peut elle-même porter un texte (bulle, description d'image)

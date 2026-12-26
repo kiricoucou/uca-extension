@@ -58,8 +58,8 @@ object WidgetRenderer {
     // ---------------------------------------------------------------------------------------------- mises en page de base
     private fun card(ctx: Context, label: String, big: String? = null, bigColor: Int = TEXT, title: String? = null, sub: String? = null): RemoteViews {
         val rv = RemoteViews(ctx.packageName, R.layout.widget_card)
-        rv.setTextViewText(R.id.wLabel, label.uppercase())
-        fun fill(id: Int, text: String?) { if (text.isNullOrEmpty()) rv.setViewVisibility(id, View.GONE) else { rv.setViewVisibility(id, View.VISIBLE); rv.setTextViewText(id, text) } }
+        rv.setText(R.id.wLabel, label.uppercase())
+        fun fill(id: Int, text: String?) { if (text.isNullOrEmpty()) rv.setViewVisibility(id, View.GONE) else { rv.setViewVisibility(id, View.VISIBLE); rv.setText(id, text) } }
         fill(R.id.wBig, big); rv.setTextColor(R.id.wBig, bigColor)
         if (big != null && big.length > 6) rv.setTextViewTextSize(R.id.wBig, TypedValue.COMPLEX_UNIT_SP, 22f) else rv.setTextViewTextSize(R.id.wBig, TypedValue.COMPLEX_UNIT_SP, 30f)
         fill(R.id.wTitle, title); fill(R.id.wSub, sub)
@@ -68,33 +68,33 @@ object WidgetRenderer {
 
     private fun list(ctx: Context, label: String, rows: List<Triple<String, String, Int?>>, empty: String): RemoteViews {
         val rv = RemoteViews(ctx.packageName, R.layout.widget_list)
-        rv.setTextViewText(R.id.wLabel, label.uppercase())
+        rv.setText(R.id.wLabel, label.uppercase())
         rows.take(6).forEachIndexed { i, (l, r, color) ->
             rv.setViewVisibility(ROW_BOX[i], View.VISIBLE)
-            rv.setTextViewText(ROW_L[i], l); rv.setTextColor(ROW_L[i], TEXT)
-            rv.setTextViewText(ROW_R[i], r); rv.setTextColor(ROW_R[i], color ?: DIM)
+            rv.setText(ROW_L[i], l); rv.setTextColor(ROW_L[i], TEXT)
+            rv.setText(ROW_R[i], r); rv.setTextColor(ROW_R[i], color ?: DIM)
         }
         for (i in rows.size until 6) rv.setViewVisibility(ROW_BOX[i], View.GONE)
-        if (rows.isEmpty()) { rv.setViewVisibility(R.id.wEmpty, View.VISIBLE); rv.setTextViewText(R.id.wEmpty, empty) } else rv.setViewVisibility(R.id.wEmpty, View.GONE)
+        if (rows.isEmpty()) { rv.setViewVisibility(R.id.wEmpty, View.VISIBLE); rv.setText(R.id.wEmpty, empty) } else rv.setViewVisibility(R.id.wEmpty, View.GONE)
         return rv
     }
 
     private fun chart(ctx: Context, label: String, bmp: Bitmap?, sub: String?, empty: String): RemoteViews {
         val rv = RemoteViews(ctx.packageName, R.layout.widget_chart)
-        rv.setTextViewText(R.id.wLabel, label.uppercase())
+        rv.setText(R.id.wLabel, label.uppercase())
         if (bmp != null) { rv.setViewVisibility(R.id.wImg, View.VISIBLE); rv.setImageViewBitmap(R.id.wImg, bmp); rv.setViewVisibility(R.id.wEmpty, View.GONE) }
-        else { rv.setViewVisibility(R.id.wImg, View.GONE); rv.setViewVisibility(R.id.wEmpty, View.VISIBLE); rv.setTextViewText(R.id.wEmpty, empty) }
-        if (sub.isNullOrEmpty()) rv.setViewVisibility(R.id.wSub, View.GONE) else { rv.setViewVisibility(R.id.wSub, View.VISIBLE); rv.setTextViewText(R.id.wSub, sub) }
+        else { rv.setViewVisibility(R.id.wImg, View.GONE); rv.setViewVisibility(R.id.wEmpty, View.VISIBLE); rv.setText(R.id.wEmpty, empty) }
+        if (sub.isNullOrEmpty()) rv.setViewVisibility(R.id.wSub, View.GONE) else { rv.setViewVisibility(R.id.wSub, View.VISIBLE); rv.setText(R.id.wSub, sub) }
         return rv
     }
 
     private fun action(ctx: Context, label: String, big: String, bigColor: Int, sub: String?, btn: String, pi: PendingIntent): RemoteViews {
         val rv = RemoteViews(ctx.packageName, R.layout.widget_action)
-        rv.setTextViewText(R.id.wLabel, label.uppercase())
-        rv.setTextViewText(R.id.wBig, big); rv.setTextColor(R.id.wBig, bigColor)
+        rv.setText(R.id.wLabel, label.uppercase())
+        rv.setText(R.id.wBig, big); rv.setTextColor(R.id.wBig, bigColor)
         rv.setTextViewTextSize(R.id.wBig, TypedValue.COMPLEX_UNIT_SP, if (big.length > 6) 20f else 26f)
-        if (sub.isNullOrEmpty()) rv.setViewVisibility(R.id.wSub, View.GONE) else { rv.setViewVisibility(R.id.wSub, View.VISIBLE); rv.setTextViewText(R.id.wSub, sub) }
-        rv.setTextViewText(R.id.wBtn, btn); rv.setOnClickPendingIntent(R.id.wBtn, pi)
+        if (sub.isNullOrEmpty()) rv.setViewVisibility(R.id.wSub, View.GONE) else { rv.setViewVisibility(R.id.wSub, View.VISIBLE); rv.setText(R.id.wSub, sub) }
+        rv.setText(R.id.wBtn, btn); rv.setOnClickPendingIntent(R.id.wBtn, pi)
         return rv
     }
 
@@ -188,7 +188,7 @@ object WidgetRenderer {
 
     private fun keys(ctx: Context): RemoteViews {
         val rv = RemoteViews(ctx.packageName, R.layout.widget_keys)
-        rv.setTextViewText(R.id.wLabel, "RACCOURCIS")
+        rv.setText(R.id.wLabel, "RACCOURCIS")
         rv.setOnClickPendingIntent(R.id.wK1, open(ctx, "shortcuts-agenda"))
         rv.setOnClickPendingIntent(R.id.wK2, open(ctx, "shortcuts-notes", "notes"))
         rv.setOnClickPendingIntent(R.id.wK3, open(ctx, "shortcuts-absences", "absences"))
@@ -230,8 +230,8 @@ object WidgetCharts {
             val h = if (min == 0) 6f else 12f + (bottom - 40f - 12f) * min / mx
             val p = paint(if (i == today) BLUE else Color.parseColor("#2F5F7D"))
             c.drawRoundRect(RectF(x, bottom - h, x + bw, bottom), 14f, 14f, p)
-            if (min > 0) c.drawText(WidgetModel.durText(min), x + bw / 2, bottom - h - 10f, val_)
-            c.drawText(letters[i], x + bw / 2, 268f, lab)
+            if (min > 0) c.drawText(Lang.tr(WidgetModel.durText(min)), x + bw / 2, bottom - h - 10f, val_)
+            c.drawText(Lang.tr(letters[i]), x + bw / 2, 268f, lab)
         }
     }
 
@@ -243,7 +243,7 @@ object WidgetCharts {
             m.forEachIndexed { i, x ->
                 val y = 8f + i * rowH; val mid = y + rowH / 2
                 val label = if (x.label.length > 17) x.label.take(16) + "…" else x.label
-                c.drawText(label, 0f, mid + 9f, name)
+                c.drawText(Lang.tr(label), 0f, mid + 9f, name)
                 c.drawRoundRect(RectF(x0, mid - 8f, x1, mid + 8f), 8f, 8f, paint(TRACK))
                 val col = WidgetRenderer.gradeColor(x.note)
                 val w = (x1 - x0) * (x.note.coerceIn(0.0, 20.0) / 20.0).toFloat()

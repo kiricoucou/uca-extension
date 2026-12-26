@@ -97,7 +97,7 @@ class LoginActivity : Activity() {
         val webView = WebView(this)
         loginWeb = webView
         if (!Sessions.bind(webView, this)) {
-            android.widget.Toast.makeText(this, Sessions.UNSUPPORTED, android.widget.Toast.LENGTH_LONG).show()
+            Lang.toast(this, Sessions.UNSUPPORTED, android.widget.Toast.LENGTH_LONG).show()
             finish()
             return
         }

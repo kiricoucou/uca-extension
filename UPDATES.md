@@ -11,6 +11,13 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.51.0 — app Android 1.4.55 : extension et application en quatre langues
+
+- **Quatre langues :** l'extension et l'application Android existent en français, anglais, espagnol et ukrainien. Par défaut, la langue de l'appareil est utilisée.
+- **Choisir la langue :** Paramètres → Affichage → Langue dans l'extension ; Compte → Préférences → Langue dans l'application.
+- **Tes données ne changent pas :** noms de cours, enseignants et notes personnelles restent tels quels.
+- **Site :** toutes les traductions ont été relues, et l'aide cite les boutons dans ta langue.
+
 ## 1.50.3 — app Android 1.4.54 : devoirs Moodle, révisions et recherche
 
 - **Devoirs Moodle :** les devoirs à rendre et les quiz s'ajoutent tout seuls à ta liste, avec la date, l'heure et le lien. Un devoir que tu supprimes ne revient pas.

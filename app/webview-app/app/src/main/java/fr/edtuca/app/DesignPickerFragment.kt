@@ -105,7 +105,7 @@ class DesignPickerFragment : Fragment() {
             return
         }
         PrefsStore.setDesign(activity, design.id)
-        Toast.makeText(activity, "Design ${design.name} appliqué à l'agenda.", Toast.LENGTH_SHORT).show()
+        Lang.toast(activity, "Design ${design.name} appliqué à l'agenda.", Toast.LENGTH_SHORT).show()
         activity.showAgenda()
     }
 }

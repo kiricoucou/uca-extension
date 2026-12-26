@@ -67,7 +67,7 @@ class LivresFragment : Fragment() {
         val ctx = context ?: return
         UserPosition.locate(ctx) { problem ->
             if (problem == null) view?.let { render(it) }
-            else if (announce) context?.let { Toast.makeText(it, problem, Toast.LENGTH_LONG).show() }
+            else if (announce) context?.let { Lang.toast(it, problem, Toast.LENGTH_LONG).show() }
         }
     }
 }

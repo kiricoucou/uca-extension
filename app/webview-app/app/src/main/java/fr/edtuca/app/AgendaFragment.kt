@@ -209,7 +209,7 @@ class AgendaFragment : Fragment(), UcaSyncRequestListener {
                 if (broken == PrefsStore.DEFAULT_DESIGN) return
                 val ctx = context ?: return
                 PrefsStore.setDesign(ctx, PrefsStore.DEFAULT_DESIGN)
-                android.widget.Toast.makeText(ctx, "Ce design ne s'ouvre pas : retour au design par défaut.", android.widget.Toast.LENGTH_LONG).show()
+                Lang.toast(ctx, "Ce design ne s'ouvre pas : retour au design par défaut.", android.widget.Toast.LENGTH_LONG).show()
                 view.post { if (isAdded) view.loadUrl("https://$ASSET_HOST${ASSET_PREFIX}designs/${PrefsStore.DEFAULT_DESIGN}/agenda.html") }
             }
 

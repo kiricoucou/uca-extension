@@ -53,6 +53,7 @@ object UcaDialog {
         })
         build(sheet, dialog)
         dialog.setContentView(ScrollView(context).apply { addView(sheet) })
+        Lang.watch(dialog)
         dialog.show()
         dialog.window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))

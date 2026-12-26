@@ -153,7 +153,7 @@ object PlaceRows {
                 else -> "https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=17/${p.lat}/${p.lon}"
             }
             try { activity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url))) }
-            catch (_: Exception) { Toast.makeText(activity, "Aucune application pour ouvrir ce lien.", Toast.LENGTH_SHORT).show() }
+            catch (_: Exception) { Lang.toast(activity, "Aucune application pour ouvrir ce lien.", Toast.LENGTH_SHORT).show() }
         }
     }
 }

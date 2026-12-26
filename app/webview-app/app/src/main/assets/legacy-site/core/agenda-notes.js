@@ -522,7 +522,7 @@ function markGradesViewed(keys) {
 }
 function paintNewBadge() {
   const n = unreadGrades().length;
-  const items = [...document.querySelectorAll("#mobileMenu .mi, #tbMenu li button")].filter((b) => /\bnotes\b/i.test(b.textContent));
+  const items = [...document.querySelectorAll("#mobileMenu .mi, #tbMenu li button")].filter((b) => /\b(?:notes|grades|notas)\b|оцінки/i.test(b.textContent));
   [$("notesBtn"), $("menuBtn"), document.getElementById("tbBurger"), document.querySelector('#ucaMobileTabs [data-mtab="notes"]'), ...items].forEach((host) => {
     if (!host) return;
     let badge = host.querySelector(":scope > .uca-new-badge");

@@ -98,6 +98,9 @@ jobs:
       - name: Site et app (PWA)
         if: ${{ !cancelled() }}
         run: python -I -X utf8 tests/ci.py python -I -X utf8 tests/pwa.py
+      - name: Extension et app en quatre langues
+        if: ${{ !cancelled() }}
+        run: python -I -X utf8 tests/ci.py python -I -X utf8 tests/langues_app.py
       - name: Extension de bout en bout
         if: ${{ !cancelled() }}
         run: python -I -X utf8 tests/ci.py python -I -X utf8 tests/e2e.py

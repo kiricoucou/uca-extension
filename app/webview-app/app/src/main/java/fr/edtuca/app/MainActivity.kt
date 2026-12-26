@@ -183,7 +183,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val askNotifications = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
-        if (!granted) android.widget.Toast.makeText(this, "Notifications refusées : tu peux les activer dans Préférences.", android.widget.Toast.LENGTH_LONG).show()
+        if (!granted) Lang.toast(this, "Notifications refusées : tu peux les activer dans Préférences.", android.widget.Toast.LENGTH_LONG).show()
     }
 
     /** Android 13+ : explique à quoi servent les notifications puis demande l'autorisation, une seule fois. */
@@ -259,7 +259,7 @@ class MainActivity : AppCompatActivity() {
             if (PrefsStore.isLoggedIn(this)) {
                 bottomNav.visibility = View.VISIBLE
             }
-            Toast.makeText(this, "Mode test : contournement temporaire activé", Toast.LENGTH_SHORT).show()
+            Lang.toast(this, "Mode test : contournement temporaire activé", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -342,14 +342,14 @@ class MainActivity : AppCompatActivity() {
                             bottomNav.visibility = View.VISIBLE
                         }
                         showSessionBanner(PrefsStore.isLoggedIn(this) && PrefsStore.sessionExpired(this))
-                        Toast.makeText(this, "✅ My UCA est à jour (v${updateInfo.latestVersion}) !", Toast.LENGTH_SHORT).show()
+                        Lang.toast(this, "✅ My UCA est à jour (v${updateInfo.latestVersion}) !", Toast.LENGTH_SHORT).show()
                         agendaTab()?.reloadWebView()
                     },
                     onError = { err ->
                         layoutDownloadProgress.visibility = View.GONE
                         btnForceUpdate.isEnabled = true
                         btnForceUpdate.text = "Réessayer la mise à jour OTA"
-                        Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+                        Lang.toast(this, err, Toast.LENGTH_LONG).show()
                     }
                 )
             }
@@ -385,7 +385,7 @@ class MainActivity : AppCompatActivity() {
                         layoutDownloadProgress.visibility = View.GONE
                         btnForceUpdate.isEnabled = true
                         btnForceUpdate.text = "Réessayer le téléchargement"
-                        Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+                        Lang.toast(this, err, Toast.LENGTH_LONG).show()
                         GithubUpdateManager.openGithubDownload(this, updateInfo.githubRepoUrl)
                     },
                     onInstallLaunched = {
@@ -524,7 +524,7 @@ class MainActivity : AppCompatActivity() {
             if (isFinishing || isDestroyed) return@checkAndApply
             when (result) {
                 is LiveUpdate.Result.Applied -> {
-                    Toast.makeText(this, "Application mise à jour (${result.version})", Toast.LENGTH_LONG).show()
+                    Lang.toast(this, "Application mise à jour (${result.version})", Toast.LENGTH_LONG).show()
                     agendaTab()?.reloadWebView()
                     onDone?.invoke("Mise à jour ${result.version} installée.")
                 }
@@ -663,7 +663,7 @@ class MainActivity : AppCompatActivity() {
     fun onLoggedIn() {
         // Données gardées à la déconnexion : elles ne sont montrées qu'au même compte.
         if (PrefsStore.accountOwners(this)[Sessions.MAIN] == null) { finishLogin(); return }
-        Toast.makeText(this, "Vérification du compte…", Toast.LENGTH_SHORT).show()
+        Lang.toast(this, "Vérification du compte…", Toast.LENGTH_SHORT).show()
         AccountGuard.check(this) check@{ refusal ->
             if (isFinishing || isDestroyed) return@check
             if (refusal == null) { finishLogin(); return@check }
@@ -798,7 +798,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onBackPressed() {
         if (isAppBlockedForUpdate) {
-            Toast.makeText(this, "Mise à jour requise pour continuer.", Toast.LENGTH_SHORT).show()
+            Lang.toast(this, "Mise à jour requise pour continuer.", Toast.LENGTH_SHORT).show()
             return
         }
         if (supportFragmentManager.backStackEntryCount > 0) {

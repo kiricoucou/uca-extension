@@ -14,6 +14,7 @@ const DEFAULTS = {
   notifyNewGrades: true,  // notification quand une nouvelle note apparaît
   shareLinkHours: 48,     // durée de validité d'un lien de partage chiffré (core/transfer.js)
   compactCards: false,    // blocs de cours sans le nom de l'enseignant (visible dans le détail)
+  language: "auto",       // langue de l'application : "auto" (celle de l'appareil), "fr", "en", "es" ou "uk" (core/lang.js)
   themeMode: "",          // mode clair ou sombre : "" (comme le design), "light", "dark" ou "system" (core/theme.js)
   autoDesign: false,      // le design suit le thème clair/sombre du système
   designLight: "studio",
@@ -108,6 +109,7 @@ const RULES = {
   autoSyncHours: oneOf(0, 1, 3, 6, 12, 24),
   badgeMode: oneOf("next", "remaining", "off"),
   shareLinkHours: int(1, 720),
+  language: oneOf("auto", "fr", "en", "es", "uk"),
   themeMode: oneOf("", "light", "dark", "system"),
   designLight: designId, designDark: designId,
   absenceAlert: int(0, 100), justifDays: int(0, 90), activityKeepDays: int(0, 3650), noteNewDays: int(1, 30),

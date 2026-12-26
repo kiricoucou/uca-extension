@@ -40,7 +40,7 @@ class AdeConnectFragment : Fragment() {
         val loading = root.findViewById<ProgressBar>(R.id.loading)
         web = view
         if (!Sessions.bind(view, requireContext())) {
-            Toast.makeText(requireContext(), Sessions.UNSUPPORTED, Toast.LENGTH_LONG).show()
+            Lang.toast(requireContext(), Sessions.UNSUPPORTED, Toast.LENGTH_LONG).show()
             view.post { finish(false) }
             return root
         }
@@ -65,7 +65,7 @@ class AdeConnectFragment : Fragment() {
                 Sessions.cookies(v.context)?.flush()   // la session CAS doit survivre à un arrêt brutal de l'app
                 val u = android.net.Uri.parse(url ?: return)
                 // Connecté : la page d'ADE s'affiche. La lecture du planning se refait aussitôt, en arrière-plan (ClassSync.readPlanning).
-                if (!started && u.host == "edt.uca.fr") { started = true; Toast.makeText(requireContext(), "Connecté à ADE : lecture de ton planning…", Toast.LENGTH_SHORT).show(); finish(true) }
+                if (!started && u.host == "edt.uca.fr") { started = true; Lang.toast(requireContext(), "Connecté à ADE : lecture de ton planning…", Toast.LENGTH_SHORT).show(); finish(true) }
             }
         }
         view.loadUrl(ClassSync.ADE_CAS)

@@ -64,13 +64,13 @@ object EdtGridWidget {
         val scale = min(density, min(1080f / max(1, wDp - 16), 1500f / max(1, hDp - 66)))
         val bw = max(120, ((wDp - 16) * scale).toInt()); val bh = max(80, ((hDp - 66) * scale).toInt())
 
-        rv.setTextViewText(R.id.wLabel, EdtDays.title(if (snap?.hasData == true) EdtDays.visibleDays(snap.events, now, count) else emptyList(), now, count))
+        rv.setText(R.id.wLabel, EdtDays.title(if (snap?.hasData == true) EdtDays.visibleDays(snap.events, now, count) else emptyList(), now, count))
         rv.setImageViewBitmap(R.id.wImg, draw(snap, now, count, bw, bh, scale))
 
         val expired = snap?.sessionExpired == true
-        rv.setTextViewText(R.id.wBtn, if (expired) "Session expirée" else "Synchroniser")
+        rv.setText(R.id.wBtn, if (expired) "Session expirée" else "Synchroniser")
         rv.setInt(R.id.wBtn, "setBackgroundResource", if (expired) R.drawable.bg_widget_btn_danger else R.drawable.bg_widget_btn)
-        rv.setTextViewText(R.id.wSync, if (snap?.lastSync != null) WidgetModel.agoText(snap.lastSync, now) else "")
+        rv.setText(R.id.wSync, if (snap?.lastSync != null) WidgetModel.agoText(snap.lastSync, now) else "")
 
         rv.setOnClickPendingIntent(R.id.wBtn, WidgetRenderer.open(ctx, "edt", null, if (expired) "login" else "sync"))
         rv.setOnClickPendingIntent(R.id.wImg, WidgetRenderer.open(ctx, "edt"))
@@ -94,7 +94,7 @@ object EdtGridWidget {
         }
         if (snap == null || !snap.hasData) {
             val p = text(DIM, 13f); p.textAlign = Paint.Align.CENTER
-            c.drawText("Ouvre l'app et synchronise-toi.", w / 2f, h / 2f, p)
+            c.drawText(Lang.tr("Ouvre l'app et synchronise-toi."), w / 2f, h / 2f, p)
             return bmp
         }
         val days = EdtDays.visibleDays(snap.events, now, count)
@@ -112,7 +112,7 @@ object EdtGridWidget {
         for (hr in first..last) {
             val yy = y(hr, 0)
             c.drawLine(gutter, yy, w.toFloat(), yy, line)
-            if ((hr - first) % step == 0 && hr < last) c.drawText("${hr}h", gutter - 4f * s, yy + 9f * s, hourPaint)
+            if ((hr - first) % step == 0 && hr < last) c.drawText(Lang.tr("${hr}h"), gutter - 4f * s, yy + 9f * s, hourPaint)
         }
         val today = WidgetModel.dayStart(now)
         days.forEachIndexed { i, (start, events) ->
@@ -120,7 +120,7 @@ object EdtGridWidget {
             val cal = Calendar.getInstance().apply { timeInMillis = start }
             val label = "${WidgetModel.SHORT_DAYS[cal.get(Calendar.DAY_OF_WEEK) - 1]} ${cal.get(Calendar.DAY_OF_MONTH)}"
             val hp = text(if (start == today) ACCENT else DIM, 10f, true); hp.textAlign = Paint.Align.CENTER
-            c.drawText(label, x + colW / 2, 11f * s, hp)
+            c.drawText(Lang.tr(label), x + colW / 2, 11f * s, hp)
             if (i > 0) c.drawLine(x, head, x, h.toFloat(), line)
             // Cours qui se chevauchent : ils se partagent la largeur ; les autres gardent toute la colonne.
             EdtLanes.of(events).forEach { (e, lane, total) ->

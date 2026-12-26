@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://kiricoucou.github.io https://odin.iut.uca.fr https://ent.uca.fr https://moodle.uca.fr https://mail.uca.fr; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="core/lang.js"></script>
 <title>Choisis ton design — Emploi du temps UCA</title>
 <link rel="icon" type="image/png" href="icons/icon32.png">
 <style>
@@ -74,6 +75,8 @@ body.page .cards{grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:24
 .wiz-option:hover,.wiz-option.current{border-color:var(--focus);box-shadow:0 0 0 1px var(--focus) inset;}
 .wiz-option:focus-visible,.wiz-back:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
 .wiz-ico{font-size:28px;line-height:1;}
+.lang-box{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin:0 0 8px;}
+.lang-box select{font:inherit;font-size:14px;min-height:40px;padding:6px 10px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);}
 #title:focus{outline:none;}   /* focus donné au titre à chaque étape (lecteurs d'écran), sans cadre */
 
 /* Agrandissement */
@@ -94,6 +97,7 @@ body.page .cards{grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:24
     <span class="wiz-step" id="wizStep" aria-live="polite"></span>
     <button type="button" class="wiz-back wiz-skip" id="wizSkip">Passer cette question</button>
   </div>
+  <div class="lang-box" id="langBox"></div>
   <h1 id="title" tabindex="-1">Choisis ton design</h1>
   <p class="lead" id="lead">Même extension, mêmes fonctionnalités : seul l'affichage change. Fais défiler les captures, puis choisis. Tu pourras changer plus tard avec le bouton « Design ».</p>
   <div class="modes" id="modes" role="group" aria-label="Mode clair ou sombre"></div>

@@ -57,6 +57,8 @@
       document.addEventListener("keydown", onKey, true);
       ac.append(no, ok); bx.append(tag, h, pp, ac); bd.appendChild(bx); root.append(st, bd);
       (document.documentElement || document.body).appendChild(host);
+      const parts = [tag, h, pp, no, ok];   // dans la langue choisie dans l'extension
+      try { chrome.runtime.sendMessage({ type: "UCA_TR", texts: parts.map((e) => e.textContent) }, (r) => { if (!chrome.runtime.lastError && r && r.texts) parts.forEach((e, i) => { e.textContent = r.texts[i]; }); }); } catch (_) { /* texte français */ }
       no.focus();
     });
   }

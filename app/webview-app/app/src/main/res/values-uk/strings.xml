@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">My UCA</string>
+
+    <string-array name="ufr_groupes">
+        <item>Synchronisé automatiquement (TD A · TP 2)</item>
+        <item>BUT Informatique — TD A · TP 1</item>
+        <item>BUT Informatique — TD A · TP 2</item>
+        <item>BUT Informatique — TD B · TP 3</item>
+        <item>BUT Informatique — TD B · TP 4</item>
+        <item>ISIMA — Groupe 1</item>
+        <item>ISIMA — Groupe 2</item>
+    </string-array>
+
+    <!-- Widgets de l'écran d'accueil : nom et description dans le sélecteur de widgets d'Android -->
+    <string name="w_edt">Розклад</string>
+    <string name="w_edt_desc">Сітка пар блоками на 1, 3 чи 5 днів, будь-якого розміру.</string>
+    <string name="w_next">Наступна пара</string>
+    <string name="w_next_desc">Поточна або наступна пара з часом і аудиторією.</string>
+    <string name="w_day">Мій день</string>
+    <string name="w_day_desc">Усі сьогоднішні пари, поточну виділено.</string>
+    <string name="w_days3">3 дні</string>
+    <string name="w_days3_desc">Сьогодні, завтра й післязавтра.</string>
+    <string name="w_week">Навантаження тижня</string>
+    <string name="w_week_desc">Години пар за днями, понеділок–неділя.</string>
+    <string name="w_now">Пара триває</string>
+    <string name="w_now_desc">Перебіг поточної пари й скільки лишилося.</string>
+    <string name="w_room">Аудиторія наступної пари</string>
+    <string name="w_room_desc">Аудиторія великими літерами: не треба шукати.</string>
+    <string name="w_endday">Кінець дня</string>
+    <string name="w_endday_desc">Час завершення останньої пари й скільки лишилося.</string>
+    <string name="w_break">Наступна перерва</string>
+    <string name="w_break_desc">Коли почнеться перерва або доки вона триває.</string>
+    <string name="w_freeday">Наступний вільний день</string>
+    <string name="w_freeday_desc">Наступний будній день без пар.</string>
+    <string name="w_date">сьогодні</string>
+    <string name="w_date_desc">Велика дата й номер тижня.</string>
+    <string name="w_tasks">Завдання</string>
+    <string name="w_tasks_desc">Невиконані завдання, найтерміновіші спершу.</string>
+    <string name="w_late">Прострочені завдання</string>
+    <string name="w_late_desc">Кількість прострочених завдань.</string>
+    <string name="w_nexttask">Наступне завдання</string>
+    <string name="w_nexttask_desc">Найближче завдання з терміном.</string>
+    <string name="w_exams">Майбутні іспити</string>
+    <string name="w_exams_desc">Найближчі іспити з відліком.</string>
+    <string name="w_countdown">Відлік до іспиту</string>
+    <string name="w_countdown_desc">Скільки днів до наступного іспиту.</string>
+    <string name="w_avg">Загальний середній бал</string>
+    <string name="w_avg_desc">Середній бал із 20 і тенденція.</string>
+    <string name="w_trend">Динаміка середнього бала</string>
+    <string name="w_trend_desc">Крива середнього бала з часом.</string>
+    <string name="w_notes">Оцінки за предметами</string>
+    <string name="w_notes_desc">Стовпчастий графік: оцінка з кожного предмета.</string>
+    <string name="w_recent">Останні оцінки</string>
+    <string name="w_recent_desc">Найновіші оцінки.</string>
+    <string name="w_best">Найкращий предмет</string>
+    <string name="w_best_desc">Предмет із найвищою оцінкою.</string>
+    <string name="w_worst">Предмет, що потребує уваги</string>
+    <string name="w_worst_desc">Предмет із найнижчою оцінкою.</string>
+    <string name="w_absences">Пропуски</string>
+    <string name="w_absences_desc">Усі пропуски, поважні чи ні.</string>
+    <string name="w_status">Вхід</string>
+    <string name="w_status_desc">Стан входу з кнопкою входу або синхронізації.</string>
+    <string name="w_sync">Остання синхронізація</string>
+    <string name="w_sync_desc">Коли оновлено дані, з кнопкою синхронізації.</string>
+    <string name="w_shortcuts">Швидкі дії</string>
+    <string name="w_shortcuts_desc">Чотири кнопки: розклад, оцінки, пропуски, завдання.</string>
+</resources>

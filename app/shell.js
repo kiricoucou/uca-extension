@@ -291,6 +291,9 @@ const SCREENS = {
       </div>
 <!--sim-hide-->      <div class="section-title">Compte</div>
       <div class="card"><p class="small muted" style="margin-top:0">Choisis de garder ou de supprimer tes données, et de redemander ou non la double authentification (A2F).</p><button class="btn secondary" type="button" data-act="logoutFlow">Se déconnecter…</button></div><!--/sim-hide-->
+      <div class="section-title">Langue</div>
+      <div class="card"><div class="switch-row"><label for="sel-lang">Langue de l'application</label>
+        <select id="sel-lang" data-lang-choice aria-label="Langue de l'application">${[["auto", "Automatique"], ["fr", "Français"], ["en", "English"], ["es", "Español"], ["uk", "Українська"]].map(([v, l]) => `<option value="${v}"${(s.language || "auto") === v ? " selected" : ""}>${l}</option>`).join("")}</select></div></div>
       <div class="section-title">Design de l'agenda</div>
       <a class="btn secondary" href="../choose.html?tab=1">Changer de design</a>
       <a class="btn secondary" href="../settings.html">Tous les réglages de l'agenda</a>
@@ -658,6 +661,7 @@ document.addEventListener("click", (e) => {
   }
 });
 document.addEventListener("change", async (e) => {
+  if (e.target.matches("[data-lang-choice]")) { await UCA_saveSettings({ language: e.target.value }); if (window.UCA_LANG && UCA_LANG.set) { UCA_LANG.set(e.target.value); location.reload(); } return; }
   const k = e.target.dataset && e.target.dataset.set;
   if (k) { const val = e.target.type === "checkbox" ? e.target.checked : Number(e.target.value); await UCA_saveSettings({ [k]: val }); data.settings[k] = val; toast("Enregistré"); }
   if (e.target.id === "photoInput" && e.target.files[0]) {

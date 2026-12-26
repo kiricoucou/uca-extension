@@ -40,9 +40,10 @@ def launch(p, ext=None, profile=None, **kw):
     exe = BROWSERS.get(os.environ.get("UCA_BROWSER", ""))
     if exe:
         kw.setdefault("executable_path", exe)
+    kw.setdefault("locale", "fr-FR")   # la langue de l'application suit celle de l'appareil (core/lang.js) : les tests lisent le français
     ctx = p.chromium.launch_persistent_context(
         profile or tempfile.mkdtemp(), headless=False,
-        args=["--headless=new", NO_REAL_SERVERS, f"--disable-extensions-except={ext}", f"--load-extension={ext}",
+        args=["--headless=new", "--lang=fr-FR", NO_REAL_SERVERS, f"--disable-extensions-except={ext}", f"--load-extension={ext}",
               "--disable-features=DisableLoadExtensionCommandLineSwitch"], **kw)
     # Copie bêta locale (version_name) sans marqueur « copie-dev.txt » : les pages le cherchent et Chromium écrit une erreur
     # dans la console, comptée à tort par les tests. On répond « absent » sans lecture, seulement dans les tests.

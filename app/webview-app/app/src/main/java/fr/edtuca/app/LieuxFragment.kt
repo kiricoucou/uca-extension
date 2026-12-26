@@ -68,7 +68,7 @@ class LieuxFragment : Fragment() {
         val ctx = context ?: return
         UserPosition.locate(ctx) { problem ->
             if (problem == null) view?.let { renderPlaces(it) }
-            else if (announce) context?.let { Toast.makeText(it, problem, Toast.LENGTH_LONG).show() }
+            else if (announce) context?.let { Lang.toast(it, problem, Toast.LENGTH_LONG).show() }
         }
     }
 

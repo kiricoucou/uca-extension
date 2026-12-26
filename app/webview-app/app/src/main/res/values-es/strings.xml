@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">My UCA</string>
+
+    <string-array name="ufr_groupes">
+        <item>Synchronisé automatiquement (TD A · TP 2)</item>
+        <item>BUT Informatique — TD A · TP 1</item>
+        <item>BUT Informatique — TD A · TP 2</item>
+        <item>BUT Informatique — TD B · TP 3</item>
+        <item>BUT Informatique — TD B · TP 4</item>
+        <item>ISIMA — Groupe 1</item>
+        <item>ISIMA — Groupe 2</item>
+    </string-array>
+
+    <!-- Widgets de l'écran d'accueil : nom et description dans le sélecteur de widgets d'Android -->
+    <string name="w_edt">Horario</string>
+    <string name="w_edt_desc">Tu cuadrícula de clases en bloques, de 1, 3 o 5 días, al tamaño que quieras.</string>
+    <string name="w_next">Próxima clase</string>
+    <string name="w_next_desc">La clase actual o la siguiente, con hora y aula.</string>
+    <string name="w_day">Mi día</string>
+    <string name="w_day_desc">Todas las clases de hoy, con la actual resaltada.</string>
+    <string name="w_days3">3 días</string>
+    <string name="w_days3_desc">Hoy, mañana y pasado mañana.</string>
+    <string name="w_week">Carga de la semana</string>
+    <string name="w_week_desc">Horas de clase por día, de lunes a domingo.</string>
+    <string name="w_now">Clase en curso</string>
+    <string name="w_now_desc">Progreso de la clase actual y tiempo restante.</string>
+    <string name="w_room">Aula de la próxima clase</string>
+    <string name="w_room_desc">El aula en grande: ya no hay que buscarla.</string>
+    <string name="w_endday">Fin del día</string>
+    <string name="w_endday_desc">Hora a la que acaba la última clase y tiempo restante.</string>
+    <string name="w_break">Próxima pausa</string>
+    <string name="w_break_desc">Cuándo empieza la pausa o hasta cuándo dura.</string>
+    <string name="w_freeday">Próximo día libre</string>
+    <string name="w_freeday_desc">El próximo día laborable sin clases.</string>
+    <string name="w_date">hoy</string>
+    <string name="w_date_desc">La fecha en grande y el número de semana.</string>
+    <string name="w_tasks">Tareas por hacer</string>
+    <string name="w_tasks_desc">Las tareas sin hacer, de más a menos urgente.</string>
+    <string name="w_late">Tareas vencidas</string>
+    <string name="w_late_desc">El número de tareas vencidas.</string>
+    <string name="w_nexttask">Próxima tarea</string>
+    <string name="w_nexttask_desc">La tarea más próxima con su fecha límite.</string>
+    <string name="w_exams">Próximos exámenes</string>
+    <string name="w_exams_desc">Los próximos exámenes con la cuenta atrás.</string>
+    <string name="w_countdown">Cuenta atrás del examen</string>
+    <string name="w_countdown_desc">Los días que faltan para el próximo examen.</string>
+    <string name="w_avg">Media general</string>
+    <string name="w_avg_desc">Tu media sobre 20 y su tendencia.</string>
+    <string name="w_trend">Evolución de la media</string>
+    <string name="w_trend_desc">La curva de tu media a lo largo del tiempo.</string>
+    <string name="w_notes">Notas por asignatura</string>
+    <string name="w_notes_desc">Un gráfico de barras: tu nota en cada asignatura.</string>
+    <string name="w_recent">Últimas notas</string>
+    <string name="w_recent_desc">Las notas más recientes.</string>
+    <string name="w_best">Mejor asignatura</string>
+    <string name="w_best_desc">La asignatura con tu nota más alta.</string>
+    <string name="w_worst">Asignatura por vigilar</string>
+    <string name="w_worst_desc">La asignatura con tu nota más baja.</string>
+    <string name="w_absences">Ausencias</string>
+    <string name="w_absences_desc">El total de ausencias, justificadas o no.</string>
+    <string name="w_status">Conexión</string>
+    <string name="w_status_desc">El estado de tu conexión con un botón para reconectarte o sincronizar.</string>
+    <string name="w_sync">Última sincronización</string>
+    <string name="w_sync_desc">Cuándo se actualizaron tus datos, con un botón para resincronizar.</string>
+    <string name="w_shortcuts">Accesos directos</string>
+    <string name="w_shortcuts_desc">Cuatro botones: agenda, notas, ausencias, tareas.</string>
+</resources>

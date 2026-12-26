@@ -77,7 +77,7 @@
       ['Instalar', 'installer.html', 'install', 'Ordenador, Android o iPhone, en imágenes.', 'instalar descargar app aplicacion extension zip chrome edge apk android iphone ios windows linux mac instalador bat exe msi tutorial imagenes paso a paso qr'],
       ['Actualizar', 'mise-a-jour.html', 'update', 'Mira tu versión y actualiza.', 'actualizar actualizacion piloto automatico estado version detectar recargar bat sh command'],
       ['Ayuda', 'aide.html', 'help', 'Preguntas frecuentes y primeros pasos.', 'faq problema pregunta soporte conexion ayuda'],
-      ['Notas de Moodle', 'synchro-moodle.html', 'guide', 'Añade tus notas de Moodle a tu expediente.', 'moodle sincronizacion notas validar rechazar papelera coeficiente materia'],
+      ['Notas de Moodle', 'synchro-moodle.html', 'guide', 'Añade tus notas de Moodle a tu boletín.', 'moodle sincronizacion notas validar rechazar papelera coeficiente asignatura'],
       ['Campus', 'campus.html', 'pin', 'Mapa de lugares, autobús y tranvía.', 'mapa plano aula edificio campus bus autobus tranvia t2c horarios transportes biblioteca comedor crous'],
       ['Demo', 'index.html#demo', 'play', 'Prueba la agenda con datos inventados.', 'demo probar horario clases planning calendario agenda']
     ]],

@@ -44,7 +44,7 @@ class WebPageFragment : Fragment() {
                 ctx.startActivity(Intent(Intent.ACTION_VIEW, url).setPackage("com.android.chrome"))
             } catch (_: Exception) {
                 try { ctx.startActivity(Intent(Intent.ACTION_VIEW, url)) }
-                catch (_: Exception) { Toast.makeText(ctx, "Aucune application pour ouvrir ce lien.", Toast.LENGTH_SHORT).show() }
+                catch (_: Exception) { Lang.toast(ctx, "Aucune application pour ouvrir ce lien.", Toast.LENGTH_SHORT).show() }
             }
         }
 
@@ -83,7 +83,7 @@ class WebPageFragment : Fragment() {
         val anySite = arguments?.getBoolean("anySite") == true
         if (!Sessions.bind(view, requireContext())) {
             loading.visibility = View.GONE
-            android.widget.Toast.makeText(requireContext(), Sessions.UNSUPPORTED, android.widget.Toast.LENGTH_LONG).show()
+            Lang.toast(requireContext(), Sessions.UNSUPPORTED, android.widget.Toast.LENGTH_LONG).show()
             return root
         }
         view.settings.javaScriptEnabled = true
@@ -130,7 +130,7 @@ class WebPageFragment : Fragment() {
         Thread {
             val ok = try { download(ctx, source, target); true } catch (_: Exception) { false }
             Handler(Looper.getMainLooper()).post {
-                Toast.makeText(ctx, if (ok) "Document enregistré." else "Téléchargement impossible.", Toast.LENGTH_LONG).show()
+                Lang.toast(ctx, if (ok) "Document enregistré." else "Téléchargement impossible.", Toast.LENGTH_LONG).show()
             }
         }.start()
     }
@@ -140,7 +140,7 @@ class WebPageFragment : Fragment() {
         val uri = Uri.parse(url)
         if (!isUca(uri)) {
             if (uri.scheme == "https") openInBrowser(requireContext(), uri)
-            else Toast.makeText(requireContext(), "Téléchargement non pris en charge ici.", Toast.LENGTH_LONG).show()
+            else Lang.toast(requireContext(), "Téléchargement non pris en charge ici.", Toast.LENGTH_LONG).show()
             return
         }
         pendingDownload = url

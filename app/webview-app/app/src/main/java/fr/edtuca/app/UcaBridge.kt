@@ -37,6 +37,10 @@ class UcaBridge(private val host: Activity, private val listener: UcaSyncRequest
     }
 
     /** core/sessions.js : false = « Android System WebView » trop ancien pour une session d'ami (message avant la création). */
+    /** Langue de l'agenda embarqué (core/lang.js) : la même que celle des écrans natifs. */
+    @JavascriptInterface
+    fun language(): String = Lang.choice().let { if (it == "auto") Lang.current() else it }
+
     @JavascriptInterface
     fun sessionsSupported(): Boolean = Sessions.sessionsSupported()
 
@@ -172,7 +176,7 @@ class UcaBridge(private val host: Activity, private val listener: UcaSyncRequest
         UserBackup.finishImport(host.applicationContext)
         host.runOnUiThread {
             val text = if (ok) "Sauvegarde restaurée." else "Restauration impossible : ${message.take(160)}"
-            android.widget.Toast.makeText(host, text, android.widget.Toast.LENGTH_LONG).show()
+            Lang.toast(host, text, android.widget.Toast.LENGTH_LONG).show()
         }
     }
 

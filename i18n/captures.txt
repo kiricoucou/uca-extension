@@ -12,7 +12,7 @@ Aucune extension trouvée|No extensions found|No hay extensiones|Розшире�
 Vous n'avez pas encore d'extensions installées. Visitez le Chrome Web Store pour en ajouter.|You have no extensions installed yet. Visit the Chrome Web Store to add some.|Aún no tienes extensiones instaladas. Visita Chrome Web Store para añadir.|Ще немає встановлених розширень. Відвідай Chrome Web Store, щоб додати.
 Charger l'extension non empaquetée|Load unpacked|Cargar descomprimida|Завантажити розпаковане
 Empaqueter l'extension|Pack extension|Empaquetar extensión|Упакувати розширення
-Mode développeur|Developer mode|Modo desarrollador|Режим розробника
+Mode développeur|Developer mode|Modo de desarrollador|Режим розробника
 Rechercher dans les extensions|Search extensions|Buscar extensiones|Пошук розширень
 Épingler les nouvelles extensions à la barre d'outils|Pin new extensions to the toolbar|Fijar las extensiones nuevas a la barra|Закріплювати нові розширення на панелі
 Vous utilisez des agents de|Do you use AI coding|¿Usas agentes de|Користуєшся агентами

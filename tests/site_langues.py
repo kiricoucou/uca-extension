@@ -54,6 +54,9 @@ def images_and_demo(c, base, lang):
         return ['DS2 : 7 sur 20. Voir le détail', 'TP noté : 13 sur 20. Voir le détail', 'Année 1 (BUT 1) — moy. 13,81 / 20', '3 UE validées, 0 non validée', 'Seuil de validation : 10 / 20 (trait pointillé). Vert : validée · orange : sous 10.',
           'R1.03 : Mathématiques discrètes — Ta note : 8,64 / 20', 'Nouvelle note : DS2 (sur 20.0)', 'ven. 25 déc. 10:15 — Horaire : 10:15–12:15 → 10:15–11:45'].map(s => [s, t(s)]).filter(([a, b]) => n(a) !== n(b) || a === b); }""")
     check(f"{lang} : la traduction garde chaque note et chaque heure", not odd, odd)
+    want = {"en": ["1 day ago", "3 days ago", "1 class", "6 classes"], "es": ["hace 1 día", "hace 3 días", "1 clase", "6 clases"], "uk": ["1 день тому", "3 дні тому", "1 пара", "6 пар"]}[lang]
+    got = pg.evaluate("(l) => fetch('demo.json').then((r) => r.json()).then((d) => ['il y a 1 jour', 'il y a 3 jours', '1 cours', '6 cours'].map(UcaLang.make(l, d)))", lang)
+    check(f"{lang} : les mots s'accordent avec le nombre", got == want, got)
     check(f"{lang} : démo sans erreur", not errors, errors[:3])
     pg.close()
 
@@ -135,7 +138,7 @@ def main(only=None):
 
             # ---- recherche dans le contenu, dans chaque langue
             pg.evaluate("localStorage.removeItem('uca-site-lang')")
-            for lang, q, want in (("", "desktop.ini", "installer.html#"), ("", "mot de passe", "#"), ("en/", "coefficient", "synchro-moodle.html#"), ("es/", "contraseña", "#"), ("uk/", "пароль", "#")):
+            for lang, q, want in (("", "desktop.ini", "installer.html#"), ("", "mot de passe", "#"), ("en/", "weight", "synchro-moodle.html#"), ("es/", "contraseña", "#"), ("uk/", "пароль", "#")):
                 pg.goto(base + lang + "campus.html"); pg.wait_for_timeout(500); pg.keyboard.press("/"); pg.fill("#nvSearch", q); pg.wait_for_timeout(500)
                 hrefs = pg.eval_on_selector_all("#nvRes a", "l => l.map(a => a.href)")
                 check(f"recherche « {q} » ({lang or 'fr'}) : des réponses dans le contenu", any(want in h and h.startswith(base + lang) for h in hrefs), hrefs[:4])

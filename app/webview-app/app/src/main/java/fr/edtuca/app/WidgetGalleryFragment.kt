@@ -77,7 +77,7 @@ class WidgetGalleryFragment : Fragment() {
         val manager = AppWidgetManager.getInstance(ctx)
         val asked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.isRequestPinAppWidgetSupported &&
             manager.requestPinAppWidget(ComponentName(ctx, w.provider), null, if (w.id == "edt") afterPin(ctx) else null)
-        if (!asked) Toast.makeText(ctx, "Ton écran d'accueil n'accepte pas l'ajout direct : appui long sur l'écran d'accueil, puis Widgets, puis My UCA.", Toast.LENGTH_LONG).show()
+        if (!asked) Lang.toast(ctx, "Ton écran d'accueil n'accepte pas l'ajout direct : appui long sur l'écran d'accueil, puis Widgets, puis My UCA.", Toast.LENGTH_LONG).show()
     }
 
     /** L'ajout direct n'ouvre pas l'écran de configuration : on le lance une fois le widget posé. */

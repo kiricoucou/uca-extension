@@ -132,7 +132,7 @@ class NotificationsFragment : Fragment() {
             val tools = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(8) } }
             tools.addView(action("Supprimer tout sauf les gardées", danger = true) {
                 NotifStore.clearExceptKept(ctx)
-                Toast.makeText(ctx, "Notifications supprimées (les gardées restent)", Toast.LENGTH_SHORT).show()
+                Lang.toast(ctx, "Notifications supprimées (les gardées restent)", Toast.LENGTH_SHORT).show()
                 render()
             })
             containerNotifs.addView(tools)
@@ -187,7 +187,7 @@ class NotificationsFragment : Fragment() {
 
         root.findViewById<View>(R.id.btnMarkAllRead)?.setOnClickListener {
             NotifStore.markAllRead(ctx)
-            Toast.makeText(ctx, "Toutes les notifications sont marquées comme lues", Toast.LENGTH_SHORT).show()
+            Lang.toast(ctx, "Toutes les notifications sont marquées comme lues", Toast.LENGTH_SHORT).show()
             render()
         }
 

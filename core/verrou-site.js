@@ -46,4 +46,8 @@ form.addEventListener("submit", (e) => {
 (document.documentElement || document.body).appendChild(ov);
 document.documentElement.style.overflow = "hidden";
 inp.focus();
+chrome.runtime.sendMessage({ type: "UCA_TR", texts: [h.textContent, p.textContent, inp.placeholder, btn.textContent] }, (r) => {   // dans la langue choisie
+  if (chrome.runtime.lastError || !r || !r.texts) return;
+  [h.textContent, p.textContent, inp.placeholder, btn.textContent] = r.texts;
+});
 })();

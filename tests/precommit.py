@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def js_files():
     pats = [
         "background.js", "content-bridge.js", "settings.js", "choose.js",
-        "sw.js", "site-demo.js", "mon-installation.js", "raccourcis.js",
+        "sw.js", "site-demo.js", "demo-lang.js", "mon-installation.js", "raccourcis.js",
     ]
     files = [ROOT / p for p in pats if (ROOT / p).exists()]
     for folder in ("core", "app"):

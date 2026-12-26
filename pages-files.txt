@@ -23,6 +23,7 @@ raccourcis.html
 raccourcis.js
 site.css
 site-demo.js
+demo-lang.js
 sw.js
 app.webmanifest
 manifest.json

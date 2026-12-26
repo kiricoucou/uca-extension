@@ -1,0 +1,173 @@
+/* Traduit la démo de l'accueil dans les pages en/, es/ et uk/. La démo est l'agenda réel de l'extension, écrit en français :
+   ses fichiers sont signés et ne changent pas. Ce script traduit les textes affichés dans le cadre, depuis <langue>/demo.json
+   (fabriqué par tools/site_i18n.py à partir de i18n/demo.json). Clés : « # » = un nombre, « ¤ » = un morceau quelconque. */
+(function () {
+"use strict";
+const DAYS = { lundi: 0, mardi: 1, mercredi: 2, jeudi: 3, vendredi: 4, samedi: 5, dimanche: 6, lun: 0, mar: 1, mer: 2, jeu: 3, ven: 4, sam: 5, dim: 6 };
+const MONTHS = { janvier: 0, "février": 1, mars: 2, avril: 3, mai: 4, juin: 5, juillet: 6, "août": 7, septembre: 8, octobre: 9, novembre: 10, "décembre": 11, janv: 0, "févr": 1, avr: 3, juil: 6, sept: 8, oct: 9, nov: 10, "déc": 11 };
+const W = (s) => s.split(" ");
+const CAL = {
+  en: { d: W("Monday Tuesday Wednesday Thursday Friday Saturday Sunday"), ds: W("Mon Tue Wed Thu Fri Sat Sun"), m: W("January February March April May June July August September October November December"), ms: W("Jan Feb Mar Apr May Jun Jul Aug Sept Oct Nov Dec") },
+  es: { d: W("lunes martes miércoles jueves viernes sábado domingo"), ds: W("lun mar mié jue vie sáb dom"), m: W("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre"), ms: W("ene feb mar abr may jun jul ago sept oct nov dic") },
+  uk: { d: W("понеділок вівторок середа четвер п'ятниця субота неділя"), ds: W("пн вт ср чт пт сб нд"), m: W("січня лютого березня квітня травня червня липня серпня вересня жовтня листопада грудня"), ms: W("січ лют бер квіт трав черв лип серп вер жовт лист груд"), n: W("січень лютий березень квітень травень червень липень серпень вересень жовтень листопад грудень") },
+};
+const TITLES = { en: ["Mr", "Ms", "Ms"], es: ["Sr.", "Sra.", "Sra."], uk: ["п.", "п.", "п."] };
+const DOW = "lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|lun|mar|mer|jeu|ven|sam|dim", MON = "janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|janv|févr|avr|juil|sept|oct|nov|déc";
+const DATE = new RegExp(`(?<![\\p{L}\\d])(?:(${DOW})\\.?(?:,)? +)?(?:(\\d{1,2})(?:er)? +)?(${MON})(?![\\p{L}])\\.?(?: +(\\d{4}))?|(?<![\\p{L}\\d])(${DOW})\\.? +(\\d{1,2})(?![\\d:hj])|(?<![\\p{L}\\d])(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?![\\p{L}])`, "giu");
+const NUM = /\d+(?:[.,]\d+)?/g;
+const ATTRS = ["title", "aria-label", "placeholder", "alt", "data-tip", "data-tooltip", "aria-roledescription", "aria-valuetext"];
+const PAGES = /\/(?:index|installer|mise-a-jour|campus|aide|synchro-moodle|confidentialite|don|merci|transport|nouveautes)\.html$/;
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1), low = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const upper = (s) => /^\p{Lu}/u.test(s);
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const plain = (s) => s.replace(/[\s\u00a0\u202f]+/g, " ").replace(/’/g, "'").trim();
+
+function make(lang, dict) {
+  const cal = CAL[lang], exact = new Map(), rules = [], cache = new Map();
+  let longest = 1;
+  for (const [k, v] of Object.entries(dict)) {
+    const key = plain(k);
+    if (key.includes("¤")) {
+      const lit = key.split("¤").sort((a, b) => b.length - a.length)[0].trim();
+      // Un morceau capté ne traverse jamais une autre phrase entière : bornes au début et à la fin du texte.
+      rules.push({ lit, n: key.replace(/¤/g, "").length, re: new RegExp("^" + esc(key).replace(/#/g, "(\\d+(?:[.,]\\d+)?)").replace(/¤/g, "(.*?)") + "$", "u"), v, key });
+    } else { exact.set(key, v); longest = Math.max(longest, key.split(" ").length); }
+  }
+  rules.sort((a, b) => b.n - a.n);
+  const nums = (v, list) => { let i = 0; return v.replace(/#(\d)?/g, (m, k) => { const x = k ? list[k - 1] : list[i++]; return x === undefined ? m : x; }); };
+
+  function find(s) {   // texte entier connu, aux nombres et à la majuscule près
+    const list = s.match(NUM) || [], key = s.replace(NUM, "#");
+    let v = exact.get(s); if (v !== undefined) return v;
+    v = exact.get(key); if (v !== undefined) return nums(v, list);
+    v = exact.get(low(key)); if (v !== undefined) return cap(nums(v, list));
+    v = exact.get(cap(key)); if (v !== undefined) return low(nums(v, list));
+    if (key.length > 3 && key === key.toUpperCase()) { v = exact.get(cap(key.toLowerCase())); if (v !== undefined) return nums(v, list).toUpperCase(); }
+    return undefined;
+  }
+  function date(m, d1, n1, mo, y, d2, n2, d3) {
+    const key = (x) => x.toLowerCase(), C = upper(m) || lang === "en" ? cap : (x) => x;
+    const day = d1 || d2 || d3, num = n1 || n2;
+    const dn = day ? (day.length > 3 ? cal.d : cal.ds)[DAYS[key(day)]] : "";
+    if (!mo) return C(num ? `${dn} ${num}` : dn);
+    const short = !/^(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)$/i.test(mo) || (day && day.length <= 3), i = MONTHS[key(mo)];
+    const mn = short ? cal.ms[i] : !num && cal.n ? cal.n[i] : cal.m[i];
+    if (lang === "es" && !short) return C([dn, num, num ? "de " + mn : mn, y ? "de " + y : ""].filter(Boolean).join(" "));
+    return C([dn && lang === "uk" ? dn + "," : dn, num, mn, y].filter(Boolean).join(" "));
+  }
+  function times(s) {
+    s = s.replace(/(^|[\s(])à (\d{1,2})h(\d\d)(?!\d)/g, (m, a, h, mi) => a + { en: "at ", es: "a las ", uk: "о " }[lang] + h + ":" + mi)
+      .replace(/(?<!\d)(\d{1,2})h(\d\d)(?!\d)/g, "$1:$2").replace(/(?<!\d)(\d{1,2})h(?![\p{L}\d])/gu, "$1:00")
+      .replace(/(?<!\p{L})(M|Mme|Mrs)\.? (?=\p{Lu})/gu, (m, t) => TITLES[lang][t === "M" ? 0 : 1] + " ");
+    if (lang === "uk") s = s.replace(/(\d) h(?= \d|$|[^\p{L}])/gu, "$1 год").replace(/(\d) min(?!\p{L})/gu, "$1 хв");
+    return s;
+  }
+  function phrases(s) {   // suite de mots : la plus longue expression connue à chaque position
+    const t = s.split(/( )/), out = [];
+    for (let i = 0; i < t.length; i++) {
+      if (t[i] === " " || !/[\p{L}]/u.test(t[i])) { out.push(t[i]); continue; }
+      let hit = null, end = i;
+      for (let n = Math.min(longest, (t.length - i + 1) >> 1); n > 0 && hit === null; n--) {
+        const part = t.slice(i, i + 2 * n - 1).join(""), m = part.match(/^([("«“]*)(.*?)([)"»”.,;:!?…]*)$/u);
+        const v = m && m[2] && find(m[2]);
+        if (v !== undefined && v !== null && v !== "") { hit = m[1] + v + m[3]; end = i + 2 * n - 2; }
+      }
+      out.push(hit === null ? t[i] : hit); i = end;
+    }
+    return out.join("");
+  }
+  function rule(s, depth) {   // modèles à morceaux variables, du plus précis au plus large
+    for (const r of rules) {
+      if (r.lit && !r.lit.includes("#") && !s.includes(r.lit)) continue;
+      const g = s.match(r.re); if (!g) continue;
+      let i = 0;
+      const kinds = r.key.match(/[#¤]/g), parts = [], list = [];
+      kinds.forEach((k, j) => (k === "#" ? list : parts).push(g[j + 1]));
+      return nums(r.v, list).replace(/¤(\d)?/g, (x, k) => { const p = parts[k ? k - 1 : i++]; return p === undefined ? "" : /^\s*$/.test(p) ? p : p.match(/^\s*/)[0] + core(p.trim(), depth + 1) + p.match(/\s*$/)[0]; });
+    }
+    return undefined;
+  }
+  function core(s, depth) {
+    if (!s || !/\p{L}/u.test(s)) return s;
+    let v = find(s); if (v !== undefined) return v;
+    if (depth > 7) return s;
+    if (/^(?:lun|mar|mer|jeu|ven|sam|dim)\.?$/i.test(s)) return (upper(s) || lang === "en" ? cap : (x) => x)(cal.ds[DAYS[s.slice(0, 3).toLowerCase()]]);
+    let m = s.match(/^([^\p{L}\p{N}(«“"#]+)(.+)$/u); if (m) return m[1] + core(m[2], depth + 1);
+    m = s.match(/^(.+?)(\s*[:.…!?›↗✓☰*]+|\s*\(\?\))$/u);
+    if (m) { v = find(m[1]); if (v !== undefined) return v + m[2].replace(/^ (?=[:!?])/, ""); }
+    v = rule(s, depth); if (v !== undefined) return v;
+    if (m && (v = rule(m[1], depth)) !== undefined) return v + m[2].replace(/^ (?=[:!?])/, "");
+    const kept = [];
+    const s2 = s.replace(DATE, (...a) => { if (!/\p{L}/u.test(a[0])) return a[0]; kept.push(date(...a.slice(0, 8))); return String.fromCharCode(0xE000 + kept.length - 1); });
+    const back = (x) => x.replace(/[\uE000-\uE8FF]/g, (c) => kept[c.charCodeAt(0) - 0xE000] ?? c);
+    if (kept.length && !/\p{L}/u.test(s2)) return back(times(s2));
+    for (const sep of [/(\s*:\s+|\s+[·—→–|⇄]\s+|\n)/u, /(\s*\(|\)\s*|«\s*|\s*»|\s+[/+]\s+|;\s+|,\s+|\.\s+(?=\p{Lu}))/u]) {   // du découpage le plus large au plus fin
+      const cut = s2.split(sep);
+      if (cut.length > 1) return back(cut.map((p, i) => i % 2 ? p.replace(/^ :/, ":") : core(p, depth + 1)).join(""));
+    }
+    return back(phrases(times(s2)));
+  }
+  return function tr(text) {
+    if (!text || !/\p{L}/u.test(text)) return text;
+    let out = cache.get(text);
+    if (out === undefined) {
+      const a = text.match(/^\s*/)[0], b = text.match(/\s*$/)[0];
+      out = a + times(core(plain(text), 0)) + b;
+      if (cache.size > 6000) cache.clear();
+      cache.set(text, out);
+    }
+    return out;
+  };
+}
+
+// Adresse de la page traduite pour une page française du site, sinon "" ; page = la page traduite qui contient la démo (…/en/).
+function localized(href, page) {
+  let u; try { u = new URL(href); } catch (e) { return ""; }
+  const base = new URL("./", page), root = base.pathname.replace(/[a-z]{2}\/$/, ""), file = u.pathname.slice(root.length);
+  return u.origin === base.origin && root !== base.pathname && u.pathname.startsWith(root) && PAGES.test("/" + file) && !file.includes("/") ? base.origin + base.pathname + file + u.search + u.hash : "";
+}
+
+function apply(win, dict, lang) {
+  const doc = win.document;
+  if (doc.__ucaLang) return doc.__ucaLang;
+  const tr = make(lang, dict), texts = new WeakMap(), props = new WeakMap();
+  const text = (n) => {
+    const p = n.parentNode, v = n.nodeValue;
+    if (!p || /^(?:SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(p.nodeName) || texts.get(n) === v || (p.closest && p.closest("[contenteditable=true]"))) return;
+    const out = tr(v); texts.set(n, out);
+    if (out !== v) n.nodeValue = out;
+  };
+  const attr = (e, a) => {
+    const v = e.getAttribute(a); if (!v) return;
+    let seen = props.get(e); if (!seen) props.set(e, seen = {});
+    if (seen[a] === v) return;
+    const out = tr(v); seen[a] = out;
+    if (out !== v) e.setAttribute(a, out);
+  };
+  const walk = (n) => {
+    if (n.nodeType === 3) return text(n);
+    if (n.nodeType !== 1 && n.nodeType !== 9 && n.nodeType !== 11) return;
+    if (n.nodeType === 1) {
+      for (const a of ATTRS) if (n.hasAttribute(a)) attr(n, a);
+      if (n.nodeName === "INPUT" && /^(?:button|submit|reset)$/.test(n.type)) attr(n, "value");
+      if (n.nodeName === "A" && n.href) link(n);
+    }
+    for (let c = n.firstChild; c; c = c.nextSibling) walk(c);
+  };
+  const link = (a) => { const t = localized(a.href, win.parent.location.href); if (t) a.href = t; };   // les pages du site s'ouvrent dans la même langue
+  for (const k of ["alert", "confirm", "prompt"]) { const f = win[k].bind(win); win[k] = (s, ...r) => f(tr(String(s ?? "")), ...r); }
+  const C = win.CanvasRenderingContext2D && win.CanvasRenderingContext2D.prototype;
+  if (C) for (const k of ["fillText", "strokeText", "measureText"]) { const f = C[k]; C[k] = function (s, ...r) { return f.call(this, tr(String(s)), ...r); }; }
+  doc.documentElement.lang = lang;
+  walk(doc);
+  new win.MutationObserver((list) => {
+    for (const m of list) {
+      if (m.type === "childList") m.addedNodes.forEach(walk);
+      else if (m.type === "characterData") text(m.target);
+      else attr(m.target, m.attributeName);
+    }
+  }).observe(doc, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  return doc.__ucaLang = { tr };
+}
+window.UcaLang = { make, apply, localized };
+})();

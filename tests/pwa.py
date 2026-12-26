@@ -571,9 +571,14 @@ def site_demo(browser, base, errors):
     frame = [f for f in page.frames if "agenda.html" in f.url][0]
     check("démo : une page de réglages ne peut pas sortir du cadre", frame.evaluate("() => chrome.runtime.getURL('settings.html')") == "#uca-demo")
     before = frame.evaluate("() => JSON.parse(sessionStorage.getItem('uca_store_demo')).uca_last_sync")
+    if datetime.datetime.now().weekday() > 4:   # le week-end, weekday_clock fige l'heure : on l'avance d'une minute
+        ctx.clock.set_fixed_time(page.evaluate("() => Date.now() + 60000"))
     page.wait_for_timeout(50)
     frame.evaluate("() => document.getElementById('syncBtn').click()")
-    page.wait_for_timeout(1800)
+    for _ in range(30):   # la fin de la synchro simulée, pas une durée fixe : une machine chargée est plus lente
+        page.wait_for_timeout(200)
+        if frame.evaluate("() => JSON.parse(sessionStorage.getItem('uca_store_demo')).uca_last_sync") != before:
+            break
     after = frame.evaluate("() => JSON.parse(sessionStorage.getItem('uca_store_demo')).uca_last_sync")
     check("démo : « Synchroniser » simulé (date de synchro renouvelée, rien contacté)", after != before)
     check("démo : le stockage réel de l'app n'est pas touché", page.evaluate("() => localStorage.getItem('uca_store')") is None)

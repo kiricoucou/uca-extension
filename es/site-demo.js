@@ -94,6 +94,18 @@ function guardTouches() {
 }
 frame.addEventListener("load", guardTouches);
 
+/* Pages traduites : les textes de la démo sont traduits dans le cadre (demo-lang.js, demo.json de la langue). */
+const lang = document.documentElement.lang;
+const words = window.UcaLang && lang !== "fr" ? fetch("demo.json").then((r) => r.json()).catch(() => null) : null;
+function translate() {
+  if (!words) return Promise.resolve();
+  try {   // une page du site ouverte depuis la démo (Transports…) : sa version traduite
+    const p = frame.contentWindow.location, t = window.UcaLang.localized(p.href, location.href);
+    if (t && t !== p.href) { p.replace(t); return new Promise(() => {}); }
+  } catch (e) { /* cadre changé entre-temps */ }
+  return words.then((dict) => { try { if (dict && frame.contentWindow.location.href !== "about:blank") window.UcaLang.apply(frame.contentWindow, dict, lang); } catch (e) { /* cadre changé entre-temps */ } });
+}
+
 /* Écran de chargement de la simulation : elle se prépare en arrière plan, avec une barre de progression ;
    dès qu'elle est prête (cadre chargé), l'écran disparaît. Chaque changement de design ou d'appareil le réaffiche. */
 const veil = document.createElement("div");
@@ -117,7 +129,7 @@ function veilOff() {
 frame.addEventListener("load", () => {
   // Ignorer le chargement du cadre vide d'origine : seule la vraie simulation termine l'écran de préparation.
   let href = ""; try { href = frame.contentWindow.location.href; } catch (e) { href = frame.src; }
-  if (started && frame.getAttribute("src") && href !== "about:blank") veilOff();
+  if (started && frame.getAttribute("src") && href !== "about:blank") translate().then(veilOff);
 });
 const baseLoad = load;
 load = function () { if (!started) return; veilOn(); baseLoad(); };

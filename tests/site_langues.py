@@ -25,6 +25,39 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else f" — {str(detail)[:500]}"))
 
 
+# Mots français de l'agenda : aucun ne doit rester dans la démo d'une page traduite.
+DEMO_FRENCH = re.compile(r"(?<![\w'])(?:cours|semaine|jours?|notes?|devoirs?|moyenne|matière|absences? déclarées|synchroniser|paramètres|aujourd'hui|décembre|janvier|lundi|mardi|mercredi|jeudi|vendredi|salle|sur \d+|masquer|évaluation|prochain|fermer|exporter)(?!\w)", re.I)
+SEEN = "() => { const o = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const p = n.parentElement; if (p && !/SCRIPT|STYLE/.test(p.tagName) && p.getClientRects().length && n.nodeValue.trim()) o.push(n.nodeValue.trim()); } return o; }"
+
+
+def images_and_demo(c, base, lang):
+    """Captures dans la langue, aussi une fois agrandies ; démo traduite, sans changer un seul nombre."""
+    pg = c.new_page(); errors = []; pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.goto(base + lang + "/installer.html"); pg.wait_for_timeout(400)
+    srcs = pg.eval_on_selector_all("img", "l => l.map(i => i.getAttribute('src')).concat([...document.querySelectorAll('[data-full]')].map(e => e.dataset.full))")
+    shots = [x for x in srcs if x and x.endswith(".webp")]
+    check(f"{lang} : toutes les captures de la page Installer sont dans la langue", len(shots) > 50 and all(x.startswith("img/") for x in shots), [x for x in shots if not x.startswith("img/")][:5])
+    pairs = [[f"{base}{lang}/{x}", next((base + d + "/" + Path(x).name for d in ("aide-install/img", "telecharger/shots", "extension/tuto") if (ROOT / d / Path(x).name).exists()), "")] for x in sorted(set(shots))]
+    wrong = pg.evaluate("""async (l) => { const size = (u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth + 'x' + i.naturalHeight); i.onerror = () => ok('absente'); i.src = u; });
+        const r = await Promise.all(l.map(async ([a, b]) => [a, await size(a), await size(b)])); return r.filter(([, a, b]) => a !== b || a === 'absente'); }""", pairs)
+    check(f"{lang} : chaque capture existe, avec les dimensions de la française", not wrong, wrong[:5])
+    pg.goto(base + lang + "/"); pg.locator("#demo").scroll_into_view_if_needed()
+    frame = lambda: next((f for f in pg.frames if "/designs/" in f.url), None)   # noqa: E731
+    pg.wait_for_function("() => { const f = document.querySelector('#demo iframe'); return f.contentDocument && f.contentDocument.__ucaLang; }", timeout=20000)
+    f = frame(); pg.wait_for_timeout(500)
+    left = [t for t in f.evaluate(SEEN) if DEMO_FRENCH.search(t)]
+    check(f"{lang} : démo traduite (agenda)", not left and f.evaluate("document.documentElement.lang") == lang, left[:6])
+    f.evaluate("document.querySelector('#notesBtn').click()"); pg.wait_for_timeout(900)
+    left = [t for t in f.evaluate(SEEN) if DEMO_FRENCH.search(t)]
+    check(f"{lang} : démo traduite (fenêtre Notes)", not left, left[:6])
+    odd = f.evaluate("""() => { const t = document.__ucaLang.tr, n = (s) => (s.match(/\\d+(?:[.,]\\d+)?/g) || []).sort().join(' ');
+        return ['DS2 : 7 sur 20. Voir le détail', 'TP noté : 13 sur 20. Voir le détail', 'Année 1 (BUT 1) — moy. 13,81 / 20', '3 UE validées, 0 non validée', 'Seuil de validation : 10 / 20 (trait pointillé). Vert : validée · orange : sous 10.',
+          'R1.03 : Mathématiques discrètes — Ta note : 8,64 / 20', 'Nouvelle note : DS2 (sur 20.0)', 'ven. 25 déc. 10:15 — Horaire : 10:15–12:15 → 10:15–11:45'].map(s => [s, t(s)]).filter(([a, b]) => n(a) !== n(b) || a === b); }""")
+    check(f"{lang} : la traduction garde chaque note et chaque heure", not odd, odd)
+    check(f"{lang} : démo sans erreur", not errors, errors[:3])
+    pg.close()
+
+
 def main(only=None):
     if only is None:   # une langue par processus, en même temps : trois fois plus rapide
         parts = [subprocess.Popen([sys.executable, "-I", "-X", "utf8", __file__, p], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8") for p in [*site_i18n.LANGS, "choix"]]
@@ -48,6 +81,7 @@ def main(only=None):
                 return c
             big, small = ctx(1333, 800), ctx(390, 800)
             for lang in [only] if only in site_i18n.LANGS else []:
+                images_and_demo(big, base, lang)
                 errors, missing, over, lost, langs = [], [], [], [], []
                 for name in site_i18n.PAGES:
                     for c in (big, small):

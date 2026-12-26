@@ -23,7 +23,7 @@ EXCLUDE_FILES = {"manifest.firefox.json", ".gitignore", ".nojekyll", "app.webman
                  # marqueurs de développement ou de paquet des magasins : dans un paquet publié ils couperaient le verrou de mise à jour
                  "copie-dev.txt", "copie-dev.txt.sig", "store-build.txt", "pilote-en-cours.json", "LISEZ-BETA.txt"}
 # Pages du site public, à la racine seulement (designs/<id>/aide.html reste dans le paquet).
-EXCLUDE_ROOT_FILES = {"index.html", "install.html", "aide.html", "404.html", "confidentialite.html", "site.css", "site-demo.js", "site-fx.js", "nouveautes.html", "sitemap.xml", "robots.txt", "site-theme.css", "site-nav.js", "merci.html", "don.html", "stats.json", "installation.html", "RAPPORT-PARCOURS-UTILISATEUR.md", "app-download.html", "mise-a-jour.html", "statut.html", "appli.html", "bureau.html", "synchro-moodle.html", "installer.html", "campus.html", "site-parts.js", "site-index.js"}
+EXCLUDE_ROOT_FILES = {"index.html", "install.html", "aide.html", "404.html", "confidentialite.html", "site.css", "site-demo.js", "site-fx.js", "nouveautes.html", "sitemap.xml", "robots.txt", "site-theme.css", "site-nav.js", "merci.html", "don.html", "stats.json", "installation.html", "RAPPORT-PARCOURS-UTILISATEUR.md", "app-download.html", "mise-a-jour.html", "statut.html", "appli.html", "bureau.html", "synchro-moodle.html", "installer.html", "campus.html", "site-parts.js", "site-index.js", "demo-lang.js"}
 EXCLUDE_SUFFIXES = {".pyc"}
 # Réservés à l'app téléphone (APK, mise à jour à chaud, carte) : jamais dans l'extension.
 EXCLUDE_ROOT_FILES |= {"LICENSE.md"}   # licence du dépôt (GitHub) : hors du paquet signé de l'extension

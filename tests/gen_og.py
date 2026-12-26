@@ -1,4 +1,5 @@
 """Image de partage du site (aperçu des liens : Discord, messageries, réseaux) : app/icons/og-image.png, 1200x630.
+Une version par langue : en/img/og-image.png, es/…, uk/….
 Dessinée localement depuis un petit gabarit HTML ; l'icône vient de app/icons/icon-512.png.
 Usage : python -I -X utf8 tests/gen_og.py
 """
@@ -22,11 +23,26 @@ p{{font-size:34px;line-height:1.3;margin:0 0 28px;opacity:.92}}
 <div class="chips"><span class="chip">Extension</span><span class="chip">App téléphone</span><span class="chip">Agenda en ligne</span></div></div>
 <div class="tag">Projet étudiant non officiel · aucune donnée envoyée</div>"""
 
+TEXTS = {   # titre, phrase, trois pastilles, mention
+    "en": ["UCA Timetable", "Your Odin timetable, your grades and your homework, readable anywhere.", "Extension", "Phone app", "Online calendar", "Unofficial student project · no data sent"],
+    "es": ["Horario UCA", "Tu horario de Odin, tus notas y tus tareas, legibles en cualquier lugar.", "Extensión", "App móvil", "Agenda en línea", "Proyecto estudiantil no oficial · no se envía ningún dato"],
+    "uk": ["Розклад UCA", "Твій розклад з Odin, оцінки та завдання, зручні всюди.", "Розширення", "Застосунок", "Розклад онлайн", "Неофіційний студентський проєкт · дані не надсилаються"],
+}
+FRENCH = ["Emploi du temps UCA", "Ton emploi du temps d'Odin, tes notes et tes devoirs, lisibles partout.", "Extension", "App téléphone", "Agenda en ligne", "Projet étudiant non officiel · aucune donnée envoyée"]
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_page(viewport={"width": 1200, "height": 630})
     pg.set_content(PAGE)
     pg.wait_for_timeout(300)
     pg.screenshot(path=str(ROOT / "app" / "icons" / "og-image.png"))
+    for lang, words in TEXTS.items():
+        html = PAGE
+        for fr, tr in zip(FRENCH, words):
+            assert ">" + fr + "<" in html, fr
+            html = html.replace(">" + fr + "<", ">" + tr + "<", 1)
+        pg.set_content(html); pg.wait_for_timeout(300)
+        (ROOT / lang / "img").mkdir(parents=True, exist_ok=True)
+        pg.screenshot(path=str(ROOT / lang / "img" / "og-image.png"))
     b.close()
-print("app/icons/og-image.png (1200x630)")
+print("app/icons/og-image.png, en/img, es/img, uk/img (1200x630)")

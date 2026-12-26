@@ -115,15 +115,15 @@ def attrs(tag, tr, where):
 
     def one(m):
         k, q, v = m[1], m[2], m[3]
-        if k in ("href", "src", "poster"):
-            return m[0] if tr.lang == "fr" else f' {k}={q}{path(v)}{q}'
+        if k in ("href", "src", "poster", "srcset", "data-full"):
+            return m[0] if tr.lang == "fr" else f' {k}={q}{path(v, tr.lang)}{q}'
         if k not in ATTRS or (k == "content" and not re.search(r'(?:name|property)="(?:description|og:title|og:description|og:site_name|twitter:title|twitter:description)"', tag)) or (k == "value" and name != "input"):
             return m[0]
         return f' {k}={q}{tr.get(v, where)}{q}' if re.search(r"[A-Za-zÀ-ÿ]{3}", v) and not v.startswith("http") else m[0]
     return re.sub(r'\s([\w-]+)=(["\'])(.*?)\2', one, tag, flags=re.S)
 
 
-def path(v):
+def path(v, lang):
     if re.match(r"^(?:[a-z]+:|#|//|\$|'|$)", v) or "${" in v:
         return v
     if v in ("en/", "es/", "uk/"):
@@ -133,7 +133,18 @@ def path(v):
         return v
     if bare in SCRIPTS:
         return SCRIPTS[bare] + v[len(bare):]
+    m = re.fullmatch(r"(?:aide-install/img|telecharger/shots|extension/tuto)/([\w-]+\.webp)", bare)
+    if m and (ROOT / lang / "img" / m[1]).exists():   # capture refaite dans la langue (tools/gen_captures_*.py)
+        return "img/" + m[1]
     return "../" + v
+
+
+# Tailles de fichier : « 4,2 Mo » -> « 4.2 MB », « 4,2 MB », « 4,2 МБ ».
+SIZE = re.compile(r"(\d+)(?:,(\d+))?(\s|&nbsp;)?([KM])o\b")
+
+
+def sizes(html_, lang):
+    return SIZE.sub(lambda m: m[1] + ({"en": "."}.get(lang, ",") + m[2] if m[2] else "") + (m[3] or " ") + (m[4] + "B" if lang != "uk" else {"K": "КБ", "M": "МБ"}[m[4]]), html_)
 
 
 def script(js, tr, where):
@@ -333,6 +344,9 @@ def build(lang, table):
         out = out.replace("<head>", "<head>\n<!-- Page fabriquée par tools/site_i18n.py à partir de ../" + name + " : modifier la page française et i18n/" + lang + ".json. -->", 1)
         name_l = {"en": "English", "es": "Español", "uk": "Українська"}[lang]
         out = out.replace(f'<a href="../{lang}/" hreflang="{lang}" lang="{lang}" data-lang="{lang}">{name_l}</a>', '<a href="../" hreflang="fr" lang="fr" data-lang="fr">Français</a>')
+        if (ROOT / lang / "img" / "og-image.png").exists():
+            out = out.replace(SITE + "app/icons/og-image.png", SITE + lang + "/img/og-image.png")
+        out = sizes(out, lang)
         pages[name] = files[f"{lang}/{name}"] = out
     for src, dst in SCRIPTS.items():
         out = script(read(src), tr, src)
@@ -342,6 +356,9 @@ def build(lang, table):
             out = out.replace(a, 'const plural = (n, word) => n + " " + (n % 10 === 1 && n % 100 !== 11 ? word : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? "зупинки" : "зупинок");')
         files[f"{lang}/{dst}"] = f"/* Fabriqué par tools/site_i18n.py à partir de {src}. Ne pas modifier à la main. */\n" + out
     files[f"{lang}/site-index.js"] = index_of(pages)
+    # Textes de la démo interactive (demo-lang.js) : une colonne par langue dans i18n/demo.json.
+    demo, i = json.loads(read("i18n/demo.json")), list(LANGS).index(lang)
+    files[f"{lang}/demo.json"] = json.dumps({k: v[i] for k, v in demo.items()}, ensure_ascii=False, separators=(",", ":")) + "\n"
     return files, tr
 
 

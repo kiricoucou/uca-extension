@@ -1,0 +1,357 @@
+# Textes des captures du tutoriel (tools/gen_captures_langues.py) : français lu dans l'image | en | es | uk
+# « ~ » en tête : texte coupé par une fenêtre, à couper au même endroit.
+Extensions|Extensions|Extensiones|Розширення
+Mes extensions|My extensions|Mis extensiones|Мої розширення
+Raccourcis clavier|Keyboard shortcuts|Combinaciones de teclas|Комбінації клавіш
+Découvrez d'autres|Discover more|Descubre más|Знайди більше
+extensions et thèmes sur|extensions and themes on|extensiones y temas en|розширень і тем у
+le Chrome Web Store|the Chrome Web Store|Chrome Web Store|Chrome Web Store
+Mettre à jour|Update|Actualizar|Оновити
+Toutes les extensions|All extensions|Todas las extensiones|Усі розширення
+Aucune extension trouvée|No extensions found|No hay extensiones|Розширень не знайдено
+Vous n'avez pas encore d'extensions installées. Visitez le Chrome Web Store pour en ajouter.|You have no extensions installed yet. Visit the Chrome Web Store to add some.|Aún no tienes extensiones instaladas. Visita Chrome Web Store para añadir.|Ще немає встановлених розширень. Відвідай Chrome Web Store, щоб додати.
+Charger l'extension non empaquetée|Load unpacked|Cargar descomprimida|Завантажити розпаковане
+Empaqueter l'extension|Pack extension|Empaquetar extensión|Упакувати розширення
+Mode développeur|Developer mode|Modo desarrollador|Режим розробника
+Rechercher dans les extensions|Search extensions|Buscar extensiones|Пошук розширень
+Épingler les nouvelles extensions à la barre d'outils|Pin new extensions to the toolbar|Fijar las extensiones nuevas a la barra|Закріплювати нові розширення на панелі
+Vous utilisez des agents de|Do you use AI coding|¿Usas agentes de|Користуєшся агентами
+codage IA pour créer des|agents to build|programación con IA para|зі ШІ, щоб створювати
+extensions ? Installez les Chrome|extensions? Install Chrome|extensiones? Instala Chrome|розширення? Встанови Chrome
+Extensions et la Chrome Web|Extensions and Chrome Web|Extensions y la Chrome Web|Extensions та Chrome Web
+Store skill pour enseigner à votre|Store skill to teach your|Store skill para enseñar a tu|Store skill, щоб навчити
+agent de codage les dernières|coding agent the latest API|agente las últimas|агента останніх
+mises à jour d'API et bonnes|updates and best|novedades de la API y buenas|оновлень API та кращих
+pratiques.|practices.|prácticas.|практик.
+Sélectionner le répertoire de l'extension|Select the extension directory|Seleccionar el directorio de la extensión|Виберіть каталог розширення
+Nouveau dossier|New folder|Nueva carpeta|Нова папка
+Organiser|Organise|Organizar|Упорядкувати
+Modifié le|Date modified|Fecha de modificación|Дата змінення
+Rechercher dans : Téléchargem...|Search Downloads|Buscar en Descargas|Пошук: Завантаження
+Rechercher dans : Téléchargements|Search Downloads|Buscar en Descargas|Пошук: Завантаження
+Rechercher dans : chrome|Search chrome|Buscar en chrome|Пошук: chrome
+Rechercher dans : Documents|Search Documents|Buscar en Documentos|Пошук: Документи
+Type|Type|Tipo|Тип
+Taille|Size|Tamaño|Розмір
+Nom|Name|Nombre|Ім'я
+Hier|Yesterday|Ayer|Вчора
+Aujourd'hui|Today|Hoy|Сьогодні
+Semaine dernière|Last week|La semana pasada|Минулого тижня
+Plus tôt cette semaine|Earlier this week|A principios de esta semana|Раніше цього тижня
+Accueil|Home|Inicio|Головна
+Galerie|Gallery|Galería|Галерея
+Bureau|Desktop|Escritorio|Робочий стіл
+Téléchargements|Downloads|Descargas|Завантаження
+Téléchargemc|Downloads|Descargas|Завантаження
+Documents|Documents|Documentos|Документи
+Images|Pictures|Imágenes|Зображення
+Musique|Music|Música|Музика
+Vidéos|Videos|Vídeos|Відео
+Captures d'écrar|Screenshots|Capturas|Знімки екрана
+ce PC|This PC|Este equipo|Цей ПК
+Réseau|Network|Red|Мережа
+Nouveau|New|Nuevo|Створити
+Trier|Sort|Ordenar|Сорт.
+Afficher|View|Ver|Вигляд
+Détails|Details|Detalles|Подробиці
+Dossier :|Folder:|Carpeta:|Папка:
+Dossier de fichiers|File folder|Carpeta de archivos|Папка файлів
+Sélectionner un dossier|Select Folder|Seleccionar carpeta|Вибрати папку
+Annuler|Cancel|Cancelar|Скасувати
+Télécharger l'extension My UCA|Download the My UCA ext|Descargar la extensión My|Завантажити розширення
+22,5 Ko • OK|22.5 KB • Done|22,5 KB • Listo|22,5 КБ • Готово
+2,7 Mo • OK|2.7 MB • Done|2,7 MB • Listo|2,7 МБ • Готово
+Installateurs automatiques|Automatic installers|Instaladores automáticos|Автоматичні інсталятори
+~Installateurs auto|Automatic instal|Instaladores auto|Автоматичні ін
+Une fenêtre te guide : où installer, où télécharger, quels navigateurs (un ou plusieurs),|A window guides you: where to install, where to download, which browsers (one or more),|Una ventana te guía: dónde instalar, dónde descargar, qué navegadores (uno o varios),|Вікно підкаже: куди встановити, куди завантажити, які браузери (один або кілька),
+barre de progression. Sans droits administrateur, ils récupèrent la dernière version,|progress bar. Without admin rights, they fetch the latest version,|barra de progreso. Sin permisos de administrador, obtienen la última versión,|смуга перебігу. Без прав адміністратора вони беруть останню версію,
+ferment tes navigateurs (après ton accord), puis ouvrent la page de connexion de|close your browsers (once you agree), then open the sign-in page of|cierran tus navegadores (con tu permiso) y abren la página de conexión de|закривають браузери (з твоєї згоди), потім відкривають сторінку входу
+l'extension et une page de remerciement.|the extension and a thank-you page.|la extensión y una página de agradecimiento.|розширення та сторінку подяки.
+~Une fenêtre te guide : où installer, où télécharf|A window guides you: where to install, where to dow|Una ventana te guía: dónde instalar, dónde desc|Вікно підкаже: куди встановити, куди заван
+~barre de progression. Sans droits administrate|progress bar. Without admin rights, they fetch the|barra de progreso. Sin permisos de administr|смуга перебігу. Без прав адміністратора вони
+~ferment tes navigateurs (après ton accord), pu|close your browsers (once you agree), then ope|cierran tus navegadores (con tu permiso) y a|закривають браузери (з твоєї згоди), потім
+Chrome, Edge, Brave, Vivaldi, Firefox. Double-|Chrome, Edge, Brave, Vivaldi, Firefox. Double-|Chrome, Edge, Brave, Vivaldi, Firefox. Doble|Chrome, Edge, Brave, Vivaldi, Firefox. Двічі
+clique le fichier .bat.|click the .bat file.|clic en el archivo .bat.|клацни файл .bat.
+Chrome, Edge, Brave, Vivaldi, Firefox. Dans le|Chrome, Edge, Brave, Vivaldi, Firefox. In the|Chrome, Edge, Brave, Vivaldi, Firefox. En la|Chrome, Edge, Brave, Vivaldi, Firefox. У
+Installateur Windows|Windows installer|Instalador Windows|Інсталятор Windows
+Installateur macOS|macOS installer|Instalador macOS|Інсталятор macOS
+Installateur Linux|Linux installer|Instalador Linux|Інсталятор Linux
+Limite imposée par les navigateurs : Chrome (v137 et plus) refuse le chargement|Limit set by browsers: Chrome (v137 and later) refuses automatic loading|Límite de los navegadores: Chrome (v137 y posteriores) rechaza la carga|Обмеження браузерів: Chrome (v137 і новіші) не дозволяє автоматично
+automatique d'une extension hors magasin, et Firefox standard refuse les extensions|of an extension from outside the store, and standard Firefox refuses unsigned|automática de una extensión fuera de la tienda, y Firefox normal rechaza las|завантажувати розширення не з магазину, а звичайний Firefox відхиляє
+non signées de façon permanente. L'installateur le détecte, ouvre la bonne page et te|extensions permanently. The installer detects this, opens the right page and|extensiones sin firmar. El instalador lo detecta, abre la página correcta y te|непідписані розширення. Інсталятор це виявляє, відкриває потрібну сторінку й
+Fichier ouvert - Avertissement de sécurité|Open File - Security Warning|Abrir archivo - Advertencia de seguridad|Відкриття файлу - попередження системи безпеки
+L'éditeur n'a pas pu être vérifié. Voulez-vous vraiment exécuter ce|The publisher could not be verified. Are you sure you want to run this|No se pudo comprobar el fabricante. ¿Está seguro de que desea ejecutar este|Не вдалося перевірити видавця. Справді запустити цю
+logiciel ?|software?|software?|програму?
+Nom :|Name:|Nombre:|Ім'я:
+Éditeur :|Publisher:|Fabricante:|Видавець:
+Type :|Type:|Tipo:|Тип:
+De :|From:|De:|З:
+Éditeur inconnu|Unknown Publisher|Fabricante desconocido|Невідомий видавець
+Fichier de commande Windows|Windows Batch File|Archivo por lotes de Windows|Пакетний файл Windows
+Exécuter|Run|Ejecutar|Запустити
+Toujours demander avant d'ouvrir ce fichier|Always ask before opening this file|Preguntar siempre antes de abrir este archivo|Завжди запитувати перед відкриттям цього файлу
+Ce fichier ne contient pas de signature numérique valide|This file does not have a valid digital signature that|Este archivo no tiene una firma digital válida que|Цей файл не має дійсного цифрового підпису для
+authentifiant son éditeur. N'exécutez que les logiciels des éditeurs|verifies its publisher. You should only run software from publishers|compruebe su fabricante. Ejecute solo software de fabricantes|перевірки видавця. Запускайте лише програми від видавців,
+approuvés par vous. Comment savoir quels logiciels je peux|you trust. How can I decide what software to|en los que confía. ¿Cómo decidir qué software|яким довіряєте. Як вирішити, яку програму
+exécuter ?|run?|ejecutar?|запускати?
+Installateur My UCA|My UCA installer|Instalador de My UCA|Інсталятор My UCA
+My UCA : installation de l'extension|My UCA: extension setup|My UCA: instalación de la extensión|My UCA: встановлення розширення
+~My UCA : installation de l'extensi01|My UCA: extension setup|My UCA: instalación de la exten|My UCA: встановлення розши
+Emploi du temps, notes et absences UCA Gratuit, non officiel.|UCA timetable, grades and absences. Free, unofficial.|Horario, notas y ausencias de la UCA. Gratis, no oficial.|Розклад, оцінки та пропуски UCA. Безкоштовно, неофіційно.
+Bienvenue ! Cet assistant installe l'extension sans droits administrateur.|Welcome! This wizard installs the extension without admin rights.|¡Hola! Este asistente instala la extensión sin permisos de administrador.|Вітаємо! Майстер установлює розширення без прав адміністратора.
+1. Ou installer l'extension (ce dossier doit rester en place) :|1. Where to install the extension (this folder must stay in place):|1. Dónde instalar la extensión (esta carpeta debe quedarse ahí):|1. Куди встановити розширення (папка має лишатися на місці):
+2. Ou telecharger les fichiers (ZIP) :|2. Where to download the files (ZIP):|2. Dónde descargar los archivos (ZIP):|2. Куди завантажити файли (ZIP):
+3. La derniere version est recuperee automatiquement sur le site.|3. The latest version is fetched automatically from the site.|3. La última versión se obtiene automáticamente del sitio.|3. Останню версію буде взято із сайту автоматично.
+Version disponible : 1.46.31|Version available: 1.46.31|Versión disponible: 1.46.31|Доступна версія: 1.46.31
+Quitter|Quit|Salir|Вийти
+Parcourir...|Browse...|Examinar...|Огляд...
+Suivant|Next|Siguiente|Далі
+Retour|Back|Atrás|Назад
+Installer|Install|Instalar|Встановити
+1 élément|1 item|1 elemento|1 елемент
+2 élément(s)|2 items|2 elementos|2 елементи
+195 élément(s)|195 items|195 elementos|195 елементів
+1 élément sélectionné|1 item selected|1 seleccionado|вибрано 1
+Choisis les navigateurs (un seul, deux, ou tous) :|Choose the browsers (one, two or all):|Elige los navegadores (uno, dos o todos):|Вибери браузери (один, два або всі):
+Ferme tes navigateurs choisis : l'assistant te le demandera a l'etape suivante (sans droits|Close the browsers you chose: the wizard will ask you at the next step (without admin|Cierra los navegadores elegidos: el asistente te lo pedirá en el paso siguiente (sin permisos|Закрий вибрані браузери: майстер попросить про це на наступному кроці (без прав
+administrateur, il ne peut pas les fermer a ta place sans ton accord).|rights it cannot close them for you unless you agree).|de administrador no puede cerrarlos por ti sin tu acuerdo).|адміністратора він не може закрити їх без твоєї згоди).
+Chrome recent (v137+) refuse le chargement automatique : il sera ouvert sur la page des|Recent Chrome (v137+) refuses automatic loading: it will open on the extensions page|Chrome reciente (v137+) rechaza la carga automática: se abrirá en la página de|Новий Chrome (v137+) не дозволяє автозавантаження: відкриється сторінка
+extensions et le dossier sera copie, il te restera 2 clics (mode developpeur, Charger l'extension|and the folder will be copied, leaving you 2 clicks (Developer mode, Load|extensiones y la carpeta se copiará; te quedarán 2 clics (Modo desarrollador, Cargar|розширень, папку буде скопійовано, лишиться 2 кліки (Режим розробника, Завантажити
+non empaquetee).|unpacked).|descomprimida).|розпаковане).
+Installation des fichiers|Installing the files|Instalando los archivos|Встановлення файлів
+Derniere version : 1.46.31|Latest version: 1.46.31|Última versión: 1.46.31|Остання версія: 1.46.31
+Telechargement du paquet Chrome / Edge / Brave...|Downloading the Chrome / Edge / Brave package...|Descargando el paquete Chrome / Edge / Brave...|Завантаження пакета Chrome / Edge / Brave...
+Nouvel onglet|New tab|Nueva pestaña|Нова вкладка
+Rechercher sur Recherche sécurisée...|Search with Secure Search...|Buscar en Búsqueda segura...|Пошук у захищеному пошуку...
+Fermeture des navigateurs|Closing the browsers|Cerrando los navegadores|Закриття браузерів
+Ferme correctement : Google Chrome|Close properly: Google Chrome|Cierra bien: Google Chrome|Закрий як слід: Google Chrome
+(enregistre ton travail, puis ferme toutes les fenetres).|(save your work, then close all windows).|(guarda tu trabajo y cierra todas las ventanas).|(збережи роботу, потім закрий усі вікна).
+Clique sur OK une fois fait : s'il en reste d'ouverts, ils seront|Click OK when done: any still open will be|Haz clic en OK al terminar: los que sigan abiertos se|Потім натисни OK: ті, що лишаться відкритими, буде
+fermes de force.|forced to close.|cerrarán a la fuerza.|закрито примусово.
+Télécharger l'ex...|Download the...|Descargar la...|Завантажити...
+Merci d'avoir installé My UCA|Thanks for installing My UCA|Gracias por instalar My UCA|Дякуємо за My UCA
+Reprenez là où vous en étiez : Chrome peut restaurer...|Pick up where you left off: Chrome can restore...|Sigue donde lo dejaste: Chrome puede restaurar...|Продовж із того місця: Chrome може відновити...
+~Reprenez|Pick up|Sigue|Продовж
+paramètres.|settings.|ajustes.|параметри.
+Termine !|Done!|¡Listo!|Готово!
+My UCA : derniere etape|My UCA: last step|My UCA: último paso|My UCA: останній крок
+Il reste une etape manuelle (regle du navigateur, pas de|One manual step is left (browser rule, no|Queda un paso manual (regla del navegador, no se|Лишився один ручний крок (правило браузера,
+contournement possible sans admin) :|way around it without admin):|puede evitar sin administrador):|без адміністратора не обійти):
+Chrome : page chrome://extensions > active Mode|Chrome: chrome://extensions page > turn on Developer|Chrome: página chrome://extensions > activa Modo|Chrome: сторінка chrome://extensions > увімкни Режим
+developpeur > Charger l'extension non empaquetee > colle|mode > Load unpacked > paste|desarrollador > Cargar descomprimida > pega|розробника > Завантажити розпаковане > встав
+le chemin (Ctrl+V, deja copie) :|the path (Ctrl+V, already copied):|la ruta (Ctrl+V, ya copiada):|шлях (Ctrl+V, уже скопійовано):
+Ton emploi du temps, tes notes et tes absences de l'UCA sont|Your UCA timetable, grades and absences are|Tu horario, tus notas y tus ausencias de la UCA están|Твій розклад, оцінки та пропуски UCA
+maintenant à un clic. Le projet est gratuit, sans pub, fait par un|now one click away. The project is free, without ads, made by a|ahora a un clic. El proyecto es gratis, sin anuncios, hecho por un|тепер за один клік. Проєкт безкоштовний, без реклами, його робить
+étudiant, et il vit grâce à vous.|student, and it lives thanks to you.|estudiante, y vive gracias a ti.|студент, і він живе завдяки вам.
+version installée|installed version|versión instalada|встановлена версія
+Bienvenue : premiers pas|Welcome: first steps|Bienvenida: primeros pasos|Вітаємо: перші кроки
+~Bienvenue :|Welcome:|Bienvenida:|Вітаємо:
+Aide|Help|Ayuda|Довідка
+Tutoriel en images|Picture guide|Tutorial en imágenes|Посібник у зображеннях
+Nouvelle fenêtre|New window|Nueva ventana|Нове вікно
+Nouvelle fenêtre de navigation privée|New Incognito window|Nueva ventana de incógnito|Нове анонімне вікно
+Votre Chrome|Your Chrome|Tu Chrome|Ваш Chrome
+Mots de passe et saisie automatique|Passwords and autofill|Contraseñas y autocompletar|Паролі та автозаповнення
+Historique|History|Historial|Історія
+Favoris et listes|Bookmarks and lists|Marcadores y listas|Закладки та списки
+Groupes d'onglets|Tab groups|Grupos de pestañas|Групи вкладок
+Non connecté|Not signed in|Sin conectar|Вхід не виконано
+Gérer les extensions|Manage extensions|Gestionar extensiones|Керувати розширеннями
+Accéder au Chrome Web Store|Visit Chrome Web Store|Ir a Chrome Web Store|Відкрити Chrome Web Store
+Supprimer les données de navigation...|Delete browsing data...|Borrar datos de navegación...|Видалити дані веб-перегляду...
+Ctrl+Maj+Suppr|Ctrl+Shift+Del|Ctrl+Mayús+Supr|Ctrl+Shift+Del
+Ctrl+Maj+N|Ctrl+Shift+N|Ctrl+Mayús+N|Ctrl+Shift+N
+Zoom|Zoom|Zoom|Масштаб
+Imprimer...|Print...|Imprimir...|Друк...
+Traduire|Translate|Traducir|Перекласти
+Rechercher et modifier|Find and edit|Buscar y editar|Знайти та змінити
+Caster, enregistrer et partager|Cast, save and share|Enviar, guardar y compartir|Транслювати, зберегти, поділитися
+Plus d'outils|More tools|Más herramientas|Інші інструменти
+Épinglez Chrome à la barre des tâches pour y accéder rapidement à tout moment|Pin Chrome to the taskbar for quick access at any time|Fija Chrome en la barra de tareas para acceder rápido en cualquier momento|Закріпіть Chrome на панелі завдань для швидкого доступу
+Épingler Chrome|Pin Chrome|Fijar Chrome|Закріпити
+Découvrez des extensions et des thèmes sur le Chrome Web Store|Discover extensions and themes on the Chrome Web Store|Descubre extensiones y temas en Chrome Web Store|Знайди розширення й теми в Chrome Web Store
+~Derniere|Latest v|Última v|Остання
+~Telecharc|Downloa|Descarg|Завантаж
+~Fichiers ir|Files inst|Archivos|Файли вс
+~Fermetur•|Closing|Cerrando|Закриття
+~Installatio|Installat|Instalac|Встановле
+~s'ouvrent|open|se abren|відкрива
+Service d'authentification|Authentication service|Servicio de autenticación|Служба автентифікації
+Identifiant|Username|Usuario|Логін
+Mot de passe|Password|Contraseña|Пароль
+Se connecter|Sign in|Conectarse|Увійти
+Première connexion ?|First login?|¿Primera conexión?|Перший вхід?
+Mot de passe oublié ?|Forgotten your password?|¿Olvidaste la contraseña?|Забули пароль?
+Pour des raisons de sécurité, veuillez vous déconnecter|For security reasons, please log out|Por seguridad, cierra la sesión|З міркувань безпеки вийди із системи
+et fermer votre navigateur lorsque vous avez fini|and close your browser when you have finished|y cierra el navegador cuando termines|та закрий браузер, коли закінчиш
+daccéder aux services authentifiés.|using the authenticated services.|de usar los servicios autenticados.|користуватися захищеними сервісами.
+Emploi du temps UCA|UCA Timetable|Horario UCA|Розклад UCA
+Liste|List|Lista|Список
+Jour|Day|Día|День
+3 jours|3 days|3 días|3 дні
+5 jours|5 days|5 días|5 днів
+6 jours|6 days|6 días|6 днів
+Semaine|Week|Semana|Тижд.
+Mois|Month|Mes|Місяць
+Absences|Absences|Ausencias|Пропуски
+Notes|Grades|Notas|Оцінки
+Devoirs|Tasks|Tareas|Завдання
+Mail|Mail|Correo|Пошта
+Filtres|Filters|Filtros|Фільтри
+Exporter|Export|Exportar|Експорт
+Paramètres|Settings|Ajustes|Параметри
+Design|Design|Diseño|Дизайн
+Synchroniser|Sync|Sincronizar|Синхронізувати
+9 nov -13 nov 2026|9 Nov – 13 Nov 2026|9 nov – 13 nov 2026|9 лист – 13 лист 2026
+Semaine du lundi 9 nov au dimanche 15 nov|Week of Monday 9 Nov to Sunday 15 Nov|Semana del lunes 9 nov al domingo 15 nov|Тиждень: пн 9 лист – нд 15 лист
+Jamais synchronisé|Never synced|Nunca sincronizado|Ще не синхронізовано
+Lun|Mon|Lun|Пн
+Mar|Tue|Mar|Вт
+Mer|Wed|Mié|Ср
+Jeu|Thu|Jue|Чт
+Ven|Fri|Vie|Пт
+LUN|MON|LUN|ПН
+MAR|TUE|MAR|ВТ
+MER|WED|MIÉ|СР
+JEU|THU|JUE|ЧТ
+VEN|FRI|VIE|ПТ
+Connecté ? Va sur ton emploi du temps Odin|Signed in? Go to your Odin timetable|¿Conectado? Ve a tu horario de Odin|Увійшов? Відкрий розклад Odin
+dans la fenêtre de connexion, puis clique ici.|in the sign-in window, then click here.|en la ventana de conexión y haz clic aquí.|у вікні входу, потім натисни тут.
+C'est fait|Done|Hecho|Готово
+Session expirée.|Session expired.|Sesión caducada.|Сеанс завершився.
+Veuillez vous reconnecter|Please sign in again|Vuelve a conectarte|Увійди ще раз
+Tout|All|Todo|Усе
+Applications|Apps|Aplicaciones|Програми
+Dossiers|Folders|Carpetas|Папки
+Photos|Photos|Fotos|Фото
+Meilleure correspondance|Best match|Mejor coincidencia|Найкращий збіг
+Sécurité Windows|Windows Security|Seguridad de Windows|Безпека у Windows
+Système|System|Sistema|Система
+Vérifier les mises à jour|Check for updates|Buscar actualizaciones|Перевірити оновлення
+Protection contre les virus et mena...|Virus & threat protection|Protección antivirus y contra ame...|Захист від вірусів і загроз
+Protection contre les virus et menaces|Virus & threat protection|Protección antivirus y contra amenazas|Захист від вірусів і загроз
+Options de connexion|Sign-in options|Opciones de inicio de sesión|Параметри входу
+Paramètres de Sécurité Windows|Windows Security settings|Configuración de Seguridad|Параметри безпеки Windows
+Ouvrir|Open|Abrir|Відкрити
+Options|Options|Opciones|Опції
+Zones de protection|Protection areas|Áreas de protección|Області захисту
+Protection du compte|Account protection|Protección de cuentas|Захист облікового запису
+Pare-feu et protection du réseau|Firewall & network protection|Firewall y protección de red|Брандмауер і захист мережі
+Contrôle des applications et du navigateur|App & browser control|Control de aplicaciones y navegador|Керування програмами та браузером
+Contrôle des applications et du|App & browser|Control de aplicaciones y|Керування програмами та
+navigateur|control|navegador|браузером
+Sécurité des appareils|Device security|Seguridad del dispositivo|Безпека пристрою
+Performances et intégrité de l'appareil|Device performance & health|Rendimiento y estado del dispositivo|Продуктивність і стан пристрою
+Options de contrôle parental|Family options|Opciones de familia|Сімейні параметри
+Historique de protection|Protection history|Historial de protección|Журнал захисту
+La sécurité en un clin d'œil|Security at a glance|Seguridad de un vistazo|Огляд безпеки
+Affichez l'état de sécurité et d'intégrité de votre appareil, et prenez les mesures nécessaires.|See what's happening with the security and health of your device and take any actions needed.|Vea el estado de seguridad y del dispositivo y tome las medidas necesarias.|Переглядайте стан безпеки пристрою та виконуйте потрібні дії.
+Protection contre les virus et|Virus & threat|Protección antivirus y|Захист від вірусів і
+menaces|protection|contra amenazas|загроз
+Aucune action requise.|No action needed.|No se requiere acción.|Дій не потрібно.
+Pare-feu et protection du|Firewall & network|Firewall y protección|Брандмауер і захист
+réseau|protection|de red|мережі
+Contrôle des applications et|App & browser|Control de aplicaciones|Керування програмами
+du navigateur|control|y navegador|та браузером
+Les paramètres permettant de|The setting to block|La opción de bloquear|Параметр блокування
+bloquer les applications|potentially unwanted|aplicaciones|потенційно
+potentiellement indésirables sont|apps is turned off.|potencialmente no deseadas|небажаних програм
+désactivés. Votre appareil est peut-|Your device may be|está desactivada. El equipo puede|вимкнено. Пристрій може
+être vulnérable.|vulnerable.|ser vulnerable.|бути вразливим.
+Activer|Turn on|Activar|Увімкнути
+Ignorer|Dismiss|Descartar|Відхилити
+Afficher le statut et gérer les|View status and manage|Vea el estado y administre|Переглядайте стан і керуйте
+fonctionnalités de sécurité|hardware security|las características de|функціями апаратної
+matérielle.|features.|seguridad.|безпеки.
+Performances et intégrité de|Device performance|Rendimiento y estado|Продуктивність і
+l'appareil|& health|del dispositivo|стан пристрою
+Gérez la façon dont votre famille|Manage how your family|Administre cómo su familia|Керуйте тим, як родина
+utilise ses appareils.|uses their devices.|usa sus dispositivos.|користується пристроями.
+Voir les dernières actions et|View latest protection|Vea las últimas acciones y|Переглядайте останні дії
+recommandations en matière de|actions and|recomendaciones de|та рекомендації щодо
+protection.|recommendations.|protección.|захисту.
+Protection d'applications et sécurité en ligne.|App protection and online security.|Protección de aplicaciones y seguridad en línea.|Захист програм і безпека в Інтернеті.
+Contrôle intelligent des applications|Smart App Control|Control inteligente de aplicaciones|Розумне керування програмами
+Protection renforcée contre les applications non approuvées.|Enhanced protection against untrusted apps.|Protección mejorada contra aplicaciones no confiables.|Посилений захист від ненадійних програм.
+Paramètres de Contrôle intelligent des applications|Smart App Control settings|Configuración de Control inteligente de aplicaciones|Параметри розумного керування програмами
+En savoir plus|Learn more|Más información|Докладніше
+Protection fondée sur la réputation|Reputation-based protection|Protección basada en reputación|Захист на основі репутації
+Ces paramètres protègent votre appareil contre les applications, les fichiers et les sites web malveillants ou potentiellement|These settings protect your device from malicious or potentially unwanted apps, files and|Esta configuración protege el dispositivo de aplicaciones, archivos y sitios web malintencionados o potencialmente|Ці параметри захищають пристрій від зловмисних або потенційно небажаних програм, файлів і
+indésirables.|websites.|no deseados.|вебсайтів.
+Les paramètres permettant de bloquer les applications potentiellement indésirables sont désactivés. Votre appareil est peut-|The setting to block potentially unwanted apps is turned off. Your device may be|La opción de bloquear aplicaciones potencialmente no deseadas está desactivada. El dispositivo puede|Параметр блокування потенційно небажаних програм вимкнено. Пристрій може
+Paramètres de protection fondée sur la réputation|Reputation-based protection settings|Configuración de protección basada en reputación|Параметри захисту на основі репутації
+Exploit Protection|Exploit protection|Protección contra vulnerabilidades|Захист від експлойтів
+Exploit Protection est intégré à Windows pour protéger votre appareil contre les attaques. Dès sa sortie de l'emballage,|Exploit protection is built into Windows to help protect your device against attacks. Out of the box,|La protección contra vulnerabilidades está integrada en Windows para proteger el dispositivo de ataques. De fábrica,|Захист від експлойтів вбудовано у Windows, щоб захищати пристрій від атак. Від самого початку
+l'appareil est déjà configuré avec les paramètres de protection qui fonctionnent le mieux pour la plupart des gens.|your device is already set up with the protection settings that work best for most people.|el dispositivo ya está configurado con los ajustes que mejor funcionan para la mayoría.|пристрій налаштовано так, як підходить більшості людей.
+Paramètres d'Exploit Protection|Exploit protection settings|Configuración de protección contra vulnerabilidades|Параметри захисту від експлойтів
+Vous avez des questions ?|Have a question?|¿Tiene alguna pregunta?|Маєте запитання?
+Qui me protège ?|Who's protecting me?|¿Quién me protege?|Хто мене захищає?
+Gérer les fournisseurs|Manage providers|Administrar proveedores|Керувати постачальниками
+Contribuer à l'amélioration de|Help improve|Ayude a mejorar|Допоможіть покращити
+Faites-nous part de vos commentaires|Give us feedback|Envíenos sus comentarios|Надішліть нам відгук
+Modifier vos paramètres de|Change your privacy|Cambie la configuración|Змініть параметри
+confidentialité|settings|de privacidad|конфіденційності
+Affichez et modifiez les paramètres de|View and change privacy settings|Vea y cambie la configuración de|Переглядайте та змінюйте
+confidentialité de votre appareil|for your Windows 11 Home|privacidad de su dispositivo|параметри конфіденційності
+Windows 11 Famille.|device.|Windows 11 Home.|Windows 11 Home.
+Paramètres de confidentialité|Privacy settings|Configuración de privacidad|Параметри конфіденційності
+Tableau de bord de confidentialité|Privacy dashboard|Panel de privacidad|Панель конфіденційності
+Déclaration de confidentialité|Privacy statement|Declaración de privacidad|Заява про конфіденційність
+Activé|On|Activado|Увімкнуто
+Evaluation|Evaluation|Evaluación|Оцінювання
+Désactivé|Off|Desactivado|Вимкнуто
+Si la fonctionnalité Contrôle intelligent des applications détecte une application malveillante ou non approuvée, il la|If Smart App Control detects a malicious or untrusted app, it will block|Si Control inteligente de aplicaciones detecta una aplicación malintencionada o no confiable, la|Якщо розумне керування програмами виявить зловмисну або ненадійну програму, воно
+bloque pour protéger votre appareil.|it to protect your device.|bloquea para proteger el equipo.|заблокує її, щоб захистити пристрій.
+Lorsque le Contrôle intelligent des applications est en mode évaluation, il détermine s'il peut vous aider à vous protéger|While Smart App Control is in evaluation mode, it will learn if it can help to protect you|En modo de evaluación, Control inteligente de aplicaciones determina si puede ayudar a protegerle|У режимі оцінювання розумне керування програмами визначає, чи може захищати вас,
+sans trop vous gêner. Si c'est le cas, il sera automatiquement activé. Sinon, il sera automatiquement désactivé.|without getting in your way too much. If so, it will turn on automatically. If not, it will turn off automatically.|sin molestarle demasiado. Si es así, se activará automáticamente. Si no, se desactivará automáticamente.|не заважаючи. Якщо так, воно ввімкнеться автоматично. Якщо ні — вимкнеться автоматично.
+L'extension,|The extension,|La extensión,|Розширення
+en un ZIP.|as a ZIP.|en un ZIP.|у ZIP.
+Télécharge le fichier, décompresse-le, ajoute-le à Chrome en|Download the file, unzip it, add it to Chrome in|Descarga el archivo, descomprímelo y añádelo a Chrome en|Завантаж файл, розпакуй його, додай у Chrome у
+mode développeur : ton emploi du temps, tes notes et tes|developer mode: your UCA timetable, grades and|modo desarrollador: tu horario, tus notas y tus|режимі розробника: твій розклад, оцінки та
+absences de l'UCA, sans compte et sans serveur tiers.|absences, with no account and no third-party server.|ausencias de la UCA, sin cuenta ni servidor externo.|пропуски UCA, без облікового запису й сторонніх серверів.
+Télécharger le ZIP|Download the ZIP|Descargar el ZIP|Завантажити ZIP
+Comment l'ajouter ?|How do I add it?|¿Cómo añadirla?|Як додати?
+ZIP propre : uniquement le code de l'extension, aucune donnée personnelle (les données|Clean ZIP: only the extension code, no personal data (Odin data|ZIP limpio: solo el código de la extensión, ningún dato personal (los datos|Чистий ZIP: лише код розширення, жодних особистих даних (дані
+Odin restent dans le navigateur de chacun). Code source ouvert sur GitHub.|stays in each person's browser). Source code open on GitHub.|de Odin se quedan en el navegador de cada uno). Código en GitHub.|Odin лишаються в браузері кожного). Код відкритий на GitHub.
+Action requise|Action needed|Acción necesaria|Потрібна дія
+Nouvelle extension (McAfee® WebAdvisor) ajoutée.|New extension added (McAfee® WebAdvisor).|Nueva extensión (McAfee® WebAdvisor) añadida.|Додано розширення (McAfee® WebAdvisor).
+Aucune donnée : importe-les depuis l'extension|No data: import it from the extension|Sin datos: impórtalos desde la extensión|Немає даних: імпортуй із розширення
+Jeudi 12 novembre|Thursday 12 November|Jueves 12 de noviembre|Четвер, 12 листопада
+En cours|Now|En curso|Зараз
+Extraire les dossiers compressés|Extract Compressed (Zipped) Folders|Extraer carpetas comprimidas|Видобування стиснутих папок
+Sélectionner une destination et extraire les fichiers|Select a Destination and Extract Files|Seleccionar un destino y extraer archivos|Виберіть розташування та видобудьте файли
+Les fichiers seront extraits dans ce dossier :|Files will be extracted to this folder:|Los archivos se extraerán en esta carpeta:|Файли буде видобуто до цієї папки:
+Afficher les dossiers extraits une fois l'opération terminée|Show extracted files when complete|Mostrar los archivos extraídos al completar|Показати видобуті файли після завершення
+Extraire|Extract|Extraer|Видобути
+95% terminé|95% complete|95 % completado|Завершено 95 %
+Copie de 233 éléments de uca-extension-chrome vers Documents|Copying 233 items from uca-extension-chrome to Documents|Copiando 233 elementos de uca-extension-chrome a Documentos|Копіювання 233 елементів з uca-extension-chrome до Документи
+Plus de détails|More details|Más detalles|Докладніше
+Fichier JPEG|JPEG File|Archivo JPEG|Файл JPEG
+Fichier de|Windows|Archivo|Пакетний
+Merci d'avoir installé My UCA !|Thanks for installing My UCA!|¡Gracias por instalar My UCA!|Дякуємо за My UCA!
+~Rechercher dans|Search Downlo|Buscar en Des|Пошук: Заван
+~Rechercher dan|Search Down|Buscar en D|Пошук: Зава
+~Rechercl|Search|Buscar|Пошук
+Terminal :|Terminal:|Terminal:|Терміналі:
+(ou double-clic après|(or double-click after|(o doble clic tras|(або двічі клацни після
+Lance|Run|Usa|Дай
+guide en deux clics. Edge, Brave et Vivaldi chargent l'extension tout seuls (raccourci créé|guides you in two clicks. Edge, Brave and Vivaldi load it by themselves (shortcut created|guía en dos clics. Edge, Brave y Vivaldi cargan la extensión solos (acceso directo creado|веде за два кліки. Edge, Brave і Vivaldi завантажують розширення самі (створено ярлик
+~Re|Ba|At|На
+~lément(s)|tems|lementos|лементи
+~Merc|Than|Grac|Дяку
+~Quitt|Quit|Salir|Вийти
+Emploi du temps UCA (non officiel)|UCA Timetable (unofficial)|Horario UCA (no oficial)|Розклад UCA (неофіційний)
+~ais synchronisé|ver synced|nca sincronizado|не синхронізовано
+Évaluation|Evaluation|Evaluación|Оцінювання
+Fichier de comma...|Windows Batch...|Archivo por lot...|Пакетний файл...
+Texte OpenDocum...|OpenDocument T...|Texto OpenDocu...|Текст OpenDoc...
+En cours : SAE1.01|Now: SAE1.01|Ahora: SAE1.01|Зараз: SAE1.01
+Projet TP · Labo 3 (fin dans 1 h 59)|Project TP · Lab 3 (ends in 1 h 59)|Proyecto TP · Labo 3 (termina en 1 h 59)|Проєкт TP · Лаб. 3 (ще 1 год 59)
+R1.01 Développement CM|R1.01 Programming CM|R1.01 Programación CM|R1.01 Програмування CM
+Pause · 1 h 15|Break · 1 h 15|Pausa · 1 h 15|Перерва · 1 год 15
+SAE1.01 Projet TP|SAE1.01 Project TP|SAE1.01 Proyecto TP|SAE1.01 Проєкт TP
+Labo 3|Lab 3|Labo 3|Лаб. 3
+~Lund|Mon|Lune|Поне
+~Aucune|No dat|Sin da|Немає
+~Accue|Home|Inicio|Голов
+~Session exp|Session ex|Sesión cad|Сеанс зав

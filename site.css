@@ -326,3 +326,4 @@ a.wd:hover{border-color:var(--accent);background:var(--accent-tint)}a.wd:focus-v
 .os-n{margin:8px 0 0;font-size:14.5px;color:var(--text-dim)}
 @media(max-width:860px){.os{grid-template-columns:minmax(0,1fr);gap:14px;padding:16px}}
 @media(max-width:620px){.os-b{grid-template-columns:minmax(0,1fr);gap:16px}}
+.compare.dispo{min-width:0}.dispo .fl{display:inline-flex;flex-wrap:wrap;gap:2px 16px}.dispo .fl a{padding:6px 0;font-weight:650}

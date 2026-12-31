@@ -1805,5 +1805,6 @@
  "Tape <code>bash </code> puis glisse le fichier téléchargé dans la fenêtre, et appuie sur Entrée.": "Type <code>bash </code>, drag the downloaded file into the window, then press Enter.",
  "Choisis le dossier et tes navigateurs : l'installateur télécharge la dernière version.": "Choose the folder and your browsers: the installer downloads the latest version.",
  "L'application native macOS n'est pas disponible pour l'instant. Prends l'extension.": "The native macOS app is not available for now. Use the extension.",
- "Dans la page des extensions qui s'ouvre, active le <b>Mode développeur</b>, clique sur <b>Charger l'extension non empaquetée</b> et choisis le dossier indiqué.": "On the extensions page that opens, turn on <b>Developer mode</b>, click <b>Load unpacked</b> and choose the folder shown."
+ "Dans la page des extensions qui s'ouvre, active le <b>Mode développeur</b>, clique sur <b>Charger l'extension non empaquetée</b> et choisis le dossier indiqué.": "On the extensions page that opens, turn on <b>Developer mode</b>, click <b>Load unpacked</b> and choose the folder shown.",
+ "<b>Pour Android seulement.</b> L'iPhone et l'iPad ne sont pas encore pris en charge : il n'existe pas d'application native pour les appareils Apple.": "<b>Android only.</b> iPhone and iPad are not supported yet: there is no native app for Apple devices."
 }

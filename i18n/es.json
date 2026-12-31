@@ -1805,5 +1805,6 @@
  "Tape <code>bash </code> puis glisse le fichier téléchargé dans la fenêtre, et appuie sur Entrée.": "Escribe <code>bash </code>, arrastra el archivo descargado a la ventana y pulsa Intro.",
  "Choisis le dossier et tes navigateurs : l'installateur télécharge la dernière version.": "Elige la carpeta y tus navegadores: el instalador descarga la última versión.",
  "L'application native macOS n'est pas disponible pour l'instant. Prends l'extension.": "La aplicación nativa para macOS no está disponible por ahora. Usa la extensión.",
- "Dans la page des extensions qui s'ouvre, active le <b>Mode développeur</b>, clique sur <b>Charger l'extension non empaquetée</b> et choisis le dossier indiqué.": "En la página de extensiones que se abre, activa el <b>Modo de desarrollador</b>, haz clic en <b>Cargar descomprimida</b> y elige la carpeta indicada."
+ "Dans la page des extensions qui s'ouvre, active le <b>Mode développeur</b>, clique sur <b>Charger l'extension non empaquetée</b> et choisis le dossier indiqué.": "En la página de extensiones que se abre, activa el <b>Modo de desarrollador</b>, haz clic en <b>Cargar descomprimida</b> y elige la carpeta indicada.",
+ "<b>Pour Android seulement.</b> L'iPhone et l'iPad ne sont pas encore pris en charge : il n'existe pas d'application native pour les appareils Apple.": "<b>Solo para Android.</b> El iPhone y el iPad todavía no son compatibles: no existe una aplicación nativa para los dispositivos Apple."
 }

@@ -103,7 +103,7 @@ def main():
                 if want == "iphone":
                     q.locator(".nv-burger").click(); check("iPhone : « Mon agenda » dans le menu", q.locator("#nvPanel a[href*='app/shell.html']").count() == 1)
                 if want == "mac":
-                    t = q.inner_text("#mac"); check("installer (Mac) : « Bientôt », aucun téléchargement", "Bientôt" in t and q.locator("#mac a[download], #mac a[href*='.dmg']").count() == 0, t)
+                    t = q.inner_text("#mac"); check("installer (Mac) : installateur et ZIP de l'extension, application native « Bientôt » sans .dmg", "Bientôt" in t and q.locator("#mac a[download]").count() == 2 and q.locator("#mac a[href*='.dmg']").count() == 0, t)
                 c.close()
 
             # ---- anciennes adresses

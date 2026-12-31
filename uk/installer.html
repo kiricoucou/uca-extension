@@ -39,6 +39,7 @@
 .caps{display:flex;gap:16px;overflow-x:auto;padding:4px 2px 12px}.cap{flex:0 0 210px;text-align:center;font-size:14px}.cap img{display:block;width:100%;height:auto;border-radius:20px;border:1px solid var(--border);margin:0 0 8px}.cap b,.cap span{display:block}.cap span{color:var(--text-dim)}
 .card .ic{font-size:26px;line-height:1}.share{display:flex;flex-wrap:wrap;gap:20px;align-items:center}.qr{width:156px;height:156px;padding:8px;border-radius:14px;background:#fff;border:1px solid var(--border);cursor:zoom-in}.qr svg{width:100%;height:100%;display:block}
 .lb .qrg{width:min(80vmin,460px);height:min(80vmin,460px);background:#fff;padding:18px;border-radius:18px}.lb .qrg svg{width:100%;height:100%}.txt code,.bloc code{overflow-wrap:anywhere}
+#etapes-mac .zoom{top:6px;left:6px;right:auto;bottom:auto}.cmd{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}.cmd code{flex:1 1 320px;padding:12px 14px;border-radius:12px;font-size:15px;user-select:all}
 .bloque{border-color:var(--warn)!important}@media(max-width:760px){.devs{grid-template-columns:repeat(2,minmax(0,1fr))}.bloc{padding:26px 0}.gros{width:100%}}
 </style>
 </head>
@@ -225,7 +226,65 @@
     <section class="bloc" data-part="Встановити"><h2 id="q-l-extension-sur-macos">Розширення на macOS</h2>
       <p class="sub">Для Chrome і Edge. Без пароля адміністратора. Інсталятор не пропонує Safari: розширення там ще працює не повністю.</p>
       <p class="btns"><a class="btn primary gros" href="../extension/installer-mac.command" data-inst="installer-mac.command" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Завантажити інсталятор</a><a class="btn gros" href="../extension/uca-extension-chrome.zip" download>ZIP-файл</a></p>
-      <ol class="num"><li>Відкрий програму <b>Terminal</b>.</li><li>Введи <code>bash </code>, перетягни завантажений файл у вікно й натисни Enter.</li><li>Вибери папку та браузери: інсталятор завантажить останню версію.</li><li>На сторінці розширень, що відкриється, увімкни <b>Режим розробника</b>, натисни <b>Завантажити розпаковане</b> і вибери вказану папку.</li></ol></section>
+      <h3 id="q-mac-commande">Перед зображеннями: завантаж і запусти інсталятор</h3>
+      <ol class="num"><li>Натисни <b>Завантажити інсталятор</b>, трохи вище. Файл <b data-inst="installer-mac.command">installer-mac.command</b> з'явиться в теці «Завантаження».</li><li>Відкрий програму <b>Термінал</b> (зображення 1, нижче).</li><li>Скопіюй цю команду, встав її в «Термінал» і натисни Enter:</li></ol>
+      <p class="cmd"><code id="macCmd">bash ~/Downloads/<span data-inst="installer-mac.command">installer-mac.command</span></code><button type="button" class="btn" id="macCopy">Скопіювати команду</button></p>
+      <p class="petit">Команда — це <code>bash</code>, а потім місце, куди завантажено файл. На Mac тека «Завантаження» пишеться <code>~/Downloads</code>. Файл в іншому місці або має іншу назву? Введи <code>bash </code>, перетягни файл у вікно «Термінала» й натисни Enter.</p></section>
+    <section class="bloc" id="etapes-mac"><h2 id="q-macos-en-images">macOS: кроки в зображеннях</h2>
+      <p class="sub">Червона рамка показує, де натиснути. Торкнися зображення, щоб збільшити його. Знімки зроблено на справжньому Mac із Chrome французькою; особисті дані розмито.</p>
+      <div class="steps"><article class="st" id="mac-1">
+  <div class="st-head"><span class="n">1</span><h3 id="q-mac-ouvre-terminal">Відкрий «Термінал»</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-01.webp" data-cap="Крок 1: Відкрий «Термінал»"><img src="../aide-install/img/mac-01.webp" alt="Знімок екрана, крок 1: Відкрий «Термінал»" loading="lazy" width="1280" height="832"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> У Dock натисни значок «Термінал». Не бачиш його? Натисни Cmd+Пробіл, введи «Terminal» і натисни Enter. Потім встав команду, наведену вище, і натисни Enter.</p><p class="why"><b>Навіщо це.</b> Це програма macOS, яка запускає інсталятор.</p></div>
+</article><article class="st" id="mac-2">
+  <div class="st-head"><span class="n">2</span><h3 id="q-mac-dossier-installation">Вибери, куди встановити розширення</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-02.webp" data-cap="Крок 2: Вибери, куди встановити розширення"><img src="../aide-install/img/mac-02.webp" alt="Знімок екрана, крок 2: Вибери, куди встановити розширення" loading="lazy" width="1280" height="832"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Залиш «Documents» або вибери іншу теку, потім натисни «Вибрати».</p><p class="why"><b>Навіщо це.</b> Chrome читає розширення з цієї теки: потім не видаляй і не переміщуй її.</p></div>
+</article><article class="st" id="mac-3">
+  <div class="st-head"><span class="n">3</span><h3 id="q-mac-dossier-telechargement">Вибери, куди завантажити файли</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-03.webp" data-cap="Крок 3: Вибери, куди завантажити файли"><img src="../aide-install/img/mac-03.webp" alt="Знімок екрана, крок 3: Вибери, куди завантажити файли" loading="lazy" width="1280" height="832"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Залиш «Downloads» (Завантаження), потім натисни «Вибрати».</p><p class="why"><b>Навіщо це.</b> Інсталятор кладе туди ZIP-файл останньої версії.</p></div>
+</article><article class="st" id="mac-4">
+  <div class="st-head"><span class="n">4</span><h3 id="q-mac-choisis-chrome">Вибери Google Chrome</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-04.webp" data-cap="Крок 4: Вибери Google Chrome"><img src="../aide-install/img/mac-04.webp" alt="Знімок екрана, крок 4: Вибери Google Chrome" loading="lazy" width="1280" height="832"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Натисни «Google Chrome», потім «OK».</p><p class="why"><b>А Safari?</b> Розширення для Safari ще створюється: поточний інсталятор його більше не пропонує, тож рядка «Safari» із зображення в тебе може не бути.</p></div>
+</article><article class="st" id="mac-5">
+  <div class="st-head"><span class="n">5</span><h3 id="q-mac-trois-points">Відкрий меню Chrome</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-05.webp" data-cap="Крок 5: Відкрий меню Chrome"><img src="../aide-install/img/mac-05.webp" alt="Знімок екрана, крок 5: Відкрий меню Chrome" loading="lazy" width="1280" height="832"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Chrome відкриється з вікном, яке нагадує про останній крок: не закривай його. Натисни три крапки вгорі праворуч у Chrome.</p><p class="why"><b>Навіщо це.</b> Chrome не дозволяє інсталяторам самостійно додавати розширення: завершення виконується вручну.</p></div>
+</article><article class="st" id="mac-6">
+  <div class="st-head"><span class="n">6</span><h3 id="q-mac-parametres">Натисни «Налаштування»</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-06.webp" data-cap="Крок 6: Натисни «Налаштування»"><img src="../aide-install/img/mac-06.webp" alt="Знімок екрана, крок 6: Натисни «Налаштування»" loading="lazy" width="1280" height="832"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Унизу меню натисни «Налаштування».</p><p class="why"><b>Навіщо це.</b> Це шлях до сторінки розширень.</p></div>
+</article><article class="st" id="mac-7">
+  <div class="st-head"><span class="n">7</span><h3 id="q-mac-extensions">Натисни «Розширення»</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-07.webp" data-cap="Крок 7: Натисни «Розширення»"><img src="../aide-install/img/mac-07.webp" alt="Знімок екрана, крок 7: Натисни «Розширення»" loading="lazy" width="1280" height="832"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> У лівій колонці, в самому низу, натисни «Розширення».</p><p class="why"><b>Навіщо це.</b> На цій сторінці Chrome керує всіма розширеннями.</p></div>
+</article><article class="st" id="mac-8">
+  <div class="st-head"><span class="n">8</span><h3 id="q-mac-mode-developpeur">Увімкни режим розробника</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-08.webp" data-cap="Крок 8: Увімкни режим розробника"><img src="../aide-install/img/mac-08.webp" alt="Знімок екрана, крок 8: Увімкни режим розробника" loading="lazy" width="1280" height="832"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Угорі праворуч натисни перемикач «Режим розробника»: з'являться три кнопки.</p><p class="why"><b>Навіщо це.</b> Без цього режиму Chrome відмовляється завантажувати розширення не з Chrome Web Store.</p></div>
+</article><article class="st" id="mac-9">
+  <div class="st-head"><span class="n">9</span><h3 id="q-mac-charger">Натисни «Завантажити розпаковане»</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-09.webp" data-cap="Крок 9: Натисни «Завантажити розпаковане»"><img src="../aide-install/img/mac-09.webp" alt="Знімок екрана, крок 9: Натисни «Завантажити розпаковане»" loading="lazy" width="1280" height="832"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Кнопка вгорі ліворуч. Відкриється вікно вибору теки.</p><p class="why"><b>Навіщо це.</b> «Розпаковане» означає звичайну теку — ту, яку щойно заповнив інсталятор.</p></div>
+</article><article class="st" id="mac-10">
+  <div class="st-head"><span class="n">10</span><h3 id="q-mac-dossier-extension">Обери теку розширення</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-10.webp" data-cap="Крок 10: Обери теку розширення"><img src="../aide-install/img/mac-10.webp" alt="Знімок екрана, крок 10: Обери теку розширення" loading="lazy" width="1280" height="832"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Відкрий теку «extension_uca_chrome» у «Documents» або в місці, вибраному на кроці 2, потім натисни «Вибрати». Також можна натиснути Cmd+Shift+G і вставити шлях: його вже скопійовано.</p><p class="why"><b>Навіщо це.</b> Це тека, яку читатиме Chrome.</p></div>
+</article><article class="st" id="mac-11">
+  <div class="st-head"><span class="n">11</span><h3 id="q-mac-dossier-introuvable">Не знаходиш теку? Спробуй ще раз за шляхом</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-11.webp" data-cap="Крок 11: Не знаходиш теку? Спробуй ще раз за шляхом"><img src="../aide-install/img/mac-11.webp" alt="Знімок екрана, крок 11: Не знаходиш теку? Спробуй ще раз за шляхом" loading="lazy" width="1280" height="832"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Якщо теку вже знайдено, переходь до кроку 13. Якщо ні, подивися шлях у вікні «My UCA» і знову натисни «Завантажити розпаковане».</p><p class="why"><b>Навіщо це.</b> Вікно «My UCA» показує точне місце теки.</p></div>
+</article><article class="st" id="mac-12">
+  <div class="st-head"><span class="n">12</span><h3 id="q-mac-dossier-retrouve">Вибери знайдену теку</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-12.webp" data-cap="Крок 12: Вибери знайдену теку"><img src="../aide-install/img/mac-12.webp" alt="Знімок екрана, крок 12: Вибери знайдену теку" loading="lazy" width="1280" height="832"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p><b>Що робити.</b> Відкрий теку, вказану у вікні «My UCA», потім натисни «Вибрати».</p><p class="why"><b>Навіщо це.</b> Потрібна тека називається «extension_uca_chrome».</p></div>
+</article><article class="st" id="mac-13">
+  <div class="st-head"><span class="n">13</span><h3 id="q-mac-bravo">Вітаємо, розширення встановлено!</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-13.webp" data-cap="Крок 13: Вітаємо, розширення встановлено!"><img src="../aide-install/img/mac-13.webp" alt="Знімок екрана, крок 13: Вітаємо, розширення встановлено!" loading="lazy" width="1280" height="832"><span class="zoom">Збільшити</span></button>
+  <div class="st-txt"><p>Тут нічого натискати не треба. Якщо ти бачиш таке вікно, розширення встановлено правильно.</p></div>
+</article></div></section>
     <section class="bloc" data-part="Незабаром">
       <p class="reco wip">Незабаром</p><h2 id="q-l-application-native-macos">Нативний застосунок для macOS</h2>
       <p class="sub">Нативний застосунок для macOS поки недоступний. Користуйся розширенням.</p></section>
@@ -322,6 +381,7 @@ var INSTALLER_VERSIONS = {"windows": "1.4", "mac": "1.6", "linux": "2.4"};
   var url = "https://kiricoucou.github.io/uca-extension/installer.html", svg = "";
   try { var q = qrcode(0, "M"); q.addData(url); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); id("qr").innerHTML = svg; } catch (e) { id("qr").hidden = true; }
   id("qr").addEventListener("click", function () { var d = document.createElement("div"); d.className = "qrg"; d.innerHTML = svg; lc.textContent = "Скануй телефоном"; big(id("qr"), d); });
+  id("macCopy").addEventListener("click", function () { var b = this; navigator.clipboard.writeText(id("macCmd").textContent).then(function () { b.textContent = "Команду скопійовано"; }, function () { getSelection().selectAllChildren(id("macCmd")); }); });
   id("copy").addEventListener("click", function () { var b = this; navigator.clipboard.writeText(url).then(function () { b.textContent = "Посилання скопійовано"; }, function () { b.textContent = url; }); });
 })();
 </script>

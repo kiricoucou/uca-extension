@@ -39,6 +39,7 @@
 .caps{display:flex;gap:16px;overflow-x:auto;padding:4px 2px 12px}.cap{flex:0 0 210px;text-align:center;font-size:14px}.cap img{display:block;width:100%;height:auto;border-radius:20px;border:1px solid var(--border);margin:0 0 8px}.cap b,.cap span{display:block}.cap span{color:var(--text-dim)}
 .card .ic{font-size:26px;line-height:1}.share{display:flex;flex-wrap:wrap;gap:20px;align-items:center}.qr{width:156px;height:156px;padding:8px;border-radius:14px;background:#fff;border:1px solid var(--border);cursor:zoom-in}.qr svg{width:100%;height:100%;display:block}
 .lb .qrg{width:min(80vmin,460px);height:min(80vmin,460px);background:#fff;padding:18px;border-radius:18px}.lb .qrg svg{width:100%;height:100%}.txt code,.bloc code{overflow-wrap:anywhere}
+#etapes-mac .zoom{top:6px;left:6px;right:auto;bottom:auto}.cmd{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}.cmd code{flex:1 1 320px;padding:12px 14px;border-radius:12px;font-size:15px;user-select:all}
 .bloque{border-color:var(--warn)!important}@media(max-width:760px){.devs{grid-template-columns:repeat(2,minmax(0,1fr))}.bloc{padding:26px 0}.gros{width:100%}}
 </style>
 </head>
@@ -225,7 +226,65 @@
     <section class="bloc" data-part="Install"><h2 id="q-l-extension-sur-macos">The extension on macOS</h2>
       <p class="sub">For Chrome and Edge. No administrator password. The installer does not offer Safari: the extension does not fully work there yet.</p>
       <p class="btns"><a class="btn primary gros" href="../extension/installer-mac.command" data-inst="installer-mac.command" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Download the installer</a><a class="btn gros" href="../extension/uca-extension-chrome.zip" download>ZIP file</a></p>
-      <ol class="num"><li>Open the <b>Terminal</b> app.</li><li>Type <code>bash </code>, drag the downloaded file into the window, then press Enter.</li><li>Choose the folder and your browsers: the installer downloads the latest version.</li><li>On the extensions page that opens, turn on <b>Developer mode</b>, click <b>Load unpacked</b> and choose the folder shown.</li></ol></section>
+      <h3 id="q-mac-commande">Before the pictures: download and run the installer</h3>
+      <ol class="num"><li>Click <b>Download the installer</b>, just above. The file <b data-inst="installer-mac.command">installer-mac.command</b> lands in your Downloads folder.</li><li>Open the <b>Terminal</b> app (picture 1, further down).</li><li>Copy this command, paste it into the Terminal and press Enter:</li></ol>
+      <p class="cmd"><code id="macCmd">bash ~/Downloads/<span data-inst="installer-mac.command">installer-mac.command</span></code><button type="button" class="btn" id="macCopy">Copy the command</button></p>
+      <p class="petit">The command is <code>bash</code>, then the place where the file was downloaded. On a Mac, the Downloads folder is written <code>~/Downloads</code>. Is the file somewhere else, or does it have another name? Type <code>bash </code>, drag the file into the Terminal window, then press Enter.</p></section>
+    <section class="bloc" id="etapes-mac"><h2 id="q-macos-en-images">macOS: the steps in pictures</h2>
+      <p class="sub">The red frame shows where to click. Tap a picture to enlarge it. The screenshots come from a real Mac with Chrome in French; personal information is blurred.</p>
+      <div class="steps"><article class="st" id="mac-1">
+  <div class="st-head"><span class="n">1</span><h3 id="q-mac-ouvre-terminal">Open the Terminal</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-01.webp" data-cap="Step 1: Open the Terminal"><img src="../aide-install/img/mac-01.webp" alt="Screenshot, step 1: Open the Terminal" loading="lazy" width="1280" height="832"><span class="zoom">Enlarge</span></button>
+  <div class="st-txt"><p><b>What you do.</b> In the Dock, click the Terminal icon. Can't see it? Press Cmd+Space, type “Terminal”, then press Enter. Next, paste the command above and press Enter.</p><p class="why"><b>What it is for.</b> It's the macOS app that runs the installer.</p></div>
+</article><article class="st" id="mac-2">
+  <div class="st-head"><span class="n">2</span><h3 id="q-mac-dossier-installation">Choose where to install the extension</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-02.webp" data-cap="Step 2: Choose where to install the extension"><img src="../aide-install/img/mac-02.webp" alt="Screenshot, step 2: Choose where to install the extension" loading="lazy" width="1280" height="832"><span class="zoom">Enlarge</span></button>
+  <div class="st-txt"><p><b>What you do.</b> Keep “Documents” or pick another folder, then click “Choose”.</p><p class="why"><b>What it is for.</b> Chrome reads the extension from this folder: don't delete or move it afterwards.</p></div>
+</article><article class="st" id="mac-3">
+  <div class="st-head"><span class="n">3</span><h3 id="q-mac-dossier-telechargement">Choose where to download the files</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-03.webp" data-cap="Step 3: Choose where to download the files"><img src="../aide-install/img/mac-03.webp" alt="Screenshot, step 3: Choose where to download the files" loading="lazy" width="1280" height="832"><span class="zoom">Enlarge</span></button>
+  <div class="st-txt"><p><b>What you do.</b> Keep “Downloads”, then click “Choose”.</p><p class="why"><b>What it is for.</b> The installer puts the ZIP file of the latest version there.</p></div>
+</article><article class="st" id="mac-4">
+  <div class="st-head"><span class="n">4</span><h3 id="q-mac-choisis-chrome">Choose Google Chrome</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-04.webp" data-cap="Step 4: Choose Google Chrome"><img src="../aide-install/img/mac-04.webp" alt="Screenshot, step 4: Choose Google Chrome" loading="lazy" width="1280" height="832"><span class="zoom">Enlarge</span></button>
+  <div class="st-txt"><p><b>What you do.</b> Click “Google Chrome”, then “OK”.</p><p class="why"><b>What about Safari?</b> The Safari extension is still being built: the current installer no longer offers it, so the “Safari” line in the picture may be missing on your Mac.</p></div>
+</article><article class="st" id="mac-5">
+  <div class="st-head"><span class="n">5</span><h3 id="q-mac-trois-points">Open the Chrome menu</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-05.webp" data-cap="Step 5: Open the Chrome menu"><img src="../aide-install/img/mac-05.webp" alt="Screenshot, step 5: Open the Chrome menu" loading="lazy" width="1280" height="832"><span class="zoom">Enlarge</span></button>
+  <div class="st-txt"><p><b>What you do.</b> Chrome opens with a window that reminds you of the last step: leave it open. Click the three small dots at the top right of Chrome.</p><p class="why"><b>What it is for.</b> Chrome does not let installers add an extension on their own: the end is done by hand.</p></div>
+</article><article class="st" id="mac-6">
+  <div class="st-head"><span class="n">6</span><h3 id="q-mac-parametres">Click “Settings”</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-06.webp" data-cap="Step 6: Click “Settings”"><img src="../aide-install/img/mac-06.webp" alt="Screenshot, step 6: Click “Settings”" loading="lazy" width="1280" height="832"><span class="zoom">Enlarge</span></button>
+  <div class="st-txt"><p><b>What you do.</b> At the bottom of the menu, click “Settings”.</p><p class="why"><b>What it is for.</b> It's the way to the extensions page.</p></div>
+</article><article class="st" id="mac-7">
+  <div class="st-head"><span class="n">7</span><h3 id="q-mac-extensions">Click “Extensions”</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-07.webp" data-cap="Step 7: Click “Extensions”"><img src="../aide-install/img/mac-07.webp" alt="Screenshot, step 7: Click “Extensions”" loading="lazy" width="1280" height="832"><span class="zoom">Enlarge</span></button>
+  <div class="st-txt"><p><b>What you do.</b> At the very bottom of the left column, click “Extensions”.</p><p class="why"><b>What it is for.</b> This is the page where Chrome manages all extensions.</p></div>
+</article><article class="st" id="mac-8">
+  <div class="st-head"><span class="n">8</span><h3 id="q-mac-mode-developpeur">Turn on developer mode</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-08.webp" data-cap="Step 8: Turn on developer mode"><img src="../aide-install/img/mac-08.webp" alt="Screenshot, step 8: Turn on developer mode" loading="lazy" width="1280" height="832"><span class="zoom">Enlarge</span></button>
+  <div class="st-txt"><p><b>What you do.</b> At the top right, click the “Developer mode” switch: three buttons appear.</p><p class="why"><b>What it is for.</b> Without this mode, Chrome refuses to load an extension that does not come from the Chrome Web Store.</p></div>
+</article><article class="st" id="mac-9">
+  <div class="st-head"><span class="n">9</span><h3 id="q-mac-charger">Click “Load unpacked”</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-09.webp" data-cap="Step 9: Click “Load unpacked”"><img src="../aide-install/img/mac-09.webp" alt="Screenshot, step 9: Click “Load unpacked”" loading="lazy" width="1280" height="832"><span class="zoom">Enlarge</span></button>
+  <div class="st-txt"><p><b>What you do.</b> The button is at the top left. A window for choosing a folder opens.</p><p class="why"><b>What it is for.</b> “Unpacked” means a plain folder, the one the installer has just filled.</p></div>
+</article><article class="st" id="mac-10">
+  <div class="st-head"><span class="n">10</span><h3 id="q-mac-dossier-extension">Choose the extension folder</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-10.webp" data-cap="Step 10: Choose the extension folder"><img src="../aide-install/img/mac-10.webp" alt="Screenshot, step 10: Choose the extension folder" loading="lazy" width="1280" height="832"><span class="zoom">Enlarge</span></button>
+  <div class="st-txt"><p><b>What you do.</b> Open the “extension_uca_chrome” folder, in “Documents” or in the place you chose in step 2, then click “Select”. You can also press Cmd+Shift+G and paste the path: it is already copied.</p><p class="why"><b>What it is for.</b> It's the folder Chrome will read.</p></div>
+</article><article class="st" id="mac-11">
+  <div class="st-head"><span class="n">11</span><h3 id="q-mac-dossier-introuvable">Can't find the folder? Try again with the path</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-11.webp" data-cap="Step 11: Can't find the folder? Try again with the path"><img src="../aide-install/img/mac-11.webp" alt="Screenshot, step 11: Can't find the folder? Try again with the path" loading="lazy" width="1280" height="832"><span class="zoom">Enlarge</span></button>
+  <div class="st-txt"><p><b>What you do.</b> If you have already found the folder, go to step 13. Otherwise, look at the path shown in the “My UCA” window, then click “Load unpacked” again.</p><p class="why"><b>What it is for.</b> The “My UCA” window shows exactly where the folder is.</p></div>
+</article><article class="st" id="mac-12">
+  <div class="st-head"><span class="n">12</span><h3 id="q-mac-dossier-retrouve">Select the folder you found</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-12.webp" data-cap="Step 12: Select the folder you found"><img src="../aide-install/img/mac-12.webp" alt="Screenshot, step 12: Select the folder you found" loading="lazy" width="1280" height="832"><span class="zoom">Enlarge</span></button>
+  <div class="st-txt"><p><b>What you do.</b> Open the folder shown in the “My UCA” window, then click “Select”.</p><p class="why"><b>What it is for.</b> The right folder is called “extension_uca_chrome”.</p></div>
+</article><article class="st" id="mac-13">
+  <div class="st-head"><span class="n">13</span><h3 id="q-mac-bravo">Well done, you have installed the extension!</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-13.webp" data-cap="Step 13: Well done, you have installed the extension!"><img src="../aide-install/img/mac-13.webp" alt="Screenshot, step 13: Well done, you have installed the extension!" loading="lazy" width="1280" height="832"><span class="zoom">Enlarge</span></button>
+  <div class="st-txt"><p>Nothing to click here. If you see a window like this one, the extension is installed correctly.</p></div>
+</article></div></section>
     <section class="bloc" data-part="Coming soon">
       <p class="reco wip">Coming soon</p><h2 id="q-l-application-native-macos">The native macOS app</h2>
       <p class="sub">The native macOS app is not available for now. Use the extension.</p></section>
@@ -322,6 +381,7 @@ var INSTALLER_VERSIONS = {"windows": "1.4", "mac": "1.6", "linux": "2.4"};
   var url = "https://kiricoucou.github.io/uca-extension/installer.html", svg = "";
   try { var q = qrcode(0, "M"); q.addData(url); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); id("qr").innerHTML = svg; } catch (e) { id("qr").hidden = true; }
   id("qr").addEventListener("click", function () { var d = document.createElement("div"); d.className = "qrg"; d.innerHTML = svg; lc.textContent = "Scan with your phone"; big(id("qr"), d); });
+  id("macCopy").addEventListener("click", function () { var b = this; navigator.clipboard.writeText(id("macCmd").textContent).then(function () { b.textContent = "Command copied"; }, function () { getSelection().selectAllChildren(id("macCmd")); }); });
   id("copy").addEventListener("click", function () { var b = this; navigator.clipboard.writeText(url).then(function () { b.textContent = "Link copied"; }, function () { b.textContent = url; }); });
 })();
 </script>

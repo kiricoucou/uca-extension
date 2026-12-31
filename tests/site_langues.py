@@ -35,7 +35,7 @@ def images_and_demo(c, base, lang):
     pg = c.new_page(); errors = []; pg.on("pageerror", lambda e: errors.append(str(e)))
     pg.goto(base + lang + "/installer.html"); pg.wait_for_timeout(400)
     srcs = pg.eval_on_selector_all("img", "l => l.map(i => i.getAttribute('src')).concat([...document.querySelectorAll('[data-full]')].map(e => e.dataset.full))")
-    shots = [x for x in srcs if x and x.endswith(".webp")]
+    shots = [x for x in srcs if x and x.endswith(".webp") and "/mac-" not in x]   # mac-* : vraies captures d'un Mac en français, pas de version traduite
     check(f"{lang} : toutes les captures de la page Installer sont dans la langue", len(shots) > 50 and all(x.startswith("img/") for x in shots), [x for x in shots if not x.startswith("img/")][:5])
     pairs = [[f"{base}{lang}/{x}", next((base + d + "/" + Path(x).name for d in ("aide-install/img", "telecharger/shots", "extension/tuto") if (ROOT / d / Path(x).name).exists()), "")] for x in sorted(set(shots))]
     wrong = pg.evaluate("""async (l) => { const size = (u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth + 'x' + i.naturalHeight); i.onerror = () => ok('absente'); i.src = u; });

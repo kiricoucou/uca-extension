@@ -39,6 +39,7 @@
 .caps{display:flex;gap:16px;overflow-x:auto;padding:4px 2px 12px}.cap{flex:0 0 210px;text-align:center;font-size:14px}.cap img{display:block;width:100%;height:auto;border-radius:20px;border:1px solid var(--border);margin:0 0 8px}.cap b,.cap span{display:block}.cap span{color:var(--text-dim)}
 .card .ic{font-size:26px;line-height:1}.share{display:flex;flex-wrap:wrap;gap:20px;align-items:center}.qr{width:156px;height:156px;padding:8px;border-radius:14px;background:#fff;border:1px solid var(--border);cursor:zoom-in}.qr svg{width:100%;height:100%;display:block}
 .lb .qrg{width:min(80vmin,460px);height:min(80vmin,460px);background:#fff;padding:18px;border-radius:18px}.lb .qrg svg{width:100%;height:100%}.txt code,.bloc code{overflow-wrap:anywhere}
+#etapes-mac .zoom{top:6px;left:6px;right:auto;bottom:auto}.cmd{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}.cmd code{flex:1 1 320px;padding:12px 14px;border-radius:12px;font-size:15px;user-select:all}
 .bloque{border-color:var(--warn)!important}@media(max-width:760px){.devs{grid-template-columns:repeat(2,minmax(0,1fr))}.bloc{padding:26px 0}.gros{width:100%}}
 </style>
 </head>
@@ -225,7 +226,65 @@
     <section class="bloc" data-part="Instalar"><h2 id="q-l-extension-sur-macos">La extensión en macOS</h2>
       <p class="sub">Para Chrome y Edge. Sin contraseña de administrador. El instalador no ofrece Safari: la extensión todavía no funciona allí por completo.</p>
       <p class="btns"><a class="btn primary gros" href="../extension/installer-mac.command" data-inst="installer-mac.command" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Descargar el instalador</a><a class="btn gros" href="../extension/uca-extension-chrome.zip" download>Archivo ZIP</a></p>
-      <ol class="num"><li>Abre la aplicación <b>Terminal</b>.</li><li>Escribe <code>bash </code>, arrastra el archivo descargado a la ventana y pulsa Intro.</li><li>Elige la carpeta y tus navegadores: el instalador descarga la última versión.</li><li>En la página de extensiones que se abre, activa el <b>Modo de desarrollador</b>, haz clic en <b>Cargar descomprimida</b> y elige la carpeta indicada.</li></ol></section>
+      <h3 id="q-mac-commande">Antes de las imágenes: descarga y ejecuta el instalador</h3>
+      <ol class="num"><li>Haz clic en <b>Descargar el instalador</b>, justo arriba. El archivo <b data-inst="installer-mac.command">installer-mac.command</b> llega a tu carpeta Descargas.</li><li>Abre la aplicación <b>Terminal</b> (imagen 1, más abajo).</li><li>Copia este comando, pégalo en Terminal y pulsa Intro:</li></ol>
+      <p class="cmd"><code id="macCmd">bash ~/Downloads/<span data-inst="installer-mac.command">installer-mac.command</span></code><button type="button" class="btn" id="macCopy">Copiar el comando</button></p>
+      <p class="petit">El comando es <code>bash</code> y después el lugar donde se descargó el archivo. En Mac, la carpeta Descargas se escribe <code>~/Downloads</code>. ¿El archivo está en otro sitio o tiene otro nombre? Escribe <code>bash </code>, arrastra el archivo a la ventana de Terminal y pulsa Intro.</p></section>
+    <section class="bloc" id="etapes-mac"><h2 id="q-macos-en-images">macOS: los pasos en imágenes</h2>
+      <p class="sub">El recuadro rojo muestra dónde hacer clic. Toca una imagen para ampliarla. Las capturas son de un Mac real con Chrome en francés; la información personal está difuminada.</p>
+      <div class="steps"><article class="st" id="mac-1">
+  <div class="st-head"><span class="n">1</span><h3 id="q-mac-ouvre-terminal">Abre Terminal</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-01.webp" data-cap="Paso 1: Abre Terminal"><img src="../aide-install/img/mac-01.webp" alt="Captura de pantalla, paso 1: Abre Terminal" loading="lazy" width="1280" height="832"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> En el Dock, haz clic en el icono de Terminal. ¿No lo ves? Pulsa Cmd+Espacio, escribe «Terminal» y pulsa Intro. Después pega el comando de arriba y pulsa Intro.</p><p class="why"><b>Para qué sirve.</b> Es la aplicación de macOS que ejecuta el instalador.</p></div>
+</article><article class="st" id="mac-2">
+  <div class="st-head"><span class="n">2</span><h3 id="q-mac-dossier-installation">Elige dónde instalar la extensión</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-02.webp" data-cap="Paso 2: Elige dónde instalar la extensión"><img src="../aide-install/img/mac-02.webp" alt="Captura de pantalla, paso 2: Elige dónde instalar la extensión" loading="lazy" width="1280" height="832"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Deja «Documents» o elige otra carpeta y haz clic en «Elegir».</p><p class="why"><b>Para qué sirve.</b> Chrome lee la extensión en esta carpeta: no la borres ni la muevas después.</p></div>
+</article><article class="st" id="mac-3">
+  <div class="st-head"><span class="n">3</span><h3 id="q-mac-dossier-telechargement">Elige dónde descargar los archivos</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-03.webp" data-cap="Paso 3: Elige dónde descargar los archivos"><img src="../aide-install/img/mac-03.webp" alt="Captura de pantalla, paso 3: Elige dónde descargar los archivos" loading="lazy" width="1280" height="832"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Deja «Downloads» (Descargas) y haz clic en «Elegir».</p><p class="why"><b>Para qué sirve.</b> El instalador pone ahí el archivo ZIP de la última versión.</p></div>
+</article><article class="st" id="mac-4">
+  <div class="st-head"><span class="n">4</span><h3 id="q-mac-choisis-chrome">Elige Google Chrome</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-04.webp" data-cap="Paso 4: Elige Google Chrome"><img src="../aide-install/img/mac-04.webp" alt="Captura de pantalla, paso 4: Elige Google Chrome" loading="lazy" width="1280" height="832"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Haz clic en «Google Chrome» y después en «OK».</p><p class="why"><b>¿Y Safari?</b> La extensión para Safari todavía está en creación: el instalador actual ya no la ofrece, así que la línea «Safari» de la imagen puede no aparecer en tu Mac.</p></div>
+</article><article class="st" id="mac-5">
+  <div class="st-head"><span class="n">5</span><h3 id="q-mac-trois-points">Abre el menú de Chrome</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-05.webp" data-cap="Paso 5: Abre el menú de Chrome"><img src="../aide-install/img/mac-05.webp" alt="Captura de pantalla, paso 5: Abre el menú de Chrome" loading="lazy" width="1280" height="832"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Chrome se abre con una ventana que recuerda el último paso: déjala abierta. Haz clic en los tres puntitos, arriba a la derecha de Chrome.</p><p class="why"><b>Para qué sirve.</b> Chrome no permite que los instaladores añadan una extensión por sí solos: el final se hace a mano.</p></div>
+</article><article class="st" id="mac-6">
+  <div class="st-head"><span class="n">6</span><h3 id="q-mac-parametres">Haz clic en «Configuración»</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-06.webp" data-cap="Paso 6: Haz clic en «Configuración»"><img src="../aide-install/img/mac-06.webp" alt="Captura de pantalla, paso 6: Haz clic en «Configuración»" loading="lazy" width="1280" height="832"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Abajo del menú, haz clic en «Configuración».</p><p class="why"><b>Para qué sirve.</b> Es el camino hacia la página de extensiones.</p></div>
+</article><article class="st" id="mac-7">
+  <div class="st-head"><span class="n">7</span><h3 id="q-mac-extensions">Haz clic en «Extensiones»</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-07.webp" data-cap="Paso 7: Haz clic en «Extensiones»"><img src="../aide-install/img/mac-07.webp" alt="Captura de pantalla, paso 7: Haz clic en «Extensiones»" loading="lazy" width="1280" height="832"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> En la columna izquierda, abajo del todo, haz clic en «Extensiones».</p><p class="why"><b>Para qué sirve.</b> Es la página donde Chrome gestiona todas las extensiones.</p></div>
+</article><article class="st" id="mac-8">
+  <div class="st-head"><span class="n">8</span><h3 id="q-mac-mode-developpeur">Activa el modo de desarrollador</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-08.webp" data-cap="Paso 8: Activa el modo de desarrollador"><img src="../aide-install/img/mac-08.webp" alt="Captura de pantalla, paso 8: Activa el modo de desarrollador" loading="lazy" width="1280" height="832"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Arriba a la derecha, haz clic en el interruptor «Modo de desarrollador»: aparecen tres botones.</p><p class="why"><b>Para qué sirve.</b> Sin este modo, Chrome se niega a cargar una extensión que no venga de Chrome Web Store.</p></div>
+</article><article class="st" id="mac-9">
+  <div class="st-head"><span class="n">9</span><h3 id="q-mac-charger">Haz clic en «Cargar descomprimida»</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-09.webp" data-cap="Paso 9: Haz clic en «Cargar descomprimida»"><img src="../aide-install/img/mac-09.webp" alt="Captura de pantalla, paso 9: Haz clic en «Cargar descomprimida»" loading="lazy" width="1280" height="832"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> El botón está arriba a la izquierda. Se abre una ventana para elegir la carpeta.</p><p class="why"><b>Para qué sirve.</b> «Descomprimida» quiere decir una simple carpeta, la que el instalador acaba de llenar.</p></div>
+</article><article class="st" id="mac-10">
+  <div class="st-head"><span class="n">10</span><h3 id="q-mac-dossier-extension">Elige la carpeta de la extensión</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-10.webp" data-cap="Paso 10: Elige la carpeta de la extensión"><img src="../aide-install/img/mac-10.webp" alt="Captura de pantalla, paso 10: Elige la carpeta de la extensión" loading="lazy" width="1280" height="832"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Abre la carpeta «extension_uca_chrome», en «Documents» o en el lugar elegido en el paso 2, y haz clic en «Seleccionar». También puedes pulsar Cmd+Mayús+G y pegar la ruta: ya está copiada.</p><p class="why"><b>Para qué sirve.</b> Es la carpeta que Chrome va a leer.</p></div>
+</article><article class="st" id="mac-11">
+  <div class="st-head"><span class="n">11</span><h3 id="q-mac-dossier-introuvable">¿No encuentras la carpeta? Vuelve a intentarlo con la ruta</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-11.webp" data-cap="Paso 11: ¿No encuentras la carpeta? Vuelve a intentarlo con la ruta"><img src="../aide-install/img/mac-11.webp" alt="Captura de pantalla, paso 11: ¿No encuentras la carpeta? Vuelve a intentarlo con la ruta" loading="lazy" width="1280" height="832"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Si ya encontraste la carpeta, ve al paso 13. Si no, mira la ruta que muestra la ventana «My UCA» y vuelve a hacer clic en «Cargar descomprimida».</p><p class="why"><b>Para qué sirve.</b> La ventana «My UCA» indica el lugar exacto de la carpeta.</p></div>
+</article><article class="st" id="mac-12">
+  <div class="st-head"><span class="n">12</span><h3 id="q-mac-dossier-retrouve">Selecciona la carpeta encontrada</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-12.webp" data-cap="Paso 12: Selecciona la carpeta encontrada"><img src="../aide-install/img/mac-12.webp" alt="Captura de pantalla, paso 12: Selecciona la carpeta encontrada" loading="lazy" width="1280" height="832"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p><b>Qué haces.</b> Abre la carpeta indicada en la ventana «My UCA» y haz clic en «Seleccionar».</p><p class="why"><b>Para qué sirve.</b> La carpeta correcta se llama «extension_uca_chrome».</p></div>
+</article><article class="st" id="mac-13">
+  <div class="st-head"><span class="n">13</span><h3 id="q-mac-bravo">¡Enhorabuena, has instalado la extensión!</h3></div>
+  <button type="button" class="shot" data-full="../aide-install/img/mac-13.webp" data-cap="Paso 13: ¡Enhorabuena, has instalado la extensión!"><img src="../aide-install/img/mac-13.webp" alt="Captura de pantalla, paso 13: ¡Enhorabuena, has instalado la extensión!" loading="lazy" width="1280" height="832"><span class="zoom">Ampliar</span></button>
+  <div class="st-txt"><p>Aquí no hay que hacer clic en nada. Si ves una ventana como esta, la extensión está instalada correctamente.</p></div>
+</article></div></section>
     <section class="bloc" data-part="Próximamente">
       <p class="reco wip">Próximamente</p><h2 id="q-l-application-native-macos">La aplicación nativa para macOS</h2>
       <p class="sub">La aplicación nativa para macOS no está disponible por ahora. Usa la extensión.</p></section>
@@ -322,6 +381,7 @@ var INSTALLER_VERSIONS = {"windows": "1.4", "mac": "1.6", "linux": "2.4"};
   var url = "https://kiricoucou.github.io/uca-extension/installer.html", svg = "";
   try { var q = qrcode(0, "M"); q.addData(url); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); id("qr").innerHTML = svg; } catch (e) { id("qr").hidden = true; }
   id("qr").addEventListener("click", function () { var d = document.createElement("div"); d.className = "qrg"; d.innerHTML = svg; lc.textContent = "Escanea con tu teléfono"; big(id("qr"), d); });
+  id("macCopy").addEventListener("click", function () { var b = this; navigator.clipboard.writeText(id("macCmd").textContent).then(function () { b.textContent = "Comando copiado"; }, function () { getSelection().selectAllChildren(id("macCmd")); }); });
   id("copy").addEventListener("click", function () { var b = this; navigator.clipboard.writeText(url).then(function () { b.textContent = "Enlace copiado"; }, function () { b.textContent = url; }); });
 })();
 </script>

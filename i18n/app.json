@@ -41,6 +41,7 @@
  "Adresse non détectée : ouvre ton profil étudiant une fois": ["Address not detected: open your student profile once", "Dirección no detectada: abre tu perfil estudiantil una vez", "Адресу не виявлено: відкрий один раз профіль студента"],
  "Né(e) le ¤": ["Born on ¤", "Nacimiento: ¤", "Дата народження: ¤"],
  "Aucun groupe repéré : synchronise ton emploi du temps, ils apparaissent d'après les intitulés (TD, TP).": ["No group found: sync your timetable, they appear from the titles (TD, TP).", "Ningún grupo encontrado: sincroniza tu horario, aparecen según los títulos (TD, TP).", "Груп не знайдено: синхронізуй розклад, вони визначаються за назвами (TD, TP)."],
+ "Conditions Générales d'Utilisation": ["Terms of Use", "Condiciones de uso", "Умови користування"],
  "Centre d'aide · Conditions Générales d'Utilisation · Version": ["Help centre · Terms of Use · Version", "Centro de ayuda · Condiciones de uso · Versión", "Довідка · Умови користування · Версія"],
  "Mon profil étudiant": ["My student profile", "Mi perfil estudiantil", "Мій профіль студента"],
  "Aperçu du design ¤. Toucher pour parcourir les photos.": ["Preview of the ¤ design. Tap to browse the pictures.", "Vista previa del diseño ¤. Toca para ver las fotos.", "Перегляд дизайну ¤. Торкни, щоб гортати фото."],
@@ -2208,5 +2209,12 @@
  "les noms de cours restent comme dans Odin.": ["course names stay as they are in Odin.", "los nombres de las asignaturas siguen como en Odin.", "назви предметів лишаються такими, як в Odin."],
  "Application en français, anglais, espagnol et ukrainien.": ["App in French, English, Spanish and Ukrainian.", "Aplicación en francés, inglés, español y ucraniano.", "Застосунок французькою, англійською, іспанською й українською."],
  "La langue de ton appareil est choisie toute seule.": ["Your device's language is picked by itself.", "Se elige solo el idioma de tu dispositivo.", "Мова твого пристрою вибирається сама."],
- "Pour changer : Compte, Préférences, Langue.": ["To change it: Account, Preferences, Language.", "Para cambiarlo: Cuenta, Preferencias, Idioma.", "Щоб змінити: Профіль, Параметри, Мова."]
+ "Pour changer : Compte, Préférences, Langue.": ["To change it: Account, Preferences, Language.", "Para cambiarlo: Cuenta, Preferencias, Idioma.", "Щоб змінити: Профіль, Параметри, Мова."],
+ "Choisis ta langue avec un drapeau": ["Choose your language with a flag", "Elige tu idioma con una bandera", "Вибери мову за прапором"],
+ "Dans l'extension :": ["In the extension:", "En la extensión:", "У розширенні:"],
+ "tout en haut des Paramètres.": ["at the very top of Settings.", "arriba del todo en Ajustes.", "угорі в налаштуваннях."],
+ "Sur Android :": ["On Android:", "En Android:", "На Android:"],
+ "Compte, Préférences, Langue de l'application.": ["Account, Preferences, App language.", "Cuenta, Preferencias, Idioma de la aplicación.", "Профіль, Параметри, Мова застосунку."],
+ "Choix de la langue avec un drapeau, en haut des Paramètres.": ["Choose your language with a flag, at the top of Settings.", "Elige el idioma con una bandera, arriba en Ajustes.", "Вибір мови за прапором, угорі в налаштуваннях."],
+ "Sur Android : Compte, Préférences, Langue de l'application.": ["On Android: Account, Preferences, App language.", "En Android: Cuenta, Preferencias, Idioma de la aplicación.", "На Android: Профіль, Параметри, Мова застосунку."]
 }

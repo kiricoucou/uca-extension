@@ -2,11 +2,12 @@
 "use strict";
 
 /* Chaque réglage : clé de UCA_SETTINGS_DEFAULTS, type "select" (options [valeur, libellé])
-   ou "switch". Ajouter un réglage = ajouter une ligne ici + sa valeur par défaut. */
+   "language" (drapeaux, core/lang.js) ou "switch". Ajouter un réglage = ajouter une ligne ici + sa valeur par défaut. */
 const SECTIONS = [
+  { title: "Langue", slot: "langSection", fields: [   // tout en haut de la page
+    { key: "language", type: "language", label: "Langue de l'application", hint: "Langue de l'extension et des applications. « Automatique » suit la langue de ton appareil." },
+  ] },
   { title: "Affichage", fields: [
-    { key: "language", type: "select", label: "Langue", hint: "Langue de l'extension et des applications. « Automatique » suit la langue de ton appareil.",
-      options: [["auto", "Automatique"], ["fr", "Français"], ["en", "English"], ["es", "Español"], ["uk", "Українська"]] },
     { key: "startView", type: "select", label: "Vue à l'ouverture", hint: "« Automatique » : Semaine sur ordinateur (5 jours si rien aujourd'hui), Liste sur téléphone.",
       options: [["auto", "Automatique"], ["list", "Liste (jour)"], ["day", "Jour (blocs)"], ["3day", "3 jours"], ["5day", "5 jours"], ["6day", "6 jours"], ["week", "Semaine"], ["month", "Mois"]] },
     { key: "hideWeekend", type: "switch", label: "Masquer le week-end", hint: "Vue Semaine : samedi et dimanche n'apparaissent que s'il y a cours." },
@@ -236,6 +237,7 @@ function sessionsControl() {
 
 function control(field, value) {
   if (field.type === "sessions") return sessionsControl();
+  if (field.type === "language") { const w = UCA_LANG.picker(value || "auto", (v) => save(field.key, v)); w.id = "f-" + field.key; return w; }
   if (field.type === "coeffs") { const w = UCA_coeffEditor(value, (list) => save(field.key, list)); w.id = "f-" + field.key; return w; }
   if (field.type === "pinNext") {
     const wrap = el("label", "switch");
@@ -409,14 +411,14 @@ function openDesignPicker(from) {
   o.appendChild(box); document.body.appendChild(o); close.focus();
 }
 function render(settings) {
-  const root = $("sections"); root.innerHTML = "";
+  const root = $("sections"); root.innerHTML = ""; $("langSection").innerHTML = "";
   SECTIONS.forEach((sec) => {
     const noNotif = typeof chrome.notifications === "undefined";
     const fields = sec.fields.filter((f) => !(window.UCA_APP && f.ext) && !(!window.UCA_APP && f.app) && !(noNotif && f.notif) && !(f.app && !("Notification" in window)));
     if (!fields.length) return;
     const s = el("section"); s.appendChild(el("h2", "", sec.title));
     fields.forEach((f) => {
-      const row = el("div", "row" + (f.type === "sessions" ? " row-full" : ""));
+      const row = el("div", "row" + (f.type === "sessions" || f.type === "language" ? " row-full" : ""));
       const txt = el("div", "txt");
       const lbl = el("label", "lbl", f.label); lbl.htmlFor = "f-" + f.key;
       txt.appendChild(lbl);
@@ -426,7 +428,7 @@ function render(settings) {
       row.append(txt, ctl);
       s.appendChild(row);
     });
-    root.appendChild(s);
+    (sec.slot ? $(sec.slot) : root).appendChild(s);
   });
 }
 

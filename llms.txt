@@ -9,7 +9,7 @@
 
 ## Pages principales
 - [Accueil](https://kiricoucou.github.io/uca-extension/) : présentation, démo interactive, FAQ
-- [Installer](https://kiricoucou.github.io/uca-extension/installer.html) : extension Chrome et Edge en images, application Android, iPhone
+- [Installer](https://kiricoucou.github.io/uca-extension/installer.html) : extension Chrome et Edge en images, application Android (iPhone : en cours de création)
 - [Mettre à jour](https://kiricoucou.github.io/uca-extension/mise-a-jour.html)
 - [Synchronisation Moodle](https://kiricoucou.github.io/uca-extension/synchro-moodle.html)
 - [Campus](https://kiricoucou.github.io/uca-extension/campus.html) : carte des lieux, bus et tram

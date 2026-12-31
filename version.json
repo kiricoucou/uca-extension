@@ -1,11 +1,11 @@
 {
   "app_name": "My UCA",
-  "version": "1.4.55",
-  "version_code": 42,
-  "bundle_version": "1.4.55",
+  "version": "1.4.56",
+  "version_code": 43,
+  "bundle_version": "1.4.56",
   "commit_sha": "main",
   "branch": "main",
-  "published_at": "2026-12-26T15:14:55Z",
+  "published_at": "2026-12-31T12:34:34Z",
   "min_apk_version_code": 16,
   "raw_base_url": "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/",
   "apk_download_url": "https://raw.githubusercontent.com/kiricoucou/uca-extension/main/EdtUca.apk",
@@ -15,13 +15,22 @@
   "desktop_linux_url": "https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-Linux.deb",
   "desktop_macos_url": "https://github.com/kiricoucou/uca-extension/releases/latest/download/EmploiDuTempsUCA-macOS.dmg",
   "changelog": [
-    "Application en français, anglais, espagnol et ukrainien.",
-    "La langue de ton appareil est choisie toute seule.",
-    "Pour changer : Compte, Préférences, Langue."
+    "Choix de la langue avec un drapeau, en haut des Paramètres.",
+    "Sur Android : Compte, Préférences, Langue de l'application."
   ],
-  "ota_version": "1.4.55",
-  "ota_base_version_code": 42,
+  "ota_version": "1.4.56",
+  "ota_base_version_code": 43,
   "history": [
+    {
+      "version": "1.51.1",
+      "app": "1.4.56",
+      "title": "la langue se choisit avec un drapeau",
+      "items": [
+        "Langue : un bouton avec drapeau pour chaque langue, tout en haut des Paramètres de l'extension et des Préférences de l'application.",
+        "Installateur macOS 1.6 : la dernière étape montre seulement tes navigateurs, avec leur logo. Safari n'est plus proposé, car l'extension n'y fonctionne pas encore complètement.",
+        "Site : un tableau montre ce qui fonctionne sur chaque appareil, avec les téléchargements directs."
+      ]
+    },
     {
       "version": "1.51.0",
       "app": "1.4.55",
@@ -100,19 +109,6 @@
         "Fluidité et démarrage : mise en cache de la clé Keystore, des préférences chiffrées, des notifications et du stockage local, chargement asynchrone de la photo de profil, suppression du…",
         "Synchronisation et fiabilité : détection rapide des erreurs réseau dans UcaSync, délais de scrutation réduits, sauvegarde roulante donnees.prev.json avant chaque écriture et possibilité…",
         "Interface mobile : correction du débordement du bouton « Simuler ma moyenne » dans le panneau Notes."
-      ]
-    },
-    {
-      "version": "1.49.1",
-      "app": "1.4.47",
-      "title": "emploi du temps de la classe entière via ADE, sécurité renforcée",
-      "items": [
-        "Classe entière (CM, TD, TP) : import depuis ADE (edt.uca.fr) via la page « Mon planning » et son flux RSS, converti en lien ICS gardé dans l'extension et l'application. Fenêtre ADE…",
-        "Deux boutons dans Filtres : « Synchroniser » relit directement le lien ICS enregistré, sans connexion à ADE, et liste tous les changements (cours nouveaux, déplacés, supprimés, salle ou…",
-        "Filtres de classe : choix multiple par type (CM, TD, TP) et par groupe, tout est affiché par défaut ; ton emploi du temps perso reste visible quand la classe n'est pas chargée.",
-        "Saisie à la main : numéro de projet ADE et lien ICS modifiables sans resynchroniser.",
-        "Suivi des absences : graphique d'évolution (un point par synchronisation, aperçu au-dessus du bouton « Voir le graphique », détail complet par point).",
-        "Notes : le bouton « Classement » devient « Classement de mes matières »."
       ]
     }
   ]

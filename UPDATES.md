@@ -11,6 +11,12 @@ L'extension vérifie au démarrage, puis toutes les 5 minutes, si `manifest.json
 
 # Historique des versions
 
+## 1.51.1 — app Android 1.4.56 : la langue se choisit avec un drapeau
+
+- **Langue :** un bouton avec drapeau pour chaque langue, tout en haut des Paramètres de l'extension et des Préférences de l'application.
+- **Installateur macOS 1.6 :** la dernière étape montre seulement tes navigateurs, avec leur logo. Safari n'est plus proposé, car l'extension n'y fonctionne pas encore complètement.
+- **Site :** un tableau montre ce qui fonctionne sur chaque appareil, avec les téléchargements directs.
+
 ## 1.51.0 — app Android 1.4.55 : extension et application en quatre langues
 
 - **Quatre langues :** l'extension et l'application Android existent en français, anglais, espagnol et ukrainien. Par défaut, la langue de l'appareil est utilisée.

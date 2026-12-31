@@ -170,13 +170,10 @@ modeButtons();
 /* Langue de l'application : dès la première page, puis dans les Paramètres (core/lang.js recharge la page dans la langue). */
 (function languageChoice() {
   const box = document.getElementById("langBox"); if (!box || !window.UCA_LANG || !UCA_LANG.set) return;
-  const select = document.createElement("select"); select.id = "langSelect"; select.setAttribute("aria-label", "Langue");
-  [["auto", "Automatique"], ["fr", "Français"], ["en", "English"], ["es", "Español"], ["uk", "Українська"]].forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; o.selected = v === UCA_LANG.choice; select.appendChild(o); });
-  select.addEventListener("change", () => chrome.storage.local.get("uca_settings", (d) => {
-    UCA_LANG.set(select.value);
-    chrome.storage.local.set({ uca_settings: Object.assign({}, d.uca_settings, { language: select.value }) }, () => location.reload());
-  }));
-  box.append("🌐 ", select);
+  box.append(UCA_LANG.picker(UCA_LANG.choice, (v) => chrome.storage.local.get("uca_settings", (d) => {
+    UCA_LANG.set(v);
+    chrome.storage.local.set({ uca_settings: Object.assign({}, d.uca_settings, { language: v }) }, () => location.reload());
+  })));
 })();
 
 /* ============================= Première utilisation ============================= */

@@ -78,7 +78,10 @@ def main():
             got = sw.evaluate("async () => { await UCA_LANG.ready(); return [UCA_LANG.lang, UCA_LANG.tr('Nouvelle note : 12 / 20'), UCA_LANG.tr('R1.03 Mathématiques discrètes'), UCA_LANG.tr('Réviser avec Paul')]; }")
             check(f"{lang} : notifications traduites, intitulés et notes personnelles intacts", got[0] == lang and "Nouvelle" not in got[1] and got[2:] == ["R1.03 Mathématiques discrètes", "Réviser avec Paul"], got)
         pg = ctx.new_page(); pg.goto(base + "/settings.html"); pg.wait_for_timeout(500)
-        pg.evaluate("() => { const s = [...document.querySelectorAll('select')].find((x) => [...x.options].some((o) => o.value === 'uk')); s.value = 'fr'; s.dispatchEvent(new Event('change', { bubbles: true })); }")
+        names = pg.locator("#f-language button").all_inner_texts()
+        check("réglage « Langue » : un drapeau par langue, la langue en cours marquée", len(names) == 5 and names[1:] == ["Français", "English", "Español", "Українська"]
+              and pg.locator("#f-language svg.fl").count() == 4 and pg.locator("#f-language [aria-pressed=true]").get_attribute("data-lang") == want[-1], names)
+        pg.locator("#f-language [data-lang=fr]").click()
         pg.wait_for_timeout(1500)
         check("réglage « Langue » : le français revient tout de suite", pg.locator("h1").inner_text() == "Paramètres", pg.locator("h1").inner_text())
         ctx.close()

@@ -27,6 +27,7 @@ EXCLUDE_ROOT_FILES = {"index.html", "install.html", "aide.html", "404.html", "co
 EXCLUDE_SUFFIXES = {".pyc"}
 # Réservés à l'app téléphone (APK, mise à jour à chaud, carte) : jamais dans l'extension.
 EXCLUDE_ROOT_FILES |= {"LICENSE.md"}   # licence du dépôt (GitHub) : hors du paquet signé de l'extension
+EXCLUDE_ROOT_FILES |= {"PLAN-250-IDEES.md", "voir-le-site.bat"}   # fichiers de travail locaux, jamais publiés
 EXCLUDE_ROOT_FILES |= {"EdtUca.apk", "lieux-map.html", "version.json", "pages-files.txt", "ota-bundle.zip", "ota-bundle.sig"}
 EXCLUDE_PATHS = set()
 EXCLUDE_DIR_PATHS = {"vendor/leaflet", "images"}

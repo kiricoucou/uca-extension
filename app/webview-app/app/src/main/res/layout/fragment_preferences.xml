@@ -18,7 +18,16 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <Button android:id="@+id/btnLanguage" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:paddingVertical="8dp" android:layout_marginBottom="12dp" android:textAllCaps="false" android:textColor="@color/on_accent" android:background="@drawable/bg_cta" android:textSize="14sp" android:textStyle="bold" app:backgroundTint="@null" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:padding="14dp"
+                android:layout_marginBottom="12dp">
+                <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true" android:text="Langue de l'application" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="8dp"/>
+                <LinearLayout android:id="@+id/languageList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            </LinearLayout>
 
             <Button android:id="@+id/btnWidgets" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:paddingVertical="8dp" android:layout_marginBottom="12dp" android:text="Widgets pour l'écran d'accueil" android:textAllCaps="false" android:textColor="@color/on_accent" android:background="@drawable/bg_cta" android:textSize="14sp" android:textStyle="bold" app:backgroundTint="@null" />
 
@@ -125,17 +134,6 @@
                     <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Restaurants universitaires" android:textColor="@color/text" android:textSize="14sp" />
                     <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/switchResto" android:layout_width="wrap_content" android:layout_height="wrap_content" />
                 </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_card"
-                android:padding="14dp"
-                android:layout_marginBottom="12dp">
-                <TextView android:textAppearance="@style/TextAppearance.Uca.Section" android:accessibilityHeading="true" android:text="Langue" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-                <TextView android:text="Français" android:textColor="@color/text" android:textSize="16sp" android:textStyle="bold" android:layout_marginTop="4dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
             </LinearLayout>
 
             <LinearLayout

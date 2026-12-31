@@ -64,7 +64,8 @@ object UcaDialog {
         return dialog
     }
 
-    private fun row(context: Context, label: String, selected: Boolean?, onClick: () -> Unit) = LinearLayout(context).apply {
+    /** Ligne à toucher ; [icon] : image à gauche (drapeau d'une langue). */
+    fun row(context: Context, label: String, selected: Boolean?, icon: Int? = null, onClick: () -> Unit) = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = context.dp(52)
@@ -72,6 +73,10 @@ object UcaDialog {
         background = pressable(context, rounded(context, context.color(if (selected == true) R.color.bg else R.color.surface), context.color(if (selected == true) R.color.accent else R.color.border)))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = context.dp(8) }
         isClickable = true; isFocusable = true
+        if (icon != null) addView(android.widget.ImageView(context).apply {
+            setImageResource(icon)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(context.dp(30), context.dp(20)).apply { marginEnd = context.dp(14) })
         addView(text(context, label, 15f, R.color.text, bold = selected == true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         if (selected == true) addView(text(context, "✓", 18f, R.color.accent2, bold = true))
         contentDescription = if (selected == true) "$label, choisi" else label

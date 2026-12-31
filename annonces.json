@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "version": 1,
-  "derniere_mise_a_jour": "2026-12-26T16:14:55+01:00",
+  "derniere_mise_a_jour": "2026-12-31T13:34:34+01:00",
   "annonces": [
     {
-      "id": "annonce-nouveautes-1-51-0",
+      "id": "annonce-nouveautes-1-51-1",
       "active": true,
       "priorite": 22,
       "diffusion": {
-        "debut": "2026-12-26T00:00:00+01:00",
+        "debut": "2026-12-31T00:00:00+01:00",
         "fin": "2027-06-30T23:59:59+01:00"
       },
       "ciblage": {
@@ -35,10 +35,10 @@
         "animation": "slide_down"
       },
       "contenu": {
-        "badge": "Nouveautés v1.51.0",
-        "titre": "My UCA parle quatre langues",
-        "sous_titre": "Extension 1.51.0 · App Android 1.4.55",
-        "corps_html": "<p><strong>Quatre langues :</strong> français, anglais, espagnol et ukrainien, dans l'extension et l'application Android.</p><p><strong>Automatique :</strong> la langue de ton appareil est choisie toute seule.</p><p><strong>Pour changer :</strong> cherche « Langue » dans les Paramètres de l'extension ou les Préférences de l'application.</p><p><strong>Tes données ne changent pas :</strong> les noms de cours restent comme dans Odin.</p>"
+        "badge": "Nouveautés v1.51.1",
+        "titre": "Choisis ta langue avec un drapeau",
+        "sous_titre": "Extension 1.51.1 · App Android 1.4.56",
+        "corps_html": "<p><strong>Dans l'extension :</strong> tout en haut des Paramètres.</p><p><strong>Sur Android :</strong> Compte, Préférences, Langue de l'application.</p>"
       },
       "actions": [
         {

@@ -73,7 +73,7 @@
   var L = [
     ['Le site', [
       ['Accueil', '', 'home', 'My UCA en une minute : ce que ça fait.', 'presentation site demo'],
-      ['Installer', 'installer.html', 'install', 'Ordinateur, Android ou iPhone, en images.', 'telecharger telechargement appli app application extension zip chrome edge apk android iphone ios windows linux mac installateur bat exe msi tutoriel images pas a pas qr'],
+      ['Installer', 'installer.html', 'install', 'Ordinateur ou Android, en images.', 'telecharger telechargement appli app application extension zip chrome edge apk android iphone ios windows linux mac installateur bat exe msi tutoriel images pas a pas qr'],
       ['Mettre à jour', 'mise-a-jour.html', 'update', 'Vois ta version et mets à jour.', 'maj mise a jour pilote automatique statut version detecter recharger bat sh command'],
       ['Aide', 'aide.html', 'help', 'Questions fréquentes et premiers pas.', 'faq probleme question support connexion'],
       ['Notes Moodle', 'synchro-moodle.html', 'guide', 'Ajoute tes notes Moodle à ton relevé.', 'moodle synchro synchronisation notes valider refuser corbeille coefficient matiere'],

@@ -23,6 +23,15 @@ object Lang {
     val CHOICES = listOf("auto" to "Automatique", "fr" to "Français", "en" to "English", "es" to "Español", "uk" to "Українська")
     private const val KEY = "language"
 
+    /** Drapeau d'une langue (un globe pour « Automatique »). */
+    fun flag(code: String): Int = when (code) {
+        "fr" -> R.drawable.flag_fr
+        "en" -> R.drawable.flag_en
+        "es" -> R.drawable.flag_es
+        "uk" -> R.drawable.flag_uk
+        else -> R.drawable.flag_auto
+    }
+
     @Volatile private var loaded = ""
     @Volatile private var engine: LangEngine? = null
     private lateinit var app: Context

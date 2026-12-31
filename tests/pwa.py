@@ -598,8 +598,8 @@ def site_demo(browser, base, errors):
     check("accueil : liens Installer, Aide, Campus et Démo en haut, Nouveautés et English en bas",
           all(page.locator(f".nav a[href='{h}']").count() == 1 for h in ("installer.html", "aide.html", "campus.html", "index.html#demo")) and all(page.locator(f"footer.site a[href='{h}']").count() == 1 for h in ("nouveautes.html", "en/")))
     page.goto(base + "installer.html"); page.wait_for_timeout(500)
-    heads = [t.split("\n")[0] for t in page.locator("table.compare thead th").all_inner_texts()[1:]]
-    check("installer : comparatif extension / Android / iPhone / application native", heads == ["Extension", "Application Android", "iPhone et iPad", "Application native"], str(heads))
+    heads = [t.split("\n")[0] for t in page.locator("#comparatif table.compare thead th").all_inner_texts()[1:]]
+    check("installer : comparatif extension / Android / application native", heads == ["Extension", "Application Android", "Application native"], str(heads))
     check("installer : ligne « Se connecte seule à Odin » mise en avant", page.locator("tr.key th", has_text="seule à Odin").count() == 1)
     check("accueil : pas de défilement horizontal (ordinateur)", page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
     ctx.close()

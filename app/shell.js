@@ -276,6 +276,8 @@ const SCREENS = {
     const sw = (key, label, hint, dis) => `<div class="switch-row"><label for="sw-${key}">${esc(label)}${hint ? `<small>${esc(hint)}</small>` : ""}</label><input class="switch" type="checkbox" id="sw-${key}" data-set="${key}"${s[key] ? " checked" : ""}${dis ? " disabled" : ""}></div>`;
     const notifState = !("Notification" in window) ? "indisponibles sur ce navigateur" : Notification.permission === "granted" ? "autorisées" : Notification.permission === "denied" ? "bloquées dans les réglages du navigateur" : "pas encore autorisées";
     return `
+      <div class="section-title">Langue</div>
+      <div class="card" data-lang-picker></div>
 <!--sim-hide-->      <div class="section-title">Synchronisation</div>
       <div class="card"><p class="small muted" style="margin-top:0">${DESKTOP ? "L’application se connecte elle-même à l’ENT (fenêtre de l’université) et se resynchronise à chaque ouverture. Utilise « Me reconnecter » si la session a expiré ou pour changer de personne." : "Un navigateur ne peut pas se connecter lui-même à Odin : tes données arrivent depuis l'extension ou l'app Android, par lien ou QR code."}</p>${DESKTOP ? `<button class="btn" type="button" data-act="desktopLogin">Me reconnecter à l’ENT</button>` : `<a class="btn" href="import.html">Importer mes données</a>`}</div><!--/sim-hide-->
       <div class="section-title">Notifications</div>
@@ -291,9 +293,6 @@ const SCREENS = {
       </div>
 <!--sim-hide-->      <div class="section-title">Compte</div>
       <div class="card"><p class="small muted" style="margin-top:0">Choisis de garder ou de supprimer tes données, et de redemander ou non la double authentification (A2F).</p><button class="btn secondary" type="button" data-act="logoutFlow">Se déconnecter…</button></div><!--/sim-hide-->
-      <div class="section-title">Langue</div>
-      <div class="card"><div class="switch-row"><label for="sel-lang">Langue de l'application</label>
-        <select id="sel-lang" data-lang-choice aria-label="Langue de l'application">${[["auto", "Automatique"], ["fr", "Français"], ["en", "English"], ["es", "Español"], ["uk", "Українська"]].map(([v, l]) => `<option value="${v}"${(s.language || "auto") === v ? " selected" : ""}>${l}</option>`).join("")}</select></div></div>
       <div class="section-title">Design de l'agenda</div>
       <a class="btn secondary" href="../choose.html?tab=1">Changer de design</a>
       <a class="btn secondary" href="../settings.html">Tous les réglages de l'agenda</a>
@@ -301,6 +300,9 @@ const SCREENS = {
       <div class="card"><p class="small muted" style="margin-top:0">${DESKTOP ? "L’application te prévient au démarrage quand une nouvelle version existe ; le téléchargement s’ouvre dans ton navigateur." : "L'app web se met à jour toute seule dès qu'elle est en ligne (dernière version publiée sur GitHub)."}</p><button class="btn secondary" type="button" data-act="update">Vérifier maintenant</button></div>
       <div class="section-title">À propos</div>
       <p class="small muted">Application non officielle, non affiliée à l'Université Clermont Auvergne. Tes données (emploi du temps, notes, absences, préférences) restent uniquement sur cet appareil : aucun serveur, aucune collecte.</p>`;
+  }, after() {
+    const box = document.querySelector("[data-lang-picker]");
+    if (box && window.UCA_LANG && UCA_LANG.picker) box.replaceChildren(UCA_LANG.picker(data.settings.language || "auto", (v) => UCA_saveSettings({ language: v }).then(() => { UCA_LANG.set(v); location.reload(); })));
   } },
 
   scolarite: { title: "Scolarité", sub: true, render() {
@@ -661,7 +663,6 @@ document.addEventListener("click", (e) => {
   }
 });
 document.addEventListener("change", async (e) => {
-  if (e.target.matches("[data-lang-choice]")) { await UCA_saveSettings({ language: e.target.value }); if (window.UCA_LANG && UCA_LANG.set) { UCA_LANG.set(e.target.value); location.reload(); } return; }
   const k = e.target.dataset && e.target.dataset.set;
   if (k) { const val = e.target.type === "checkbox" ? e.target.checked : Number(e.target.value); await UCA_saveSettings({ [k]: val }); data.settings[k] = val; toast("Enregistré"); }
   if (e.target.id === "photoInput" && e.target.files[0]) {

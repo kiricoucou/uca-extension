@@ -74,7 +74,7 @@
   var L = [
     ['The site', [
       ['Home', '', 'home', 'My UCA in one minute: what it does.', 'home presentation site demo'],
-      ['Install', 'installer.html', 'install', 'Computer, Android or iPhone, in pictures.', 'install download app application extension zip chrome edge apk android iphone ios windows linux mac installer bat exe msi tutorial pictures step by step qr'],
+      ['Install', 'installer.html', 'install', 'Computer or Android, in pictures.', 'install download app application extension zip chrome edge apk android iphone ios windows linux mac installer bat exe msi tutorial pictures step by step qr'],
       ['Update', 'mise-a-jour.html', 'update', 'See your version and update.', 'update upgrade automatic updater status version detect reload bat sh command'],
       ['Help', 'aide.html', 'help', 'Frequent questions and first steps.', 'faq problem question support login help'],
       ['Moodle grades', 'synchro-moodle.html', 'guide', 'Add your Moodle grades to your transcript.', 'moodle sync grades accept reject bin weight coefficient subject'],

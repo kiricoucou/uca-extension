@@ -137,17 +137,16 @@ class PreferencesFragment : Fragment() {
         root.findViewById<View>(R.id.backBtn).setOnClickListener {
             requireActivity().supportFragmentManager.popBackStack()
         }
-        root.findViewById<TextView>(R.id.btnLanguage).apply {
-            text = "🌐 " + Lang.tr("Langue") + " : " + Lang.CHOICES.first { it.first == Lang.choice() }.second
-            setOnClickListener {
-                UcaDialog.choice(requireContext(), "Langue de l'application", Lang.CHOICES.map { it.second }, Lang.CHOICES.indexOfFirst { it.first == Lang.choice() }) { i ->
-                    Lang.set(Lang.CHOICES[i].first)
-                    WidgetRenderer.updateAll(requireContext().applicationContext)
-                    // Écran principal rouvert à neuf : recreate() restaurerait les anciens onglets par-dessus les nouveaux.
-                    startActivity(android.content.Intent(requireContext(), MainActivity::class.java)
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
-                }
-            }
+        val languages = root.findViewById<android.widget.LinearLayout>(R.id.languageList)
+        for ((code, name) in Lang.CHOICES) {
+            languages.addView(UcaDialog.row(requireContext(), name, code == Lang.choice(), Lang.flag(code)) {
+                if (code == Lang.choice()) return@row
+                Lang.set(code)
+                WidgetRenderer.updateAll(requireContext().applicationContext)
+                // Écran principal rouvert à neuf : recreate() restaurerait les anciens onglets par-dessus les nouveaux.
+                startActivity(android.content.Intent(requireContext(), MainActivity::class.java)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            })
         }
         root.findViewById<View>(R.id.btnWidgets).setOnClickListener { (activity as? MainActivity)?.openSubScreen(WidgetGalleryFragment()) }
 

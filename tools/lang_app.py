@@ -149,6 +149,37 @@ LANG.set = function (v) {   // enregistre le choix, puis recharge la page dans l
   try { localStorage.setItem(KEY, v); } catch (e) { /* le réglage enregistré suffira */ }
   return v;
 };
+// Choix de la langue : un bouton par langue, avec son drapeau (dessiné : Windows n'affiche pas les drapeaux en émoji).
+const FLAGS = {
+  auto: '<g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="8" r="6.8"/><path d="M5.2 8h13.6M12 1.2c-4 4-4 9.6 0 13.6M12 1.2c4 4 4 9.6 0 13.6"/></g>',
+  fr: '<path fill="#fff" d="M0 0h24v16H0z"/><path fill="#0b3fa8" d="M0 0h8v16H0z"/><path fill="#e1000f" d="M16 0h8v16h-8z"/>',
+  en: '<path fill="#012169" d="M0 0h24v16H0z"/><path stroke="#fff" stroke-width="3.2" d="M0 0l24 16M24 0L0 16"/><path stroke="#c8102e" stroke-width="1.4" d="M0 0l24 16M24 0L0 16"/><path stroke="#fff" stroke-width="5.2" d="M12 0v16M0 8h24"/><path stroke="#c8102e" stroke-width="3" d="M12 0v16M0 8h24"/>',
+  es: '<path fill="#aa151b" d="M0 0h24v16H0z"/><path fill="#f1bf00" d="M0 4h24v8H0z"/>',
+  uk: '<path fill="#0057b7" d="M0 0h24v8H0z"/><path fill="#ffd700" d="M0 8h24v8H0z"/>'
+};
+const NAMES = [["auto", "Automatique"], ["fr", "Français"], ["en", "English"], ["es", "Español"], ["uk", "Українська"]];
+const PICK_CSS = ".uca-langs{display:flex;flex-wrap:wrap;gap:8px}" +
+  ".uca-langs button{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:8px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;cursor:pointer}" +
+  ".uca-langs button:hover{border-color:currentColor}" +
+  ".uca-langs button[aria-pressed=true]{border-color:var(--focus,var(--accent2));box-shadow:inset 0 0 0 1px var(--focus,var(--accent2));font-weight:600}" +
+  ".uca-langs button:focus-visible{outline:2px solid var(--focus,var(--accent2));outline-offset:2px}" +
+  ".uca-langs svg{width:27px;height:18px;flex:none;border-radius:3px}.uca-langs svg.fl{box-shadow:0 0 0 1px rgba(128,128,128,.45)}";
+LANG.picker = function (value, onPick) {
+  if (!document.getElementById("ucaLangCss")) { const st = document.createElement("style"); st.id = "ucaLangCss"; st.textContent = PICK_CSS; document.head.appendChild(st); }
+  const box = document.createElement("div"); box.className = "uca-langs"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Langue");
+  NAMES.forEach(([v, name]) => {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.lang = v; b.setAttribute("aria-pressed", String(v === value));
+    if (v !== "auto") b.lang = v;
+    b.innerHTML = '<svg viewBox="0 0 24 16" aria-hidden="true"' + (v === "auto" ? "" : ' class="fl"') + ">" + FLAGS[v] + "</svg><span></span>";
+    b.lastChild.textContent = name;
+    b.addEventListener("click", () => {
+      box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      onPick(v);
+    });
+    box.appendChild(b);
+  });
+  return box;
+};
 // Le réglage enregistré fait foi : s'il diffère de la copie, la page se recharge une fois.
 if (!native && typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
   const follow = (s) => {

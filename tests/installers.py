@@ -125,12 +125,28 @@ def test_mac_safari(tmp):
     bind = tmp / "sbin"; bind.mkdir(); log = tmp / "safari-calls.log"
     for c in ("osascript", "open", "pbcopy"):
         (bind / c).write_text(f'#!/bin/sh\necho "{c} $*" >> "{log.as_posix()}"\n'); (bind / c).chmod(0o755)
-    env = dict(os.environ, HOME=home.as_posix(), PATH=bind.as_posix() + os.pathsep + os.environ["PATH"], UCA_YES="1", UCA_BASE_URL=URL, UCA_FAKE_OS="Darwin")
-    r = subprocess.run([bash, (ROOT / "extension" / "installer-mac.command").as_posix()], env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+    (bind / "osascript").write_text(f'#!/bin/sh\necho "osascript $*" >> "{log.as_posix()}"\ncase "$*" in *"choose from list"*) [ -n "$PICK" ] && echo "Google Chrome" ;; esac\nexit 0\n'); (bind / "osascript").chmod(0o755)
+    (bind / "defaults").write_text("#!/bin/sh\necho 157\n"); (bind / "defaults").chmod(0o755)
+    env = dict(os.environ, HOME=home.as_posix(), PATH=bind.as_posix() + os.pathsep + os.environ["PATH"], UCA_YES="1", UCA_BASE_URL=URL, UCA_FAKE_OS="Darwin", UCA_LANG="fr")
+    run = lambda **e: subprocess.run([bash, (ROOT / "extension" / "installer-mac.command").as_posix()], env={**env, **e}, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+    r = run(UCA_YES="0"); calls = log.read_text(encoding="utf-8") if log.exists() else ""
+    check("mac, Safari seul : refus expliqué, Chrome ou Edge conseillé", r.returncode == 1 and "Safari n'est pas proposé" in r.stdout and "Google Chrome ou Microsoft Edge" in calls, (r.stdout + r.stderr + calls)[-400:])
+    (home / "Applications" / "Google Chrome.app").mkdir(); log.unlink(missing_ok=True)
+    r = run(); calls = log.read_text(encoding="utf-8") if log.exists() else ""
+    check("mac, Chrome et Safari : seul Chrome est installé", r.returncode == 0 and (home / "Desktop/extension_uca_chrome/manifest.json").exists() and not (home / "Desktop/extension_uca_safari").exists() and "-a Safari" not in calls, (r.stdout + r.stderr)[-300:])
+    log.unlink(missing_ok=True); run(UCA_YES="0", UCA_NO_OPEN="1"); ask = next((l for l in log.read_text(encoding="utf-8").splitlines() if "choose from list" in l), "")
+    check("mac : liste des navigateurs sans Safari", '{"Google Chrome"}' in ask and '"Safari"' not in ask, ask)
+
+    # Dernière étape : seulement les navigateurs choisis, avec leur logo.
+    res = home / 'Applications/Google Chrome.app/Contents/Resources'; res.mkdir(parents=True); (res / 'app.icns').write_text('x')
+    calls = log.read_text(encoding='utf-8')
+    log.unlink(); run(UCA_YES='0', UCA_NO_OPEN='1', PICK='1'); calls = log.read_text(encoding='utf-8')
+    check('mac : dernière étape de Chrome seulement, avec son logo', 'chrome://extensions' in calls and 'Google Chrome.app/Contents/Resources/app.icns' in calls and 'about:debugging' not in calls and 'edge://' not in calls, calls[-700:])
+
+    # Une extension Safari déjà installée (installateur 1.5) continue d'être mise à jour par le pilote.
     dest = home / "Desktop" / "extension_uca_safari"
-    check("mac, Safari seul : installateur termine sans erreur", r.returncode == 0, (r.stdout + r.stderr)[-300:])
-    check("mac, Safari seul : paquet Safari installé", (dest / "manifest.json").exists() and (dest / "store-build.txt").exists())
-    check("mac, Safari seul : Safari ouvert, étapes affichées", "-a Safari" in (log.read_text() if log.exists() else "") and "extension temporaire" in r.stdout, r.stdout[-300:])
+    import zipfile
+    zipfile.ZipFile(ROOT / "extension" / "uca-extension-safari.zip").extractall(dest)
     man = dest / "manifest.json"
     if not man.exists():
         return

@@ -14,6 +14,9 @@ let device = window.matchMedia("(max-width:700px)").matches ? "phone" : "desktop
 let started = false;
 
 function layout() {
+  if (box.classList.contains("full")) {   // plein écran : la démo prend toute la fenêtre, à sa taille réelle
+    box.style.width = box.style.height = frame.style.transform = ""; frame.style.width = "100%"; frame.style.height = "100%"; return;
+  }
   const size = device === "phone" ? PHONE : DESKTOP;
   const border = device === "phone" ? 16 : 2;
   let scale = Math.min(1, ((stage.clientWidth || size.w + border) - border) / size.w);
@@ -49,6 +52,7 @@ fetch(`${prefix}designs/designs.json`).then((r) => r.json()).then((list) => {
     b.type = "button"; b.className = "seg"; b.dataset.design = d.id; b.textContent = d.name.replace(/^Design\s+/i, "").replace(/^./, (c) => c.toUpperCase());
     b.setAttribute("aria-pressed", String(d.id === design));
     b.addEventListener("click", () => select(d.id));
+    const dot = document.createElement("i"); dot.style.background = d.badgeColor; b.prepend(dot);
     tabs.appendChild(b);
   });
 }).catch(() => {});
@@ -74,7 +78,7 @@ function guardTouches() {
     sx = e.touches[0].clientX; sy = last = e.touches[0].clientY; mode = ""; vy = 0; lastT = e.timeStamp;
   }, { passive: true, capture: true });
   d.addEventListener("touchmove", (e) => {
-    if (!coarse.matches) return;
+    if (!coarse.matches || box.classList.contains("full")) return;
     if (e.touches.length > 1) { mode = "app"; return; }       // deux doigts : l'app défile
     if (mode === "app") return;                               // le geste a commencé à deux doigts
     const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
@@ -132,12 +136,26 @@ frame.addEventListener("load", () => {
 });
 const baseLoad = load;
 // Les annonces de version ne s'ouvrent pas par-dessus la démo : elles sont marquées comme lues dans son stockage à part.
-const quiet = fetch(`${prefix || (lang !== "fr" ? "../" : "")}annonces.json`).then((r) => r.json()).then((d) => {
+const calm = () => fetch(`${prefix || (lang !== "fr" ? "../" : "")}annonces.json`).then((r) => r.json()).then((d) => {
   const s = JSON.parse(sessionStorage.getItem("uca_store_demo") || "{}");
   s.uca_annonces_state = Object.assign({}, s.uca_annonces_state, { dismissed: d.annonces.map((a) => a.id) });
   sessionStorage.setItem("uca_store_demo", JSON.stringify(s));
 }).catch(() => {});
+let quiet = calm();
 load = function () { if (!started) return; veilOn(); quiet.then(() => baseLoad()); };
+
+/* Sous la démo : plein écran, et retour aux données de départ. */
+const fullBtn = root.querySelector("[data-plein]"), exit = root.querySelector(".demo-x"), again = root.querySelector("[data-recommencer]");
+function full(on) {
+  box.classList.toggle("full", on); document.body.style.overflow = on ? "hidden" : ""; layout();
+  (on ? exit : fullBtn).focus({ preventScroll: true });
+}
+if (fullBtn && exit) {
+  fullBtn.addEventListener("click", () => { start(); full(true); }); exit.addEventListener("click", () => full(false));
+  const esc = (e) => { if (e.key === "Escape" && box.classList.contains("full")) full(false); };
+  document.addEventListener("keydown", esc);
+}
+if (again) again.addEventListener("click", () => { started = true; frame.src = "about:blank"; setTimeout(() => { sessionStorage.removeItem("uca_store_demo"); quiet = calm(); load(); }, 60); });
 
 function start() {
   if (started) return;

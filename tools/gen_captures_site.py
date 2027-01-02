@@ -25,7 +25,7 @@ LANGS = ["en", "es", "uk"]
 MONDAY, THURSDAY = datetime.datetime(2026, 11, 9, 10, 32), datetime.datetime(2026, 11, 12, 13, 31)
 # nom : (onglet, design, thème, moment)
 SHOTS = {"home": ("home", "anime", "dark", MONDAY), "home-studio": ("home", "studio", "light", MONDAY), "etudes": ("etudes", "anime", "dark", MONDAY), "lieux": ("lieux", "anime", "dark", MONDAY),
-         "agenda-anime": ("agenda", "anime", "dark", MONDAY), "agenda-carnet": ("agenda", "carnet", "light", MONDAY), "agenda-professionnel": ("agenda", "professionnel", "light", MONDAY), "agenda-studio": ("agenda", "studio", "light", THURSDAY)}
+         "agenda-anime": ("agenda", "anime", "dark", MONDAY), "agenda-carnet": ("agenda", "carnet", "light", MONDAY), "agenda-professionnel": ("agenda", "professionnel", "light", MONDAY), "agenda-studio": ("agenda", "studio", "light", THURSDAY), "agenda-studio-sombre": ("agenda", "studio", "dark", THURSDAY)}
 PAGES = {"inst-01": None, "zip-01": "zip"}
 IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
 

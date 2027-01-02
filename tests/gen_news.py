@@ -220,6 +220,7 @@ def page(vs, dates):
 <main class="wrap news">
   <h1>Nouveautés</h1>
   <p class="lead">Ce qui change à chaque version, la plus récente en haut.</p>
+  <div class="news-f" role="group" aria-label="Filtrer les nouveautés"><button type="button" data-k="" aria-pressed="true">Tout</button><button type="button" data-k="app" aria-pressed="false">App</button><button type="button" data-k="ext" aria-pressed="false">Extension</button><button type="button" data-k="site" aria-pressed="false">Site</button></div>
 {sections}
 </main>
 <footer class="site">

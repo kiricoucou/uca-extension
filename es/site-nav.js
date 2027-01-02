@@ -154,7 +154,7 @@
     '.topbar .wrap{max-width:1480px}.topbar .brand{flex-shrink:0}.topbar .brand span{display:inline}.topbar .nav{min-width:0}' +
     '@media (max-width:480px){.topbar .wrap{gap:8px;padding:0 10px}.topbar .brand{gap:7px;font-size:14px}}' +
     // Téléphone : le nom prend la place restante et se coupe avec « … » ; les trois boutons restent toujours sur la première ligne.
-    '@media (min-width:761px) and (max-width:900px){.topbar .nav{display:none}}@media (max-width:900px){.topbar .brand,.nv-bar .nv-home{flex:1 1 0;min-width:0}.topbar .brand span,.nv-home span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nv-bar{gap:8px;padding:8px 10px}.nv-bar .nv-spacer{display:none}}' +
+    '@media (min-width:761px) and (max-width:900px){.topbar .nav{display:none}}@media (max-width:900px){.topbar .brand,.nv-bar .nv-home{flex:1 1 0;min-width:0}.topbar .brand span,.nv-home span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nv-bar{gap:8px;padding:6px 10px}.nv-bar .nv-spacer{display:none}}' +
     '@media (max-width:340px){.topbar .brand img,.nv-home img{display:none}}' +
     '.nv-overlay{position:fixed;inset:0;z-index:950;background:rgba(9,9,11,.5);display:none}.nv-overlay.open{display:block}' +
     '.nv-panel{position:fixed;top:0;right:0;bottom:0;width:min(350px,90vw);z-index:960;background:var(--surface,#fff);color:var(--text,#09090b);border-left:1px solid var(--border,#e4e4e7);transform:translateX(100%);visibility:hidden;transition:transform .25s ease,visibility .25s;display:flex;flex-direction:column;font-family:var(--font,system-ui,sans-serif)}' +
@@ -205,6 +205,10 @@
     '.nv-find.nv-pfind{margin:12px 14px 0;width:calc(100% - 28px);min-height:44px;padding:0 14px;justify-content:flex-start;font-size:15px}.nv-pfind .nv-fl{display:inline!important}.nv-pfind kbd{margin-left:auto}' +
     '.nv-home.nv-brand{border:0;background:none;padding:0;min-height:44px;gap:10px;font-weight:760;font-size:16px;letter-spacing:-.02em}.nv-home.nv-brand img{width:32px;height:32px;border-radius:9px}@media (max-width:480px){.nv-home.nv-brand{gap:7px;font-size:14px}}' +
     '.nv-burger,.nv-find,.nv-lang>button{min-height:44px}@media (max-width:480px){.nv-lang>button{width:44px;padding:0;justify-content:center}}';
+  css2 +=
+    // Logo : la partie haute seulement, le texte du dessous est illisible à cette taille.
+    '.topbar .brand img,.nv-home.nv-brand img{box-sizing:border-box;width:54px;height:32px;padding:8px 5px 6px;border-radius:9px;background:#fff;object-fit:cover;object-position:50% 11%}' +
+    '@media (max-width:400px){.topbar .brand,.nv-home.nv-brand{gap:5px;font-size:13.5px}.topbar .brand img,.nv-home.nv-brand img{width:44px;padding:9px 4px 8px}.topbar .wrap,.nv-bar{gap:6px;padding-left:8px;padding-right:8px}}';
   var st2 = document.createElement('style'); st2.textContent = css2; document.head.appendChild(st2);
 
   function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
@@ -265,7 +269,7 @@
     var id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
     var t = id && document.getElementById(id); if (!t) return;
     for (var d = t.closest('details'), any = false; d; d = d.parentElement && d.parentElement.closest('details')) if (!d.open) { d.open = true; any = true; }
-    if (any || /^q-/.test(id)) setTimeout(function () { var h = document.querySelector('.topbar, .nv-bar'); window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - (h ? h.offsetHeight : 0) - 16, behavior: 'instant' }); }, 150);
+    if (any || /^q-/.test(id)) setTimeout(function () { var h = document.querySelector('.topbar, .nv-bar'); window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - (window.UCA_PARTS && window.UCA_PARTS.offset ? window.UCA_PARTS.offset() : (h ? h.offsetHeight : 0) + 12) - 4, behavior: 'instant' }); }, 150);
   }
   window.addEventListener('hashchange', reveal); window.addEventListener('load', reveal);
   function buildSearch() {

@@ -71,7 +71,7 @@ def main():
                   return { cur: l[l.length - 1].getAttribute('aria-current'), top: Math.round(b.top - bar.bottom), end: scrollY >= document.documentElement.scrollHeight - innerHeight - 3, one: document.querySelectorAll('.pb [aria-current]').length, seen: bar.top >= 0 && bar.top < 90 }; }""")
                 check(f"{name} : un clic mène à la partie, la barre reste visible", r["cur"] and r["one"] == 1 and r["seen"] and (r["end"] or -6 <= r["top"] <= 60), r)
             pg.goto(base + "index.html"); pg.wait_for_timeout(600)
-            check("accueil : parties dans l'ordre", pg.locator(".pb a").all_inner_texts() == ["Accueil", "Démo", "Fonctionnalités", "Versions", "Installer", "Questions"], pg.locator(".pb a").all_inner_texts())
+            check("accueil : parties dans l'ordre", pg.locator(".pb a").all_inner_texts() == ["Accueil", "Démo", "Fonctions", "Versions", "Installer", "Questions"], pg.locator(".pb a").all_inner_texts())
             fill = "() => [...document.querySelectorAll('.pb a')].map((a) => Number(a.style.getPropertyValue('--p')))"
             check("en haut de page : barre vide", max(pg.evaluate(fill)) == 0, pg.evaluate(fill))
             pg.evaluate("() => scrollTo({ top: document.getElementById('nouveautes').offsetTop, behavior: 'instant' })"); pg.wait_for_timeout(300); f = pg.evaluate(fill)

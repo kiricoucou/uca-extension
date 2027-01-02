@@ -1909,5 +1909,21 @@
  "Capture d'écran, étape 12 : Sélectionne le dossier retrouvé": "Captura de pantalla, paso 12: Selecciona la carpeta encontrada",
  "Bravo, tu as bien installé l'extension !": "¡Enhorabuena, has instalado la extensión!",
  "Étape 13 : Bravo, tu as bien installé l'extension !": "Paso 13: ¡Enhorabuena, has instalado la extensión!",
- "Capture d'écran, étape 13 : Bravo, tu as bien installé l'extension !": "Captura de pantalla, paso 13: ¡Enhorabuena, has instalado la extensión!"
+ "Capture d'écran, étape 13 : Bravo, tu as bien installé l'extension !": "Captura de pantalla, paso 13: ¡Enhorabuena, has instalado la extensión!",
+ "Moodle": "Moodle",
+ "Recherche": "Búsqueda",
+ "Révisions": "Repaso",
+ "Avec tes amis": "Con tus amigos",
+ "Vers ton téléphone": "A tu teléfono",
+ "6 designs": "6 diseños",
+ "Widgets Android": "Widgets de Android",
+ "Dans la fenêtre <b>Notes</b>, clique sur <b>Notes Moodle déjà traitées</b>. Tu peux changer la matière ou le coefficient, ignorer une note ou la remettre en attente. Les notes refusées sont dans la <b>corbeille</b> (<i1></i>) : tu peux les restaurer ou les supprimer. Si la valeur ou le barème d'une note change sur Moodle, elle repasse en attente. <a2>En savoir plus</a>.": "En la ventana <b>Notes</b>, haz clic en <b>Notes Moodle déjà traitées</b> (ya tratadas). Puedes cambiar la asignatura o el coeficiente, ignorar una nota o ponerla de nuevo en espera. Las rechazadas están en la <b>papelera</b> (<i1></i>): puedes restaurarlas o borrarlas. Si el valor o el baremo de una nota cambia en Moodle, vuelve a quedar en espera. <a2>Saber más</a>.",
+ "Ouvre la <b>Corbeille</b> (bouton <i1></i>).": "Abre la <b>Corbeille</b> (papelera, botón <i1></i>).",
+ "<strong>Corbeille</strong> : la fenêtre « Notes Moodle déjà traitées » ne montre que les notes <strong>validées</strong> (modifiables). Une note refusée ou ignorée va automatiquement à la <strong>corbeille</strong> (bouton <i1></i> juste à côté de « Fermer »), qui la garde en ligne compacte avec <strong>Restaurer</strong> (retour en attente, avec ses réglages) et <strong>Supprimer</strong> (définitif : jamais redemandée tant que Moodle ne change pas la note) ; <strong>Vider la corbeille</strong> demande une confirmation. La barre de progression de la recherche affiche un <strong>pourcentage</strong> (« 33 % ») en plus du cours en cours. Statut ajouté : <code>deleted</code> (<code>core/moodle.js</code>).": "<strong>Papelera</strong>: la ventana «Notes Moodle déjà traitées» solo muestra las notas <strong>validadas</strong> (modificables). Una nota rechazada o ignorada va automáticamente a la <strong>papelera</strong> (botón <i1></i> junto a «Fermer»), que la guarda en línea compacta con <strong>Restaurer</strong> (vuelve en espera, con sus ajustes) y <strong>Supprimer</strong> (definitivo: no se vuelve a pedir salvo que Moodle cambie la nota); <strong>Vider la corbeille</strong> pide confirmación. La barra de la búsqueda muestra un <strong>porcentaje</strong> («33 %») además del curso actual. Estado añadido: <code>deleted</code> (<code>core/moodle.js</code>).",
+ "Application Android": "Aplicación Android",
+ "Voir le détail": "Ver los detalles",
+ "<b>Tu es sur ton téléphone ?</b> Ouvre cette page sur ton ordinateur : c'est là que l'extension se met à jour.": "<b>¿Estás en el teléfono?</b> Abre esta página en tu ordenador: ahí es donde se actualiza la extensión.",
+ "Les dons ne sont pas encore ouverts": "Las donaciones aún no están abiertas",
+ "En attendant, une étoile sur GitHub aide déjà le projet à se faire connaître.": "Mientras tanto, una estrella en GitHub ya ayuda a dar a conocer el proyecto.",
+ "Étoiler sur GitHub": "Dar una estrella en GitHub"
 }

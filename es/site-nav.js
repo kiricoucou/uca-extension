@@ -152,8 +152,10 @@
     '.topbar.nv-mini .nav .nv-l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.topbar.nv-mini .nav a{position:relative;padding:9px 10px}.topbar.nv-mini .nav a .nv-i{margin:0;width:20px;height:20px}.topbar.nv-min2 .nv-find .nv-fl,.topbar.nv-min2 .nv-find kbd{display:none}' +
     '.topbar .nav{flex:0 0 auto}' +
     '.topbar .wrap{max-width:1480px}.topbar .brand{flex-shrink:0}.topbar .brand span{display:inline}.topbar .nav{min-width:0}' +
-    '@media (max-width:420px){.topbar .wrap{gap:8px;padding:0 10px}.topbar .brand{gap:7px;font-size:14px}}' +
-    '@media (max-width:340px){.topbar .brand img{display:none}}' +
+    '@media (max-width:480px){.topbar .wrap{gap:8px;padding:0 10px}.topbar .brand{gap:7px;font-size:14px}}' +
+    // Téléphone : le nom prend la place restante et se coupe avec « … » ; les trois boutons restent toujours sur la première ligne.
+    '@media (min-width:761px) and (max-width:900px){.topbar .nav{display:none}}@media (max-width:900px){.topbar .brand,.nv-bar .nv-home{flex:1 1 0;min-width:0}.topbar .brand span,.nv-home span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nv-bar{gap:8px;padding:8px 10px}.nv-bar .nv-spacer{display:none}}' +
+    '@media (max-width:340px){.topbar .brand img,.nv-home img{display:none}}' +
     '.nv-overlay{position:fixed;inset:0;z-index:950;background:rgba(9,9,11,.5);display:none}.nv-overlay.open{display:block}' +
     '.nv-panel{position:fixed;top:0;right:0;bottom:0;width:min(350px,90vw);z-index:960;background:var(--surface,#fff);color:var(--text,#09090b);border-left:1px solid var(--border,#e4e4e7);transform:translateX(100%);visibility:hidden;transition:transform .25s ease,visibility .25s;display:flex;flex-direction:column;font-family:var(--font,system-ui,sans-serif)}' +
     '.nv-panel.open{transform:none;visibility:visible;box-shadow:-12px 0 32px rgba(9,9,11,.22)}' +
@@ -199,8 +201,10 @@
     '.nv-lpop a,.nv-panel .nv-langs a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;color:var(--text,#09090b);text-decoration:none;font:600 15px var(--font,system-ui,sans-serif)}.nv-lpop a:hover,.nv-lpop a[aria-current],.nv-panel .nv-langs a[aria-current]{background:var(--accent-tint,#e6f3fd)}' +
     '.nv-panel .nv-langs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:12px 14px;border-bottom:1px solid var(--border,#e4e4e7)}.nv-panel .nv-langs a{border:1px solid var(--border,#e4e4e7);padding:9px 6px;font-size:14px}' +
     '.nv-sres h4{margin:12px 12px 4px;font-size:12.5px;color:var(--text-dim,#52525b)}.nv-sres mark{background:color-mix(in srgb,var(--accent,#0069a4) 22%,transparent);color:inherit;border-radius:3px}' +
-    '@media (max-width:420px){.nv-lang>button b{display:none}.nv-lang{margin-left:0}.topbar .nv-find,.topbar .nv-burger{margin-left:0}}' +
-    '.nv-pfind{margin:10px 14px 0;width:calc(100% - 28px);justify-content:flex-start}';
+    '@media (max-width:480px){.nv-lang>button b{display:none}.nv-lang{margin-left:0}.topbar .nv-find,.topbar .nv-burger{margin-left:0}}' +
+    '.nv-find.nv-pfind{margin:12px 14px 0;width:calc(100% - 28px);min-height:44px;padding:0 14px;justify-content:flex-start;font-size:15px}.nv-pfind .nv-fl{display:inline!important}.nv-pfind kbd{margin-left:auto}' +
+    '.nv-home.nv-brand{border:0;background:none;padding:0;min-height:44px;gap:10px;font-weight:760;font-size:16px;letter-spacing:-.02em}.nv-home.nv-brand img{width:32px;height:32px;border-radius:9px}@media (max-width:480px){.nv-home.nv-brand{gap:7px;font-size:14px}}' +
+    '.nv-burger,.nv-find,.nv-lang>button{min-height:44px}@media (max-width:480px){.nv-lang>button{width:44px;padding:0;justify-content:center}}';
   var st2 = document.createElement('style'); st2.textContent = css2; document.head.appendChild(st2);
 
   function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
@@ -379,7 +383,8 @@
     }
     if (document.body.hasAttribute('data-nv-none')) return;   // pages qui ont leur propre barre (application)
     var bar = document.createElement('header'); bar.className = 'nv-bar';
-    bar.innerHTML = '<a class="nv-home" href="' + base + '">' + svg('home') + 'Inicio</a><span class="nv-spacer"></span>';
+    bar.innerHTML = '<a class="nv-home nv-brand" href="' + base + '"><img src="' + root + 'app/icons/icon-192.png" alt="" width="32" height="32"><span></span></a><span class="nv-spacer"></span>';
+    bar.querySelector('.nv-brand span').textContent = bar.firstChild.title = 'Horario UCA';
     bar.appendChild(findBtn(openSearch)); bar.appendChild(langBtn());
     bar.appendChild(b);
     document.body.insertBefore(bar, document.body.firstChild);

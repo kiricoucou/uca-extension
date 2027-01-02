@@ -46,7 +46,7 @@ layout();
 fetch(`${prefix}designs/designs.json`).then((r) => r.json()).then((list) => {
   list.forEach((d) => {
     const b = document.createElement("button");
-    b.type = "button"; b.className = "seg"; b.dataset.design = d.id; b.textContent = d.name.replace(/^Design\s+/i, "");
+    b.type = "button"; b.className = "seg"; b.dataset.design = d.id; b.textContent = d.name.replace(/^Design\s+/i, "").replace(/^./, (c) => c.toUpperCase());
     b.setAttribute("aria-pressed", String(d.id === design));
     b.addEventListener("click", () => select(d.id));
     tabs.appendChild(b);
@@ -131,7 +131,13 @@ frame.addEventListener("load", () => {
   if (started && frame.getAttribute("src") && href !== "about:blank") translate().then(veilOff);
 });
 const baseLoad = load;
-load = function () { if (!started) return; veilOn(); baseLoad(); };
+// Les annonces de version ne s'ouvrent pas par-dessus la démo : elles sont marquées comme lues dans son stockage à part.
+const quiet = fetch(`${prefix || (lang !== "fr" ? "../" : "")}annonces.json`).then((r) => r.json()).then((d) => {
+  const s = JSON.parse(sessionStorage.getItem("uca_store_demo") || "{}");
+  s.uca_annonces_state = Object.assign({}, s.uca_annonces_state, { dismissed: d.annonces.map((a) => a.id) });
+  sessionStorage.setItem("uca_store_demo", JSON.stringify(s));
+}).catch(() => {});
+load = function () { if (!started) return; veilOn(); quiet.then(() => baseLoad()); };
 
 function start() {
   if (started) return;

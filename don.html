@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="site-theme.css">
 <style>
-.don{padding:40px 0 30px;text-align:center}
+.don{padding:40px 16px 30px;text-align:center}
 .don h1{font-size:clamp(30px,5.5vw,46px);margin:0 0 10px;letter-spacing:-.03em}
 .don .lead{color:var(--text-dim);max-width:620px;margin:0 auto 28px;font-size:18px}
 .ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;text-align:left;margin-top:8px}
@@ -64,6 +64,8 @@ var DON = {
     h += '<div><b>' + esc(c.name) + '</b><div class="addr"><code>' + esc(c.address) + '</code><button type="button" data-copy="' + esc(c.address) + '">Copier</button></div></div>';
   });
   if (!any) h += '<span class="soon">Bientôt disponible.</span>';
+  // Aucun moyen de don renseigné : une seule carte, et l'aide gratuite en bouton principal.
+  if (!DON.paypal && !any) h = '<div class="way none"><h2 id="q-dons">' + 'Les dons ne sont pas encore ouverts' + '</h2><p>' + 'En attendant, une étoile sur GitHub aide déjà le projet à se faire connaître.' + '</p><a class="btn primary" target="_blank" rel="noopener" href="https://github.com/kiricoucou/uca-extension">' + 'Étoiler sur GitHub' + '</a>';
   box.innerHTML = h + '</div>';
   box.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-copy]'); if (!b) return;

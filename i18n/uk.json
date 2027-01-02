@@ -1909,5 +1909,21 @@
  "Capture d'écran, étape 12 : Sélectionne le dossier retrouvé": "Знімок екрана, крок 12: Вибери знайдену теку",
  "Bravo, tu as bien installé l'extension !": "Вітаємо, розширення встановлено!",
  "Étape 13 : Bravo, tu as bien installé l'extension !": "Крок 13: Вітаємо, розширення встановлено!",
- "Capture d'écran, étape 13 : Bravo, tu as bien installé l'extension !": "Знімок екрана, крок 13: Вітаємо, розширення встановлено!"
+ "Capture d'écran, étape 13 : Bravo, tu as bien installé l'extension !": "Знімок екрана, крок 13: Вітаємо, розширення встановлено!",
+ "Moodle": "Moodle",
+ "Recherche": "Пошук",
+ "Révisions": "Підготовка",
+ "Avec tes amis": "З друзями",
+ "Vers ton téléphone": "На твій телефон",
+ "6 designs": "6 дизайнів",
+ "Widgets Android": "Віджети Android",
+ "Dans la fenêtre <b>Notes</b>, clique sur <b>Notes Moodle déjà traitées</b>. Tu peux changer la matière ou le coefficient, ignorer une note ou la remettre en attente. Les notes refusées sont dans la <b>corbeille</b> (<i1></i>) : tu peux les restaurer ou les supprimer. Si la valeur ou le barème d'une note change sur Moodle, elle repasse en attente. <a2>En savoir plus</a>.": "У вікні <b>Notes</b> натисни <b>Notes Moodle déjà traitées</b> (вже опрацьовані). Можна змінити предмет чи коефіцієнт, ігнорувати оцінку або повернути її в очікування. Відхилені оцінки — в <b>кошику</b> (<i1></i>): їх можна відновити або видалити. Якщо значення чи шкала оцінки зміниться в Moodle, вона знову чекатиме. <a2>Докладніше</a>.",
+ "Ouvre la <b>Corbeille</b> (bouton <i1></i>).": "Відкрий <b>Corbeille</b> (кошик, кнопка <i1></i>).",
+ "<strong>Corbeille</strong> : la fenêtre « Notes Moodle déjà traitées » ne montre que les notes <strong>validées</strong> (modifiables). Une note refusée ou ignorée va automatiquement à la <strong>corbeille</strong> (bouton <i1></i> juste à côté de « Fermer »), qui la garde en ligne compacte avec <strong>Restaurer</strong> (retour en attente, avec ses réglages) et <strong>Supprimer</strong> (définitif : jamais redemandée tant que Moodle ne change pas la note) ; <strong>Vider la corbeille</strong> demande une confirmation. La barre de progression de la recherche affiche un <strong>pourcentage</strong> (« 33 % ») en plus du cours en cours. Statut ajouté : <code>deleted</code> (<code>core/moodle.js</code>).": "<strong>Кошик</strong>: вікно «Notes Moodle déjà traitées» показує лише <strong>прийняті</strong> оцінки (їх можна змінити). Відхилена чи проігнорована оцінка автоматично йде в <strong>кошик</strong> (кнопка <i1></i> поруч із «Fermer»), де зберігається компактним рядком із <strong>Restaurer</strong> (знову в очікування з налаштуваннями) та <strong>Supprimer</strong> (остаточно: не запитується, доки Moodle не змінить оцінку); <strong>Vider la corbeille</strong> просить підтвердження. Смуга пошуку показує <strong>відсоток</strong> («33 %») і поточний курс. Додано стан: <code>deleted</code> (<code>core/moodle.js</code>).",
+ "Application Android": "Застосунок Android",
+ "Voir le détail": "Показати подробиці",
+ "<b>Tu es sur ton téléphone ?</b> Ouvre cette page sur ton ordinateur : c'est là que l'extension se met à jour.": "<b>Ти з телефона?</b> Відкрий цю сторінку на комп'ютері: розширення оновлюється саме там.",
+ "Les dons ne sont pas encore ouverts": "Пожертви ще не відкриті",
+ "En attendant, une étoile sur GitHub aide déjà le projet à se faire connaître.": "А поки що зірка на GitHub уже допомагає людям дізнатися про проєкт.",
+ "Étoiler sur GitHub": "Поставити зірку на GitHub"
 }

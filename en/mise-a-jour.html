@@ -91,7 +91,7 @@ dialog.ask .btns{justify-content:flex-end}
 .ins .os-tab{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 18px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
 .ins .os-tab svg{width:20px;height:20px}
 .ins .os-tab[aria-selected="true"]{border-color:var(--accent);background:var(--accent-tint)}
-.ins .os-tab .det{font-size:11.5px;font-weight:800;color:var(--accent)}
+.ins .os-tab .det{font-size:12px;font-weight:800;color:var(--accent)}
 .ins .panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
 .ins .panel[hidden]{display:none}
 .ins .card-x{padding:22px;border-radius:20px;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow);min-width:0}
@@ -147,7 +147,7 @@ dialog.ask .btns{justify-content:flex-end}
 .ins .chip[aria-checked="true"]{border-color:var(--accent);background:var(--accent-tint)}
 .ins .chip .blogo{display:inline-grid;width:24px;height:24px}
 .ins .chip .blogo svg{width:24px;height:24px}
-.ins .chip .det{font-size:11.5px;font-weight:800;color:var(--accent)}
+.ins .chip .det{font-size:12px;font-weight:800;color:var(--accent)}
 .ins .res{display:flex;flex-direction:column;gap:12px}
 .ins .big-dl{min-height:60px;font-size:18px;justify-content:center}
 .ins .todo li{margin:9px 0}
@@ -176,6 +176,7 @@ dialog.ask .btns{justify-content:flex-end}
 <main class="wrap page">
   <h1>Update</h1>
   <p class="lead">This page is for your browser <b>extension</b>. The Android app and the native app offer the new version themselves.</p>
+  <p class="note tel-seul"><b>Are you on your phone?</b> Open this page on your computer: that's where the extension is updated.</p>
   <p id="auto" role="status" class="auto" hidden></p>
   <div class="st" data-part="My version" id="version">
   <h2 id="q-ma-version">My version</h2>

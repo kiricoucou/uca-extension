@@ -9,7 +9,8 @@
     onScroll(); window.addEventListener("scroll", onScroll, { passive: true });
   }
   // (Le menu hamburger de téléphone est celui de site-nav.js : un seul bouton dans la barre du haut.)
-  if (reduce || !("IntersectionObserver" in window)) return;
+  // Téléphone : pas d'apparition progressive, un défilement rapide montrerait des blocs vides.
+  if (reduce || matchMedia("(max-width:760px)").matches || !("IntersectionObserver" in window)) return;
   var items = document.querySelectorAll("section.block, .card, .hero .wrap > *");
   document.documentElement.classList.add("fx");
   var io = new IntersectionObserver(function (es) {

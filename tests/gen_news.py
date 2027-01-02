@@ -160,7 +160,7 @@ def teaser(vs, dates):
     parts = []
     for v in vs[:3]:
         lis = "".join(f"<li>{inline(b)}</li>" for b in [l[2:].strip() for l in v["body"].splitlines() if l.startswith("- ")][:4])
-        parts.append(f'<article class="card news-card">{meta_html(v, dates)}<h3>{html.escape(v["title"], quote=False)}</h3><ul class="news-list">{lis}</ul>'
+        parts.append(f'<article class="card news-card">{meta_html(v, dates)}<h3>{html.escape(v["title"][:1].upper() + v["title"][1:], quote=False)}</h3><ul class="news-list">{lis}</ul>'
                      f'<a class="more" href="nouveautes.html#v{v["version"].replace(".", "-")}">Tout le détail de la {v["version"]} →</a></article>')
     return "\n        ".join(parts)
 
@@ -174,9 +174,14 @@ def part_of(v, vs, shown=5):
     return f' data-part="{serie(v) if series.index(serie(v)) < shown else "Avant"}"'
 
 
+def folded(body, i, shown=5):
+    """Les versions plus anciennes sont repliées : la page reste courte sur téléphone."""
+    return body if i < shown else f'<details class="news-d"><summary>Voir le détail</summary>\n{body}\n</details>'
+
+
 def page(vs, dates):
     sections = "\n".join(
-        f'<section class="news-item"{part_of(v, vs)} id="v{v["version"].replace(".", "-")}">{meta_html(v, dates)}<h2>{html.escape(v["title"][:1].upper() + v["title"][1:], quote=False)}</h2>\n{md_to_html(v["body"])}\n</section>' for v in vs)
+        f'<section class="news-item"{part_of(v, vs)} id="v{v["version"].replace(".", "-")}">{meta_html(v, dates)}<h2>{html.escape(v["title"][:1].upper() + v["title"][1:], quote=False)}</h2>\n{folded(md_to_html(v["body"]), i)}\n</section>' for i, v in enumerate(vs))
     return f"""<!DOCTYPE html>
 <html lang="fr">
 <head>

@@ -51,7 +51,8 @@
 .mdl-page a:not(.btn){color:var(--accent)}
 .mdl-page .note a{font-weight:600}
 @media (max-width:520px){
-  .mdl-steps > li{padding:56px 14px 14px}
+  .mdl-steps > li{padding:14px}
+  .mdl-steps > li > h3:first-child{display:flex;align-items:center;min-height:32px;margin:0 0 10px;padding-left:44px}
   .mdl-steps > li::before{left:14px;top:14px}
   .mdl-ex dl{grid-template-columns:minmax(0,1fr)}
   .mdl-ex dd{margin-bottom:6px}
@@ -245,7 +246,7 @@
         </ul>
       </div></details>
       <details class="qa" open id="q-restaurer-ou-supprimer-une-note-refusee"><summary>Restaurer ou supprimer une note refusée</summary><div class="a">
-        <p>Ouvre la <b>Corbeille</b> (bouton 🗑).</p>
+        <p>Ouvre la <b>Corbeille</b> (bouton <i class="i-bin"></i>).</p>
         <ul>
           <li><b>Restaurer</b> : la note repasse en attente. Tu peux la valider dans la fenêtre Notes.</li>
           <li><b>Supprimer</b> : elle disparaît de la corbeille et ne peut plus être restaurée depuis celle-ci.</li>

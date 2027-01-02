@@ -52,7 +52,8 @@
 .mdl-page a:not(.btn){color:var(--accent)}
 .mdl-page .note a{font-weight:600}
 @media (max-width:520px){
-  .mdl-steps > li{padding:56px 14px 14px}
+  .mdl-steps > li{padding:14px}
+  .mdl-steps > li > h3:first-child{display:flex;align-items:center;min-height:32px;margin:0 0 10px;padding-left:44px}
   .mdl-steps > li::before{left:14px;top:14px}
   .mdl-ex dl{grid-template-columns:minmax(0,1fr)}
   .mdl-ex dd{margin-bottom:6px}
@@ -234,7 +235,7 @@
         </ul>
       </div></details>
       <details class="qa" open id="q-restaurer-ou-supprimer-une-note-refusee"><summary>Restaurar o borrar una nota rechazada</summary><div class="a">
-        <p>Abre la <b>Papelera</b> (papelera, botón 🗑).</p>
+        <p>Abre la <b>Papelera</b> (papelera, botón <i class="i-bin"></i>).</p>
         <ul>
           <li><b>Restaurar</b>: la nota vuelve a quedar en espera. Puedes validarla en la ventana Notas.</li>
           <li><b>Eliminar</b>: desaparece de la papelera y ya no se puede restaurar desde ella.</li>
